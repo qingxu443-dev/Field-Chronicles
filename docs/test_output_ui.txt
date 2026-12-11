@@ -1,0 +1,24 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+======== UI 冒烟测试 ========
+  [PASS] 主场景加载出世界
+  [PASS] 玩家已生成
+  [PASS] HUD 已生成
+  [PASS] 工具栏有槽位
+  [PASS] 面板可打开: inventory
+  [PASS] 面板可打开: warehouse
+  [PASS] 面板可打开: shop
+  [PASS] 面板可打开: pause
+  [PASS] 面板可打开: save
+  [PASS] 地图可切换
+[提示] 开垦了一块壤土
+  [PASS] 锄头开垦成功
+[提示] 播下了小麦
+  [PASS] 播种成功
+  [PASS] 播种消耗种子
+[提示] 浇水完成，土壤湿度 81%
+  [PASS] 水壶提升湿度
+[提示] 收获 小麦 x5
+  [PASS] 镰刀收获入包
+  [PASS] 触屏模式可开启
+======== UI 通过 16 / 失败 0 ========
