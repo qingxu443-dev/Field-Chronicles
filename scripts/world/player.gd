@@ -80,6 +80,8 @@ func _animate(_delta: float, moving: bool) -> void:
 	if moving:
 		idx = int(FRAME_SEQ[int(walk_time * 7.0) % 4])
 	sprite.frame = facing * 4 + idx
+	# 正式素材是单帧角色，向左走用水平翻转代替独立美术
+	sprite.flip_h = facing == 1
 
 
 func _facing_offset() -> Vector2i:
@@ -156,8 +158,8 @@ func _tool_sickle(cell: Vector2i) -> void:
 		GameManager.notify("这里没有可以收割的作物")
 		return
 	if not CropManager.is_mature(c):
-		var def0 := CropManager.get_def(c.crop_id)
-		GameManager.notify("%s还处在「%s」阶段" % [def0.get("name", c.crop_id), CropManager.stage_name(c.growth, def0)])
+		var def := CropManager.get_def(c.crop_id)
+		GameManager.notify("%s还处在「%s」阶段" % [def.get("name", c.crop_id), CropManager.stage_name(c.growth, def)])
 		return
 	var def := CropManager.get_def(c.crop_id)
 	var result := CropManager.harvest(c)
@@ -182,8 +184,8 @@ func _tool_seed(cell: Vector2i) -> void:
 		GameManager.notify("背包里没有种子，去商店买一些吧")
 		return
 	if not CropManager.can_plant_season(crop_id):
-		var def := CropManager.get_def(crop_id)
-		GameManager.notify("%s不适合在%s季种植" % [def.get("name", crop_id), TimeManager.get_season_name()])
+		var def0 := CropManager.get_def(crop_id)
+		GameManager.notify("%s不适合在%s季种植" % [def0.get("name", crop_id), TimeManager.get_season_name()])
 		return
 	var seed_item := CropManager.get_seed_item(crop_id)
 	if not InventoryManager.has_item(seed_item, 1):
