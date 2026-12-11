@@ -1,0 +1,237 @@
+extends CharacterBody2D
+## 玩家角色：移动、工具使用、交互。所有输入都走 InputManager
+
+const SPEED := 132.0
+const TOOL_USE_DISTANCE := 2.7 * 32.0
+const FRAME_SEQ := [0, 1, 0, 3]
+
+var facing: int = 0        # 0 下 1 左 2 右 3 上
+var walk_time: float = 0.0
+var sprite: Sprite2D
+var camera: Camera2D
+var selected_tool: int = 0
+var selected_seed: String = ""
+var use_cooldown: float = 0.0
+var _was_moving := false
+
+
+func _ready() -> void:
+	_build_nodes()
+	GameManager.player = self
+	InputManager.action_pressed.connect(_on_action)
+
+
+func _build_nodes() -> void:
+	collision_layer = 2
+	collision_mask = 1
+	var shape := CollisionShape2D.new()
+	var rect := RectangleShape2D.new()
+	rect.size = Vector2(16, 10)
+	shape.shape = rect
+	shape.position = Vector2(0, -5)
+	add_child(shape)
+
+	sprite = Sprite2D.new()
+	sprite.texture = load("res://art/player.png")
+	sprite.hframes = 4
+	sprite.vframes = 4
+	sprite.frame = 0
+	sprite.position = Vector2(0, -16)
+	add_child(sprite)
+
+	camera = Camera2D.new()
+	camera.zoom = Vector2(1.6, 1.6)
+	camera.position_smoothing_enabled = true
+	camera.position_smoothing_speed = 8.0
+	WorldManager.apply_camera_limits(camera)
+	add_child(camera)
+
+
+func _physics_process(delta: float) -> void:
+	use_cooldown = maxf(0.0, use_cooldown - delta)
+	if not GameManager.can_player_act():
+		velocity = Vector2.ZERO
+		_animate(0.0, false)
+		return
+	var move := InputManager.get_move_vector()
+	if move.length() > 0.1:
+		velocity = move.normalized() * SPEED
+		_update_facing(move)
+		walk_time += delta
+		_was_moving = true
+	else:
+		velocity = Vector2.ZERO
+		walk_time = 0.0
+		_was_moving = false
+	move_and_slide()
+	_animate(delta, _was_moving)
+	_update_prompt()
+
+
+func _update_facing(move: Vector2) -> void:
+	if absf(move.x) > absf(move.y):
+		facing = 2 if move.x > 0 else 1
+	else:
+		facing = 0 if move.y > 0 else 3
+
+
+func _animate(_delta: float, moving: bool) -> void:
+	var idx := 0
+	if moving:
+		idx = int(FRAME_SEQ[int(walk_time * 7.0) % 4])
+	sprite.frame = facing * 4 + idx
+
+
+func _facing_offset() -> Vector2i:
+	match facing:
+		0: return Vector2i(0, 1)
+		1: return Vector2i(-1, 0)
+		2: return Vector2i(1, 0)
+		_: return Vector2i(0, -1)
+
+
+func _on_action(action: String) -> void:
+	match action:
+		"use_tool":
+			_use_tool()
+		"interact":
+			_interact()
+
+
+func _target_cell() -> Vector2i:
+	var touch := GameManager.touch_mode or DisplayServer.is_touchscreen_available()
+	if not touch:
+		var mouse_cell := WorldManager.world_to_cell(get_global_mouse_position())
+		if WorldManager.cell_to_world(mouse_cell).distance_to(global_position) <= TOOL_USE_DISTANCE:
+			return mouse_cell
+	return WorldManager.world_to_cell(global_position) + _facing_offset()
+
+
+func _use_tool() -> void:
+	if not GameManager.can_player_act() or use_cooldown > 0.0:
+		return
+	use_cooldown = 0.22
+	var cell := _target_cell()
+	match selected_tool:
+		0:
+			_tool_hoe(cell)
+		1:
+			_tool_water(cell)
+		2:
+			_tool_sickle(cell)
+		3:
+			_tool_seed(cell)
+
+
+func _tool_hoe(cell: Vector2i) -> void:
+	if not SoilManager.is_farmland(cell):
+		GameManager.notify("这里不是可开垦的农田")
+		return
+	var c := SoilManager.get_cell(cell)
+	if c == null:
+		return
+	if c.tilled:
+		GameManager.notify("这块地已经开垦过了")
+		return
+	if c.crop_id != "":
+		return
+	SoilManager.till(cell)
+	GameManager.notify("开垦了一块%s" % SoilManager.get_soil_def(c).get("name", "土地"))
+
+
+func _tool_water(cell: Vector2i) -> void:
+	var c := SoilManager.get_cell(cell)
+	if c == null or not c.tilled:
+		GameManager.notify("只能给开垦过的田垄浇水")
+		return
+	if SoilManager.water(cell):
+		GameManager.notify("浇水完成，土壤湿度 %d%%" % int(c.moisture * 100.0))
+	else:
+		GameManager.notify("水分已经足够了")
+
+
+func _tool_sickle(cell: Vector2i) -> void:
+	var c := SoilManager.get_cell(cell)
+	if c == null or c.crop_id == "":
+		GameManager.notify("这里没有可以收割的作物")
+		return
+	if not CropManager.is_mature(c):
+		var def0 := CropManager.get_def(c.crop_id)
+		GameManager.notify("%s还处在「%s」阶段" % [def0.get("name", c.crop_id), CropManager.stage_name(c.growth, def0)])
+		return
+	var def := CropManager.get_def(c.crop_id)
+	var result := CropManager.harvest(c)
+	if result.is_empty():
+		return
+	var added := InventoryManager.add_item(String(result["item"]), int(result["amount"]))
+	GameManager.notify("收获 %s x%d" % [def.get("name", c.crop_id), added])
+
+
+func _tool_seed(cell: Vector2i) -> void:
+	var c := SoilManager.get_cell(cell)
+	if c == null or not c.tilled:
+		GameManager.notify("需要先用锄头开垦土地")
+		return
+	if c.crop_id != "":
+		GameManager.notify("这块地上已经有作物了")
+		return
+	var crop_id := selected_seed
+	if crop_id == "":
+		crop_id = _first_seed_in_bag()
+	if crop_id == "":
+		GameManager.notify("背包里没有种子，去商店买一些吧")
+		return
+	if not CropManager.can_plant_season(crop_id):
+		var def := CropManager.get_def(crop_id)
+		GameManager.notify("%s不适合在%s季种植" % [def.get("name", crop_id), TimeManager.get_season_name()])
+		return
+	var seed_item := CropManager.get_seed_item(crop_id)
+	if not InventoryManager.has_item(seed_item, 1):
+		GameManager.notify("种子不足")
+		selected_seed = ""
+		return
+	InventoryManager.remove_item(seed_item, 1)
+	SoilManager.set_crop(cell, crop_id, TimeManager.day_index)
+	GameManager.notify("播下了%s" % CropManager.get_def(crop_id).get("name", crop_id))
+
+
+func _first_seed_in_bag() -> String:
+	for entry in InventoryManager.list_bag():
+		if String(entry["def"].get("type", "")) == "seed":
+			return String(entry["def"].get("crop", ""))
+	return ""
+
+
+func _interact() -> void:
+	if not GameManager.can_player_act():
+		return
+	var target := BuildingManager.get_nearest_interactable(global_position)
+	if target.is_empty():
+		GameManager.notify("附近没有可以互动的东西")
+		return
+	match String(target.get("interact", "")):
+		"shop":
+			GameManager.hud.call("open_panel", "shop")
+		"warehouse":
+			GameManager.hud.call("open_panel", "warehouse")
+		"sleep":
+			TimeManager.sleep_until_morning()
+			GameManager.notify("一觉睡到第二天早上 6:00")
+
+
+func _update_prompt() -> void:
+	if GameManager.hud == null:
+		return
+	var target := BuildingManager.get_nearest_interactable(global_position)
+	GameManager.hud.call("set_prompt", String(target.get("prompt", "")) if not target.is_empty() else "")
+
+
+func set_tool(index: int) -> void:
+	selected_tool = clampi(index, 0, 3)
+	GameManager.hud.call("refresh_toolbar")
+
+
+func set_seed(crop_id: String) -> void:
+	selected_seed = crop_id
+	selected_tool = 3
+	GameManager.hud.call("refresh_toolbar")
