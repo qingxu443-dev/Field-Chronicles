@@ -222,7 +222,7 @@ func _build_toast() -> void:
 	toast_box.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	toast_box.offset_left = -280
 	toast_box.offset_right = 280
-	toast_box.offset_top = 74
+	toast_box.offset_top = 96
 	toast_box.alignment = BoxContainer.ALIGNMENT_CENTER
 	toast_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(toast_box)
@@ -269,18 +269,29 @@ func update_hud() -> void:
 func show_toast(text: String) -> void:
 	if toast_box == null:
 		return
+	var panel := PanelContainer.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.12, 0.1, 0.07, 0.66)
+	sb.set_corner_radius_all(10)
+	sb.content_margin_left = 16
+	sb.content_margin_right = 16
+	sb.content_margin_top = 7
+	sb.content_margin_bottom = 7
+	panel.add_theme_stylebox_override("panel", sb)
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var l := Label.new()
 	l.text = text
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.add_theme_font_size_override("font_size", 17)
 	l.add_theme_color_override("font_color", Color("#fff8e2"))
 	l.add_theme_color_override("font_outline_color", Color(0.15, 0.1, 0.05, 0.9))
-	l.add_theme_constant_override("outline_size", 4)
-	toast_box.add_child(l)
+	l.add_theme_constant_override("outline_size", 3)
+	panel.add_child(l)
+	toast_box.add_child(panel)
 	var tw := create_tween()
 	tw.tween_interval(2.4)
-	tw.tween_property(l, "modulate:a", 0.0, 0.6)
-	tw.tween_callback(l.queue_free)
+	tw.tween_property(panel, "modulate:a", 0.0, 0.6)
+	tw.tween_callback(panel.queue_free)
 
 
 func set_prompt(text: String) -> void:
