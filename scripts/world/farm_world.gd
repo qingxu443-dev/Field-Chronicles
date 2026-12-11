@@ -17,6 +17,13 @@ const T_FOREST_A := Vector2i(1, 1)
 const T_FOREST_B := Vector2i(2, 1)
 const T_WOOD := Vector2i(6, 1)
 const T_FLOWER := Vector2i(4, 1)
+# 第三行：河岸过渡瓦片（水面与陆地相接的那一格）
+const T_SHORE_E := Vector2i(0, 2)
+const T_SHORE_N := Vector2i(1, 2)
+const T_SHORE_S := Vector2i(2, 2)
+const T_SHORE_W := Vector2i(3, 2)
+const T_WATER_C := Vector2i(4, 2)
+const TERRAIN_SOLID := [Vector2i(5, 0), Vector2i(6, 0), Vector2i(4, 2), T_SHORE_E, T_SHORE_N, T_SHORE_S, T_SHORE_W]
 
 var terrain: TileMapLayer
 var soil_layer: TileMapLayer
@@ -74,7 +81,7 @@ func _process(_delta: float) -> void:
 func _make_layers() -> void:
 	terrain = TileMapLayer.new()
 	terrain.name = "Terrain"
-	terrain.tile_set = _make_tile_set(_terrain_tex, 8, 2, [T_WATER_A, T_WATER_B])
+	terrain.tile_set = _make_tile_set(_terrain_tex, 8, 3, TERRAIN_SOLID)
 	add_child(terrain)
 
 	soil_layer = TileMapLayer.new()
@@ -84,7 +91,7 @@ func _make_layers() -> void:
 
 	decor = TileMapLayer.new()
 	decor.name = "Decor"
-	decor.tile_set = _make_tile_set(_terrain_tex, 8, 2)
+	decor.tile_set = _make_tile_set(_terrain_tex, 8, 3)
 	decor.z_index = 1
 	add_child(decor)
 
@@ -132,7 +139,16 @@ func _terrain_coords(cell: Vector2i) -> Vector2i:
 	if _is_bridge(cell):
 		return T_WOOD
 	if _is_water(cell):
-		return T_WATER_B if (cell.x + cell.y * 3) % 7 == 0 else T_WATER_A
+		# 靠岸的那一格用带浅滩的水面瓦片，河道两侧才有过渡
+		if not _is_water(cell + Vector2i(1, 0)):
+			return T_SHORE_E
+		if not _is_water(cell + Vector2i(-1, 0)):
+			return T_SHORE_W
+		if not _is_water(cell + Vector2i(0, -1)):
+			return T_SHORE_N
+		if not _is_water(cell + Vector2i(0, 1)):
+			return T_SHORE_S
+		return T_WATER_C if (cell.x + cell.y * 3) % 11 == 0 else (T_WATER_B if (cell.x + cell.y * 3) % 7 == 0 else T_WATER_A)
 	if _is_path(cell):
 		return T_PATH
 	if _is_bank(cell):
@@ -231,15 +247,8 @@ func _build_objects() -> void:
 func _try_place(cell: Vector2i, kind: int, rng: RandomNumberGenerator, used: Dictionary) -> void:
 	if not _can_place(cell, used):
 		return
-	if kind == 0 and cell.x + 1 < WorldManager.MAP_W and cell.y + 1 < WorldManager.MAP_H:
-		if not _can_place(cell + Vector2i(1, 0), used) or not _can_place(cell + Vector2i(0, 1), used) or not _can_place(cell + Vector2i(1, 1), used):
-			return
 	_add_object(cell, kind, rng)
 	used[cell] = true
-	if kind == 0:
-		used[cell + Vector2i(1, 0)] = true
-		used[cell + Vector2i(0, 1)] = true
-		used[cell + Vector2i(1, 1)] = true
 
 
 func _can_place(cell: Vector2i, used: Dictionary) -> bool:
@@ -261,27 +270,39 @@ func _can_place(cell: Vector2i, used: Dictionary) -> bool:
 	return true
 
 
+## objects.png 变体表：同一语义随机挑一款，避免满地图同一种树
+const OBJ_VARIANTS := {
+	0: [0, 6, 7],      # 大树：栎树 / 松树 / 白桦
+	1: [1],            # 小树：苹果树
+	2: [2, 8, 10],     # 灌木：普通 / 浆果 / 开花
+	3: [3, 9],         # 大石：巨石 / 苔石
+	4: [4],            # 碎石
+	5: [5, 11],        # 树桩 / 原木堆
+}
+
+
 func _add_object(cell: Vector2i, kind: int, rng: RandomNumberGenerator) -> void:
 	var body := StaticBody2D.new()
 	body.collision_layer = 1
 	body.collision_mask = 0
-	var big := kind == 0
+	var big := kind == 0 or kind == 3
 	var base := WorldManager.cell_bottom_center(cell)
-	if big:
-		base = WorldManager.cell_bottom_center(cell + Vector2i(0, 1))
 	body.position = base
+
+	var variants: Array = OBJ_VARIANTS.get(kind, [kind])
+	var v := int(variants[rng.randi() % variants.size()])
 
 	var spr := Sprite2D.new()
 	spr.texture = _objs_tex
 	spr.region_enabled = true
-	spr.region_rect = Rect2(kind * 64, 0, 64, 64)
-	spr.position = Vector2(0, -32)
+	spr.region_rect = Rect2(v * T, 0, T, T)
+	spr.position = Vector2(0, -16)
 	spr.flip_h = rng.randi() % 2 == 0
 	body.add_child(spr)
 
 	var shape := CollisionShape2D.new()
 	var circle := CircleShape2D.new()
-	circle.radius = 9.0 if big else 7.0
+	circle.radius = 8.0 if big else 6.0
 	shape.shape = circle
 	shape.position = Vector2(0, -6)
 	body.add_child(shape)
