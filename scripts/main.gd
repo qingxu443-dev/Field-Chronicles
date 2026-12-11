@@ -4,10 +4,12 @@ extends Node2D
 const FARM_WORLD := preload("res://scripts/world/farm_world.gd")
 const PLAYER := preload("res://scripts/world/player.gd")
 const UI := preload("res://scripts/ui/ui_manager.gd")
+const INTERIOR := preload("res://scripts/world/interior_world.gd")
 
 var world: Node2D
 var player: CharacterBody2D
 var hud: CanvasLayer
+var interior: Node2D = null
 
 
 func _ready() -> void:
@@ -16,6 +18,7 @@ func _ready() -> void:
 	_build_ui()
 	_bootstrap()
 	InputManager.action_pressed.connect(_on_action)
+	GameManager.enter_building_requested.connect(_enter_building)
 	TimeManager.running = true
 	if OS.get_cmdline_user_args().has("--demo") or OS.get_cmdline_args().has("--demo"):
 		_setup_demo()
@@ -115,10 +118,26 @@ func _setup_demo() -> void:
 		player.position = WorldManager.cell_to_world(Vector2i(9, 8))
 	if OS.get_cmdline_user_args().has("--shop") or OS.get_cmdline_args().has("--shop"):
 		player.position = WorldManager.cell_to_world(Vector2i(8, 23))
+	if OS.get_cmdline_user_args().has("--river") or OS.get_cmdline_args().has("--river"):
+		player.position = WorldManager.cell_to_world(Vector2i(43, 24))
 	var cam := player.get_node_or_null("Camera2D") as Camera2D
 	if cam != null:
 		cam.reset_smoothing()
 	TimeManager.set_speed(0)
+	# 截图取景用的时间：--noon 正午、--dusk 黄昏，便于检查美术与光照
+	if OS.get_cmdline_user_args().has("--noon") or OS.get_cmdline_args().has("--noon"):
+		TimeManager.total_minutes = 12 * 60
+	elif OS.get_cmdline_user_args().has("--dusk") or OS.get_cmdline_args().has("--dusk"):
+		TimeManager.total_minutes = 18 * 60 + 30
+	# 室内机位：--in-house / --in-warehouse / --in-shop 直接进屋取景
+	if _has_arg("--in-house"):
+		_enter_building("house")
+	elif _has_arg("--in-warehouse"):
+		_enter_building("warehouse")
+	elif _has_arg("--in-shop"):
+		_enter_building("shop")
+	if _has_arg("--inout"):
+		_check_in_out()
 	if OS.get_cmdline_user_args().has("--ui-shop") or OS.get_cmdline_args().has("--ui-shop"):
 		hud.call("open_panel", "shop")
 	if OS.get_cmdline_user_args().has("--ui-bag") or OS.get_cmdline_args().has("--ui-bag"):
@@ -144,4 +163,91 @@ func _capture_and_quit() -> void:
 	var path := "res://art/screenshot_%s.png" % Time.get_datetime_string_from_system().replace(":", "-").replace("T", "_")
 	var err := img.save_png(path)
 	print("[shot] saved ", path, " err=", err)
+	get_tree().quit()
+
+
+# ---------------------------------------------------------------- 进出室内
+func _enter_building(building_id: String) -> void:
+	if GameManager.is_inside():
+		return
+	if interior == null or not is_instance_valid(interior):
+		interior = INTERIOR.new()
+		interior.name = "Interior"
+		interior.exit_requested.connect(_leave_building)
+		add_child(interior)
+	if not bool(interior.call("build", building_id)):
+		GameManager.notify("这扇门打不开")
+		return
+	GameManager.exterior_pos = player.position
+	var parent := player.get_parent()
+	if parent != null:
+		parent.remove_child(player)
+	interior.entities.add_child(player)
+	player.position = interior.call("spawn_position")
+	world.visible = false
+	GameManager.inside_building = building_id
+	GameManager.interior = interior
+	_apply_camera(true)
+	GameManager.notify("进入%s" % String(interior.call("room_name", building_id)))
+
+
+func _leave_building() -> void:
+	if not GameManager.is_inside():
+		return
+	var parent := player.get_parent()
+	if parent != null:
+		parent.remove_child(player)
+	world.entities.add_child(player)
+	player.position = GameManager.exterior_pos
+	world.visible = true
+	GameManager.inside_building = ""
+	GameManager.interior = null
+	if interior != null and is_instance_valid(interior):
+		interior.call("clear")
+	_apply_camera(false)
+	GameManager.notify("回到农场")
+
+
+func _apply_camera(inside: bool) -> void:
+	var cam: Camera2D = null
+	if player.has_method("get_camera"):
+		cam = player.call("get_camera")
+	if cam == null:
+		cam = player.get_node_or_null("Camera2D") as Camera2D
+	if cam == null:
+		return
+	if inside and interior != null:
+		var s: Vector2 = interior.call("size_px")
+		cam.limit_left = 0
+		cam.limit_top = 0
+		cam.limit_right = int(s.x)
+		cam.limit_bottom = int(s.y)
+		cam.zoom = Vector2(2.0, 2.0)
+	else:
+		cam.limit_left = 0
+		cam.limit_top = 0
+		WorldManager.apply_camera_limits(cam)
+		cam.zoom = Vector2(1.6, 1.6)
+	cam.reset_smoothing()
+
+
+func _has_arg(flag: String) -> bool:
+	return OS.get_cmdline_user_args().has(flag) or OS.get_cmdline_args().has(flag)
+
+
+## 调试：进屋 → 出屋 走一遍并打印状态，用于无界面回归（--demo --inout）
+func _check_in_out() -> void:
+	var start := player.position
+	var cam: Camera2D = player.call("get_camera")
+	_enter_building("house")
+	await get_tree().create_timer(0.25).timeout
+	print("[inout] 屋内 parent=%s pos=%s zoom=%s limits=%dx%d" % [
+		player.get_parent().name, player.position, cam.zoom, cam.limit_right, cam.limit_bottom])
+	var prompt: Dictionary = GameManager.interior.call("get_nearest_interactable", player.position, 80.0)
+	print("[inout] 门口交互=%s prompt=%s" % [String(prompt.get("action", "无")), String(prompt.get("prompt", ""))])
+	_leave_building()
+	await get_tree().create_timer(0.25).timeout
+	print("[inout] 屋外 inside='%s' parent=%s pos=%s 回位误差=%.1f 农场可见=%s zoom=%s" % [
+		GameManager.inside_building, player.get_parent().name, player.position,
+		start.distance_to(player.position), world.visible, cam.zoom])
 	get_tree().quit()

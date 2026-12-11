@@ -207,11 +207,20 @@ func _first_seed_in_bag() -> String:
 func _interact() -> void:
 	if not GameManager.can_player_act():
 		return
+	if GameManager.is_inside() and GameManager.interior != null:
+		var room_target: Dictionary = GameManager.interior.call("get_nearest_interactable", global_position)
+		if room_target.is_empty():
+			GameManager.notify("这里没有可以互动的东西")
+			return
+		GameManager.interior.call("activate", String(room_target.get("action", "")), String(room_target.get("text", "")))
+		return
 	var target := BuildingManager.get_nearest_interactable(global_position)
 	if target.is_empty():
 		GameManager.notify("附近没有可以互动的东西")
 		return
 	match String(target.get("interact", "")):
+		"enter":
+			GameManager.request_enter(String(target.get("id", "")))
 		"shop":
 			GameManager.hud.call("open_panel", "shop")
 		"warehouse":
@@ -223,6 +232,10 @@ func _interact() -> void:
 
 func _update_prompt() -> void:
 	if GameManager.hud == null:
+		return
+	if GameManager.is_inside() and GameManager.interior != null:
+		var room_target: Dictionary = GameManager.interior.call("get_nearest_interactable", global_position)
+		GameManager.hud.call("set_prompt", String(room_target.get("prompt", "")) if not room_target.is_empty() else "")
 		return
 	var target := BuildingManager.get_nearest_interactable(global_position)
 	GameManager.hud.call("set_prompt", String(target.get("prompt", "")) if not target.is_empty() else "")
@@ -237,3 +250,7 @@ func set_seed(crop_id: String) -> void:
 	selected_seed = crop_id
 	selected_tool = 3
 	GameManager.hud.call("refresh_toolbar")
+
+
+func get_camera() -> Camera2D:
+	return camera
