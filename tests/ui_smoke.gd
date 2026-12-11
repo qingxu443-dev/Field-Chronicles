@@ -60,6 +60,34 @@ func _ready() -> void:
 	player.call("_tool_sickle", cell)
 	_check("镰刀收获入包", InventoryManager.get_count("crop_wheat") > 0)
 
+	# 滚轮切栏 + 物品说明浮层
+	var entries: Array = hud.call("hotbar_entries")
+	var start_idx: int = hud.call("current_hotbar_index", entries)
+	hud.call("cycle_hotbar", 1)
+	await get_tree().process_frame
+	var next_idx: int = hud.call("current_hotbar_index", entries)
+	_check("滚轮向下切到下一格", next_idx == (start_idx + 1) % entries.size(), "idx=%d" % next_idx)
+	hud.call("cycle_hotbar", -1)
+	await get_tree().process_frame
+	_check("滚轮向上切回原格", hud.call("current_hotbar_index", entries) == start_idx)
+	var popup: Control = hud.get("item_popup")
+	_check("物品说明浮层出现", popup != null and popup.visible)
+	var popup_name: Label = hud.get("popup_name")
+	_check("浮层显示物品名称", popup_name != null and popup_name.text != "")
+
+	# 作息限制：深夜还在屋外会提醒回家睡觉
+	TimeManager.total_minutes = 23 * 60 + 30
+	main.call("_process", 0.0)
+	await get_tree().process_frame
+	var toast_box: VBoxContainer = hud.get("toast_box")
+	var reminded := false
+	if toast_box != null:
+		for ch in toast_box.get_children():
+			if ch is Label and (ch as Label).text.contains("回农舍"):
+				reminded = true
+	_check("深夜在外提醒回家睡觉", reminded)
+	TimeManager.total_minutes = 6 * 60
+
 	# 触摸模式切换
 	hud.call("set_touch_mode", true)
 	await get_tree().process_frame

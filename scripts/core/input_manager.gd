@@ -52,6 +52,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			action_pressed.emit("use_tool")
 		elif mb.button_index == MOUSE_BUTTON_RIGHT:
 			action_pressed.emit("cancel")
+		elif mb.button_index == MOUSE_BUTTON_WHEEL_UP:
+			action_pressed.emit("hotbar_prev")
+		elif mb.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			action_pressed.emit("hotbar_next")
 		return
 	if event is InputEventKey:
 		var key := event as InputEventKey
