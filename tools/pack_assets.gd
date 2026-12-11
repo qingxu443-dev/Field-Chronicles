@@ -1,14 +1,14 @@
 extends SceneTree
 ## 正式素材打包器：把 assets/packs 下的 16×16 素材合成游戏使用的图集
-## 输出到 res://art/ 的布局与 tools/gen_assets.gd 一致（32px 网格），
+## 输出到 res://art/ 的布局与 tools/gen_assets.gd 完全一致（32px 网格），
 ## 因此 farm_world.gd / ui_manager.gd / player.gd 的图集坐标无需改动。
 ##
 ## 素材来源（本地放置，不入库：授权禁止再分发素材文件本身）：
 ##   assets/packs/core      农场核心素材
-##   assets/packs/seasons   农场季节
+##   assets/packs/seasons   农场季节（四季地形各出一张图集）
 ##   assets/packs/orchard   农场果园扩展素材
 ##   assets/packs/forest    森林乡村
-##   assets/packs/house     房屋室内素材
+##   assets/packs/house     房屋室内素材（合成 interior.png + interior.json，房间数据见 data/interiors.json）
 ##
 ## 运行：godot --headless --path <project> -s tools/pack_assets.gd
 
@@ -33,7 +33,7 @@ func _initialize() -> void:
 	_pack_buildings()
 	_pack_interior()
 	if _missing.is_empty():
-		print("[pack] 完成：7 张图集 + 3 张建筑图 + 1 张室内图集已写入 res://art")
+		print("[pack] 完成：四季地形 4 张 + 土壤/作物/物件/角色/图标 + 3 张建筑图 + 室内图集已写入 res://art")
 	else:
 		printerr("[pack] 完成但有 %d 个素材缺失，跳过项已留空：" % _missing.size())
 		for m in _missing:
@@ -118,24 +118,36 @@ func save(im: Image, name: String) -> void:
 
 
 # ---------------------------------------------------------------- 1 地形 8×3
-## 行 0-1 沿用原布局（地块 / 森林 / 桥），行 2 是河岸过渡瓦片
+## 每个季节一张图集：terrain_spring / summer / autumn / winter.png
+## 四张布局完全一致（行 0-1 地块、行 2 河岸过渡），farm_world 换季只换纹理，坐标不变。
+const SEASON_KEYS := ["spring", "summer", "autumn", "winter"]
+
+
 func _pack_terrain() -> void:
+	for key in SEASON_KEYS:
+		_pack_terrain_season(String(key), "terrain_%s.png" % key)
+	# 兼容旧引用：terrain.png 固定用春季
+	_pack_terrain_season("spring", "terrain.png")
+
+
+func _pack_terrain_season(season: String, out_name: String) -> void:
+	var sd := "seasons/native/%s/" % season
 	var im := canvas(8 * T, 3 * T)
 	# 第一行：草地 ×3 / 泥土 / 土路 / 水面 ×2 / 河滩
-	put(im, "orchard/native/floors/grass_1.png", 0, 0)
-	put(im, "orchard/native/floors/grass_2.png", 1, 0)
-	put(im, "orchard/native/floors/grass_3.png", 2, 0)
+	put(im, sd + "grass_1.png", 0, 0)
+	put(im, sd + "grass_2.png", 1, 0)
+	put(im, sd + "grass_3.png", 2, 0)
 	put(im, "orchard/native/floors/dirt.png", 3, 0)
-	put(im, "orchard/native/floors/dirt_path.png", 4, 0)
+	put(im, sd + "dirt_path.png", 4, 0)
 	put(im, "forest/native/terrain/water_1.png", 5, 0)
 	put(im, "forest/native/terrain/water_2.png", 6, 0)
 	put(im, "forest/native/terrain/sand.png", 7, 0)
-	# 第二行：森林地表 / 花地 / 木桥（T_FOREST_A/B、T_FLOWER、T_WOOD 用这几格）
-	put(im, "forest/native/terrain/grass_dark_1.png", 0, 1)
-	put(im, "forest/native/terrain/grass_dark_1.png", 1, 1)
-	put(im, "forest/native/terrain/grass_dark_2.png", 2, 1)
+	# 第二行：森林地表 / 草地 / 铺石 / 花地 / 土 / 木桥 / 耕地预览
+	put(im, sd + "grass_tall.png", 0, 1)
+	put(im, sd + "grass_tall.png", 1, 1)
+	put(im, sd + "grass_3.png", 2, 1)
 	put(im, "forest/native/terrain/cobble.png", 3, 1)
-	put(im, "orchard/native/floors/grass_flowers.png", 4, 1)
+	put(im, sd + "flower_a.png", 4, 1)
 	put(im, "forest/native/terrain/dirt_2.png", 5, 1)
 	put(im, "forest/native/terrain/bridge_h.png", 6, 1)
 	put(im, "orchard/native/floors/tilled_soil.png", 7, 1)
@@ -148,12 +160,12 @@ func _pack_terrain() -> void:
 	put(im, "forest/native/terrain/water_1.png", 5, 2)
 	put(im, "forest/native/terrain/water_2.png", 6, 2)
 	put(im, "forest/native/terrain/path_edge_s.png", 7, 2)
-	save(im, "terrain.png")
+	save(im, out_name)
 
 
 # ---------------------------------------------------------------- 2 土壤 6×3
 ## 列 0-3：已开垦，湿度由干到湿；列 4-5：未开垦（干/湿）
-## 行 0-2：砂土 / 黏土 / 壌土（用同族素材做色偏区分）
+## 行 0-2：砂土 / 黏土 / 壤土（用同族素材做色偏区分）
 func _pack_soil() -> void:
 	var im := canvas(6 * T, 3 * T)
 	var dry := load_png("core/native/soil/soil_tilled_dry.png")
@@ -204,7 +216,6 @@ const CROP_TINT := [
 ]
 const STAGE_ROW := [1, 1, 2, 3, 4]
 
-
 func _pack_crops() -> void:
 	var im := canvas(8 * T, 5 * T)
 	for art in 8:
@@ -237,7 +248,6 @@ const OBJ_SRC := [
 	"forest/native/nature/log_pile.png",
 ]
 
-
 func _pack_objects() -> void:
 	var im := canvas(12 * T, T)
 	for k in 12:
@@ -251,7 +261,6 @@ func _pack_objects() -> void:
 # ---------------------------------------------------------------- 5 角色 4×4
 ## 素材是单帧 16×16 角色，这里做 4 方向 × 4 帧的轻微位移，保留行走节奏
 const BOB := [Vector2i(0, 0), Vector2i(0, -2), Vector2i(0, 0), Vector2i(1, -1)]
-
 
 func _pack_player() -> void:
 	var im := canvas(4 * T, 4 * T)
@@ -303,7 +312,7 @@ func _coin(im: Image, cx: int) -> void:
 # ---------------------------------------------------------------- 7 建筑
 ## 建筑尺寸由 buildings.json 的格数决定（1 格 = 32px = 一个 16px 素材单位放大 2 倍）
 func _pack_buildings() -> void:
-	# 农舍 5×4 格：两层茅草顶 + 木构墙 + 砖砌烟囮 + 木门
+	# 农舍 5×4 格：两层茅草顶 + 木构墙 + 砖砧烟囡 + 木门
 	var house := canvas(5 * T, 4 * T)
 	fill(house, "orchard/native/walls/roof_thatch.png", 0, 0, 5, 2)
 	fill(house, "forest/native/village/wall_timber_frame.png", 0, 2, 5, 2)
