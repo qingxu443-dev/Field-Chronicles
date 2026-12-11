@@ -1,0 +1,14 @@
+# Godot 4 导入缓存与构建产物
+.godot/
+build/
+*.tmp
+*.translation
+
+# 美术资源：全部由 tools/gen_assets.gd 程序化生成、结果可复现，不入库
+# 首次克隆后运行 tools/bootstrap.ps1（或 bootstrap.sh）生成到 art/
+art/*.png
+art/*.import
+
+# 系统文件
+.DS_Store
+Thumbs.db

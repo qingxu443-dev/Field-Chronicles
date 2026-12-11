@@ -1,0 +1,49 @@
+; Engine configuration file.
+; 《沃野纪事》Field Chronicles - Playable Prototype
+config_version=5
+
+[application]
+
+config/name="沃野纪事 Field Chronicles"
+config/description="2D 俯视角深度农业模拟经营 - 初步可玩版本"
+run/main_scene="res://main.tscn"
+config/features=PackedStringArray("4.7", "GL Compatibility")
+config/icon="res://icon.svg"
+
+[autoload]
+
+TimeManager="*res://scripts/core/time_manager.gd"
+WeatherManager="*res://scripts/core/weather_manager.gd"
+SoilManager="*res://scripts/world/soil_manager.gd"
+CropManager="*res://scripts/world/crop_manager.gd"
+InventoryManager="*res://scripts/systems/inventory_manager.gd"
+EconomyManager="*res://scripts/systems/economy_manager.gd"
+BuildingManager="*res://scripts/world/building_manager.gd"
+GameManager="*res://scripts/core/game_manager.gd"
+SimulationScheduler="*res://scripts/core/simulation_scheduler.gd"
+SaveManager="*res://scripts/core/save_manager.gd"
+InputManager="*res://scripts/core/input_manager.gd"
+WorldManager="*res://scripts/core/world_manager.gd"
+
+[display]
+
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+window/handheld/orientation=1
+
+[gui]
+
+theme/default_font_multichannel_signed_distance_field=true
+
+[physics]
+
+common/physics_ticks_per_second=60
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+textures/canvas_textures/default_texture_filter=0
+environment/defaults/default_clear_color=Color(0.11, 0.13, 0.12, 1)

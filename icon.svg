@@ -1,0 +1,9 @@
+<svg width="128" height="128" viewBox="0 0 128 128" xmlns="http://www.w3.org/2000/svg">
+  <rect width="128" height="128" rx="24" fill="#6d9c48"/>
+  <rect y="88" width="128" height="40" fill="#7d5c3e" rx="0"/>
+  <path d="M64 96V52" stroke="#4f7a2e" stroke-width="7" stroke-linecap="round"/>
+  <path d="M64 62c-16 0-26-10-26-24 14 0 26 8 26 24z" fill="#8fc45e"/>
+  <path d="M64 70c16 0 26-10 26-24-14 0-26 8-26 24z" fill="#a8d67a"/>
+  <circle cx="64" cy="46" r="7" fill="#e3c766"/>
+  <text x="64" y="118" font-size="18" text-anchor="middle" fill="#f4e9d2" font-family="sans-serif">沃野</text>
+</svg>
