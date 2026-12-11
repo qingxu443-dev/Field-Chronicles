@@ -4,10 +4,14 @@ build/
 *.tmp
 *.translation
 
-# 美术资源：全部由 tools/gen_assets.gd 程序化生成、结果可复现，不入库
+# 美术产物：由 tools/pack_assets.gd（正式素材）或 tools/gen_assets.gd（临时程序化素材）生成，不入库
 # 首次克隆后运行 tools/bootstrap.ps1（或 bootstrap.sh）生成到 art/
 art/*.png
 art/*.import
+
+# 正式素材源文件：授权为「可商用、禁止再分发素材文件本身」，因此不入库
+# 本地放置到 assets/packs/{core,seasons,orchard,forest,house}/native/ 后运行 tools/pack_assets.gd
+assets/
 
 # 系统文件
 .DS_Store
