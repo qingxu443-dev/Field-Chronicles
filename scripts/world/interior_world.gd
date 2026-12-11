@@ -285,7 +285,12 @@ func activate(action: String, text: String = "") -> void:
 		"warehouse":
 			GameManager.hud.call("open_panel", "warehouse")
 		"sleep":
+			# 作息限制：只有农舍的床能睡，仓库商店里只能歇脚
+			if building_id != "house":
+				GameManager.notify("这里没有床，得回农舍睡")
+				return
 			TimeManager.sleep_until_morning()
+			SaveManager.save_game(0, true)
 			GameManager.notify("一觉睡到第二天早上 6:00")
 		"say":
 			GameManager.notify(text)

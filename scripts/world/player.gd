@@ -243,14 +243,16 @@ func _update_prompt() -> void:
 
 func set_tool(index: int) -> void:
 	selected_tool = clampi(index, 0, 3)
+	# 切回工具时清掉指定的种子，避免“锄头 + 小麦种子”这种混合状态
+	selected_seed = ""
 	GameManager.hud.call("refresh_toolbar")
+
+
+func get_camera() -> Camera2D:
+	return camera
 
 
 func set_seed(crop_id: String) -> void:
 	selected_seed = crop_id
 	selected_tool = 3
 	GameManager.hud.call("refresh_toolbar")
-
-
-func get_camera() -> Camera2D:
-	return camera
