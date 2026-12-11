@@ -33,7 +33,9 @@ func has_save(slot: int) -> bool:
 func _collect() -> Dictionary:
 	var player_pos := {"x": 0.0, "y": 0.0}
 	if GameManager.player != null:
-		player_pos = {"x": GameManager.player.position.x, "y": GameManager.player.position.y}
+		# 在室内存档时记录进屋前的室外位置，读档后回到门口而不是室内的坐标
+		var pos: Vector2 = GameManager.exterior_pos if GameManager.is_inside() else GameManager.player.position
+		player_pos = {"x": pos.x, "y": pos.y}
 	return {
 		"version": SAVE_VERSION,
 		"saved_at": Time.get_datetime_string_from_system(false, true),
