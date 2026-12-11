@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # 沃野纪事 · 资源初始化脚本（macOS / Linux）
-# 本仓库不提交 art/*.png（由 tools/gen_assets.gd 程序化生成、结果可复现），首次克隆后运行本脚本。
+# 本仓库不提交 art/*.png，也不提交 assets/ 下的素材原件（授权禁止再分发）。
+#   - assets/packs 就位时：调 tools/pack_assets.gd，把正式像素素材合成为 art/ 图集
+#   - 没有素材时：回退到 tools/gen_assets.gd 生成程序化占位美术
 # 用法： bash tools/bootstrap.sh [--test]
 set -euo pipefail
 
@@ -22,8 +24,13 @@ fi
 echo "[bootstrap] Godot: $GODOT_BIN"
 mkdir -p art
 
-echo "[bootstrap] 1/2 生成程序化美术资源 ..."
-"$GODOT_BIN" --headless --path "$ROOT" -s tools/gen_assets.gd
+if [ -d assets/packs ]; then
+  echo "[bootstrap] 1/2 打包正式素材（assets/packs 已就位）..."
+  "$GODOT_BIN" --headless --path "$ROOT" -s tools/pack_assets.gd
+else
+  echo "[bootstrap] 1/2 生成程序化占位资源（未找到 assets/packs）..."
+  "$GODOT_BIN" --headless --path "$ROOT" -s tools/gen_assets.gd
+fi
 
 echo "[bootstrap] 2/2 导入资源 ..."
 "$GODOT_BIN" --headless --path "$ROOT" --import

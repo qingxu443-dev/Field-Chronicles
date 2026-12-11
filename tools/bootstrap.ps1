@@ -1,7 +1,8 @@
 # 沃野纪事 · 资源初始化脚本（Windows / PowerShell 7+）
-# 用途：本仓库不提交 art/*.png（全部由 tools/gen_assets.gd 程序化生成、结果可复现），
-#       首次克隆后运行本脚本即可生成美术资源并导入。
-# 用法：  pwsh -File tools/bootstrap.ps1            # 生成资源 + 导入
+# 本仓库不提交 art/*.png，也不提交 assets/ 下的素材原件（授权禁止再分发）。
+#   - assets/packs 就位时：调 tools/pack_assets.gd，把正式像素素材合成为 art/ 图集
+#   - 没有素材时：回退到 tools/gen_assets.gd 生成程序化占位美术
+# 用法：  pwsh -File tools/bootstrap.ps1            # 打包/生成资源 + 导入
 #         pwsh -File tools/bootstrap.ps1 -Test     # 再跑一遍自动化测试
 
 param(
@@ -32,9 +33,14 @@ Write-Host "[bootstrap] Godot: $exe"
 
 if (-not (Test-Path "$root\art")) { New-Item -ItemType Directory -Path "$root\art" | Out-Null }
 
-Write-Host "[bootstrap] 1/2 生成程序化美术资源 ..."
-& $exe --headless --path $root -s tools/gen_assets.gd
-if ($LASTEXITCODE -ne 0) { throw "生成资源失败（exit $LASTEXITCODE）" }
+if (Test-Path "$root\assets\packs") {
+    Write-Host "[bootstrap] 1/2 打包正式素材（assets/packs 已就位）..."
+    & $exe --headless --path $root -s tools/pack_assets.gd
+} else {
+    Write-Host "[bootstrap] 1/2 生成程序化占位资源（未找到 assets/packs）..."
+    & $exe --headless --path $root -s tools/gen_assets.gd
+}
+if ($LASTEXITCODE -ne 0) { throw "资源生成失败（exit $LASTEXITCODE）" }
 
 Write-Host "[bootstrap] 2/2 导入资源 ..."
 & $exe --headless --path $root --import
