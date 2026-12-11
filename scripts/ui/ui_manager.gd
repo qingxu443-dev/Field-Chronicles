@@ -395,8 +395,18 @@ func seed_desc(crop_id: String) -> String:
 	if not names.is_empty():
 		parts.append("可种：%s季" % "".join(PackedStringArray(names)))
 	parts.append("%.0f 天成熟" % float(d.get("grow_days", 0.0)))
+	parts.append("需水%s" % water_need_text(float(d.get("water_need", 0.5))))
 	parts.append("售价 %d 金币" % int(d.get("sell_price", 0)))
 	return " · ".join(PackedStringArray(parts))
+
+
+## 把 0~1 的需水系数说成人话，避免玩家对着小数猜
+func water_need_text(need: float) -> String:
+	if need <= 0.42:
+		return "少"
+	if need <= 0.52:
+		return "中"
+	return "多"
 
 
 func current_hotbar_index(entries: Array) -> int:
