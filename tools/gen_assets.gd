@@ -277,7 +277,7 @@ func _soil_tile(im: Image, cx: int, cy: int, base: Color, col: int, row: int) ->
 		for x in T:
 			px(im, ox + x, oy + y, jitter(c, rng, 0.035))
 	if col < 4:
-		# 田城：柔和的城沟 + 土块
+		# 田垄：柔和的垄沟 + 土块
 		for y in range(2, T, 8):
 			rect(im, ox, oy + y, T, 3, c.darkened(0.12))
 			line(im, ox, oy + y + 3, ox + T - 1, oy + y + 3, c.lightened(0.09))
@@ -318,3 +318,444 @@ func _soil_tile(im: Image, cx: int, cy: int, base: Color, col: int, row: int) ->
 			px(im, gx, gy, C_GRASS_D)
 			px(im, gx, gy + 1, C_GRASS_D.darkened(0.12))
 			px(im, gx + 1, gy + 1, C_GRASS_D)
+
+# ---------------------------------------------------------------- crops
+const CROP_ART := [
+	{"form": "tall", "leaf": "#b5a04a", "accent": "#e8cc72"},
+	{"form": "tall", "leaf": "#4f8f3a", "accent": "#e8c65a"},
+	{"form": "root", "leaf": "#4a7f38", "accent": "#c9a76a"},
+	{"form": "root", "leaf": "#58934a", "accent": "#d9732f"},
+	{"form": "bush", "leaf": "#417a3a", "accent": "#cf4a3a"},
+	{"form": "low", "leaf": "#4a8a42", "accent": "#cf3f46"},
+	{"form": "vine", "leaf": "#4f7a34", "accent": "#d97a2b"},
+	{"form": "rosette", "leaf": "#7ab85c", "accent": "#a8d67a"},
+]
+
+func _gen_crops() -> void:
+	var im := new_img(T * 8, T * 5)
+	for c in 8:
+		var info: Dictionary = CROP_ART[c]
+		for s in 5:
+			_crop_cell(im, c * T, s * T, c, s, info)
+	save(im, "crops.png")
+
+func _crop_cell(im: Image, ox: int, oy: int, crop: int, stage: int, info: Dictionary) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 200 + crop * 13 + stage
+	var leaf := Color(info["leaf"])
+	var accent := Color(info["accent"])
+	var form := String(info["form"])
+	var cx := 16
+	var bottom := 30
+	var h: int = [3, 8, 14, 19, 24][stage]
+	# 根影
+	disc(im, ox + cx, oy + bottom, 3, Color(0, 0, 0, 0.10))
+	if stage == 0:
+		px(im, ox + cx, oy + bottom - 2, leaf.darkened(0.2))
+		px(im, ox + cx, oy + bottom - 3, leaf)
+		px(im, ox + cx - 1, oy + bottom - 3, leaf.lightened(0.12))
+		px(im, ox + cx, oy + bottom - 1, Color("#7a5a3c"))
+		return
+	match form:
+		"tall":
+			for k in 2:
+				var sx := cx - 1 + k * 2
+				line(im, ox + sx, oy + bottom, ox + sx, oy + bottom - h, leaf.darkened(0.18))
+			for i in range(1, h - 2, 3):
+				var side := -1 if i % 2 == 0 else 1
+				var lw := 2 + int(float(i) / float(h) * 3.0)
+				for k in lw:
+					px(im, ox + cx + side * (1 + k), oy + bottom - i, leaf.lightened(0.06))
+			if stage >= 3:
+				var ears: int = 2 if stage == 3 else 4
+				for e in ears:
+					var ey: int = oy + bottom - h + e * 3 + 1
+					var ex := ox + cx + (e % 2) * 3 - 1
+					rect(im, ex, ey, 2, 3, accent)
+					px(im, ex, ey - 1, accent.lightened(0.18))
+			if stage == 4:
+				rect(im, ox + cx - 1, oy + bottom - h - 1, 3, 2, accent.lightened(0.1))
+		"bush":
+			var r := 4.0 + stage * 1.6
+			disc(im, ox + cx, oy + bottom - h * 0.55, r, leaf.darkened(0.12))
+			disc(im, ox + cx - 1, oy + bottom - h * 0.62, r * 0.78, leaf)
+			disc(im, ox + cx - 2, oy + bottom - h * 0.70, r * 0.5, leaf.lightened(0.14))
+			if stage >= 3:
+				var n := 2 if stage == 3 else 5
+				for f in n:
+					var fx := ox + cx + rng.randi_range(int(-r), int(r))
+					var fy := oy + bottom - h * 0.5 + rng.randi_range(int(-r * 0.6), int(r * 0.6))
+					disc(im, fx, fy, 1.6, accent)
+					px(im, fx - 1, fy - 1, accent.lightened(0.3))
+		"root":
+			for i in h:
+				var a := -1.2 + float(i) / float(max(h - 1, 1)) * 2.4
+				var lx := cx + int(sin(a) * (4.0 + stage))
+				var ly := bottom - 2 - int(float(i) * 0.55) - stage
+				if ly > 1:
+					line(im, ox + cx, oy + bottom - 1, ox + lx, oy + ly, leaf.darkened(0.15))
+					px(im, ox + lx, oy + ly - 1, leaf)
+					px(im, ox + lx + (1 if a > 0 else -1), oy + ly, leaf.lightened(0.12))
+			if stage >= 3:
+				var rr := 2.0 + (stage - 3) * 2.0
+				disc(im, ox + cx, oy + bottom, rr, accent)
+				px(im, ox + cx, oy + bottom - int(rr), accent.lightened(0.3))
+		"vine":
+			for i in 5:
+				var vx := cx - 8 + i * 4
+				line(im, ox + cx, oy + bottom - 1, ox + vx, oy + bottom - 3, leaf.darkened(0.2))
+				disc(im, ox + vx, oy + bottom - 4, 2.0 + stage * 0.5, leaf)
+			if stage >= 3:
+				var rr := 3.0 + (stage - 3) * 3.0
+				disc(im, ox + cx, oy + bottom - int(rr * 0.5), rr, accent)
+				disc(im, ox + cx - 1, oy + bottom - int(rr * 0.5) - 1, rr * 0.5, accent.lightened(0.16))
+				px(im, ox + cx, oy + bottom - int(rr * 0.5) - int(rr), leaf.darkened(0.2))
+		"rosette":
+			var r2 := 3.0 + stage * 1.8
+			disc(im, ox + cx, oy + bottom - r2, r2, leaf.darkened(0.18))
+			disc(im, ox + cx, oy + bottom - r2 - 1, r2 * 0.75, leaf)
+			disc(im, ox + cx - 1, oy + bottom - r2 - 2, r2 * 0.45, leaf.lightened(0.18))
+			if stage == 4:
+				disc(im, ox + cx, oy + bottom - r2 - 2, r2 * 0.28, accent)
+		"low":
+			var r3 := 3.0 + stage * 1.4
+			disc(im, ox + cx, oy + bottom - 2, r3, leaf.darkened(0.15))
+			disc(im, ox + cx - 1, oy + bottom - 3, r3 * 0.7, leaf)
+			if stage >= 3:
+				var n2 := 3 if stage == 3 else 6
+				for f in n2:
+					var fx := ox + cx + rng.randi_range(int(-r3), int(r3))
+					var fy := oy + bottom - 2 + rng.randi_range(-2, 2)
+					disc(im, fx, fy, 1.5, accent)
+					px(im, fx, fy - 1, accent.lightened(0.35))
+
+# ---------------------------------------------------------------- objects
+func _gen_objects() -> void:
+	var im := new_img(64 * 6, 64)
+	_tree(im, 0, 0, 3, 2)
+	_tree(im, 1, 0, 2, 2)
+	_bush(im, 2, 0)
+	_rock(im, 3, 0, 2)
+	_rock(im, 4, 0, 1)
+	_stump(im, 5, 0)
+	save(im, "objects.png")
+
+func _tree(im: Image, cx: int, cy: int, size: int, _sub: int) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 300 + cx
+	var ox := cx * 64
+	var oy := cy * 64
+	var cxs := ox + 32
+	var trunk_top := oy + 26
+	if size >= 3:
+		disc(im, cxs + 4, oy + 52, 18, Color(0, 0, 0, 0.12))
+		rect(im, cxs - 4, trunk_top, 8, 60 - 26, Color("#63442b"))
+		rect(im, cxs - 4, trunk_top, 3, 60 - 26, Color("#7a5636"))
+		line(im, cxs + 4, trunk_top, cxs + 4, oy + 59, Color("#4d331f"))
+	for k in 7:
+		var r := rng.randf_range(9.0, 15.0)
+		var rx := cxs + rng.randi_range(-14, 14)
+		var ry := oy + rng.randi_range(14, 34)
+		disc(im, rx, ry, r, Color("#2f5a30"))
+	for k in 6:
+		var r2 := rng.randf_range(7.0, 12.0)
+		var rx2 := cxs + rng.randi_range(-13, 13) - 2
+		var ry2 := oy + rng.randi_range(12, 32) - 2
+		disc(im, rx2, ry2, r2, Color("#3d7238"))
+	for k in 5:
+		var r3 := rng.randf_range(4.0, 8.0)
+		var rx3 := cxs + rng.randi_range(-11, 11) - 3
+		var ry3 := oy + rng.randi_range(10, 26) - 3
+		disc(im, rx3, ry3, r3, Color("#4f8b41"))
+	for k in 12:
+		var rx4 := cxs + rng.randi_range(-16, 16)
+		var ry4 := oy + rng.randi_range(6, 40)
+		if im.get_pixel(rx4, ry4).a > 0.1:
+			px(im, rx4, ry4, Color("#63a24f"))
+	if size == 2:
+		rect(im, cxs - 3, trunk_top + 6, 6, 30, Color("#63442b"))
+
+func _bush(im: Image, cx: int, cy: int) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 777
+	var ox := cx * 64
+	var oy := cy * 64
+	disc(im, ox + 32, oy + 46, 14, Color(0, 0, 0, 0.10))
+	disc(im, ox + 24, oy + 40, 10, Color("#356430"))
+	disc(im, ox + 40, oy + 40, 11, Color("#356430"))
+	disc(im, ox + 32, oy + 34, 12, Color("#3d7238"))
+	disc(im, ox + 30, oy + 31, 8, Color("#4f8b41"))
+	for i in 14:
+		var bx := ox + rng.randi_range(18, 46)
+		var by := oy + rng.randi_range(24, 48)
+		if im.get_pixel(bx, by).a > 0.1:
+			px(im, bx, by, Color("#63a24f"))
+	for i in 5:
+		var bx2 := ox + rng.randi_range(20, 44)
+		var by2 := oy + rng.randi_range(28, 44)
+		if im.get_pixel(bx2, by2).a > 0.1:
+			px(im, bx2, by2, Color("#b4404a"))
+
+func _rock(im: Image, cx: int, cy: int, size: int) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 555 + cx
+	var ox := cx * 64
+	var oy := cy * 64
+	var base := Color("#8a8a82")
+	if size >= 2:
+		disc(im, ox + 34, oy + 52, 16, Color(0, 0, 0, 0.12))
+		for k in 4:
+			disc(im, ox + 30 + rng.randi_range(-8, 8), oy + 42 + rng.randi_range(-6, 6), rng.randf_range(7, 12), base.darkened(0.15))
+		for k in 3:
+			disc(im, ox + 28 + rng.randi_range(-6, 6), oy + 38 + rng.randi_range(-6, 4), rng.randf_range(6, 10), base.lightened(0.06))
+		for k in 8:
+			var rx := ox + rng.randi_range(14, 50)
+			var ry := oy + rng.randi_range(26, 54)
+			if im.get_pixel(rx, ry).a > 0.4:
+				px(im, rx, ry, base.lightened(0.2))
+		disc(im, ox + 26, oy + 33, 5, Color("#a5a59c"))
+	else:
+		disc(im, ox + 32, oy + 50, 8, Color(0, 0, 0, 0.10))
+		disc(im, ox + 32, oy + 44, 8, base.darkened(0.1))
+		disc(im, ox + 30, oy + 41, 5, base.lightened(0.1))
+		px(im, ox + 29, oy + 39, Color("#b0b0a6"))
+
+func _stump(im: Image, cx: int, cy: int) -> void:
+	var ox := cx * 64
+	var oy := cy * 64
+	disc(im, ox + 32, oy + 50, 12, Color(0, 0, 0, 0.10))
+	rect(im, ox + 22, oy + 38, 20, 16, Color("#63442b"))
+	rect(im, ox + 22, oy + 38, 20, 4, Color("#8a6a48"))
+	rect(im, ox + 26, oy + 34, 12, 5, Color("#a98a63"))
+	for i in 4:
+		px(im, ox + 27 + i * 3, oy + 36, Color("#7a5636"))
+
+# ---------------------------------------------------------------- buildings
+func _gen_buildings() -> void:
+	var house := new_img(128, 96)
+	_building_box(house, 128, 96, Color("#cbb18c"), Color("#9b4a3f"), true)
+	save(house, "building_house.png")
+
+	var wh := new_img(128, 96)
+	_building_box(wh, 128, 96, Color("#b89a74"), Color("#7a4a32"), false)
+	rect(wh, 40, 52, 48, 40, Color("#8a5b36"))
+	rect(wh, 40, 52, 48, 3, Color("#5f3a22"))
+	for x in range(46, 88, 9):
+		line(wh, x, 55, x, 91, Color("#6d4527"))
+	rect(wh, 62, 52, 3, 40, Color("#5f3a22"))
+	rect(wh, 58, 62, 11, 3, Color("#c9c2b0"))
+	save(wh, "building_warehouse.png")
+
+	var shop := new_img(96, 96)
+	_building_box(shop, 96, 96, Color("#d5bd93"), Color("#4e6b8c"), false)
+	for i in 8:
+		var c := Color("#c1503f") if i % 2 == 0 else Color("#e8dfc8")
+		rect(shop, 12 + i * 10, 46, 10, 12, c)
+	rect(shop, 10, 58, 76, 2, Color("#8a6a48"))
+	rect(shop, 22, 66, 20, 16, Color("#7fa8c4"))
+	rect(shop, 54, 66, 20, 16, Color("#7fa8c4"))
+	rect(shop, 22, 66, 20, 2, Color("#5c7f99"))
+	rect(shop, 54, 66, 20, 2, Color("#5c7f99"))
+	rect(shop, 30, 30, 36, 12, Color("#f0e2bd"))
+	rect(shop, 30, 30, 36, 1, Color("#9b4a3f"))
+	save(shop, "building_shop.png")
+
+func _building_box(im: Image, w: int, h: int, wall: Color, roof: Color, _chimney: bool) -> void:
+	rect(im, 4, h - 8, w - 8, 6, Color(0, 0, 0, 0.16))
+	rect(im, 10, 40, w - 20, h - 46, wall)
+	for y in range(41, h - 6, 8):
+		line(im, 10, y, w - 11, y, wall.darkened(0.07))
+	for x in range(10, w - 9, 16):
+		line(im, x, 40, x, h - 7, wall.darkened(0.05))
+	rect(im, 8, 38, w - 16, 4, Color(0, 0, 0, 0.14))
+	for i in 16:
+		var yy := 6 + i * 2
+		var inset := int((16 - i) * 1.9)
+		var c := roof.lerp(roof.lightened(0.12), float(i) / 16.0)
+		rect(im, 6 + inset, yy, w - 12 - inset * 2, 2, c)
+	rect(im, 4, 36, w - 8, 5, roof.darkened(0.25))
+	rect(im, w / 2 - 20, 6, 40, 1, roof.lightened(0.3))
+	rect(im, w / 2 - 9, h - 30, 18, 24, Color("#7a5233"))
+	rect(im, w / 2 - 9, h - 30, 18, 2, Color("#59391f"))
+	px(im, w / 2 + 5, h - 18, Color("#e0c26a"))
+	rect(im, 22, 56, 18, 16, Color("#82a9bf"))
+	rect(im, w - 40, 56, 18, 16, Color("#82a9bf"))
+	rect(im, 22, 56, 18, 1, Color("#5c7f99"))
+	rect(im, w - 40, 56, 18, 1, Color("#5c7f99"))
+	rect(im, w / 2 - 11, h - 32, 22, 2, Color("#59391f"))
+	rect(im, 10, h - 8, w - 20, 4, Color("#8b8378"))
+
+# ---------------------------------------------------------------- player
+func _gen_player() -> void:
+	var im := new_img(T * 4, T * 4)
+	for dir in 4:
+		for f in 4:
+			_player_frame(im, f * T, dir * T, dir, f)
+	save(im, "player.png")
+
+func _player_frame(im: Image, ox: int, oy: int, dir: int, frame: int) -> void:
+	var skin := Color("#e8b891")
+	var shirt := Color("#3f6f9c")
+	var shirt_d := Color("#345b80")
+	var pants := Color("#4e4034")
+	var hat := Color("#e2c873")
+	var hat_d := Color("#c0a552")
+	var bob := 0
+	var leg := 0
+	if frame == 1:
+		leg = 1
+	elif frame == 3:
+		leg = -1
+	disc(im, ox + 16, oy + 30, 7, Color(0, 0, 0, 0.18))
+	if leg != 0:
+		bob = 1
+	rect(im, ox + 12, oy + 25 - bob, 3, 5, pants)
+	rect(im, ox + 17, oy + 25 - bob, 3, 5, pants)
+	if leg > 0:
+		rect(im, ox + 11, oy + 24 - bob, 3, 5, pants)
+	elif leg < 0:
+		rect(im, ox + 18, oy + 24 - bob, 3, 5, pants)
+	rect(im, ox + 12, oy + 29 - bob, 3, 2, Color("#2f2823"))
+	rect(im, ox + 17, oy + 29 - bob, 3, 2, Color("#2f2823"))
+	rect(im, ox + 11, oy + 16 - bob, 10, 10, shirt)
+	rect(im, ox + 11, oy + 16 - bob, 10, 3, shirt.lightened(0.08))
+	rect(im, ox + 19, oy + 16 - bob, 2, 10, shirt_d)
+	if dir == 1:
+		rect(im, ox + 9, oy + 18 - bob, 3, 6, shirt)
+		rect(im, ox + 9, oy + 23 - bob, 3, 2, skin)
+	elif dir == 2:
+		rect(im, ox + 20, oy + 18 - bob, 3, 6, shirt)
+		rect(im, ox + 20, oy + 23 - bob, 3, 2, skin)
+	else:
+		rect(im, ox + 8, oy + 18 - bob, 3, 6, shirt)
+		rect(im, ox + 21, oy + 18 - bob, 3, 6, shirt)
+		rect(im, ox + 8, oy + 23 - bob, 3, 2, skin)
+		rect(im, ox + 21, oy + 23 - bob, 3, 2, skin)
+	rect(im, ox + 12, oy + 9 - bob, 8, 8, skin)
+	if dir == 0:
+		px(im, ox + 14, oy + 12 - bob, Color("#3a2f28"))
+		px(im, ox + 17, oy + 12 - bob, Color("#3a2f28"))
+		rect(im, ox + 15, oy + 14 - bob, 2, 1, Color("#c98d6a"))
+	elif dir == 1:
+		px(im, ox + 13, oy + 12 - bob, Color("#3a2f28"))
+		rect(im, ox + 12, oy + 9 - bob, 3, 8, Color("#6b4a2f"))
+	elif dir == 2:
+		px(im, ox + 18, oy + 12 - bob, Color("#3a2f28"))
+		rect(im, ox + 17, oy + 9 - bob, 3, 8, Color("#6b4a2f"))
+	else:
+		rect(im, ox + 12, oy + 9 - bob, 8, 8, Color("#6b4a2f"))
+	rect(im, ox + 9, oy + 8 - bob, 14, 2, hat_d)
+	rect(im, ox + 11, oy + 5 - bob, 10, 4, hat)
+	rect(im, ox + 11, oy + 5 - bob, 10, 1, hat.lightened(0.15))
+	rect(im, ox + 9, oy + 7 - bob, 14, 1, Color("#b08d3e"))
+
+# ---------------------------------------------------------------- icons
+func _gen_icons() -> void:
+	var im := new_img(T * 6, T)
+	_icon_hoe(im, 0)
+	_icon_can(im, 1)
+	_icon_sickle(im, 2)
+	_icon_bag(im, 3)
+	_icon_coin(im, 4)
+	_icon_crate(im, 5)
+	save(im, "icons.png")
+
+func _icon_hoe(im: Image, cx: int) -> void:
+	var ox := cx * T
+	line(im, ox + 9, 24, ox + 22, 8, Color("#8a5b36"))
+	line(im, ox + 10, 24, ox + 23, 8, Color("#a97944"))
+	rect(im, ox + 19, 6, 9, 5, Color("#b9bcc0"))
+	rect(im, ox + 19, 6, 9, 2, Color("#d8dade"))
+	rect(im, ox + 9, 23, 4, 4, Color("#6b4527"))
+
+func _icon_can(im: Image, cx: int) -> void:
+	var ox := cx * T
+	rect(im, ox + 8, 14, 13, 12, Color("#6f8fa6"))
+	rect(im, ox + 8, 14, 13, 3, Color("#8aadc4"))
+	rect(im, ox + 19, 16, 4, 4, Color("#6f8fa6"))
+	line(im, ox + 22, 16, ox + 27, 10, Color("#6f8fa6"))
+	line(im, ox + 23, 17, ox + 28, 11, Color("#8aadc4"))
+	rect(im, ox + 11, 10, 7, 3, Color("#c9cdd2"))
+	px(im, ox + 12, 25, Color("#5f7c90"))
+
+func _icon_sickle(im: Image, cx: int) -> void:
+	var ox := cx * T
+	line(im, ox + 16, 26, ox + 16, 14, Color("#8a5b36"))
+	line(im, ox + 17, 26, ox + 17, 14, Color("#a97944"))
+	for i in 10:
+		var ang := PI * (0.15 + float(i) / 12.0)
+		var x := int(ox + 16 + cos(ang) * 9)
+		var y := int(12 - sin(ang) * 8 + 4)
+		px(im, x, y, Color("#c9ced4"))
+		px(im, x, y + 1, Color("#9aa0a8"))
+	rect(im, ox + 14, 27, 5, 3, Color("#6b4527"))
+
+func _icon_bag(im: Image, cx: int) -> void:
+	var ox := cx * T
+	for y in 12:
+		for x in 18:
+			if (x - 9) * (x - 9) + (y - 8) * (y - 8) < 90:
+				px(im, ox + 7 + x, 8 + y, Color("#c9b287"))
+			if (x - 9) * (x - 9) + (y - 8) * (y - 8) < 70:
+				px(im, ox + 7 + x, 8 + y, Color("#ddc79b"))
+	rect(im, ox + 12, 6, 8, 3, Color("#a98a5e"))
+	rect(im, ox + 13, 15, 10, 2, Color("#8a6a48"))
+	px(im, ox + 17, 18, Color("#b8975f"))
+
+func _icon_coin(im: Image, cx: int) -> void:
+	var ox := cx * T
+	disc(im, ox + 16, 16, 9, Color("#d8a93a"))
+	disc(im, ox + 16, 16, 7, Color("#f0cb63"))
+	disc(im, ox + 15, 14, 4, Color("#f8e090"))
+	rect(im, ox + 15, 11, 2, 10, Color("#c9952c"))
+	rect(im, ox + 13, 13, 6, 2, Color("#c9952c"))
+
+func _icon_crate(im: Image, cx: int) -> void:
+	var ox := cx * T
+	rect(im, ox + 6, 11, 20, 15, Color("#a97944"))
+	rect(im, ox + 6, 11, 20, 2, Color("#c08f57"))
+	rect(im, ox + 6, 24, 20, 2, Color("#7a5330"))
+	line(im, ox + 6, 11, ox + 26, 26, Color("#8a5b36"))
+	line(im, ox + 6, 26, ox + 26, 11, Color("#8a5b36"))
+	rect(im, ox + 6, 18, 20, 2, Color("#8a5b36"))
+
+# ---------------------------------------------------------------- ui
+func _gen_ui() -> void:
+	var panel := new_img(48, 48)
+	rect(panel, 0, 0, 48, 48, Color("#efe1c4"))
+	rect(panel, 0, 0, 48, 48, Color("#c9ab7d"))
+	rect(panel, 3, 3, 42, 42, Color("#f4e9d2"))
+	rect(panel, 3, 3, 42, 1, Color("#fdf7e8"))
+	rect(panel, 4, 4, 40, 40, Color("#f4e9d2"))
+	rect(panel, 3, 3, 42, 42, Color("#e6d6b6"))
+	rect(panel, 4, 4, 40, 40, Color("#f7eedb"))
+	rect(panel, 4, 4, 40, 1, Color("#fffcf2"))
+	rect(panel, 4, 43, 40, 1, Color("#ddc9a4"))
+	save(panel, "ui_panel.png")
+
+	var slot := new_img(48, 48)
+	rect(slot, 0, 0, 48, 48, Color("#8d7452"))
+	rect(slot, 2, 2, 44, 44, Color("#3a3128"))
+	rect(slot, 3, 3, 42, 42, Color("#4a3f33"))
+	rect(slot, 3, 3, 42, 1, Color("#5c4f40"))
+	rect(slot, 2, 2, 44, 2, Color("#6b5540"))
+	save(slot, "ui_slot.png")
+
+	var btn := new_img(48, 48)
+	rect(btn, 0, 0, 48, 48, Color("#7a5b33"))
+	rect(btn, 1, 1, 46, 46, Color("#b08a52"))
+	rect(btn, 1, 1, 46, 4, Color("#c9a065"))
+	rect(btn, 1, 42, 46, 5, Color("#8f6a3c"))
+	save(btn, "ui_button.png")
+
+	var cur := new_img(32, 32)
+	for i in 32:
+		px(cur, i, 0, Color("#ffe9a3"))
+		px(cur, i, 31, Color("#ffe9a3"))
+		px(cur, 0, i, Color("#ffe9a3"))
+		px(cur, 31, i, Color("#ffe9a3"))
+	rect(cur, 1, 1, 30, 1, Color(1, 0.92, 0.64, 0.45))
+	rect(cur, 1, 30, 30, 1, Color(1, 0.92, 0.64, 0.45))
+	rect(cur, 1, 1, 1, 30, Color(1, 0.92, 0.64, 0.45))
+	rect(cur, 30, 1, 1, 30, Color(1, 0.92, 0.64, 0.45))
+	save(cur, "cursor.png")
