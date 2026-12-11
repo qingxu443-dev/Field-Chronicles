@@ -120,6 +120,18 @@ func _ready() -> void:
 	_check("深夜在外提醒回家睡觉", reminded)
 	TimeManager.total_minutes = 6 * 60
 
+	# 物品说明：成熟天数 + 需水
+	var desc: String = hud.call("seed_desc", "wheat")
+	_check("种子说明含需水与成熟天数", desc.contains("需水") and desc.contains("4 天成熟"), desc)
+	_check("需水分档：干旱作物少、喜水作物多",
+		String(hud.call("water_need_text", 0.38)) == "少" and String(hud.call("water_need_text", 0.6)) == "多")
+
+	# 作物按季染色
+	var world: Node = main.get("world")
+	_check("秋季作物染色偏枯黄", world.call("_crop_tint", 2) != Color(1, 1, 1))
+	_check("冬季作物染色偏冷", world.call("_crop_tint", 3).b > world.call("_crop_tint", 3).r)
+	_check("春季作物不染色", world.call("_crop_tint", 0) == Color(1, 1, 1))
+
 	# 触摸模式切换
 	hud.call("set_touch_mode", true)
 	await get_tree().process_frame
