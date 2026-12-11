@@ -1,0 +1,368 @@
+extends CanvasLayer
+## UIManager —— HUD、工具栏、提示、Toast 与面板调度
+## PC 与手机共用同一套界面，手机额外显示虚拟摇杆与触屏按钮
+
+const PANEL_SCRIPT := preload("res://scripts/ui/ui_panels.gd")
+const TOUCH_SCRIPT := preload("res://scripts/ui/touch_controls.gd")
+const MAP_SCRIPT := preload("res://scripts/ui/map_view.gd")
+
+var theme_res: Theme
+var root: Control
+var top_bar: PanelContainer
+var date_label: Label
+var clock_label: Label
+var weather_label: Label
+var money_label: Label
+var speed_button: Button
+var toolbar: HBoxContainer
+var prompt_label: Label
+var toast_box: VBoxContainer
+var panels: Control
+var touch: Control
+var map_view: Control
+
+var _panel_close_hint: Label
+
+
+func _ready() -> void:
+	layer = 10
+	_build_theme()
+	_build_root()
+	_build_top_bar()
+	_build_toolbar()
+	_build_prompt()
+	_build_toast()
+	_build_panels()
+	_build_touch()
+	GameManager.hud = self
+
+	GameManager.toast_requested.connect(show_toast)
+	TimeManager.clock_changed.connect(update_hud)
+	TimeManager.speed_changed.connect(func(_i): update_hud())
+	WeatherManager.weather_changed.connect(update_hud)
+	EconomyManager.money_changed.connect(func(_m): update_hud())
+	InventoryManager.bag_changed.connect(refresh_toolbar)
+	update_hud()
+	refresh_toolbar()
+
+
+# ---------------------------------------------------------------- 全局主题
+func _build_theme() -> void:
+	theme_res = Theme.new()
+	var font := SystemFont.new()
+	font.font_names = PackedStringArray(["Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans CJK SC", "sans-serif"])
+	theme_res.default_font = font
+	theme_res.default_font_size = 16
+
+	var panel_tex := load("res://art/ui_panel.png") as Texture2D
+	var sb := StyleBoxTexture.new()
+	sb.texture = panel_tex
+	sb.set_texture_margin_all(12)
+	sb.content_margin_left = 16
+	sb.content_margin_right = 16
+	sb.content_margin_top = 12
+	sb.content_margin_bottom = 12
+	theme_res.set_stylebox("panel", "PanelContainer", sb)
+
+	var slot_tex := load("res://art/ui_slot.png") as Texture2D
+	var slot := StyleBoxTexture.new()
+	slot.texture = slot_tex
+	slot.set_texture_margin_all(8)
+
+	var btn_tex := load("res://art/ui_button.png") as Texture2D
+	for state in ["normal", "hover", "pressed", "disabled"]:
+		var b := StyleBoxTexture.new()
+		b.texture = btn_tex
+		b.set_texture_margin_all(10)
+		b.content_margin_left = 14
+		b.content_margin_right = 14
+		b.content_margin_top = 8
+		b.content_margin_bottom = 8
+		if state == "hover":
+			b.modulate_color = Color(1.1, 1.08, 1.02)
+		elif state == "pressed":
+			b.modulate_color = Color(0.86, 0.84, 0.8)
+		elif state == "disabled":
+			b.modulate_color = Color(0.6, 0.6, 0.6)
+		theme_res.set_stylebox(state, "Button", b)
+	theme_res.set_color("font_color", "Button", Color("#3a2c1c"))
+	theme_res.set_color("font_color", "Label", Color("#2f2418"))
+	theme_res.set_stylebox("normal", "LineEdit", slot)
+	theme_res.set_constant("separation", "HBoxContainer", 10)
+	theme_res.set_constant("separation", "VBoxContainer", 8)
+
+
+func _build_root() -> void:
+	root = Control.new()
+	root.name = "UIRoot"
+	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.theme = theme_res
+	add_child(root)
+
+
+func _build_top_bar() -> void:
+	top_bar = PanelContainer.new()
+	top_bar.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	top_bar.offset_left = 14
+	top_bar.offset_top = 10
+	top_bar.offset_right = -14
+	top_bar.offset_bottom = 62
+	top_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(top_bar)
+
+	var h := HBoxContainer.new()
+	top_bar.add_child(h)
+
+	date_label = _hud_label("第 1 年 · 春季 · 第 1 天", 18)
+	h.add_child(date_label)
+	clock_label = _hud_label("06:00", 20)
+	h.add_child(clock_label)
+	weather_label = _hud_label("晴 18°C", 18)
+	h.add_child(weather_label)
+
+	var spacer := Control.new()
+	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h.add_child(spacer)
+
+	money_label = _hud_label("600 金币", 20)
+	h.add_child(money_label)
+
+	speed_button = Button.new()
+	speed_button.text = "1x"
+	speed_button.focus_mode = Control.FOCUS_NONE
+	speed_button.custom_minimum_size = Vector2(64, 34)
+	speed_button.pressed.connect(func():
+		TimeManager.cycle_speed()
+		update_hud())
+	h.add_child(speed_button)
+
+
+func _hud_label(text: String, size: int) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_color_override("font_shadow_color", Color(1, 1, 1, 0.55))
+	l.add_theme_constant_override("shadow_offset_x", 0)
+	l.add_theme_constant_override("shadow_offset_y", 1)
+	return l
+
+
+func _build_toolbar() -> void:
+	toolbar = HBoxContainer.new()
+	toolbar.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	toolbar.offset_left = -420
+	toolbar.offset_right = 420
+	toolbar.offset_top = -86
+	toolbar.offset_bottom = -22
+	toolbar.alignment = BoxContainer.ALIGNMENT_CENTER
+	root.add_child(toolbar)
+
+
+func _build_prompt() -> void:
+	prompt_label = Label.new()
+	prompt_label.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	prompt_label.offset_left = -400
+	prompt_label.offset_right = 400
+	prompt_label.offset_top = -120
+	prompt_label.offset_bottom = -92
+	prompt_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	prompt_label.add_theme_font_size_override("font_size", 17)
+	prompt_label.add_theme_color_override("font_color", Color("#fff6dc"))
+	prompt_label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8))
+	prompt_label.add_theme_constant_override("shadow_offset_x", 1)
+	prompt_label.add_theme_constant_override("shadow_offset_y", 2)
+	root.add_child(prompt_label)
+
+
+func _build_toast() -> void:
+	toast_box = VBoxContainer.new()
+	toast_box.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	toast_box.offset_left = -280
+	toast_box.offset_right = 280
+	toast_box.offset_top = 74
+	toast_box.alignment = BoxContainer.ALIGNMENT_CENTER
+	toast_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(toast_box)
+
+
+func _build_panels() -> void:
+	map_view = MAP_SCRIPT.new()
+	map_view.name = "MapView"
+	root.add_child(map_view)
+	panels = PANEL_SCRIPT.new()
+	panels.name = "Panels"
+	root.add_child(panels)
+	panels.setup(self)
+
+
+func toggle_map() -> void:
+	if map_view != null:
+		map_view.call("toggle")
+
+
+func set_touch_mode(v: bool) -> void:
+	GameManager.touch_mode = v
+	if touch != null:
+		touch.call("set_enabled", v)
+
+
+func _build_touch() -> void:
+	touch = TOUCH_SCRIPT.new()
+	touch.name = "TouchControls"
+	root.add_child(touch)
+
+
+# ---------------------------------------------------------------- 数据刷新
+func update_hud() -> void:
+	if date_label == null:
+		return
+	date_label.text = TimeManager.get_date_string()
+	clock_label.text = TimeManager.get_clock_string()
+	weather_label.text = WeatherManager.get_summary()
+	money_label.text = "%d 金币" % EconomyManager.money
+	speed_button.text = TimeManager.get_speed_name()
+
+
+func show_toast(text: String) -> void:
+	if toast_box == null:
+		return
+	var l := Label.new()
+	l.text = text
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.add_theme_font_size_override("font_size", 17)
+	l.add_theme_color_override("font_color", Color("#fff8e2"))
+	l.add_theme_color_override("font_outline_color", Color(0.15, 0.1, 0.05, 0.9))
+	l.add_theme_constant_override("outline_size", 4)
+	toast_box.add_child(l)
+	var tw := create_tween()
+	tw.tween_interval(2.4)
+	tw.tween_property(l, "modulate:a", 0.0, 0.6)
+	tw.tween_callback(l.queue_free)
+
+
+func set_prompt(text: String) -> void:
+	if prompt_label == null:
+		return
+	if text == "":
+		prompt_label.text = ""
+		return
+	var key := "[E] " if not GameManager.touch_mode else ""
+	prompt_label.text = key + text
+
+
+func open_panel(mode: String) -> void:
+	panels.open(mode)
+
+
+func toggle_inventory() -> void:
+	if panels.visible:
+		panels.close()
+	else:
+		panels.open("inventory")
+
+
+# ---------------------------------------------------------------- 工具栏
+func refresh_toolbar() -> void:
+	if toolbar == null:
+		return
+	for c in toolbar.get_children():
+		c.queue_free()
+
+	var player = GameManager.player
+	var selected_tool := 0
+	var selected_seed := ""
+	if player != null:
+		selected_tool = int(player.get("selected_tool"))
+		selected_seed = String(player.get("selected_seed"))
+
+	# 4 个工具
+	var tool_names := ["锄头", "水壶", "镰刀", "种子袋"]
+	for i in 4:
+		var b := _tool_slot(tool_icon(i), tool_names[i], str(i + 1), i == selected_tool)
+		b.pressed.connect(func():
+			if GameManager.player != null:
+				GameManager.player.call("set_tool", i)
+			refresh_toolbar())
+		toolbar.add_child(b)
+
+	var sep := VSeparator.new()
+	sep.custom_minimum_size = Vector2(12, 0)
+	toolbar.add_child(sep)
+
+	# 种子槽
+	var count := 0
+	for entry in InventoryManager.list_bag():
+		if String(entry["def"].get("type", "")) != "seed":
+			continue
+		if count >= 5:
+			break
+		var crop_id := String(entry["def"].get("crop", ""))
+		var art := int(entry["def"].get("art", 0))
+		var is_sel := (selected_tool == 3 and selected_seed == crop_id)
+		var b2 := _tool_slot(crop_icon(art), String(entry["def"].get("name", "")), "", is_sel, int(entry["count"]))
+		b2.pressed.connect(func():
+			if GameManager.player != null:
+				GameManager.player.call("set_seed", crop_id)
+			refresh_toolbar())
+		toolbar.add_child(b2)
+		count += 1
+
+
+func _tool_slot(icon: Texture2D, tooltip: String, hotkey: String, selected: bool, count: int = -1) -> Button:
+	var b := Button.new()
+	b.custom_minimum_size = Vector2(58, 58)
+	b.icon = icon
+	b.expand_icon = true
+	b.focus_mode = Control.FOCUS_NONE
+	b.tooltip_text = tooltip
+	var slot := StyleBoxTexture.new()
+	slot.texture = load("res://art/ui_slot.png")
+	slot.set_texture_margin_all(8)
+	if selected:
+		slot.modulate_color = Color(1.45, 1.28, 0.72)
+	b.add_theme_stylebox_override("normal", slot)
+	b.add_theme_stylebox_override("hover", slot)
+	b.add_theme_stylebox_override("pressed", slot)
+	if hotkey != "":
+		var k := Label.new()
+		k.text = hotkey
+		k.add_theme_font_size_override("font_size", 12)
+		k.add_theme_color_override("font_color", Color("#ffe9a8"))
+		k.position = Vector2(4, 2)
+		k.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b.add_child(k)
+	if count >= 0:
+		var c := Label.new()
+		c.text = "x%d" % count
+		c.add_theme_font_size_override("font_size", 12)
+		c.add_theme_color_override("font_color", Color("#fff4d0"))
+		c.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
+		c.add_theme_constant_override("outline_size", 3)
+		c.position = Vector2(30, 42)
+		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b.add_child(c)
+	return b
+
+
+func crop_icon(art: int) -> AtlasTexture:
+	var at := AtlasTexture.new()
+	at.atlas = load("res://art/crops.png")
+	at.region = Rect2(art * 32, 4 * 32, 32, 32)
+	return at
+
+
+func tool_icon(idx: int) -> AtlasTexture:
+	var at := AtlasTexture.new()
+	at.atlas = load("res://art/icons.png")
+	at.region = Rect2(idx * 32, 0, 32, 32)
+	return at
+
+
+func icon_for_item(item_id: String) -> Texture2D:
+	var d := InventoryManager.get_def(item_id)
+	if String(d.get("type", "")) == "tool":
+		return tool_icon(int(d.get("icon", 0)))
+	if d.has("art"):
+		return crop_icon(int(d["art"]))
+	return null
