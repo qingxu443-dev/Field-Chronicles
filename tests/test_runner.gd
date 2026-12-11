@@ -1,5 +1,5 @@
 extends Node
-## 无头集成测试：真实跑一遍种植/生长/收获/买卖/存档/季节循环/压力测试
+## 无头集成测试：真实跑一遍种植/生长/收获/买卖/存档/季节循环/室内/压力测试
 ## 运行：godot --headless --path <project> res://tests/test_runner.tscn
 
 var passed := 0
@@ -18,6 +18,7 @@ func _ready() -> void:
 	_test_inventory_integrity()
 	_test_save_load()
 	_test_corrupt_save()
+	_test_interiors()
 	_test_stress()
 
 	print("-------------------------------------")
@@ -48,7 +49,7 @@ func _fresh() -> void:
 
 
 func _first_cell() -> Vector2i:
-	# 农田中部偏左：壤土（保水与透气最均衡）
+	# 农田中部偏左：壌土（保水与透气最均衡）
 	return WorldManager.FARM_RECT.position + Vector2i(11, 1)
 
 
@@ -234,6 +235,54 @@ func _test_corrupt_save() -> void:
 	var info := SaveManager.slot_info(3)
 	_check("损坏存档被标记", bool(info.get("corrupt", false)))
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+
+
+func _test_interiors() -> void:
+	print("[T10] 室内场景")
+	var f := FileAccess.open("res://data/interiors.json", FileAccess.READ)
+	var data: Variant = JSON.parse_string(f.get_as_text()) if f != null else null
+	_check("interiors.json 可读", typeof(data) == TYPE_DICTIONARY)
+	if typeof(data) != TYPE_DICTIONARY:
+		return
+
+	var bf := FileAccess.open("res://data/buildings.json", FileAccess.READ)
+	var bdata: Variant = JSON.parse_string(bf.get_as_text()) if bf != null else null
+	var enters := 0
+	if typeof(bdata) == TYPE_ARRAY:
+		for b in bdata:
+			if String(b.get("interact", "")) == "enter":
+				enters += 1
+	_check("三栋建筑的交互点都改成“进入”", enters == 3, "enter=%d" % enters)
+
+	var interior = preload("res://scripts/world/interior_world.gd").new()
+	get_tree().root.add_child(interior)
+	var exited := [false]
+	interior.exit_requested.connect(func() -> void: exited[0] = true)
+
+	for id in ["house", "warehouse", "shop"]:
+		_check("%s 有房间定义" % id, (data as Dictionary).has(id))
+		var room: Dictionary = data[id]
+		var w := int(room["size"][0])
+		var h := int(room["size"][1])
+		var door: Array = room["door"]
+		var out_of_bounds := 0
+		for p in room.get("props", []):
+			var c: Array = p["cell"]
+			if int(c[0]) < 1 or int(c[0]) > w - 2 or int(c[1]) < 1 or int(c[1]) > h - 1:
+				out_of_bounds += 1
+		var door_ok: bool = int(door[1]) == h - 1 and int(door[0]) >= 1 and int(door[0]) <= w - 3
+		_check("%s 门在家具/墙体边界内" % id, door_ok and out_of_bounds == 0, "越界 %d 个" % out_of_bounds)
+		_check("%s 房间可构建" % id, interior.build(id))
+		var near: Dictionary = interior.get_nearest_interactable(interior.spawn_position(), 400.0)
+		_check("%s 有可交互物件" % id, not near.is_empty())
+
+	interior.build("house")
+	exited[0] = false
+	interior.activate("exit")
+	_check("门口能离开回到农场", exited[0])
+	_check("房间尺寸为 20×11 格", interior.size_px() == Vector2(20 * 32, 11 * 32))
+	_check("默认状态在室外", not GameManager.is_inside())
+	interior.queue_free()
 
 
 func _test_stress() -> void:
