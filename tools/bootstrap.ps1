@@ -1,0 +1,54 @@
+# 沃野纪事 · 资源初始化脚本（Windows / PowerShell 7+）
+# 用途：本仓库不提交 art/*.png（全部由 tools/gen_assets.gd 程序化生成、结果可复现），
+#       首次克隆后运行本脚本即可生成美术资源并导入。
+# 用法：  pwsh -File tools/bootstrap.ps1            # 生成资源 + 导入
+#         pwsh -File tools/bootstrap.ps1 -Test     # 再跑一遍自动化测试
+
+param(
+    [switch]$Test,
+    [string]$Godot = $env:GODOT
+)
+
+$ErrorActionPreference = "Stop"
+$root = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
+Set-Location $root
+
+function Find-Godot {
+    if ($Godot -and (Test-Path $Godot)) { return $Godot }
+    $cands = @(
+        "$env:USERPROFILE\.workbuddy\binaries\godot-4.7.2\Godot_v4.7.2-stable_win64_console.exe",
+        "C:\Program Files\Godot\Godot_v4.7.2-stable_win64_console.exe",
+        "C:\Godot\Godot_v4.7.2-stable_win64_console.exe"
+    )
+    foreach ($c in $cands) { if (Test-Path $c) { return $c } }
+    $onPath = Get-Command godot -ErrorAction SilentlyContinue
+    if ($onPath) { return $onPath.Source }
+    throw "未找到 Godot。请安装 Godot 4.7.x 并用 -Godot <路径> 指定，或设置环境变量 GODOT。"
+}
+
+$exe = Find-Godot
+Write-Host "[bootstrap] Godot: $exe"
+& $exe --version
+
+if (-not (Test-Path "$root\art")) { New-Item -ItemType Directory -Path "$root\art" | Out-Null }
+
+Write-Host "[bootstrap] 1/2 生成程序化美术资源 ..."
+& $exe --headless --path $root -s tools/gen_assets.gd
+if ($LASTEXITCODE -ne 0) { throw "生成资源失败（exit $LASTEXITCODE）" }
+
+Write-Host "[bootstrap] 2/2 导入资源 ..."
+& $exe --headless --path $root --import
+if ($LASTEXITCODE -ne 0) { throw "资源导入失败（exit $LASTEXITCODE）" }
+
+$count = (Get-ChildItem "$root\art" -Filter *.png | Measure-Object).Count
+Write-Host "[bootstrap] 完成，art/ 下共 $count 张图集。"
+
+if ($Test) {
+    Write-Host "[bootstrap] 运行系统测试 ..."
+    & $exe --headless --path $root res://tests/test_runner.tscn
+    Write-Host "[bootstrap] 运行 UI 冒烟测试 ..."
+    & $exe --headless --path $root res://tests/ui_smoke.tscn
+}
+
+Write-Host "[bootstrap] 现在可以用编辑器打开 project.godot 按 F5，或执行："
+Write-Host "            & `"$exe`" --path `"$root`""
