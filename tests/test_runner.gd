@@ -1,5 +1,5 @@
 extends Node
-## 无头集成测试：真实跑一遍种植/生长/收获/买卖/存档/季节循环/室内/压力测试
+## 无头集成测试：真实跑一遍种植/生长/收获/买卖/存档/季节循环/压力测试
 ## 运行：godot --headless --path <project> res://tests/test_runner.tscn
 
 var passed := 0
@@ -19,6 +19,7 @@ func _ready() -> void:
 	_test_save_load()
 	_test_corrupt_save()
 	_test_interiors()
+	_test_sleep_and_season()
 	_test_stress()
 
 	print("-------------------------------------")
@@ -49,7 +50,7 @@ func _fresh() -> void:
 
 
 func _first_cell() -> Vector2i:
-	# 农田中部偏左：壌土（保水与透气最均衡）
+	# 农田中部偏左：壤土（保水与透气最均衡）
 	return WorldManager.FARM_RECT.position + Vector2i(11, 1)
 
 
@@ -282,6 +283,45 @@ func _test_interiors() -> void:
 	_check("房间尺寸为 20×11 格", interior.size_px() == Vector2(20 * 32, 11 * 32))
 	_check("默认状态在室外", not GameManager.is_inside())
 	interior.queue_free()
+
+
+func _test_sleep_and_season() -> void:
+	print("[T11] 四季地表与作息限制")
+	# 四季地形图集：四张都要存在，尺寸统一 8×3 格，换季只换纹理不换坐标
+	var all_ok := true
+	var size_ok := true
+	for k in ["spring", "summer", "autumn", "winter"]:
+		var path := "res://art/terrain_%s.png" % k
+		if not ResourceLoader.exists(path):
+			all_ok = false
+			continue
+		var img := Image.load_from_file(ProjectSettings.globalize_path(path))
+		if img == null or img.get_size() != Vector2i(8 * 32, 3 * 32):
+			size_ok = false
+	_check("四季地形图集齐全", all_ok)
+	_check("四季地形图集尺寸一致（8×3 格）", size_ok)
+
+	var fw = preload("res://scripts/world/farm_world.gd").new()
+	var tex_autumn := fw.call("_season_terrain", 2) as Texture2D
+	var tex_winter := fw.call("_season_terrain", 3) as Texture2D
+	_check("换季取到对应季节纹理", tex_autumn != null and String(tex_autumn.resource_path).contains("autumn")
+		and tex_winter != null and String(tex_winter.resource_path).contains("winter"))
+	_check("非法季节回退到合法纹理", fw.call("_season_terrain", 9) != null)
+	fw.free()
+
+	# 作息限制：只有农舍的床能睡
+	var interior = preload("res://scripts/world/interior_world.gd").new()
+	interior.build("warehouse")
+	TimeManager.total_minutes = 23 * 60
+	var before := TimeManager.total_minutes
+	interior.activate("sleep")
+	_check("仓库不能睡觉", TimeManager.total_minutes == before, "minutes=%d" % TimeManager.total_minutes)
+	interior.build("house")
+	interior.activate("sleep")
+	_check("农舍可以睡觉并推进到清晨", TimeManager.total_minutes == TimeManager.START_CLOCK,
+		"minutes=%d" % TimeManager.total_minutes)
+	interior.queue_free()
+	_fresh()
 
 
 func _test_stress() -> void:
