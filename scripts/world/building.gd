@@ -1,0 +1,42 @@
+extends StaticBody2D
+## 建筑实体：独立碰撞 + 位置数据 + 交互点
+
+var building_id: String = ""
+var cell: Vector2i = Vector2i.ZERO
+var size_cells: Vector2i = Vector2i(1, 1)
+var interact: String = ""
+var prompt: String = ""
+var interact_point: Vector2 = Vector2.ZERO
+
+
+func setup(def: Dictionary, cell_pos: Vector2i) -> void:
+	building_id = String(def.get("id", "building"))
+	cell = cell_pos
+	size_cells = Vector2i(int(def["size"][0]), int(def["size"][1]))
+	interact = String(def.get("interact", ""))
+	prompt = String(def.get("prompt", ""))
+
+	var w := float(size_cells.x * WorldManager.TILE)
+	var h := float(size_cells.y * WorldManager.TILE)
+	position = Vector2(cell.x * WorldManager.TILE + w * 0.5, cell.y * WorldManager.TILE + h)
+	interact_point = position + Vector2(0, 22)
+
+	collision_layer = 1
+	collision_mask = 0
+
+	var sprite := Sprite2D.new()
+	sprite.texture = load(String(def.get("sprite", "")))
+	sprite.position = Vector2(0, -h * 0.5)
+	sprite.centered = true
+	add_child(sprite)
+
+	var body := CollisionShape2D.new()
+	var rect := RectangleShape2D.new()
+	rect.size = Vector2(w * 0.92, h * 0.6)
+	body.shape = rect
+	body.position = Vector2(0, -h * 0.3)
+	add_child(body)
+
+
+func distance_to_point(p: Vector2) -> float:
+	return interact_point.distance_to(p)

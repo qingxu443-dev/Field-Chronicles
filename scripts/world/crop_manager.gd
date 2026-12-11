@@ -1,0 +1,162 @@
+extends Node
+## CropManager —— 作物定义、生长模型、阶段判定与收获结算
+## 生长由 SimulationScheduler 集中驱动，每株作物不跑独立模拟
+
+signal crop_stage_changed(cell: Vector2i, stage: int)
+
+const CROPS_PATH := "res://data/crops.json"
+
+var defs: Dictionary = {}     # crop_id -> 定义
+var order: Array[String] = []
+
+
+func _ready() -> void:
+	_load()
+
+
+func _load() -> void:
+	var f := FileAccess.open(CROPS_PATH, FileAccess.READ)
+	if f == null:
+		push_error("无法读取 crops.json")
+		return
+	var data: Variant = JSON.parse_string(f.get_as_text())
+	if typeof(data) != TYPE_ARRAY:
+		push_error("crops.json 格式错误")
+		return
+	order.clear()
+	defs.clear()
+	for entry in data:
+		var id := String(entry["id"])
+		# JSON 数字会解析成 float，季节与产量统一成 int，避免 has() 比较失配
+		var seasons_in: Array = entry.get("season", [])
+		var seasons: Array[int] = []
+		for s in seasons_in:
+			seasons.append(int(s))
+		entry["season"] = seasons
+		var y_in: Array = entry.get("yield", [1, 2])
+		entry["yield"] = [int(y_in[0]), int(y_in[1])]
+		entry["art"] = int(entry.get("art", 0))
+		entry["grow_days"] = float(entry.get("grow_days", 5.0))
+		entry["seed_price"] = int(entry.get("seed_price", 10))
+		entry["sell_price"] = int(entry.get("sell_price", 10))
+		defs[id] = entry
+		order.append(id)
+
+
+func get_def(crop_id: String) -> Dictionary:
+	return defs.get(crop_id, {})
+
+
+func get_seed_item(crop_id: String) -> String:
+	return "seed_" + crop_id
+
+
+func get_produce_item(crop_id: String) -> String:
+	return "crop_" + crop_id
+
+
+func can_plant_season(crop_id: String) -> bool:
+	var def := get_def(crop_id)
+	if def.is_empty():
+		return false
+	var seasons: Array = def.get("season", [])
+	return seasons.has(TimeManager.season)
+
+
+## 阶段序号（0 = 播种 … n-1 = 成熟）
+func stage_index(growth: float, def: Dictionary) -> int:
+	var stages: Array = def.get("stages", [])
+	var idx := 0
+	for i in stages.size():
+		if growth >= float(stages[i].get("at", 0.0)) - 0.0001:
+			idx = i
+	return idx
+
+
+func stage_name(growth: float, def: Dictionary) -> String:
+	var stages: Array = def.get("stages", [])
+	if stages.is_empty():
+		return "-"
+	return String(stages[stage_index(growth, def)].get("name", "-"))
+
+
+func is_mature(cell_obj) -> bool:
+	if cell_obj == null or cell_obj.crop_id == "":
+		return false
+	return cell_obj.growth >= 0.999
+
+
+func temperature_factor(def: Dictionary, temp: float) -> float:
+	var lo := float(def.get("temp_min", 5.0))
+	var hi := float(def.get("temp_max", 30.0))
+	if temp >= lo and temp <= hi:
+		return 1.0
+	var dist := (lo - temp) if temp < lo else (temp - hi)
+	if dist > 12.0:
+		return 0.08
+	if dist > 6.0:
+		return 0.35
+	return 0.65
+
+
+func moisture_factor(cell_obj, def: Dictionary) -> float:
+	var need := float(def.get("water_need", 0.45))
+	var ratio: float = float(cell_obj.moisture) / maxf(need, 0.05)
+	if ratio < 0.35:
+		return 0.2
+	if ratio < 0.7:
+		return 0.55
+	if ratio < 1.0:
+		return 0.85
+	if cell_obj.moisture > 0.96 and cell_obj.soil_type == "clay":
+		return 0.8
+	return 1.0
+
+
+## 单个格子本次 tick 的生长增量（0..1 的生长进度）
+func growth_delta(cell_obj, def: Dictionary, minutes: float, temp: float) -> float:
+	var grow_days := maxf(float(def.get("grow_days", 5.0)), 0.5)
+	var rate := 1.0 / (grow_days * 1440.0)
+	var tf := temperature_factor(def, temp)
+	var mf := moisture_factor(cell_obj, def)
+	var soil_def := SoilManager.get_soil_def(cell_obj)
+	var sf := float(soil_def.get("growth", 1.0))
+	var ff := 0.75 + 0.25 * clampf(float(cell_obj.fertility), 0.0, 1.3)
+	return minutes * rate * tf * mf * sf * ff
+
+
+## 集中生长：返回发生阶段变化的格子列表
+func grow_pass(minutes: float, temp: float) -> Array:
+	var changed: Array = []
+	for c in SoilManager.cells.values():
+		if c.crop_id == "" or c.growth >= 1.0:
+			continue
+		var def := get_def(c.crop_id)
+		if def.is_empty():
+			continue
+		var before := stage_index(c.growth, def)
+		c.growth = minf(c.growth + growth_delta(c, def, minutes, temp), 1.0)
+		var after := stage_index(c.growth, def)
+		if after != before:
+			changed.append(c.cell)
+			crop_stage_changed.emit(c.cell, after)
+	return changed
+
+
+## 收获结算：返回 {"item": String, "amount": int}
+func harvest(cell_obj) -> Dictionary:
+	if cell_obj == null or cell_obj.crop_id == "" or cell_obj.growth < 0.999:
+		return {}
+	var def := get_def(cell_obj.crop_id)
+	var y: Array = def.get("yield", [1, 2])
+	var lo := int(y[0])
+	var hi := int(y[1])
+	var scale := clampf(0.75 + 0.35 * cell_obj.fertility, 0.75, 1.35)
+	var amount := maxi(1, int(round(randf_range(float(lo), float(hi)) * scale)))
+	var item := get_produce_item(cell_obj.crop_id)
+	SoilManager.clear_crop(cell_obj.cell)
+	return {"item": item, "amount": amount}
+
+
+func get_stage_count(crop_id: String) -> int:
+	return (get_def(crop_id).get("stages", []) as Array).size()
