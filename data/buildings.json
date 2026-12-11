@@ -5,8 +5,8 @@
     "sprite": "res://art/building_house.png",
     "size": [5, 4],
     "default_cell": [3, 4],
-    "interact": "sleep",
-    "prompt": "回屋休息（推进到次日 6:00）"
+    "interact": "enter",
+    "prompt": "进屋（农舍）"
   },
   {
     "id": "warehouse",
@@ -14,8 +14,8 @@
     "sprite": "res://art/building_warehouse.png",
     "size": [5, 4],
     "default_cell": [29, 6],
-    "interact": "warehouse",
-    "prompt": "打开仓库"
+    "interact": "enter",
+    "prompt": "进入仓库"
   },
   {
     "id": "shop",
@@ -23,7 +23,7 @@
     "sprite": "res://art/building_shop.png",
     "size": [4, 3],
     "default_cell": [6, 26],
-    "interact": "shop",
-    "prompt": "购买种子 / 出售农产品"
+    "interact": "enter",
+    "prompt": "进店（种子商店）"
   }
 ]

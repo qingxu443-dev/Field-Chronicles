@@ -4,6 +4,7 @@ extends Node
 signal toast_requested(text: String)
 signal paused_changed(is_paused: bool)
 signal ui_blocking_changed(blocking: bool)
+signal enter_building_requested(building_id: String)
 
 var paused: bool = false
 var ui_open_count: int = 0        # 打开的界面数量 > 0 时玩家不响应操作
@@ -12,6 +13,17 @@ var player: Node2D = null
 var hud: CanvasLayer = null
 var touch_mode: bool = false
 var pending_load_slot: int = -1   # 主菜单请求读取的存档槽
+var inside_building: String = ""  # 当前所在的室内房间 id，空串表示在室外
+var interior: Node2D = null       # 当前室内场景节点
+var exterior_pos: Vector2 = Vector2.ZERO  # 进屋前的位置，出屋时回到这里
+
+
+func request_enter(building_id: String) -> void:
+	enter_building_requested.emit(building_id)
+
+
+func is_inside() -> bool:
+	return inside_building != ""
 
 
 func notify(text: String) -> void:
