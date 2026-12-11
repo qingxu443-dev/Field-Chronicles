@@ -10,6 +10,8 @@ var btn_use: Button
 var btn_interact: Button
 var btn_bag: Button
 var btn_pause: Button
+var btn_prev: Button
+var btn_next: Button
 var enabled := false
 
 var _touch_id := -1
@@ -18,11 +20,22 @@ var _mouse_active := false
 
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
-	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	# CanvasLayer 下没有 Control 父节点，锚点不会自动铺满视口，这里显式对齐一次
+	_fit_viewport()
+	var vp := get_viewport()
+	if vp != null and not vp.size_changed.is_connected(_fit_viewport):
+		vp.size_changed.connect(_fit_viewport)
 	_build()
 	var auto := DisplayServer.is_touchscreen_available() or GameManager.touch_mode
 	set_enabled(auto)
+
+
+func _fit_viewport() -> void:
+	var vp := get_viewport()
+	if vp != null:
+		size = vp.get_visible_rect().size
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
 func _build() -> void:
@@ -91,6 +104,25 @@ func _build() -> void:
 	btn_pause.offset_top = 74
 	btn_pause.offset_right = -26
 	btn_pause.offset_bottom = 136
+
+	# 物品栏左右切换：手机没有滚轮，靠这两个按钮走 hotbar_prev/next
+	btn_prev = _round_button("◀", 60)
+	btn_prev.pressed.connect(func(): InputManager.press("hotbar_prev"))
+	add_child(btn_prev)
+	btn_prev.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	btn_prev.offset_left = 40
+	btn_prev.offset_top = -300
+	btn_prev.offset_right = 104
+	btn_prev.offset_bottom = -236
+
+	btn_next = _round_button("▶", 60)
+	btn_next.pressed.connect(func(): InputManager.press("hotbar_next"))
+	add_child(btn_next)
+	btn_next.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	btn_next.offset_left = 112
+	btn_next.offset_top = -300
+	btn_next.offset_right = 176
+	btn_next.offset_bottom = -236
 
 
 func _round_button(text: String, d: float) -> Button:

@@ -19,7 +19,9 @@ func _ready() -> void:
 	_build_ui()
 	_bootstrap()
 	InputManager.action_pressed.connect(_on_action)
+	InputManager.slot_selected.connect(_on_slot_selected)
 	GameManager.enter_building_requested.connect(_enter_building)
+	TimeManager.season_started.connect(_on_season_started)
 	TimeManager.running = true
 	if OS.get_cmdline_user_args().has("--demo") or OS.get_cmdline_args().has("--demo"):
 		_setup_demo()
@@ -94,6 +96,26 @@ func _on_action(action: String) -> void:
 				panels.call("close")
 
 
+## 数字键 1-9：直接选中对应格（越界忽略，不改当前选择）
+func _on_slot_selected(index: int) -> void:
+	var entries: Array = hud.call("hotbar_entries")
+	if index < 0 or index >= entries.size():
+		return
+	hud.call("select_hotbar", index)
+
+
+## 换季播报：季节名 + 当季可种作物
+func _on_season_started(season: int) -> void:
+	var names: Array = []
+	for crop_id in CropManager.order:
+		var d := CropManager.get_def(String(crop_id))
+		if (d.get("season", []) as Array).has(season):
+			names.append(String(d.get("name", crop_id)))
+	var season_name: String = TimeManager.SEASON_NAMES[clampi(season, 0, 3)]
+	var plantable := "、".join(PackedStringArray(names)) if not names.is_empty() else "这一季没有作物能种"
+	GameManager.notify("%s季到了 · 可种：%s" % [season_name, plantable])
+
+
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
 		if GameManager.world != null and GameManager.player != null:
@@ -165,6 +187,11 @@ func _setup_demo() -> void:
 	if _has_arg("--ui-hotbar-seed"):
 		hud.call("cycle_hotbar", InventoryManager.tools.size())
 	hud.call("update_hud")
+	if _has_arg("--season-toast"):
+		_on_season_started(TimeManager.season)
+	if _has_arg("--ui-touch"):
+		# 触屏控件自己的 _ready 晚于 main._ready，等两帧再开，否则会被自动判定覆盖
+		_enable_touch_later()
 	if OS.get_cmdline_user_args().has("--ui-shop") or OS.get_cmdline_args().has("--ui-shop"):
 		hud.call("open_panel", "shop")
 	if OS.get_cmdline_user_args().has("--ui-bag") or OS.get_cmdline_args().has("--ui-bag"):
@@ -173,6 +200,12 @@ func _setup_demo() -> void:
 		_capture_and_quit()
 	if OS.get_cmdline_user_args().has("--fps") or OS.get_cmdline_args().has("--fps"):
 		_report_fps()
+
+
+func _enable_touch_later() -> void:
+	await get_tree().process_frame
+	await get_tree().process_frame
+	hud.call("set_touch_mode", true)
 
 
 func _report_fps() -> void:
