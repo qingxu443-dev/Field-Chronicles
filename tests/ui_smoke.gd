@@ -75,16 +75,48 @@ func _ready() -> void:
 	var popup_name: Label = hud.get("popup_name")
 	_check("浮层显示物品名称", popup_name != null and popup_name.text != "")
 
+	var toast_box: VBoxContainer = hud.get("toast_box")
+
+	# 数字键 1-9 切栏
+	InputManager.slot_selected.emit(2)
+	await get_tree().process_frame
+	_check("数字键切到第 3 格", int(player.get("selected_tool")) == 2 and String(player.get("selected_seed")) == "")
+	InputManager.slot_selected.emit(99)
+	await get_tree().process_frame
+	_check("越界数字键不改变选择", int(player.get("selected_tool")) == 2)
+
+	# 触屏左右切栏按钮
+	var touch: Control = hud.get("touch")
+	var btn_prev: Button = touch.get("btn_prev")
+	var btn_next: Button = touch.get("btn_next")
+	_check("触屏有左右切栏按钮", btn_prev != null and btn_next != null)
+	var entries_now: Array = hud.call("hotbar_entries")
+	var idx_before: int = hud.call("current_hotbar_index", entries_now)
+	btn_next.emit_signal("pressed")
+	await get_tree().process_frame
+	var idx_after: int = hud.call("current_hotbar_index", entries_now)
+	_check("触屏 ▶ 切到下一格", idx_after == (idx_before + 1) % entries_now.size(), "idx=%d" % idx_after)
+	btn_prev.emit_signal("pressed")
+	await get_tree().process_frame
+	_check("触屏 ◀ 切回原格", hud.call("current_hotbar_index", entries_now) == idx_before)
+
+	# 换季播报：季节名 + 当季可种清单
+	main.call("_on_season_started", 3)
+	await get_tree().process_frame
+	var season_said := false
+	for txt in _toast_texts(toast_box):
+		if txt.contains("冬") and txt.contains("可种"):
+			season_said = true
+	_check("换季播报带当季可种清单", season_said)
+
 	# 作息限制：深夜还在屋外会提醒回家睡觉
 	TimeManager.total_minutes = 23 * 60 + 30
 	main.call("_process", 0.0)
 	await get_tree().process_frame
-	var toast_box: VBoxContainer = hud.get("toast_box")
 	var reminded := false
-	if toast_box != null:
-		for ch in toast_box.get_children():
-			if ch is Label and (ch as Label).text.contains("回农舍"):
-				reminded = true
+	for txt in _toast_texts(toast_box):
+		if txt.contains("回农舍"):
+			reminded = true
 	_check("深夜在外提醒回家睡觉", reminded)
 	TimeManager.total_minutes = 6 * 60
 
@@ -96,6 +128,20 @@ func _ready() -> void:
 
 	print("======== UI 通过 %d / 失败 %d ========" % [passed, failed])
 	get_tree().quit(0 if failed == 0 else 1)
+
+
+func _toast_texts(box: Node) -> Array:
+	var out: Array = []
+	if box == null:
+		return out
+	for node in box.get_children():
+		if node is Label:
+			out.append((node as Label).text)
+			continue
+		for sub in node.get_children():
+			if sub is Label:
+				out.append((sub as Label).text)
+	return out
 
 
 func _check(name: String, cond: bool, extra: String = "") -> void:
