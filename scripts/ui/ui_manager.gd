@@ -20,8 +20,13 @@ var toast_box: VBoxContainer
 var panels: Control
 var touch: Control
 var map_view: Control
+var item_popup: PanelContainer
+var popup_icon: TextureRect
+var popup_name: Label
+var popup_desc: Label
 
 var _panel_close_hint: Label
+var _popup_tween: Tween
 
 
 func _ready() -> void:
@@ -30,6 +35,7 @@ func _ready() -> void:
 	_build_root()
 	_build_top_bar()
 	_build_toolbar()
+	_build_item_popup()
 	_build_prompt()
 	_build_toast()
 	_build_panels()
@@ -159,6 +165,42 @@ func _build_toolbar() -> void:
 	root.add_child(toolbar)
 
 
+# 切换到某个物品时，在工具栏上方短暂显示它的名字与作用
+func _build_item_popup() -> void:
+	item_popup = PanelContainer.new()
+	item_popup.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	item_popup.offset_left = -250
+	item_popup.offset_right = 250
+	item_popup.offset_top = -186
+	item_popup.offset_bottom = -96
+	item_popup.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	item_popup.visible = false
+	root.add_child(item_popup)
+
+	var h := HBoxContainer.new()
+	item_popup.add_child(h)
+
+	popup_icon = TextureRect.new()
+	popup_icon.custom_minimum_size = Vector2(40, 40)
+	popup_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	popup_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	h.add_child(popup_icon)
+
+	var v := VBoxContainer.new()
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h.add_child(v)
+
+	popup_name = Label.new()
+	popup_name.add_theme_font_size_override("font_size", 18)
+	v.add_child(popup_name)
+
+	popup_desc = Label.new()
+	popup_desc.add_theme_font_size_override("font_size", 14)
+	popup_desc.add_theme_color_override("font_color", Color("#4b3a24"))
+	popup_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(popup_desc)
+
+
 func _build_prompt() -> void:
 	prompt_label = Label.new()
 	prompt_label.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
@@ -279,11 +321,8 @@ func refresh_toolbar() -> void:
 	# 4 个工具
 	var tool_names := ["锄头", "水壶", "镰刀", "种子袋"]
 	for i in 4:
-		var b := _tool_slot(tool_icon(i), tool_names[i], str(i + 1), i == selected_tool)
-		b.pressed.connect(func():
-			if GameManager.player != null:
-				GameManager.player.call("set_tool", i)
-			refresh_toolbar())
+		var b := _tool_slot(tool_icon(i), tool_names[i], str(i + 1), i == selected_tool and selected_seed == "")
+		b.pressed.connect(func(): select_hotbar(i))
 		toolbar.add_child(b)
 
 	var sep := VSeparator.new()
@@ -301,12 +340,108 @@ func refresh_toolbar() -> void:
 		var art := int(entry["def"].get("art", 0))
 		var is_sel := (selected_tool == 3 and selected_seed == crop_id)
 		var b2 := _tool_slot(crop_icon(art), String(entry["def"].get("name", "")), "", is_sel, int(entry["count"]))
-		b2.pressed.connect(func():
-			if GameManager.player != null:
-				GameManager.player.call("set_seed", crop_id)
-			refresh_toolbar())
+		var slot_index := InventoryManager.tools.size() + count
+		b2.pressed.connect(func(): select_hotbar(slot_index))
 		toolbar.add_child(b2)
 		count += 1
+
+
+# ---------------------------------------------------------------- 工具栏切换
+## 工具栏条目：4 件工具 + 背包里的种子。滚轮（hotbar_prev/next）与点击都走 select_hotbar
+func hotbar_entries() -> Array:
+	var out: Array = []
+	for i in InventoryManager.tools.size():
+		var t: Dictionary = InventoryManager.tools[i]
+		out.append({
+			"kind": "tool",
+			"index": i,
+			"name": String(t.get("name", "工具")),
+			"desc": String(t.get("desc", "")),
+			"icon": tool_icon(int(t.get("icon", i))),
+		})
+	for entry in InventoryManager.list_bag():
+		if String(entry["def"].get("type", "")) != "seed":
+			continue
+		var crop_id := String(entry["def"].get("crop", ""))
+		out.append({
+			"kind": "seed",
+			"crop": crop_id,
+			"name": String(entry["def"].get("name", "种子")),
+			"desc": seed_desc(crop_id),
+			"icon": crop_icon(int(entry["def"].get("art", 0))),
+		})
+	return out
+
+
+func seed_desc(crop_id: String) -> String:
+	var d := CropManager.get_def(crop_id)
+	if d.is_empty():
+		return ""
+	var names: Array = []
+	for s in d.get("season", []):
+		names.append(TimeManager.SEASON_NAMES[clampi(int(s), 0, 3)])
+	var parts: Array = []
+	if not names.is_empty():
+		parts.append("可种：%s季" % "".join(PackedStringArray(names)))
+	parts.append("%.0f 天成熟" % float(d.get("grow_days", 0.0)))
+	parts.append("售价 %d 金币" % int(d.get("sell_price", 0)))
+	return " · ".join(PackedStringArray(parts))
+
+
+func current_hotbar_index(entries: Array) -> int:
+	var tool := 0
+	var seed := ""
+	if GameManager.player != null:
+		tool = int(GameManager.player.get("selected_tool"))
+		seed = String(GameManager.player.get("selected_seed"))
+	for i in entries.size():
+		var e: Dictionary = entries[i]
+		if String(e["kind"]) == "tool" and int(e["index"]) == tool and seed == "":
+			return i
+		if String(e["kind"]) == "seed" and tool == 3 and String(e.get("crop", "")) == seed:
+			return i
+	return 0
+
+
+func select_hotbar(index: int) -> void:
+	var entries := hotbar_entries()
+	if entries.is_empty():
+		return
+	var e: Dictionary = entries[clampi(index, 0, entries.size() - 1)]
+	if GameManager.player != null:
+		if String(e["kind"]) == "tool":
+			GameManager.player.call("set_tool", int(e["index"]))
+		else:
+			GameManager.player.call("set_seed", String(e.get("crop", "")))
+	refresh_toolbar()
+	show_item_popup(e)
+
+
+func cycle_hotbar(delta: int) -> void:
+	var entries := hotbar_entries()
+	if entries.is_empty():
+		return
+	var idx := (current_hotbar_index(entries) + delta + entries.size()) % entries.size()
+	select_hotbar(idx)
+
+
+## 切换物品时在工具栏上方短暂显示名字与作用
+func show_item_popup(e: Dictionary) -> void:
+	if item_popup == null:
+		return
+	popup_name.text = String(e.get("name", ""))
+	popup_desc.text = String(e.get("desc", ""))
+	var icon: Texture2D = e.get("icon", null)
+	popup_icon.texture = icon
+	popup_icon.visible = icon != null
+	item_popup.visible = true
+	item_popup.modulate.a = 1.0
+	if _popup_tween != null and _popup_tween.is_valid():
+		_popup_tween.kill()
+	_popup_tween = create_tween()
+	_popup_tween.tween_interval(1.5)
+	_popup_tween.tween_property(item_popup, "modulate:a", 0.0, 0.45)
+	_popup_tween.tween_callback(func(): item_popup.visible = false)
 
 
 func _tool_slot(icon: Texture2D, tooltip: String, hotkey: String, selected: bool, count: int = -1) -> Button:
