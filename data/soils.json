@@ -1,0 +1,32 @@
+[
+  {
+    "id": "sand",
+    "name": "砂土",
+    "color": "#bda075",
+    "water_retention": 0.6,
+    "drain": 0.04,
+    "fertility": 0.85,
+    "growth": 0.92,
+    "desc": "排水极快，保水差，适合耐旱作物。"
+  },
+  {
+    "id": "clay",
+    "name": "黏土",
+    "color": "#9d6f55",
+    "water_retention": 1.3,
+    "drain": 0.012,
+    "fertility": 0.95,
+    "growth": 0.96,
+    "desc": "保水强，但容易过湿，根系呼吸差。"
+  },
+  {
+    "id": "loam",
+    "name": "壤土",
+    "color": "#6f5334",
+    "water_retention": 1.0,
+    "drain": 0.025,
+    "fertility": 1.1,
+    "growth": 1.06,
+    "desc": "保水与透气均衡，最适合大多数作物。"
+  }
+]

@@ -1,0 +1,12 @@
+{
+  "tools": [
+    {"id": "hoe", "name": "锄头", "icon": 0, "desc": "开垦土地，把生土变成可耕作的田垄。"},
+    {"id": "watering_can", "name": "水壶", "icon": 1, "desc": "为土地与作物浇水，提升土壤湿度。"},
+    {"id": "sickle", "name": "镰刀", "icon": 2, "desc": "收割成熟的作物。"},
+    {"id": "seed_bag", "name": "种子袋", "icon": 3, "desc": "在已开垦的土地上播种当前选中的种子。"}
+  ],
+  "special": [
+    {"id": "coin", "name": "金币", "icon": 4, "desc": "农场流通货币。"},
+    {"id": "crate", "name": "木箱", "icon": 5, "desc": "仓库中的储物木箱。"}
+  ]
+}
