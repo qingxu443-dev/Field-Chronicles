@@ -8,7 +8,7 @@ extends SceneTree
 ##   assets/packs/seasons   农场季节
 ##   assets/packs/orchard   农场果园扩展素材
 ##   assets/packs/forest    森林乡村
-##   assets/packs/house     房屋室内素材（本版本暂未接入室内场景）
+##   assets/packs/house     房屋室内素材
 ##
 ## 运行：godot --headless --path <project> -s tools/pack_assets.gd
 
@@ -31,8 +31,9 @@ func _initialize() -> void:
 	_pack_player()
 	_pack_icons()
 	_pack_buildings()
+	_pack_interior()
 	if _missing.is_empty():
-		print("[pack] 完成：7 张图集 + 3 张建筑图已写入 res://art")
+		print("[pack] 完成：7 张图集 + 3 张建筑图 + 1 张室内图集已写入 res://art")
 	else:
 		printerr("[pack] 完成但有 %d 个素材缺失，跳过项已留空：" % _missing.size())
 		for m in _missing:
@@ -152,7 +153,7 @@ func _pack_terrain() -> void:
 
 # ---------------------------------------------------------------- 2 土壤 6×3
 ## 列 0-3：已开垦，湿度由干到湿；列 4-5：未开垦（干/湿）
-## 行 0-2：砂土 / 黏土 / 壤土（用同族素材做色偏区分）
+## 行 0-2：砂土 / 黏土 / 壌土（用同族素材做色偏区分）
 func _pack_soil() -> void:
 	var im := canvas(6 * T, 3 * T)
 	var dry := load_png("core/native/soil/soil_tilled_dry.png")
@@ -302,7 +303,7 @@ func _coin(im: Image, cx: int) -> void:
 # ---------------------------------------------------------------- 7 建筑
 ## 建筑尺寸由 buildings.json 的格数决定（1 格 = 32px = 一个 16px 素材单位放大 2 倍）
 func _pack_buildings() -> void:
-	# 农舍 5×4 格：两层茅草顶 + 木构墙 + 砖砌烟囱 + 木门
+	# 农舍 5×4 格：两层茅草顶 + 木构墙 + 砖砌烟囮 + 木门
 	var house := canvas(5 * T, 4 * T)
 	fill(house, "orchard/native/walls/roof_thatch.png", 0, 0, 5, 2)
 	fill(house, "forest/native/village/wall_timber_frame.png", 0, 2, 5, 2)
@@ -328,3 +329,103 @@ func _pack_buildings() -> void:
 	put(shop, "orchard/native/walls/window_white.png", 3, 1)
 	put(shop, "orchard/native/walls/door_red.png", 1, 2)
 	save(shop, "building_shop.png")
+
+
+# ---------------------------------------------------------------- 8 室内素材
+## 房屋包里的地板 / 墙面 / 家具 / 门 / 人物都是 16×16 单图块，
+## 这里合成一张 interior.png，并写 art/interior.json 清单（名称 → 图集坐标）。
+## 房间数据 data/interiors.json 只写名称，不写死序号，加家具不用重排。
+const INTERIOR_DIR := "house/native/"
+const INTERIOR_COLS := 12
+const INTERIOR_ITEMS := {
+	"floor_oak": "floors/wood_floor_oak_1.png",
+	"floor_parquet": "floors/parquet.png",
+	"floor_stone": "floors/stone_flagstone.png",
+	"floor_checker": "floors/tile_checker_bw.png",
+	"floor_carpet_red": "floors/carpet_red.png",
+	"floor_dark": "floors/wood_floor_dark_1.png",
+	"floor_tile_green": "floors/tile_kitchen_green.png",
+	"wall_top_light": "walls/wall_top_light.png",
+	"wall_top_dark": "walls/wall_top_dark.png",
+	"wall_face_cream": "walls/wall_face_cream.png",
+	"wall_face_brick": "walls/wall_face_brick.png",
+	"wall_face_wood_panel": "walls/wall_face_wood_panel.png",
+	"wall_shelf": "wall_decor/wall_shelf.png",
+	"wall_clock": "wall_decor/wall_clock.png",
+	"painting_landscape": "wall_decor/painting_landscape.png",
+	"painting_sunset": "wall_decor/painting_sunset.png",
+	"mirror": "wall_decor/mirror.png",
+	"wall_sconce": "wall_decor/wall_sconce.png",
+	"door_wood": "doors/door_wood.png",
+	"door_red": "doors/door_red.png",
+	"window_curtains": "doors/window_curtains.png",
+	"window": "doors/window.png",
+	"doormat": "outdoor/doormat.png",
+	"stairs_down": "doors/stairs_down.png",
+	"bed_red": "furniture/bed_red.png",
+	"bed_blue": "furniture/bed_blue.png",
+	"bed_single_orange": "furniture/bed_single_orange.png",
+	"nightstand_lamp": "furniture/nightstand_lamp.png",
+	"wardrobe": "furniture/wardrobe.png",
+	"dresser": "furniture/dresser.png",
+	"fireplace": "furniture/fireplace.png",
+	"bookshelf": "furniture/bookshelf.png",
+	"table_wood": "furniture/table_wood.png",
+	"chair_wood": "furniture/chair_wood.png",
+	"stool": "furniture/stool.png",
+	"armchair_brown": "furniture/armchair_brown.png",
+	"sofa_red": "furniture/sofa_red.png",
+	"sofa_blue": "furniture/sofa_blue.png",
+	"rug_red": "furniture/rug_red.png",
+	"rug_blue": "furniture/rug_blue.png",
+	"rug_round_purple": "furniture/rug_round_purple.png",
+	"kitchen_counter": "furniture/kitchen_counter.png",
+	"kitchen_sink": "furniture/kitchen_sink.png",
+	"stove": "furniture/stove.png",
+	"fridge": "furniture/fridge.png",
+	"dining_table_set": "furniture/dining_table_set.png",
+	"potted_plant": "furniture/potted_plant.png",
+	"potted_plant_dark": "furniture/potted_plant_dark.png",
+	"cactus_pot": "furniture/cactus_pot.png",
+	"flower_vase": "furniture/flower_vase.png",
+	"floor_lamp_top": "furniture/floor_lamp_top.png",
+	"tv_stand": "furniture/tv_stand.png",
+	"piano": "furniture/piano.png",
+	"barrel": "furniture/barrel.png",
+	"box_wood": "furniture/box_wood.png",
+	"chest_toy": "furniture/chest_toy.png",
+	"pet_bowl": "furniture/pet_bowl.png",
+	"desk_computer": "furniture/desk_computer.png",
+	"washbasin": "furniture/washbasin.png",
+	"toilet": "furniture/toilet.png",
+	"bathtub": "furniture/bathtub.png",
+	"npc_dad": "characters/dad.png",
+	"npc_mom": "characters/mom.png",
+	"npc_grandma": "characters/grandma.png",
+	"cat_orange": "furniture/cat_orange.png",
+	"dog_brown": "furniture/dog_brown.png",
+}
+
+
+func _pack_interior() -> void:
+	var names: Array = INTERIOR_ITEMS.keys()
+	names.sort()
+	var rows := int(ceil(float(names.size()) / float(INTERIOR_COLS)))
+	var im := canvas(INTERIOR_COLS * T, rows * T)
+	var manifest: Dictionary = {}
+	for i in names.size():
+		var item_name := String(names[i])
+		var src := load_png(INTERIOR_DIR + String(INTERIOR_ITEMS[item_name]))
+		if src == null:
+			continue
+		var px: int = (i % INTERIOR_COLS) * T
+		var py: int = int(floor(float(i) / float(INTERIOR_COLS))) * T
+		place(im, up(src), px, py)
+		manifest[item_name] = [px, py]
+	save(im, "interior.png")
+	var f := FileAccess.open(OUT + "interior.json", FileAccess.WRITE)
+	if f == null:
+		printerr("[pack] 无法写入 art/interior.json")
+		return
+	f.store_string(JSON.stringify(manifest, " "))
+	f.close()
