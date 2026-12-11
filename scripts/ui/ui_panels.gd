@@ -1,0 +1,388 @@
+extends Control
+## 面板容器：背包 / 仓库 / 商店 / 暂停 / 存档读档
+## 同一个面板按 mode 重建内容，避免多套界面重复代码
+
+var host: CanvasLayer
+var dim: ColorRect
+var frame: PanelContainer
+var title: Label
+var body: VBoxContainer
+var mode: String = ""
+
+
+func setup(host_ref: CanvasLayer) -> void:
+	host = host_ref
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	position = Vector2.ZERO
+	size = Vector2(1280, 720)
+	visible = false
+	_build_shell()
+
+
+func _build_shell() -> void:
+	dim = ColorRect.new()
+	dim.color = Color(0.04, 0.05, 0.04, 0.55)
+	dim.position = Vector2.ZERO
+	dim.size = size
+	dim.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(dim)
+
+	frame = PanelContainer.new()
+	frame.position = Vector2(172, 62)
+	frame.size = Vector2(936, 596)
+	frame.custom_minimum_size = Vector2(936, 596)
+	add_child(frame)
+
+	var v := VBoxContainer.new()
+	frame.add_child(v)
+
+	var head := HBoxContainer.new()
+	v.add_child(head)
+	title = Label.new()
+	title.text = "背包"
+	title.add_theme_font_size_override("font_size", 24)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(title)
+	var close_btn := _btn("关闭 (Esc)")
+	close_btn.pressed.connect(close)
+	head.add_child(close_btn)
+
+	body = VBoxContainer.new()
+	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	v.add_child(body)
+
+
+# ---------------------------------------------------------------- 开关
+func open(new_mode: String) -> void:
+	if visible and new_mode == mode:
+		close()
+		return
+	var was_visible := visible
+	mode = new_mode
+	visible = true
+	if not was_visible:
+		GameManager.push_ui()
+	GameManager.set_paused(true)
+	_build()
+
+
+func close() -> void:
+	if not visible:
+		return
+	visible = false
+	mode = ""
+	if GameManager.ui_open_count > 0:
+		GameManager.pop_ui()
+	GameManager.set_paused(false)
+
+
+func _rebuild() -> void:
+	_build()
+
+
+# ---------------------------------------------------------------- 构建
+func _build() -> void:
+	for c in body.get_children():
+		c.queue_free()
+	match mode:
+		"inventory": _build_inventory()
+		"warehouse": _build_warehouse()
+		"shop": _build_shop()
+		"pause": _build_pause()
+		"save": _build_save()
+
+
+func _build_inventory() -> void:
+	title.text = "背包 · %d/%d 格" % [InventoryManager.bag.size(), InventoryManager.BAG_SLOTS]
+	var v := _make_scroll()
+	var entries := InventoryManager.list_bag()
+	if entries.is_empty():
+		v.add_child(_label("背包是空的。去商店买些种子，或者去田里收点作物。"))
+	for e in entries:
+		var item_id := String(e["id"])
+		var count := int(e["count"])
+		var actions: Array = []
+		var store_btn := _btn("存入仓库")
+		store_btn.pressed.connect(_on_store.bind(item_id, count))
+		actions.append(store_btn)
+		if String(e["def"].get("type", "")) == "produce":
+			var sell_btn := _btn("出售全部")
+			sell_btn.pressed.connect(_on_sell.bind(item_id, count))
+			actions.append(sell_btn)
+		v.add_child(_item_row(item_id, count, actions))
+	v.add_child(_hint("提示：出售请在种子商店进行；仓库可长期保存农产品。"))
+
+
+func _build_warehouse() -> void:
+	title.text = "仓库"
+	var cols := HBoxContainer.new()
+	cols.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	cols.add_theme_constant_override("separation", 22)
+	body.add_child(cols)
+
+	# 背包
+	var left := VBoxContainer.new()
+	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cols.add_child(left)
+	left.add_child(_section("背包"))
+	var lv := _make_scroll_in(left)
+	for e in InventoryManager.list_bag():
+		var id := String(e["id"])
+		var n := int(e["count"])
+		var b := _btn("存入 →")
+		b.pressed.connect(_on_store.bind(id, n))
+		lv.add_child(_item_row(id, n, [b]))
+
+	# 仓库
+	var right := VBoxContainer.new()
+	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cols.add_child(right)
+	right.add_child(_section("农场仓库"))
+	var rv := _make_scroll_in(right)
+	var wh := InventoryManager.list_warehouse()
+	if wh.is_empty():
+		rv.add_child(_hint("仓库还是空的。"))
+	for e in wh:
+		var id2 := String(e["id"])
+		var n2 := int(e["count"])
+		var b2 := _btn("← 取出")
+		b2.pressed.connect(_on_take.bind(id2, n2))
+		rv.add_child(_item_row(id2, n2, [b2]))
+
+
+func _build_shop() -> void:
+	title.text = "种子商店 · 资金 %d 金币" % EconomyManager.money
+	var v := _make_scroll()
+
+	v.add_child(_section("种子（%s季）" % TimeManager.get_season_name()))
+	for crop_id in CropManager.order:
+		var def := CropManager.get_def(crop_id)
+		var seasons: Array = def.get("season", [])
+		var can := seasons.has(TimeManager.season)
+		var row := HBoxContainer.new()
+		var icon := TextureRect.new()
+		icon.texture = host.call("crop_icon", int(def.get("art", 0)))
+		icon.custom_minimum_size = Vector2(34, 34)
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		row.add_child(icon)
+		var name_l := _label("%s%s" % [def.get("name", crop_id), "" if can else "（当季不可种）"])
+		name_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		if not can:
+			name_l.modulate = Color(1, 1, 1, 0.55)
+		row.add_child(name_l)
+		row.add_child(_label("%d 天 · %.1f 金" % [int(float(def.get("grow_days", 5.0))), float(EconomyManager.seed_price(crop_id))]))
+		var b1 := _btn("买 1")
+		b1.pressed.connect(_on_buy.bind(crop_id, 1))
+		row.add_child(b1)
+		var b5 := _btn("买 5")
+		b5.pressed.connect(_on_buy.bind(crop_id, 5))
+		row.add_child(b5)
+		v.add_child(row)
+
+	v.add_child(HSeparator.new())
+	v.add_child(_section("出售农产品（我的背包）"))
+	var any := false
+	for e in InventoryManager.list_bag():
+		if String(e["def"].get("type", "")) != "produce":
+			continue
+		any = true
+		var item_id := String(e["id"])
+		var n := int(e["count"])
+		var row2 := HBoxContainer.new()
+		var icon2 := TextureRect.new()
+		icon2.texture = host.call("icon_for_item", item_id)
+		icon2.custom_minimum_size = Vector2(34, 34)
+		icon2.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon2.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		row2.add_child(icon2)
+		var nl := _label(InventoryManager.item_name(item_id))
+		nl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row2.add_child(nl)
+		row2.add_child(_label("x%d · 单价 %d" % [n, EconomyManager.sell_price(item_id)]))
+		var s1 := _btn("卖 1")
+		s1.pressed.connect(_on_sell.bind(item_id, 1))
+		row2.add_child(s1)
+		var sa := _btn("全部卖出")
+		sa.pressed.connect(_on_sell.bind(item_id, n))
+		row2.add_child(sa)
+		v.add_child(row2)
+	if not any:
+		v.add_child(_hint("背包里还没有可以出售的农产品。"))
+	v.add_child(_hint("价格随季节与日期浮动：反季节农产品更值钱。"))
+
+
+func _build_pause() -> void:
+	title.text = "暂停菜单"
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 12)
+	body.add_child(v)
+
+	v.add_child(_btn_wide("继续游戏", close))
+	v.add_child(_btn_wide("保存进度", func(): open("save")))
+	v.add_child(_btn_wide("读取进度", func(): open("save")))
+	v.add_child(_btn_wide("触屏操作：%s" % ("开" if GameManager.touch_mode else "关"), func():
+		GameManager.touch_mode = not GameManager.touch_mode
+		if host.has_method("set_touch_mode"):
+			host.call("set_touch_mode", GameManager.touch_mode)
+		_rebuild()))
+	v.add_child(_btn_wide("时间倍速：%s" % TimeManager.get_speed_name(), func():
+		TimeManager.cycle_speed()
+		host.call("update_hud")
+		_rebuild()))
+	v.add_child(_btn_wide("退出游戏", func(): get_tree().quit()))
+	v.add_child(HSeparator.new())
+	v.add_child(_hint("WASD 移动 · 左键使用工具 · E 互动 · 1-4 切换工具 · Tab 背包 · M 地图 · Esc 暂停 · F5 快速保存 / F9 快速读取"))
+
+
+func _build_save() -> void:
+	title.text = "存档 / 读档"
+	var v := _make_scroll()
+	for slot in SaveManager.SLOT_COUNT:
+		var info := SaveManager.slot_info(slot)
+		var row := HBoxContainer.new()
+		var l := _label(String(info.get("name", "存档")))
+		l.custom_minimum_size = Vector2(110, 0)
+		row.add_child(l)
+		var desc := "空槽位"
+		if info.get("exists", false):
+			if info.get("corrupt", false):
+				desc = "存档损坏"
+			else:
+				desc = "%s · %d 金币 · %s" % [info.get("date", "?"), int(info.get("money", 0)), info.get("saved_at", "")]
+		var dl := _label(desc)
+		dl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(dl)
+		if slot != 0:
+			var sb := _btn("保存")
+			sb.pressed.connect(_on_save_slot.bind(slot))
+			row.add_child(sb)
+		if info.get("exists", false) and not info.get("corrupt", false):
+			var lb := _btn("读取")
+			lb.pressed.connect(_on_load_slot.bind(slot))
+			row.add_child(lb)
+		v.add_child(row)
+	v.add_child(_hint("自动存档槽（槽位 1）每天清晨自动写入；手动存档可覆盖，读取前会校验版本与完整性。"))
+
+
+# ---------------------------------------------------------------- 回调
+func _on_store(item_id: String, count: int) -> void:
+	var moved := InventoryManager.store_to_warehouse(item_id, count)
+	if moved > 0:
+		GameManager.notify("存入仓库 %s x%d" % [InventoryManager.item_name(item_id), moved])
+	_rebuild()
+
+
+func _on_take(item_id: String, count: int) -> void:
+	var moved := InventoryManager.take_from_warehouse(item_id, count)
+	if moved > 0:
+		GameManager.notify("取出 %s x%d" % [InventoryManager.item_name(item_id), moved])
+	_rebuild()
+
+
+func _on_sell(item_id: String, count: int) -> void:
+	EconomyManager.sell_item(item_id, count)
+	host.call("update_hud")
+	_rebuild()
+
+
+func _on_buy(crop_id: String, count: int) -> void:
+	EconomyManager.buy_seed(crop_id, count)
+	host.call("update_hud")
+	_rebuild()
+
+
+func _on_save_slot(slot: int) -> void:
+	var r := SaveManager.save_game(slot, false)
+	if not bool(r.get("ok", false)):
+		GameManager.notify(String(r.get("message", "保存失败")))
+	_rebuild()
+
+
+func _on_load_slot(slot: int) -> void:
+	var r := SaveManager.load_game(slot)
+	if not bool(r.get("ok", false)):
+		GameManager.notify(String(r.get("message", "读取失败")))
+		return
+	host.call("update_hud")
+	host.call("refresh_toolbar")
+	close()
+
+
+# ---------------------------------------------------------------- 小工具
+func _make_scroll() -> VBoxContainer:
+	var sc := ScrollContainer.new()
+	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	body.add_child(sc)
+	var v := VBoxContainer.new()
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.add_theme_constant_override("separation", 6)
+	sc.add_child(v)
+	return v
+
+
+func _make_scroll_in(parent: Control) -> VBoxContainer:
+	var sc := ScrollContainer.new()
+	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	parent.add_child(sc)
+	var v := VBoxContainer.new()
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.add_theme_constant_override("separation", 6)
+	sc.add_child(v)
+	return v
+
+
+func _item_row(item_id: String, count: int, actions: Array) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	var icon := TextureRect.new()
+	icon.texture = host.call("icon_for_item", item_id)
+	icon.custom_minimum_size = Vector2(34, 34)
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	row.add_child(icon)
+	var nl := _label(InventoryManager.item_name(item_id))
+	nl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(nl)
+	row.add_child(_label("x%d" % count))
+	for a in actions:
+		row.add_child(a)
+	return row
+
+
+func _label(text: String, size: int = 17) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.add_theme_font_size_override("font_size", size)
+	return l
+
+
+func _section(text: String) -> Label:
+	var l := _label(text, 20)
+	l.add_theme_color_override("font_color", Color("#6b4a26"))
+	return l
+
+
+func _hint(text: String) -> Label:
+	var l := _label(text, 14)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.add_theme_color_override("font_color", Color("#7a6a55"))
+	return l
+
+
+func _btn(text: String) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.focus_mode = Control.FOCUS_NONE
+	return b
+
+
+func _btn_wide(text: String, cb: Callable) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.custom_minimum_size = Vector2(0, 46)
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b.focus_mode = Control.FOCUS_NONE
+	b.pressed.connect(cb)
+	return b
