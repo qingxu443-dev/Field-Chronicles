@@ -10,6 +10,7 @@ var world: Node2D
 var player: CharacterBody2D
 var hud: CanvasLayer
 var interior: Node2D = null
+var _late_remind_minute: int = -1
 
 
 func _ready() -> void:
@@ -74,6 +75,10 @@ func _on_action(action: String) -> void:
 				hud.call("open_panel", "inventory")
 		"toggle_map":
 			hud.call("toggle_map")
+		"hotbar_prev":
+			hud.call("cycle_hotbar", -1)
+		"hotbar_next":
+			hud.call("cycle_hotbar", 1)
 		"cycle_speed":
 			TimeManager.cycle_speed()
 			hud.call("update_hud")
@@ -93,6 +98,18 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
 		if GameManager.world != null and GameManager.player != null:
 			SaveManager.save_game(0, true)
+
+
+## 作息限制：23:00 之后还在外面浪，每小时提醒一次回家睡觉
+func _process(_delta: float) -> void:
+	var h := TimeManager.get_hour_float()
+	var late := h >= 23.0 or h < 5.0
+	if not late or (GameManager.is_inside() and GameManager.inside_building == "house"):
+		_late_remind_minute = -1
+		return
+	if _late_remind_minute < 0 or absi(TimeManager.total_minutes - _late_remind_minute) >= 60:
+		_late_remind_minute = TimeManager.total_minutes
+		GameManager.notify("夜深了，回农舍的床上睡吧（床前按 [E]）")
 
 
 ## 调试/演示：铺一块田并种上不同阶段的作物，用于截图与人工验证
@@ -129,6 +146,11 @@ func _setup_demo() -> void:
 		TimeManager.total_minutes = 12 * 60
 	elif OS.get_cmdline_user_args().has("--dusk") or OS.get_cmdline_args().has("--dusk"):
 		TimeManager.total_minutes = 18 * 60 + 30
+	# 季节机位：--spring / --summer / --autumn / --winter 取四季地表
+	for pair in [["--spring", 0], ["--summer", 1], ["--autumn", 2], ["--winter", 3]]:
+		if _has_arg(String(pair[0])):
+			TimeManager.season = int(pair[1])
+			world.call("_on_season_started", int(pair[1]))
 	# 室内机位：--in-house / --in-warehouse / --in-shop 直接进屋取景
 	if _has_arg("--in-house"):
 		_enter_building("house")
@@ -138,6 +160,11 @@ func _setup_demo() -> void:
 		_enter_building("shop")
 	if _has_arg("--inout"):
 		_check_in_out()
+	if _has_arg("--ui-hotbar"):
+		hud.call("cycle_hotbar", 1)
+	if _has_arg("--ui-hotbar-seed"):
+		hud.call("cycle_hotbar", InventoryManager.tools.size())
+	hud.call("update_hud")
 	if OS.get_cmdline_user_args().has("--ui-shop") or OS.get_cmdline_args().has("--ui-shop"):
 		hud.call("open_panel", "shop")
 	if OS.get_cmdline_user_args().has("--ui-bag") or OS.get_cmdline_args().has("--ui-bag"):

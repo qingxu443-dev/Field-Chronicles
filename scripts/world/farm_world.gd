@@ -32,7 +32,13 @@ var entities: Node2D
 var light: CanvasModulate
 
 var _crop_sprites: Dictionary = {}
-var _terrain_tex: Texture2D = preload("res://art/terrain.png")
+var _terrain_tex: Texture2D = null
+const SEASON_TERRAIN := [
+	"res://art/terrain_spring.png",
+	"res://art/terrain_summer.png",
+	"res://art/terrain_autumn.png",
+	"res://art/terrain_winter.png",
+]
 var _soil_tex: Texture2D = preload("res://art/soil.png")
 var _crops_tex: Texture2D = preload("res://art/crops.png")
 var _objs_tex: Texture2D = preload("res://art/objects.png")
@@ -41,6 +47,7 @@ var _objs_tex: Texture2D = preload("res://art/objects.png")
 func _ready() -> void:
 	if SoilManager.cells.is_empty():
 		SoilManager.build_farm(WorldManager.FARM_RECT)
+	_terrain_tex = _season_terrain(TimeManager.season)
 	_make_layers()
 	_build_terrain()
 	_build_decor()
@@ -50,6 +57,7 @@ func _ready() -> void:
 
 	SoilManager.cell_changed.connect(_on_cell_changed)
 	CropManager.crop_stage_changed.connect(_on_crop_stage_changed)
+	TimeManager.season_started.connect(_on_season_started)
 	light = CanvasModulate.new()
 	light.name = "DayNight"
 	add_child(light)
@@ -272,7 +280,7 @@ func _can_place(cell: Vector2i, used: Dictionary) -> bool:
 
 ## objects.png 变体表：同一语义随机挑一款，避免满地图同一种树
 const OBJ_VARIANTS := {
-	0: [0, 6, 7],      # 大树：栎树 / 松树 / 白桦
+	0: [0, 6, 7],      # 大树：栋树 / 松树 / 白桦
 	1: [1],            # 小树：苹果树
 	2: [2, 8, 10],     # 灌木：普通 / 浆果 / 开花
 	3: [3, 9],         # 大石：巨石 / 苔石
@@ -314,7 +322,27 @@ func _build_crop_sprites() -> void:
 		_update_crop_sprite(cell)
 
 
-# ---------------------------------------------------------------- 刷新
+# ---------------------------------------------------------------- 换季
+func _season_terrain(season: int) -> Texture2D:
+	var t := load(SEASON_TERRAIN[clampi(season, 0, 3)]) as Texture2D
+	if t == null:
+		t = load("res://art/terrain.png") as Texture2D
+	return t
+
+
+## 换季：换地形图集并重绘地表与装饰，其它图集与坐标不变
+func _on_season_started(season: int) -> void:
+	_terrain_tex = _season_terrain(season)
+	if _terrain_tex == null:
+		return
+	if terrain != null:
+		terrain.tile_set = _make_tile_set(_terrain_tex, 8, 3, TERRAIN_SOLID)
+	if decor != null:
+		decor.tile_set = _make_tile_set(_terrain_tex, 8, 3)
+	_build_terrain()
+	_build_decor()
+
+
 func refresh_all_visuals() -> void:
 	for cell in SoilManager.cells.keys():
 		_update_soil_tile(cell)
