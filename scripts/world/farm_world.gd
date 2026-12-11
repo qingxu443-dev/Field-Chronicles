@@ -341,6 +341,22 @@ func _on_season_started(season: int) -> void:
 		decor.tile_set = _make_tile_set(_terrain_tex, 8, 3)
 	_build_terrain()
 	_build_decor()
+	# 作物跟着季节换色：秋枯黄、冬覆霜
+	for cell in _crop_sprites.keys():
+		_update_crop_sprite(cell)
+
+
+## 作物按季染色：夏略暖、秋枯黄、冬偏冷带霜
+func _crop_tint(season: int) -> Color:
+	match clampi(season, 0, 3):
+		1:
+			return Color(1.06, 1.0, 0.95)
+		2:
+			return Color(1.2, 0.86, 0.5)
+		3:
+			return Color(1.4, 1.46, 1.58)
+		_:
+			return Color(1, 1, 1)
 
 
 func refresh_all_visuals() -> void:
@@ -396,9 +412,11 @@ func _update_crop_sprite(cell: Vector2i) -> void:
 		s.centered = true
 		s.texture = at
 		s.scale = Vector2(1.05, 1.05)
+		s.modulate = _crop_tint(TimeManager.season)
 		s.position = WorldManager.cell_bottom_center(cell) + Vector2(0, -10)
 		entities.add_child(s)
 		_crop_sprites[cell] = s
 	else:
 		existing.texture = at
+		existing.modulate = _crop_tint(TimeManager.season)
 		existing.position = WorldManager.cell_bottom_center(cell) + Vector2(0, -10)
