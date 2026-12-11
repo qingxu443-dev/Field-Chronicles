@@ -255,7 +255,6 @@ func _test_interiors() -> void:
 	_check("三栋建筑的交互点都改成“进入”", enters == 3, "enter=%d" % enters)
 
 	var interior = preload("res://scripts/world/interior_world.gd").new()
-	get_tree().root.add_child(interior)
 	var exited := [false]
 	interior.exit_requested.connect(func() -> void: exited[0] = true)
 
