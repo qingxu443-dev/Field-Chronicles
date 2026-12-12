@@ -18,7 +18,7 @@ extends Node
 signal saved(slot: int)
 signal loaded(slot: int)
 
-const SAVE_VERSION := 4
+const SAVE_VERSION := 5
 ## 支持从哪些旧版本迁移（低于此版本一律当 v1 处理）
 const MIN_MIGRATABLE_VERSION := 1
 const SAVE_DIR := "user://saves"
@@ -130,6 +130,10 @@ func _collect() -> Dictionary:
 		"room_state": RoomStateManager.serialize(),
 		# D7：NPC 关系 / 已完成对话 / 事件标记 / 委托状态
 		"npcs": NpcManager.serialize(),
+		# D8：农场日记（重要事件 + 每日汇总）/ 图鉴发现 / 研究进度
+		"journal": JournalManager.serialize(),
+		"codex": CodexManager.serialize(),
+		"research": ResearchManager.serialize(),
 		# 容器数据块（D3）：数量与旧 inventory 块一致，额外记录来源/品质元信息、预留与产出批次
 		"containers": InventoryManager.serialize_containers(),
 		"batches": {},
@@ -172,6 +176,20 @@ func _migrate_3_to_4(data: Dictionary) -> Dictionary:
 	return out
 
 
+## v4 → v5：补 journal / codex / research 三块。老档一律从「没有日记、没有发现记录、没做过研究」开始，
+## 不补造历史发现（D8 规格 §7：旧档没有数据时初始化为空）。
+func _migrate_4_to_5(data: Dictionary) -> Dictionary:
+	var out: Dictionary = data.duplicate(true)
+	if not out.has("journal"):
+		out["journal"] = {"version": 1, "seq": 0, "events": [], "daily": {}}
+	if not out.has("codex"):
+		out["codex"] = {"version": 1, "discovered": {}}
+	if not out.has("research"):
+		out["research"] = {"version": 1, "done": {}, "flags": {}}
+	out["version"] = 5
+	return out
+
+
 func _migrate_step(data: Dictionary, from_version: int) -> Dictionary:
 	var out: Dictionary = data.duplicate(true)
 	match from_version:
@@ -181,6 +199,8 @@ func _migrate_step(data: Dictionary, from_version: int) -> Dictionary:
 			out = _migrate_2_to_3(out)
 		3:
 			out = _migrate_3_to_4(out)
+		4:
+			out = _migrate_4_to_5(out)
 	return out
 
 
@@ -459,7 +479,7 @@ func validate_save_data(data: Dictionary) -> Dictionary:
 			return _res(false, CODE_DATA_INVALID, "资金字段类型错误")
 		if float(eco["money"]) < 0.0 or float(eco["money"]) > 1000000000.0:
 			return _res(false, CODE_DATA_INVALID, "资金数值越界")
-	for optional in ["containers", "room_state", "weather", "kitchen", "batches", "npcs"]:
+	for optional in ["containers", "room_state", "weather", "kitchen", "batches", "npcs", "journal", "codex", "research"]:
 		if data.has(optional) and typeof(data[optional]) != TYPE_DICTIONARY:
 			return _res(false, CODE_DATA_INVALID, "存档数据块类型错误：%s" % optional, {"key": optional})
 	return _res(true, CODE_OK, "")
@@ -503,6 +523,10 @@ func apply_save_data(data: Dictionary) -> Dictionary:
 	RoomStateManager.deserialize(data.get("room_state", {}))
 	# D7：NPC 状态（老档没有这块时按「全都刚认识」处理）
 	NpcManager.deserialize(data.get("npcs", {}))
+	# D8：日记 / 图鉴 / 研究（老档没有这三块时一律空初始化，不补造历史）
+	JournalManager.deserialize(data.get("journal", {}))
+	CodexManager.deserialize(data.get("codex", {}))
+	ResearchManager.deserialize(data.get("research", {}))
 	GameManager.touch_mode = bool(data.get("touch_mode", false))
 	var p: Dictionary = data.get("player", {})
 	if GameManager.player != null:
@@ -650,6 +674,10 @@ func start_new_game() -> void:
 	RoomStateManager.reset_new_game()
 	# D7：新游戏清空 NPC 关系、对话标记与委托
 	NpcManager.reset_new_game()
+	# D8：新游戏清空日记、图鉴发现与研究进度（图鉴保留初始已解锁食谱）
+	JournalManager.reset_new_game()
+	CodexManager.reset_new_game()
+	ResearchManager.reset_new_game()
 	InventoryManager.add_item("seed_wheat", 6)
 	InventoryManager.add_item("seed_carrot", 4)
 	InventoryManager.add_item("seed_lettuce", 4)
