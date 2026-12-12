@@ -486,6 +486,8 @@ func _do_deliver(order_id: String, tx: String) -> Dictionary:
 	var reward := maxi(0, int(t.get("reward", 0)))
 	if reward > 0:
 		EconomyManager.earn(reward)
+	AudioManager.play_ui("ui.quest_complete")
+	AudioManager.play_ui("ui.coin")
 	var rec: Dictionary = orders.get(order_id, {})
 	rec["status"] = "COMPLETED"
 	rec["completed_day"] = int(TimeManager.day_index)

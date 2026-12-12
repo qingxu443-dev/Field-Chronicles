@@ -354,6 +354,8 @@ func is_manifest_ready() -> bool:
 func farm_profile() -> String:
 	var hour := int(float(TimeManager.total_minutes) / 60.0) % 24
 	var night := hour >= 20 or hour < 6
+	if not night and int(TimeManager.season) == 3:
+		return "farm_winter"
 	return "farm_night" if night else "farm_day"
 
 

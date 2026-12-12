@@ -13,6 +13,7 @@ var selected_tool: int = 0
 var selected_seed: String = ""
 var use_cooldown: float = 0.0
 var _was_moving := false
+var _step_timer := 0.0
 
 
 func _ready() -> void:
@@ -77,8 +78,28 @@ func _physics_process(delta: float) -> void:
 		walk_time = 0.0
 		_was_moving = false
 	move_and_slide()
+	_tick_footstep(delta, _was_moving)
 	_animate(delta, _was_moving)
 	_update_prompt()
+
+
+func _tick_footstep(delta: float, moving: bool) -> void:
+	if not moving:
+		_step_timer = 0.0
+		return
+	_step_timer += delta
+	if _step_timer < 0.34:
+		return
+	_step_timer = 0.0
+	AudioManager.play_sfx("sfx.world.footstep_%s" % _surface_id())
+
+
+func _surface_id() -> String:
+	if GameManager.is_inside():
+		return "wood"
+	if int(TimeManager.season) == 3:
+		return "snow"
+	return "grass"
 
 
 func _update_facing(move: Vector2) -> void:

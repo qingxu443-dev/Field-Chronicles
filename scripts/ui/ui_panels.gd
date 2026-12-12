@@ -1064,7 +1064,7 @@ func _setting_row(def: Dictionary) -> Control:
 			cb.text = "开启" if on else "关闭"
 			SettingsManager.set_value(id, on, true)
 			SettingsManager.save_settings()
-			AudioManager.play_ui("ui.click"))
+			AudioManager.play_ui("ui.toggle"))
 		head.add_child(cb)
 		row.add_child(head)
 	if String(def.get("note", "")) != "":

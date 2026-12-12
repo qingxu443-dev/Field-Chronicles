@@ -25,7 +25,7 @@ func _ready() -> void:
 	TimeManager.season_started.connect(_on_season_started)
 	TimeManager.running = true
 	AudioManager.play_music("music.menu", 1.0)
-	AudioManager.set_ambience("farm_day", 1.0)
+	AudioManager.set_ambience("menu", 1.0)
 	if OS.get_cmdline_user_args().has("--demo") or OS.get_cmdline_args().has("--demo"):
 		_setup_demo()
 

@@ -350,6 +350,15 @@ func handle(pet_id: String) -> Dictionary:
 	_touch(pet_id, now)
 	_mark_met(pet_id)
 	JournalManager.log_event("pet", "pet_pet", {"a": nm}, pet_id, false)
+	match species_of(pet_id):
+		"cat":
+			AudioManager.play_sfx("sfx.animal.cat")
+		"dog":
+			AudioManager.play_sfx("sfx.animal.dog")
+		"chicken":
+			AudioManager.play_sfx("sfx.animal.chicken")
+		_:
+			AudioManager.play_sfx("sfx.animal.pet")
 	pet_state_changed.emit(pet_id)
 	return _res(true, "OK", "你摸了摸%s，%s舒服地眯起眼（亲密度 %s）" % [nm, nm, affection_stage(pet_id)])
 

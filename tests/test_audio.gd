@@ -45,9 +45,17 @@ func _test_manifest() -> void:
 			_check("%s 字段 %s" % [id, k], e.has(k))
 		_check("%s 资源存在" % id, ResourceLoader.exists(String(e["path"])), String(e["path"]))
 		_check("%s 授权已核验" % id, String(e["license_status"]) == "verified")
+		_check("%s 使用正式资源包" % id, String(e.get("source_pack", "")).find("generated") < 0, String(e.get("source_pack", "")))
+		_check("%s 有授权证据文件" % id, FileAccess.file_exists(String(e.get("license_evidence", ""))), String(e.get("license_evidence", "")))
 		_check("%s 总线合法" % id, ["Music", "Ambience", "SFX", "UI"].has(String(e["bus"])))
 	var m: Dictionary = AudioManager.entries["music.farm"]
 	_check("BGM 为循环素材", bool(m["loop"]))
+	var paths := {}
+	for id in AudioManager.entries.keys():
+		var p := String((AudioManager.entries[id] as Dictionary)["path"])
+		_check("路径不重复：%s" % id, not paths.has(p), p)
+		paths[p] = true
+	_check("BGM 共 5 首", _ids_starting_with("music.").size() == 5, str(_ids_starting_with("music.")))
 
 
 func _test_buses() -> void:
@@ -103,14 +111,27 @@ func _test_ambience() -> void:
 	lines.append("[A4] 环境音")
 	_check("设置农场白天音景", AudioManager.set_ambience("farm_day", 0.1))
 	var layers1 := AudioManager.ambience_layers()
-	_check("白天音景含白天底噪", layers1.has("amb.farm_day"), str(layers1))
+	var day_layer := String((AudioManager.profiles["farm_day"]["ambience_layers"] as Array)[0])
+	_check("白天音景含昼间底噪", layers1.has(day_layer), str(layers1))
+	_check("昼间底噪为正式素材", String((AudioManager.entries[day_layer] as Dictionary).get("source_pack", "")).find("Cozy") >= 0)
 	_check("雨天叠加雨声层", (layers1.has("amb.rain")) == (int(WeatherManager.weather) >= WeatherManager.Kind.RAIN), str(layers1))
 	var again := AudioManager.set_ambience("farm_day", 0.1)
 	_check("同 profile 幂等", again and AudioManager.ambience_layers() == layers1)
 	_check("切到夜晚音景", AudioManager.set_ambience("farm_night", 0.1))
-	_check("夜晚层为夜间底噪", AudioManager.ambience_layers().has("amb.farm_night"), str(AudioManager.ambience_layers()))
+	var night_layer := String((AudioManager.profiles["farm_night"]["ambience_layers"] as Array)[0])
+	_check("夜晚层为夜间底噪", AudioManager.ambience_layers().has(night_layer), str(AudioManager.ambience_layers()))
+	_check("冬季音景有独立 BGM", AudioManager.profiles.has("farm_winter") and String(AudioManager.profiles["farm_winter"]["music_track_id"]) == "music.winter")
+	_check("室内音景为正式室内底噪", String((AudioManager.profiles["interior"]["ambience_layers"] as Array)[0]) == "amb.cafe")
 	_check("未知音景被拒绝", not AudioManager.set_ambience("nope", 0.1))
 	_check("音景 profile 有 BGM 映射", AudioManager.profiles.has("farm_day") and String(AudioManager.profiles["farm_day"]["music_track_id"]) == "music.farm")
+
+
+func _ids_starting_with(prefix: String) -> Array:
+	var out: Array = []
+	for id in AudioManager.entries.keys():
+		if String(id).begins_with(prefix):
+			out.append(id)
+	return out
 
 
 func _test_volume() -> void:
@@ -120,7 +141,8 @@ func _test_volume() -> void:
 	SettingsManager.set_value("audio.ambience", 0.6, true)
 	_check("环境音恢复 0.6", is_equal_approx(AudioManager.bus_linear("Ambience"), 0.6))
 	AudioManager.play_music("music.farm", 0.05)
+	var base_db := float((AudioManager.entries["music.farm"] as Dictionary).get("base_volume_db", -9.0))
 	AudioManager.set_paused(true)
-	_check("暂停时 BGM 降到约 35%", absf(AudioManager.music_volume_db() - (-10.0 * 0.35)) < 0.6, str(AudioManager.music_volume_db()))
+	_check("暂停时 BGM 降到约 35%", absf(AudioManager.music_volume_db() - (base_db * 0.35)) < 0.6, str(AudioManager.music_volume_db()))
 	AudioManager.set_paused(false)
-	_check("恢复后 BGM 回到基准", absf(AudioManager.music_volume_db() - (-10.0)) < 0.6, str(AudioManager.music_volume_db()))
+	_check("恢复后 BGM 回到基准", absf(AudioManager.music_volume_db() - base_db) < 0.6, str(AudioManager.music_volume_db()))

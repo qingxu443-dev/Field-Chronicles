@@ -349,6 +349,8 @@ func set_prompt(text: String) -> void:
 
 func open_panel(mode: String) -> void:
 	AudioManager.play_ui("ui.open")
+	if mode == "shop" or mode == "market":
+		AudioManager.play_ui("ui.shop_bell")
 	panels.open(mode)
 
 
