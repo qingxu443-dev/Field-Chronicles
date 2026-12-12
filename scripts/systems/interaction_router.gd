@@ -129,9 +129,9 @@ const TYPE_DEFS := {
 		"fail": "桌面被占着",
 	},
 	"pet": {
-		"category": "narrative",
-		"business": "看宠物（D9 接抚摸/喂食）",
-		"save": "none",
+		"category": "functional",
+		"business": "照料宠物（抚摸 / 喂食 / 玩耍 / 休息）",
+		"save": "pets",
 		"ok": "",
 		"fail": "它跑开了",
 	},
@@ -166,7 +166,7 @@ const TYPE_DEFS := {
 }
 
 ## 存档字段 → 允许的映射（"none" 表示不依赖存档块）
-const SAVE_FIELDS := ["calendar", "economy", "inventory", "kitchen", "soil", "buildings", "containers", "room_state", "player", "npcs", "none"]
+const SAVE_FIELDS := ["calendar", "economy", "inventory", "kitchen", "soil", "buildings", "containers", "room_state", "player", "npcs", "pets", "none"]
 
 ## 门在房间里自动生成，一共 3 个房间 → 3 个出口目标
 const ROOM_IDS := ["house", "warehouse", "shop"]
@@ -450,7 +450,7 @@ func _service_of(action_type: String) -> String:
 		"wardrobe", "fireplace", "furniture":
 			return "RoomStateManager"
 		"pet":
-			return "宠物系统（D9）"
+			return "PetManager（状态 / 亲密 / 冷却）"
 		"dialogue":
 			return "NpcManager（日程 / 关系 / 委托）"
 		"journal":
@@ -474,6 +474,8 @@ func _prerequisite_text(d: Dictionary) -> String:
 			return "这一格确实摆着家具"
 		"dialogue":
 			return "NPC 此刻必须在这一间房（按日程）"
+		"pet":
+			return "宠物必须在当前房间且已经认识"
 		_:
 			return "无"
 
@@ -530,6 +532,13 @@ func _validate_def(d: Dictionary, ctx: Dictionary) -> Dictionary:
 				fac = "counter"
 			if not KitchenManager.FACILITY_NAMES.has(fac):
 				return {"ok": false, "reason": "不认识的厨房设施：%s" % fac}
+		"pet":
+			var pid := _pet_of(d, ctx)
+			if pid == "" or not PetManager.has_pet(pid):
+				return {"ok": false, "reason": String(d.get("fail_text", "它跑开了"))}
+			var proom := String(ctx.get("room", d.get("room", "")))
+			if proom != "" and PetManager.current_room(pid) != proom:
+				return {"ok": false, "reason": "%s这会儿不在这一间房" % PetManager.display_name(pid)}
 		"container", "grain_storage":
 			var cid := String(ctx.get("container", d.get("container", "")))
 			if cid != "":
@@ -538,6 +547,25 @@ func _validate_def(d: Dictionary, ctx: Dictionary) -> Dictionary:
 				if not InventoryManager.is_container_open(cid):
 					return {"ok": false, "reason": "%s还没开放" % cid}
 	return {"ok": true, "reason": ""}
+
+
+## 宠物目标属于哪只宠物：优先 ctx，其次按 action_id 反查 pets.json
+func _pet_of(d: Dictionary, ctx: Dictionary) -> String:
+	var pid := String(ctx.get("pet", ""))
+	if pid != "":
+		return pid
+	return PetManager.by_action(String(d.get("action_id", "")))
+
+
+## 宠物面板：把要点开的那一只交给 HUD
+func _open_pet(pet_id: String) -> void:
+	if panel_spy.is_valid():
+		panel_spy.call("pet:%s" % pet_id)
+		return
+	if GameManager.hud != null and GameManager.hud.has_method("open_pet"):
+		GameManager.hud.call("open_pet", pet_id)
+		return
+	GameManager.notify("（调试环境）这里会打开「%s」的面板" % PetManager.display_name(pet_id))
 
 
 ## 对话目标属于哪个 NPC：优先 ctx，其次配置字段，最后从 `<npc_id>_talk` 解析
@@ -670,6 +698,10 @@ func _dispatch(d: Dictionary, ctx: Dictionary) -> Dictionary:
 		"knowledge":
 			_open_panel("codex")
 			return _ok(d)
+		"pet":
+			var pid := _pet_of(d, ctx)
+			_open_pet(pid)
+			return _ok(d, "蹲下来看了看%s" % PetManager.display_name(pid))
 		"journal":
 			_open_panel("journal")
 			return _ok(d)
