@@ -137,20 +137,21 @@ func _process(_delta: float) -> void:
 ## 调试/演示：铺一块田并种上不同阶段的作物，用于截图与人工验证
 func _setup_demo() -> void:
 	var rect := WorldManager.FARM_RECT
-	for y in range(rect.position.y, rect.position.y + rect.size.y):
-		for x in range(rect.position.x, rect.position.x + rect.size.x):
-			SoilManager.till(Vector2i(x, y))
-	var crops := ["wheat", "corn", "potato", "carrot", "tomato", "strawberry", "pumpkin", "lettuce"]
-	var growth_by_col := [0.14, 0.38, 0.62, 0.84, 1.0]
-	var i := 0
-	for y in range(rect.position.y, rect.position.y + rect.size.y):
-		for x in range(rect.position.x, rect.position.x + rect.size.x):
-			var cell := Vector2i(x, y)
-			var crop: String = crops[(x - rect.position.x) % crops.size()]
-			SoilManager.set_crop(cell, crop, TimeManager.day_index)
-			var c := SoilManager.get_cell(cell)
-			c.growth = float(growth_by_col[(y - rect.position.y) % growth_by_col.size()])
-			i += 1
+	if not _has_arg("--empty"):
+		for y in range(rect.position.y, rect.position.y + rect.size.y):
+			for x in range(rect.position.x, rect.position.x + rect.size.x):
+				SoilManager.till(Vector2i(x, y))
+		var crops := ["wheat", "corn", "potato", "carrot", "tomato", "strawberry", "pumpkin", "lettuce"]
+		var growth_by_col := [0.14, 0.38, 0.62, 0.84, 1.0]
+		var i := 0
+		for y in range(rect.position.y, rect.position.y + rect.size.y):
+			for x in range(rect.position.x, rect.position.x + rect.size.x):
+				var cell := Vector2i(x, y)
+				var crop: String = crops[(x - rect.position.x) % crops.size()]
+				SoilManager.set_crop(cell, crop, TimeManager.day_index)
+				var c := SoilManager.get_cell(cell)
+				c.growth = float(growth_by_col[(y - rect.position.y) % growth_by_col.size()])
+				i += 1
 	world.call("refresh_all_visuals")
 	player.position = WorldManager.cell_to_world(Vector2i(rect.position.x + 5, rect.position.y + 8))
 	if OS.get_cmdline_user_args().has("--house") or OS.get_cmdline_args().has("--house"):
@@ -196,6 +197,8 @@ func _setup_demo() -> void:
 		hud.call("open_panel", "shop")
 	if OS.get_cmdline_user_args().has("--ui-bag") or OS.get_cmdline_args().has("--ui-bag"):
 		hud.call("open_panel", "inventory")
+	if _has_arg("--ui-codex"):
+		hud.call("open_panel", "codex")
 	if OS.get_cmdline_user_args().has("--shot") or OS.get_cmdline_args().has("--shot"):
 		_capture_and_quit()
 	if OS.get_cmdline_user_args().has("--fps") or OS.get_cmdline_args().has("--fps"):
