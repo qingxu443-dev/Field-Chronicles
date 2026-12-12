@@ -467,6 +467,8 @@ func order_view(order_id: String) -> Dictionary:
 	var rec: Dictionary = orders.get(order_id, {})
 	var st := status_of(order_id)
 	var have := InventoryManager.count_in("bag", item)
+	var delivered := clampi(int(rec.get("delivered", 0)), 0, need)
+	var remaining := maxi(0, need - delivered)
 	var out := {
 		"id": order_id,
 		"title": order_title(order_id),
@@ -479,7 +481,10 @@ func order_view(order_id: String) -> Dictionary:
 		"status": st,
 		"status_name": status_name(st),
 		"have": have,
-		"ready": have >= need,
+		"delivered": delivered,
+		"remaining": remaining,
+		"ready": remaining > 0 and have >= remaining,
+		"reward_paid": maxi(0, int(rec.get("paid_reward", 0))),
 		"deadline_day": int(rec.get("deadline_day", -1)),
 		"days_left": int(rec.get("deadline_day", -1)) - int(TimeManager.day_index),
 		"repeat": can_repeat(order_id),
@@ -554,17 +559,17 @@ func accept_order(order_id: String, tx_id: String = "") -> Dictionary:
 
 
 ## 交付：只扣一次背包、只发一次奖励；过期不扣物品
-func deliver_order(order_id: String, tx_id: String = "") -> Dictionary:
+func deliver_order(order_id: String, tx_id: String = "", qty: int = 0) -> Dictionary:
 	var tx := _tx_id(tx_id)
 	var cached := _tx_lookup(tx)
 	if not cached.is_empty():
 		return cached
-	var res := _do_deliver(order_id, tx)
+	var res := _do_deliver(order_id, tx, qty)
 	_tx_store(tx, res)
 	return res
 
 
-func _do_deliver(order_id: String, tx: String) -> Dictionary:
+func _do_deliver(order_id: String, tx: String, qty: int = 0) -> Dictionary:
 	var t := _order_data(order_id)
 	if t.is_empty():
 		return _fail("没有这个订单")
@@ -578,32 +583,47 @@ func _do_deliver(order_id: String, tx: String) -> Dictionary:
 		return _fail("这个订单现在不能交付（%s）" % status_name(st))
 	var item := String(t.get("item", ""))
 	var need := maxi(1, int(t.get("count", 1)))
+	var rec: Dictionary = orders.get(order_id, {})
+	var delivered_before := clampi(int(rec.get("delivered", 0)), 0, need)
+	var remaining := need - delivered_before
+	if remaining <= 0:
+		return _fail("这个订单已经交付完")
+	var n := remaining if qty <= 0 else clampi(qty, 1, remaining)
 	var have := InventoryManager.count_in("bag", item)
-	if have < need:
-		return _fail("背包里只有 %d/%d 份%s" % [have, need, InventoryManager.item_name(item)])
-	var removed := InventoryManager.remove_from("bag", item, need)
-	if removed < need:
+	if have < n:
+		return _fail("背包里只有 %d 份%s，这次要交 %d 份" % [have, InventoryManager.item_name(item), n])
+	var removed := InventoryManager.remove_from("bag", item, n)
+	if removed < n:
 		if removed > 0:
 			InventoryManager.add_item(item, removed)
 		return _fail("扣除失败，订单未结算")
-	var reward := maxi(0, int(t.get("reward", 0)))
+	var total_reward := maxi(0, int(t.get("reward", 0)))
+	var paid_before := maxi(0, int(rec.get("paid_reward", 0)))
+	var delivered_after := delivered_before + n
+	var target_paid := total_reward if delivered_after >= need else int(floor(float(total_reward) * float(delivered_after) / float(need)))
+	var reward := maxi(0, target_paid - paid_before)
 	if reward > 0:
 		EconomyManager.earn(reward, "market_order", tx)
-	AudioManager.play_ui("ui.quest_complete")
-	AudioManager.play_ui("ui.coin")
-	var rec: Dictionary = orders.get(order_id, {})
-	rec["status"] = "COMPLETED"
-	rec["completed_day"] = int(TimeManager.day_index)
-	rec["delivered"] = need
+	var complete := delivered_after >= need
+	rec["status"] = "COMPLETED" if complete else "IN_PROGRESS"
+	rec["completed_day"] = int(TimeManager.day_index) if complete else -1
+	rec["delivered"] = delivered_after
+	rec["paid_reward"] = paid_before + reward
 	rec["tx"] = tx
 	orders[order_id] = rec
-	var msg := "交付%s x%d，获得 %s" % [InventoryManager.item_name(item), need, EconomyManager.format_money(reward)]
+	if complete:
+		AudioManager.play_ui("ui.quest_complete")
+		AudioManager.play_ui("ui.coin")
+	var msg := "交付%s x%d，获得 %s（进度 %d/%d）" % [InventoryManager.item_name(item), n,
+		EconomyManager.format_money(reward), delivered_after, need]
 	GameManager.notify(msg)
-	_log_trade("order", item, need, quote(item, need, "sell", {"order_bonus": 1.0}), reward, "订单交付")
-	JournalManager.log_event("order", "order_done", {"a": order_title(order_id), "b": reward}, order_id, true,
-		"order_done:%s:%d" % [order_id, int(TimeManager.day_index)])
+	_log_trade("order", item, n, quote(item, n, "sell", {"order_bonus": 1.0}), reward, "订单交付")
+	if complete:
+		JournalManager.log_event("order", "order_done", {"a": order_title(order_id), "b": total_reward}, order_id, true,
+			"order_done:%s:%d" % [order_id, int(TimeManager.day_index)])
 	orders_changed.emit()
-	return {"ok": true, "message": msg, "gained": reward, "spent": 0, "order": order_view(order_id), "tx": tx}
+	return {"ok": true, "message": msg, "gained": reward, "spent": 0, "delivered": n,
+		"complete": complete, "order": order_view(order_id), "tx": tx}
 
 
 ## 取消：只改状态，不扣物品、不发奖励；可重复订单按冷却回到可接。

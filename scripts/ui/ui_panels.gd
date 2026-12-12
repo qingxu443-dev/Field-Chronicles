@@ -1734,10 +1734,15 @@ func _build_market() -> void:
 		var t1 := _label("%s · %s x%d" % [String(od["title"]), String(od["item_name"]), int(od["need"])])
 		t1.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		r1.add_child(t1)
-		r1.add_child(_label("进度 %d/%d · 剩 %d 天" % [int(od["have"]), int(od["need"]), int(od["days_left"])]))
-		var db := _btn("交付")
+		r1.add_child(_label("进度 %d/%d · 剩 %d 份 · %d 天" % [int(od["delivered"]), int(od["need"]),
+			int(od["remaining"]), int(od["days_left"])]))
+		var p1 := _btn("交 1")
+		p1.disabled = int(od["remaining"]) <= 0 or int(od["have"]) < 1
+		p1.pressed.connect(_on_deliver_order.bind(String(od["id"]), 1))
+		r1.add_child(p1)
+		var db := _btn("交完")
 		db.disabled = not bool(od["ready"])
-		db.pressed.connect(_on_deliver_order.bind(String(od["id"])))
+		db.pressed.connect(_on_deliver_order.bind(String(od["id"]), 0))
 		r1.add_child(db)
 		var cb := _btn("取消")
 		cb.pressed.connect(_on_cancel_order.bind(String(od["id"])))
@@ -1790,8 +1795,8 @@ func _on_accept_order(order_id: String) -> void:
 	_rebuild()
 
 
-func _on_deliver_order(order_id: String) -> void:
-	MarketManager.deliver_order(order_id)
+func _on_deliver_order(order_id: String, qty: int = 0) -> void:
+	MarketManager.deliver_order(order_id, "", qty)
 	host.call("update_hud")
 	_rebuild()
 

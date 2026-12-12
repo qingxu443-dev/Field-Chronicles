@@ -31,6 +31,7 @@ func _ready() -> void:
 	_test_order_snapshot_lock()
 	_test_market_tx_restart()
 	_test_cancel_order()
+	_test_partial_delivery()
 	_test_router_and_journal()
 	print("-------------------------------------")
 	for l in lines:
@@ -418,6 +419,39 @@ func _test_cancel_order() -> void:
 	var again := MarketManager.cancel_order(oid, "tx-cancel-order")
 	_check("重复取消是幂等请求", bool(again.get("repeat", false)), str(again))
 	_check("重复取消不改物品", _bag("crop_potato") == bag_before)
+	_fresh()
+
+
+# ---------------------------------------------------------------- M11
+func _test_partial_delivery() -> void:
+	print("[M11] 订单部分交付与奖励快照")
+	_fresh()
+	var oid := "order_corn_bakery"
+	var acc := MarketManager.accept_order(oid)
+	_check("部分交付订单接单成功", bool(acc.get("ok", false)), str(acc))
+	var snapshot: Dictionary = MarketManager.orders.get(oid, {}).get("snapshot", {})
+	var total_reward := int(snapshot.get("reward", 0))
+	var need := int(snapshot.get("count", 0))
+	InventoryManager.add_item("crop_corn", 3)
+	var money0 := _money()
+	var r1 := MarketManager.deliver_order(oid, "tx-partial-1", 3)
+	_check("先交 3 份成功", bool(r1.get("ok", false)), str(r1))
+	_check("部分交付未完成", not bool(r1.get("complete", true)))
+	_check("部分交付进度 3", int(r1.get("order", {}).get("delivered", -1)) == 3)
+	_check("部分交付状态进行中", MarketManager.status_of(oid) == "IN_PROGRESS", MarketManager.status_of(oid))
+	var part := total_reward * 3 / need
+	_check("部分奖励按比例", int(r1.get("gained", -1)) == part, "%d / %d" % [int(r1.get("gained", -1)), part])
+	_check("部分交付后背包归零", _bag("crop_corn") == 0)
+	var mid := MarketManager.serialize()
+	MarketManager.reset()
+	MarketManager.deserialize(mid)
+	_check("读档保留部分进度", MarketManager.order_view(oid).get("delivered", -1) == 3)
+	InventoryManager.add_item("crop_corn", need - 3)
+	var r2 := MarketManager.deliver_order(oid, "tx-partial-2", 0)
+	_check("交完剩余成功", bool(r2.get("ok", false)), str(r2))
+	_check("交完订单完成", MarketManager.status_of(oid) == "COMPLETED", MarketManager.status_of(oid))
+	_check("两次奖励合计等于快照", _money() == money0 + total_reward, "%d / %d" % [_money(), money0 + total_reward])
+	_check("交完不再剩余", int(r2.get("order", {}).get("remaining", -1)) == 0)
 	_fresh()
 
 
