@@ -82,7 +82,7 @@
 
       {"name": "barrel", "cell": [8, 2]},
       {"name": "barrel", "cell": [8, 3], "action_type": "grain_storage", "action_id": "warehouse_grain", "prompt": "查看粮桶", "text": "桶里是去年的存粮，还剩七成。"},
-      {"name": "npc_dad", "cell": [9, 3], "solid": false, "action_type": "dialogue", "action_id": "warehouse_dad", "prompt": "和父亲说话", "text": "父亲：「这批种子今天刚到，搬完我就去吃饭。」"},
+      {"name": "npc_dad", "cell": [9, 3], "solid": false, "npc": "dad", "action_type": "dialogue", "action_id": "warehouse_dad", "prompt": "和父亲说话", "text": "父亲：「这批种子今天刚到，搬完我就去吃饭。」"},
 
       {"name": "chest_toy", "cell": [12, 2], "action_type": "deed_archive", "action_id": "warehouse_deed", "prompt": "打开小箱", "text": "铜锁有点锈了，里面是地契和账本。"},
 
@@ -126,7 +126,7 @@
       {"name": "barrel", "cell": [12, 2], "action_type": "fertilizer_catalog", "action_id": "shop_fertilizer", "prompt": "看看肥料桶", "text": "桶里是散装的肥料。"},
       {"name": "potted_plant", "cell": [16, 2], "solid": false},
 
-      {"name": "npc_mom", "cell": [7, 3], "solid": false, "action_type": "dialogue", "action_id": "shop_mom", "prompt": "和母亲说话", "text": "母亲：「欢迎光临，今天的种子都是新到的。」"},
+      {"name": "npc_mom", "cell": [7, 3], "solid": false, "npc": "mom", "action_type": "dialogue", "action_id": "shop_mom", "prompt": "和母亲说话", "text": "母亲：「欢迎光临，今天的种子都是新到的。」"},
       {"name": "barrel", "cell": [17, 3]},
 
       {"name": "kitchen_counter", "cell": [6, 4]},
@@ -142,7 +142,7 @@
 
       {"name": "rug_blue", "cell": [7, 7], "solid": false},
       {"name": "rug_blue", "cell": [8, 7], "solid": false},
-      {"name": "bookshelf", "cell": [16, 7], "action_type": "knowledge", "action_id": "shop_bookshelf", "prompt": "翻看图鉴"},
+      {"name": "bookshelf", "cell": [16, 7], "action_type": "knowledge", "action_id": "shop_bookshelf", "prompt": "翻看图鉴", "text": ""},
       {"name": "cat_orange", "cell": [18, 7], "solid": false, "action_type": "pet", "action_id": "shop_cat", "prompt": "摸摸店猫", "text": "店猫翻了个身，继续睡。"},
 
       {"name": "potted_plant", "cell": [1, 8], "solid": false},
