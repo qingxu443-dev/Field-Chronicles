@@ -137,8 +137,8 @@ const TYPE_DEFS := {
 	},
 	"dialogue": {
 		"category": "narrative",
-		"business": "NPC 条件对话（D7 接日程）",
-		"save": "none",
+		"business": "NPC 条件对话（在场校验 / 日程 / 关系 / 委托）",
+		"save": "npcs",
 		"ok": "",
 		"fail": "对方没空理你",
 	},
@@ -166,7 +166,7 @@ const TYPE_DEFS := {
 }
 
 ## 存档字段 → 允许的映射（"none" 表示不依赖存档块）
-const SAVE_FIELDS := ["calendar", "economy", "inventory", "kitchen", "soil", "buildings", "containers", "room_state", "player", "none"]
+const SAVE_FIELDS := ["calendar", "economy", "inventory", "kitchen", "soil", "buildings", "containers", "room_state", "player", "npcs", "none"]
 
 ## 门在房间里自动生成，一共 3 个房间 → 3 个出口目标
 const ROOM_IDS := ["house", "warehouse", "shop"]
@@ -221,6 +221,9 @@ func reload() -> void:
 func _register_room(room_id: String, room: Dictionary) -> void:
 	for p in room.get("props", []):
 		var item: Dictionary = p
+		if item.has("npc"):
+			# D7：NPC 不注册静态目标，对话入口按日程现算（<npc_id>_talk）
+			continue
 		if not item.has("action_id"):
 			continue
 		var aid := String(item.get("action_id", ""))
@@ -243,6 +246,7 @@ func _register_room(room_id: String, room: Dictionary) -> void:
 			"text": String(item.get("text", "")),
 			"facility": String(item.get("facility", "")),
 			"container": String(CONTAINER_BY_ACTION.get(aid, "")),
+			"npc": String(item.get("npc", "")),
 			"business": String(meta.get("business", "")),
 			"save_field": String(meta.get("save", "none")),
 			"ok_text": String(meta.get("ok", "")),
@@ -295,7 +299,10 @@ func definitions() -> Array:
 func definition(action_id: String) -> Dictionary:
 	ensure_loaded()
 	var d: Dictionary = _defs.get(action_id, {})
-	return d.duplicate(true) if not d.is_empty() else {}
+	if not d.is_empty():
+		return d.duplicate(true)
+	# 摆件家具与 NPC 对话是按现场状态现算的目标
+	return _dynamic_def(action_id)
 
 
 func has(action_id: String) -> bool:
@@ -305,6 +312,30 @@ func has(action_id: String) -> bool:
 
 ## 房间里的摆件不是配置表里的静态目标，按 action_id 现算一条定义
 func _dynamic_def(action_id: String) -> Dictionary:
+	# D7：NPC 对话目标 `<npc_id>_talk` 由日程现算（NPC 在哪个房间就在哪里可对话）
+	if action_id.ends_with("_talk"):
+		var nid := action_id.trim_suffix("_talk")
+		if NpcManager.has_npc(nid):
+			var room := NpcManager.current_room(nid)
+			var meta: Dictionary = TYPE_DEFS["dialogue"]
+			return {
+				"action_id": action_id,
+				"action_type": "dialogue",
+				"category": String(meta.get("category", CATEGORY_NARRATIVE)),
+				"room": room,
+				"prop": NpcManager.sprite_of(nid),
+				"cell": NpcManager.spot_in(nid, room),
+				"prompt": "和%s说话" % NpcManager.display_name(nid),
+				"text": "",
+				"facility": "",
+				"container": "",
+				"npc": nid,
+				"business": String(meta.get("business", "")),
+				"save_field": String(meta.get("save", "npcs")),
+				"ok_text": String(meta.get("ok", "")),
+				"fail_text": String(meta.get("fail", "")),
+				"known_type": true,
+			}
 	if not RoomStateManager.is_furniture_action(action_id):
 		return {}
 	var p := RoomStateManager.parse_furniture_action(action_id)
@@ -381,7 +412,7 @@ func prompt_for(target: Dictionary) -> String:
 	return String(definition(aid).get("prompt", ""))
 
 
-## 29 个目标的矩阵表格（配置 ID / 业务 / 所需服务 / 前置 / 反馈 / 存档字段）
+## 27 个目标的矩阵表格（静态 NPC 目标改由日程现算，故比 29 少两个）
 func matrix() -> Array:
 	ensure_loaded()
 	var rows: Array = []
@@ -421,7 +452,7 @@ func _service_of(action_type: String) -> String:
 		"pet":
 			return "宠物系统（D9）"
 		"dialogue":
-			return "NPC（D7）"
+			return "NpcManager（日程 / 关系 / 委托）"
 		"journal":
 			return "日记（D8）"
 		_:
@@ -441,6 +472,8 @@ func _prerequisite_text(d: Dictionary) -> String:
 			return "房间必须有壁炉"
 		"furniture":
 			return "这一格确实摆着家具"
+		"dialogue":
+			return "NPC 此刻必须在这一间房（按日程）"
 		_:
 			return "无"
 
@@ -462,17 +495,28 @@ func _fail_text_of(d: Dictionary) -> String:
 func validate(action_id: String, ctx: Dictionary = {}) -> Dictionary:
 	ensure_loaded()
 	if not _defs.has(action_id):
-		if RoomStateManager.is_furniture_action(action_id):
-			var dyn := _dynamic_def(action_id)
-			if dyn.is_empty():
+		var dyn := _dynamic_def(action_id)
+		if dyn.is_empty():
+			if RoomStateManager.is_furniture_action(action_id):
 				return {"ok": false, "reason": "这里没有摆家具"}
-			return {"ok": true, "reason": ""}
-		return {"ok": false, "reason": "没有这个交互目标：%s" % action_id}
-	var d: Dictionary = _defs[action_id]
+			return {"ok": false, "reason": "没有这个交互目标：%s" % action_id}
+		return _validate_def(dyn, ctx)
+	return _validate_def(_defs[action_id], ctx)
+
+
+func _validate_def(d: Dictionary, ctx: Dictionary) -> Dictionary:
 	if not bool(d.get("known_type", true)):
 		return {"ok": false, "reason": "未知的交互类型：%s" % String(d.get("action_type", ""))}
 	var t := String(d.get("action_type", ""))
 	match t:
+		"dialogue":
+			var nid := _npc_of(d, ctx)
+			if nid == "":
+				return {"ok": false, "reason": "这里没有这个人"}
+			var room := String(ctx.get("room", d.get("room", "")))
+			var pc := NpcManager.presence_check(nid, room)
+			if not bool(pc.get("ok", false)):
+				return {"ok": false, "reason": String(pc.get("reason", d.get("fail_text", "对方没空理你")))}
 		"sleep":
 			if String(ctx.get("room", d.get("room", ""))) != "house":
 				return {"ok": false, "reason": String(d.get("fail_text", "这里没有床，得回农舍睡"))}
@@ -496,11 +540,22 @@ func validate(action_id: String, ctx: Dictionary = {}) -> Dictionary:
 	return {"ok": true, "reason": ""}
 
 
+## 对话目标属于哪个 NPC：优先 ctx，其次配置字段，最后从 `<npc_id>_talk` 解析
+func _npc_of(d: Dictionary, ctx: Dictionary) -> String:
+	var nid := String(ctx.get("npc", d.get("npc", "")))
+	if nid != "":
+		return nid
+	var aid := String(d.get("action_id", ""))
+	if aid.ends_with("_talk"):
+		return aid.trim_suffix("_talk")
+	return ""
+
+
 # ---------------------------------------------------------------- 请求（唯一入口）
 ## target 可以直接给 action_id，也可以只给 action_type（旧调用方兼容）
 func request_by(target: Dictionary, ctx: Dictionary = {}) -> Dictionary:
 	var aid := String(target.get("action_id", ""))
-	if aid != "" and (has(aid) or RoomStateManager.is_furniture_action(aid)):
+	if aid != "" and (has(aid) or RoomStateManager.is_furniture_action(aid) or not _dynamic_def(aid).is_empty()):
 		return request(aid, ctx)
 	var atype := String(target.get("action_type", target.get("action", "")))
 	var room := String(ctx.get("room", target.get("room", "")))
@@ -631,6 +686,19 @@ func _dispatch(d: Dictionary, ctx: Dictionary) -> Dictionary:
 			if not bool(moved.get("ok", false)):
 				return {"ok": false, "action_id": String(d.get("action_id", "")), "message": String(moved.get("message", "")), "category": String(d.get("category", "")), "handled": false}
 			return _ok(d, String(moved.get("message", "")))
+		"dialogue":
+			var nid := _npc_of(d, ctx)
+			var room := String(ctx.get("room", d.get("room", "")))
+			var talk := NpcManager.talk(nid, room)
+			if not bool(talk.get("ok", false)):
+				var fm := String(talk.get("message", "对方没空理你"))
+				GameManager.notify(fm)
+				return {"ok": false, "action_id": String(d.get("action_id", "")), "message": fm,
+					"category": String(d.get("category", "")), "handled": false}
+			_open_panel("dialogue")
+			return {"ok": true, "action_id": String(d.get("action_id", "")),
+				"message": String(talk.get("message", "")), "category": String(d.get("category", "")),
+				"handled": true}
 		_:
 			# narrative：只给配置文案，绝不改库存/资金/时间
 			var text := String(ctx.get("text", d.get("text", "")))
