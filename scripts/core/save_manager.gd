@@ -69,8 +69,8 @@ func _collect() -> Dictionary:
 		"kitchen": KitchenManager.serialize(),
 		"soil": SoilManager.serialize(),
 		"buildings": BuildingManager.serialize(),
-		# v2 预留容器与批次数据块，D3/D4 落地前保持空占位
-		"containers": {},
+		# 容器数据块（D3）：数量与旧 inventory 块一致，额外记录来源/品质元信息与预留
+		"containers": InventoryManager.serialize_containers(),
 		"batches": {},
 		"player": player_pos,
 		"touch_mode": GameManager.touch_mode,
@@ -217,6 +217,7 @@ func load_game(slot: int) -> Dictionary:
 	WeatherManager.deserialize(migrated.get("weather", {}))
 	SoilManager.deserialize(migrated.get("soil", {}))
 	InventoryManager.deserialize(migrated.get("inventory", {}))
+	InventoryManager.deserialize_containers(migrated.get("containers", {}))
 	KitchenManager.deserialize(migrated.get("kitchen", {}))
 	EconomyManager.deserialize(migrated.get("economy", {}))
 	BuildingManager.deserialize(migrated.get("buildings", {}))
