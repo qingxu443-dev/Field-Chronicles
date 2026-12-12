@@ -209,6 +209,10 @@ func describe(e: Dictionary) -> String:
 			text = "和%s有了一次重要的交谈" % a
 		"quest_done":
 			text = "完成委托「%s」" % a
+		"order_accepted":
+			text = "接下了收购订单「%s」" % a
+		"order_done":
+			text = "交付收购订单「%s」，拿到 %d 金币" % [a, int(p.get("b", 0))]
 		"pet_met":
 			text = "第一次和%s打了招呼" % a
 		"pet_fed_first":
