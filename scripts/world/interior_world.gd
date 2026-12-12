@@ -76,6 +76,11 @@ func build(id: String) -> bool:
 	_build_props()
 	_build_door()
 	_build_bounds()
+	# D5：出口保护 / 家具占位一旦有问题，构建阶段就报出来（不静默）
+	var chk: Dictionary = InteractionRouter.check_room(id)
+	if not bool(chk.get("ok", true)):
+		for p in chk.get("problems", []):
+			push_warning("[interior] %s 结构检查：%s" % [id, String(p)])
 	if entities.get_index() != get_child_count() - 1:
 		move_child(entities, get_child_count() - 1)
 	return true
@@ -271,7 +276,7 @@ func _add_rect_body(rect: Rect2) -> void:
 
 
 # ---------------------------------------------------------------- 交互
-## 交互类型白名单：action_type 只负责指向业务，业务规则不写在房间场景里
+## 交互类型白名单：action_type 只负责指向业务，业务规则集中在 InteractionRouter
 const KNOWN_ACTION_TYPES := [
 	"say", "container", "sleep", "wardrobe", "fireplace", "knowledge", "music",
 	"journal", "kitchen", "pet", "dialogue", "ledger", "grain_storage",
@@ -281,7 +286,13 @@ const KNOWN_ACTION_TYPES := [
 
 
 func known_action_types() -> Array:
-	return KNOWN_ACTION_TYPES.duplicate()
+	var merged: Array = []
+	for t in InteractionRouter.known_types():
+		merged.append(String(t))
+	for t in KNOWN_ACTION_TYPES:
+		if not merged.has(t):
+			merged.append(t)
+	return merged
 
 
 ## 当前房间全部交互点（测试与调试用）
@@ -302,46 +313,21 @@ func get_nearest_interactable(pos: Vector2, max_dist: float = 60.0) -> Dictionar
 	return best
 
 
-func _open_panel(mode: String) -> void:
-	if GameManager.hud != null and GameManager.hud.has_method("open_panel"):
-		GameManager.hud.call("open_panel", mode)
-	else:
-		GameManager.notify("（调试环境）这里会打开「%s」面板" % mode)
+func _emit_exit() -> void:
+	exit_requested.emit()
 
 
-## 返回 true 表示这次交互确实走了业务，false 表示条件不满足或未实现
+## 兼容旧调用：只给 action_type 时，路由按当前房间找第一个同类型目标
 func activate(action: String, text: String = "", facility_id: String = "") -> bool:
-	match action:
-		"exit":
-			exit_requested.emit()
-			return true
-		"kitchen":
-			# 料理台 / 炉灶共用一块厨房面板；能做什么由设施决定，不写在 UI 里
-			KitchenManager.set_facility(facility_id if facility_id != "" else "counter")
-			KitchenManager.collect_pending()
-			_open_panel("kitchen")
-			return true
-		"shop", "seed_bin", "fertilizer_catalog":
-			_open_panel("shop")
-			return true
-		"warehouse", "ledger", "container", "grain_storage":
-			_open_panel("warehouse")
-			return true
-		"knowledge":
-			_open_panel("codex")
-			return true
-		"sleep":
-			# 作息限制：只有农舍的床能睡，仓库商店里只能歇脚
-			if building_id != "house":
-				GameManager.notify("这里没有床，得回农舍睡")
-				return false
-			TimeManager.sleep_until_morning()
-			SaveManager.save_game(0, true)
-			GameManager.notify("一觉睡到第二天早上 6:00")
-			return true
-		"say", "wardrobe", "fireplace", "music", "journal", "pet", "dialogue", "deed_archive", "market_board", "variety_showcase":
-			GameManager.notify(text if text != "" else "看了一会儿，没什么特别的。")
-			return true
-		_:
-			GameManager.notify("这个还用不了：%s" % action)
-			return false
+	var res := activate_target({"action_type": action, "text": text, "facility": facility_id})
+	return bool(res.get("ok", false))
+
+
+## D5 统一入口：本场景只把交互点交上去，条件校验与业务分发都在 InteractionRouter
+func activate_target(target: Dictionary) -> Dictionary:
+	return InteractionRouter.request_by(target, {
+		"room": building_id,
+		"text": String(target.get("text", "")),
+		"facility": String(target.get("facility", "")),
+		"on_exit": Callable(self, "_emit_exit"),
+	})
