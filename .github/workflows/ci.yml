@@ -1,0 +1,95 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - dev
+      - main
+      - "chore/**"
+  pull_request:
+    branches:
+      - dev
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GODOT_VERSION: "4.7.2"
+
+jobs:
+  headless:
+    name: Godot 4.7.2 / Linux headless
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Cache Godot binary
+        uses: actions/cache@v4
+        with:
+          path: .tools/godot
+          key: godot-${{ runner.os }}-${{ env.GODOT_VERSION }}
+
+      - name: Install Godot
+        run: |
+          set -euo pipefail
+          if [ ! -x .tools/godot ]; then
+            mkdir -p .tools
+            curl -fsSL --retry 3 --retry-delay 5 \
+              -o /tmp/godot.zip \
+              "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+            unzip -q /tmp/godot.zip -d /tmp/godot
+            mv "/tmp/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64" .tools/godot
+            chmod +x .tools/godot
+          fi
+          .tools/godot --version
+
+      - name: Version consistency
+        run: python3 tools/check_version.py
+
+      # 21 套里 test_art_assets 依赖本地授权素材包；CI 无素材包时只跑其余 20 套。
+      # 本地有 assets/packs 时必须跑完整 21 套，结果记录在交付报告里。
+      - name: Run 20 logic suites
+        env:
+          GODOT: ${{ github.workspace }}/.tools/godot
+        run: |
+          set -euo pipefail
+          bash tools/bootstrap.sh --test --skip-art 2>&1 | tee ci-tests.log
+
+      - name: Headless boot smoke
+        run: |
+          set -euo pipefail
+          LOG=ci-boot.log
+          set +e
+          timeout 90 .tools/godot --headless --path . --quit-after 240 > "$LOG" 2>&1
+          status=$?
+          set -e
+          cat "$LOG"
+          if [ "$status" -ne 0 ]; then
+            echo "项目启动冒烟失败，退出码 $status" >&2
+            exit "$status"
+          fi
+          if grep -qE 'SCRIPT ERROR|Parse Error|Failed to load' "$LOG"; then
+            echo "项目启动日志包含脚本/解析/加载错误" >&2
+            exit 1
+          fi
+
+      - name: Upload CI logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ci-logs
+          path: |
+            ci-tests.log
+            ci-boot.log
+          if-no-files-found: ignore
