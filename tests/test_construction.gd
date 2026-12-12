@@ -24,6 +24,8 @@ func _ready() -> void:
 	_test_crafting()
 	_fresh()
 	_test_save()
+	_fresh()
+	_test_world_objects()
 	print("-------------------------------------")
 	for l in lines:
 		print(l)
@@ -200,8 +202,8 @@ func _test_crafting() -> void:
 
 # ---------------------------------------------------------------- C6
 func _test_save() -> void:
-	print("[C6] 存档 v9 与读档恢复")
-	_check("存档版本为 9", SaveManager.SAVE_VERSION == 9, str(SaveManager.SAVE_VERSION))
+	print("[C6] 存档 v10 与读档恢复")
+	_check("存档版本为 10", SaveManager.SAVE_VERSION == 10, str(SaveManager.SAVE_VERSION))
 	InventoryManager.add_item("timber", 20)
 	var o: Dictionary = ConstructionManager.create_order("workshop_build")
 	var oid := String(o.get("order_id", ""))
@@ -211,6 +213,7 @@ func _test_save() -> void:
 	var data := SaveManager._collect()
 	_check("_collect 带 construction 块", data.has("construction"))
 	_check("_collect 带 crafting 块", data.has("crafting"))
+	_check("_collect 带 world_objects 块", data.has("world_objects"))
 
 	ConstructionManager.reset()
 	_check("重置后订单清空", ConstructionManager.order_list().is_empty())
@@ -222,9 +225,50 @@ func _test_save() -> void:
 	var migrated := SaveManager.migrate(old)
 	_check("v8 → v9 迁移补 construction", migrated.has("construction"))
 	_check("v8 → v9 迁移补 crafting", migrated.has("crafting"))
-	_check("迁移后版本为 9", int(migrated.get("version", 0)) == 9)
+	_check("v9 → v10 迁移补 world_objects", migrated.has("world_objects"))
+	_check("迁移后版本为 10", int(migrated.get("version", 0)) == 10)
+	var v9 := {"version": 9, "calendar": {}, "economy": {}, "inventory": {}, "soil": {}, "buildings": {}, "construction": {}, "crafting": {}}
+	_check("v9 老档已清理清单为空", (SaveManager.migrate(v9).get("world_objects", {}) as Dictionary).get("cleared", []) == [])
 
 	InteriorEnvironment.house_level = 1
 	ConstructionManager.reset()
 	ConstructionManager.reconcile()
 	_check("已扩建的老档补记东厢完工", ConstructionManager.completed.has("house_east_wing"))
+
+
+# ---------------------------------------------------------------- C7
+func _test_world_objects() -> void:
+	print("[C7] 碎石采集 / 树桩回收 / 工地清障")
+	WorldObjectManager.reset()
+	_check("碎石可采集（石材×1）", String(WorldObjectManager.loot_for(4).get("item", "")) == "stone")
+	_check("大树不可徒手采集", not WorldObjectManager.is_harvestable(0))
+	_check("树桩可回收木料", String(WorldObjectManager.loot_for(5).get("item", "")) == "timber")
+
+	WorldObjectManager.mark_cleared(Vector2i(3, 3))
+	_check("已清理格子记账", WorldObjectManager.is_cleared(Vector2i(3, 3)))
+	var snap := WorldObjectManager.serialize()
+	WorldObjectManager.reset()
+	_check("重置后清空", not WorldObjectManager.is_cleared(Vector2i(3, 3)))
+	WorldObjectManager.deserialize(snap)
+	_check("读档恢复已清理格子", WorldObjectManager.is_cleared(Vector2i(3, 3)))
+
+	# 清掉工坊工地上的树石后，原本被挡的接单应该能过
+	var info := ConstructionManager.site_info("workshop_build")
+	_check("工地清障信息可查", info.has("count") and info.has("cost"))
+	var blocked := ConstructionManager.create_order("workshop_build")
+	for cell in info.get("cells", []):
+		WorldObjectManager.mark_cleared(cell)
+	ConstructionManager.reset()
+	var ok := ConstructionManager.create_order("workshop_build")
+	if int(info.get("count", 0)) > 0:
+		_check("清障前被树石挡住", not bool(blocked.get("ok", false)), String(blocked.get("message", "")))
+		_check("清障后可接单", bool(ok.get("ok", false)), String(ok.get("message", "")))
+	else:
+		_check("该工地本就无树石", true)
+	var no_site := ConstructionManager.clear_site("house_east_wing")
+	_check("非建筑工地无需清障", not bool(no_site.get("ok", false)))
+
+	# 木箱配方
+	var r: Dictionary = CraftingManager.recipe("workshop_make_crate")
+	_check("木箱配方存在", not r.is_empty())
+	_check("木箱耗木板 3", int((r.get("cost", [])[0] as Dictionary).get("need", 0)) == 3)

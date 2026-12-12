@@ -58,6 +58,18 @@ func _bootstrap() -> void:
 	else:
 		SaveManager.start_new_game()
 	world.call("refresh_all_visuals")
+	# 调试机位：站到一块碎石旁边，检查 [E] 提示与采集
+	if _has_arg("--stone"):
+		var objs: Array = world.call("live_objects")
+		for item in objs:
+			var cell: Vector2i = item.get("cell", Vector2i(-1, -1))
+			if int(item.get("kind", -1)) == 4:
+				player.position = WorldManager.cell_to_world(cell + Vector2i(0, 1))
+				break
+	# 调试：打印三栋新建筑工地的清障需求
+	if _has_arg("--site-info"):
+		for pid in ["workshop_build", "storage_build", "workroom_build"]:
+			print("[site] %s -> %s" % [pid, str(ConstructionManager.site_info(pid))])
 	var cam := player.get_node_or_null("Camera2D") as Camera2D
 	if cam != null:
 		cam.reset_smoothing()
@@ -180,6 +192,18 @@ func _setup_demo() -> void:
 		var e: Dictionary = ConstructionManager.create_order("house_east_wing")
 		ConstructionManager.deliver(String(e.get("order_id", "")), "timber")
 		ConstructionManager.start(String(e.get("order_id", "")))
+	# 调试机位：站到一块碎石旁边，检查 [E] 提示与采集
+	if _has_arg("--stone"):
+		var objs: Array = world.call("live_objects")
+		for item in objs:
+			var cell: Vector2i = item.get("cell", Vector2i(-1, -1))
+			if int(item.get("kind", -1)) == 4:
+				player.position = WorldManager.cell_to_world(cell + Vector2i(0, 1))
+				break
+	# 调试：打印三栋新建筑工地的清障需求
+	if _has_arg("--site-info"):
+		for pid in ["workshop_build", "storage_build", "workroom_build"]:
+			print("[site] %s -> %s" % [pid, str(ConstructionManager.site_info(pid))])
 	var cam := player.get_node_or_null("Camera2D") as Camera2D
 	if cam != null:
 		cam.reset_smoothing()
@@ -209,6 +233,10 @@ func _setup_demo() -> void:
 		if not BuildingManager.is_placed("storage"):
 			BuildingManager.force_place("storage", Vector2i(40, 10))
 		_enter_building("storage")
+	elif _has_arg("--in-workroom"):
+		if not BuildingManager.is_placed("workroom"):
+			BuildingManager.force_place("workroom", Vector2i(35, 13))
+		_enter_building("workroom")
 	if _has_arg("--inout"):
 		_check_in_out()
 	if _has_arg("--ui-hotbar"):

@@ -180,7 +180,7 @@ const TYPE_DEFS := {
 }
 
 ## 存档字段 → 允许的映射（"none" 表示不依赖存档块）
-const SAVE_FIELDS := ["calendar", "economy", "inventory", "kitchen", "soil", "buildings", "containers", "room_state", "player", "npcs", "pets", "market", "environment", "construction", "crafting", "none"]
+const SAVE_FIELDS := ["calendar", "economy", "inventory", "kitchen", "soil", "buildings", "containers", "room_state", "player", "npcs", "pets", "market", "environment", "construction", "crafting", "world_objects", "none"]
 
 ## 门在房间里自动生成；每间可进入的房都要登记在这里，check_all_rooms 会逐间体检
 const ROOM_IDS := ["house", "warehouse", "shop", "workshop", "storage", "workroom"]

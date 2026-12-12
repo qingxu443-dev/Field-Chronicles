@@ -515,6 +515,13 @@ func _project_card(pid: String) -> Control:
 			mats.append("%s×%d" % [InventoryManager.item_name(String((m as Dictionary).get("item", ""))), int((m as Dictionary).get("need", 0))])
 		v.add_child(_hint("需要：%d 金币 · %s" % [int(p.get("cost", 0)), "、".join(mats) if not mats.is_empty() else "无材料"]))
 
+	var site := ConstructionManager.site_info(pid)
+	if int(site.get("count", 0)) > 0 and ConstructionManager.status_of(pid) != "built":
+		var sb := _btn_wide("清理工地：%d 处树石 · %d 金币" % [int(site.get("count", 0)), int(site.get("cost", 0))],
+			_on_clear_site.bind(pid))
+		sb.disabled = EconomyManager.money < int(site.get("cost", 0))
+		v.add_child(sb)
+
 	var status := ConstructionManager.status_of(pid)
 	var reason := ""
 	if status == "locked":
@@ -568,6 +575,12 @@ func _on_construct_deliver(order_id: String, item_id: String) -> void:
 
 func _on_construct_start(order_id: String) -> void:
 	var r := ConstructionManager.start(order_id)
+	GameManager.notify(String(r.get("message", "")))
+	_rebuild()
+
+
+func _on_clear_site(pid: String) -> void:
+	var r := ConstructionManager.clear_site(pid)
 	GameManager.notify(String(r.get("message", "")))
 	_rebuild()
 

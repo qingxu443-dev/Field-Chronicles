@@ -260,6 +260,26 @@ func _interact() -> void:
 			return
 		GameManager.interior.call("activate_target", room_target)
 		return
+	# 野外：先看脚下的树石（捡碎石、收树桩），再看建筑门
+	if GameManager.world != null and GameManager.world.has_method("nearest_object"):
+		var obj: Dictionary = GameManager.world.call("nearest_object", global_position)
+		if not obj.is_empty():
+			if bool(obj.get("harvestable", false)):
+				var r: Dictionary = GameManager.world.call("harvest_object", obj)
+				if bool(r.get("ok", false)):
+					var item := String(r.get("item", ""))
+					var n := int(r.get("n", 1))
+					var added := InventoryManager.add_item(item, n)
+					AudioManager.play_sfx("sfx.farming.chop")
+					if added < n:
+						GameManager.notify("%s×%d，背包只装下 %d 个" % [InventoryManager.item_name(item), n, added])
+					else:
+						GameManager.notify("%s：%s×%d" % [String(r.get("message", "收走")), InventoryManager.item_name(item), n])
+				else:
+					GameManager.notify(String(r.get("message", "这个搬不动")))
+				return
+			GameManager.notify("树太大了，去扩建面板里请人清理工地")
+			return
 	var target := BuildingManager.get_nearest_interactable(global_position)
 	if target.is_empty():
 		GameManager.notify("附近没有可以互动的东西")
@@ -283,6 +303,11 @@ func _update_prompt() -> void:
 		var room_target: Dictionary = GameManager.interior.call("get_nearest_interactable", global_position)
 		GameManager.hud.call("set_prompt", String(room_target.get("prompt", "")) if not room_target.is_empty() else "")
 		return
+	if GameManager.world != null and GameManager.world.has_method("nearest_object"):
+		var obj: Dictionary = GameManager.world.call("nearest_object", global_position)
+		if not obj.is_empty() and bool(obj.get("harvestable", false)):
+			GameManager.hud.call("set_prompt", String(obj.get("prompt", "")))
+			return
 	var target := BuildingManager.get_nearest_interactable(global_position)
 	GameManager.hud.call("set_prompt", String(target.get("prompt", "")) if not target.is_empty() else "")
 

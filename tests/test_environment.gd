@@ -266,7 +266,7 @@ func _test_layout_and_furniture() -> void:
 # ---------------------------------------------------------------- E8
 func _test_save() -> void:
 	print("[E8] 存档 v9 与老档安全初始化")
-	_check("存档版本为 9", SaveManager.SAVE_VERSION == 9)
+	_check("存档版本为 10", SaveManager.SAVE_VERSION == 10)
 	var data := SaveManager._collect()
 	_check("_collect 带 environment 块", data.has("environment"))
 	var block: Dictionary = data.get("environment", {})

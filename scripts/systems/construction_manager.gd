@@ -172,6 +172,52 @@ func materials_ready(order_id: String) -> bool:
 	return true
 
 
+# ---------------------------------------------------------------- 工地清障
+## 工地上的树石情况：count 处、cost 金币；非建筑类工程恒为 0
+func site_info(pid: String) -> Dictionary:
+	var p := project(pid)
+	var eff: Dictionary = p.get("effect", {})
+	if String(eff.get("type", "")) != "building":
+		return {"count": 0, "cost": 0, "cells": []}
+	var fp := BuildingManager.footprint_at(String(eff.get("building", "")), _cell_of(eff.get("cell", []))).grow(1)
+	var cells := BuildingManager.world_objects_in(fp)
+	return {
+		"count": cells.size(),
+		"cost": cells.size() * WorldObjectManager.CLEAR_COST_PER_OBJECT,
+		"cells": cells,
+	}
+
+
+## 花钱把工地上的树石一次清干净；清完占用校验自然通过
+func clear_site(pid: String) -> Dictionary:
+	var info := site_info(pid)
+	var count := int(info.get("count", 0))
+	if count <= 0:
+		return {"ok": false, "message": "工地上没有要清的树石"}
+	var cost := int(info.get("cost", 0))
+	if not EconomyManager.spend(cost):
+		return {"ok": false, "message": "金币不足（清障要 %d）" % cost}
+	var world := _farm_world()
+	if world == null:
+		EconomyManager.earn(cost)
+		return {"ok": false, "message": "现在没法清障"}
+	var fp := BuildingManager.footprint_at(String(project(pid).get("effect", {}).get("building", "")),
+		_cell_of(project(pid).get("effect", {}).get("cell", []))).grow(1)
+	var removed := int(world.call("remove_objects_in", fp))
+	if removed <= 0:
+		EconomyManager.earn(cost)
+		return {"ok": false, "message": "工地上没找到要清的树石"}
+	changed.emit()
+	GameManager.notify("工地清理完成：清掉 %d 处树石，花 %d 金币" % [removed, cost])
+	return {"ok": true, "message": "清掉 %d 处树石" % removed, "removed": removed, "cost": cost}
+
+
+func _farm_world() -> Node:
+	if GameManager.world != null and is_instance_valid(GameManager.world) and GameManager.world.has_method("remove_objects_in"):
+		return GameManager.world
+	return null
+
+
 # ---------------------------------------------------------------- 建单 / 交料 / 开工
 func create_order(pid: String) -> Dictionary:
 	ensure_loaded()

@@ -263,12 +263,38 @@ func _world_objects() -> Array:
 	var stack: Array = [root]
 	while not stack.is_empty():
 		var n: Node = stack.pop_back()
+		# 优先问场景里真实的树石（已采集/清障的不会算占位）
+		if n.has_method("live_objects"):
+			var live: Variant = n.call("live_objects")
+			if live is Array:
+				return live
 		if n.has_method("plan_objects"):
 			var planned: Variant = n.call("plan_objects")
-			return planned if planned is Array else []
+			if planned is Array:
+				var out: Array = []
+				for item in planned:
+					var cell: Vector2i = item.get("cell", Vector2i(-1, -1))
+					if not WorldObjectManager.is_cleared(cell):
+						out.append(item)
+				return out
 		for ch in n.get_children():
 			stack.append(ch)
 	return []
+
+
+## 矩形内的树石格子（施工清障用）
+func world_objects_in(rect: Rect2i) -> Array:
+	var out: Array = []
+	for o in _world_objects():
+		var raw: Variant = (o as Dictionary).get("cell", null)
+		var cell := Vector2i(-1, -1)
+		if raw is Vector2i:
+			cell = raw
+		elif raw is Array and (raw as Array).size() >= 2:
+			cell = Vector2i(int(raw[0]), int(raw[1]))
+		if cell.x >= 0 and rect.has_point(cell):
+			out.append(cell)
+	return out
 
 
 func _cells_of(fp: Rect2i) -> Array:

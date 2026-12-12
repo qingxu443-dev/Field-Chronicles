@@ -1332,6 +1332,58 @@
         "action_id": "workshop_artisan",
         "prompt": "和工匠说话",
         "text": "库珀：「木料备齐了就来喊我，早一天动工，早一天住新房。」"
+      },
+      {
+        "name": "painting_landscape",
+        "cell": [
+          10,
+          1
+        ],
+        "solid": false
+      },
+      {
+        "name": "wall_shelf",
+        "cell": [
+          12,
+          1
+        ],
+        "solid": false
+      },
+      {
+        "name": "potted_plant_dark",
+        "cell": [
+          2,
+          9
+        ]
+      },
+      {
+        "name": "box_wood",
+        "cell": [
+          10,
+          10
+        ]
+      },
+      {
+        "name": "box_wood",
+        "cell": [
+          11,
+          10
+        ]
+      },
+      {
+        "name": "stool",
+        "cell": [
+          5,
+          9
+        ],
+        "solid": false
+      },
+      {
+        "name": "floor_lamp_top",
+        "cell": [
+          16,
+          6
+        ]
       }
     ]
   },
@@ -1463,6 +1515,28 @@
           10,
           3
         ]
+      },
+      {
+        "name": "painting_landscape",
+        "cell": [
+          6,
+          1
+        ],
+        "solid": false
+      },
+      {
+        "name": "box_wood",
+        "cell": [
+          7,
+          5
+        ]
+      },
+      {
+        "name": "barrel",
+        "cell": [
+          10,
+          6
+        ]
       }
     ]
   },
@@ -1572,6 +1646,45 @@
         "name": "potted_plant",
         "cell": [
           12,
+          7
+        ]
+      },
+      {
+        "name": "painting_sunset",
+        "cell": [
+          9,
+          1
+        ],
+        "solid": false
+      },
+      {
+        "name": "wall_shelf",
+        "cell": [
+          11,
+          1
+        ],
+        "solid": false
+      },
+      {
+        "name": "flower_vase",
+        "cell": [
+          3,
+          3
+        ],
+        "solid": false
+      },
+      {
+        "name": "stool",
+        "cell": [
+          8,
+          6
+        ],
+        "solid": false
+      },
+      {
+        "name": "potted_plant_dark",
+        "cell": [
+          2,
           7
         ]
       }

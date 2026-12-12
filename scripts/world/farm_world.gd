@@ -64,6 +64,8 @@ var entities: Node2D
 var light: CanvasModulate
 
 var _crop_sprites: Dictionary = {}
+## 已长出来的树石：[{cell, kind, node}]，采集/清障时就地删除并记入 WorldObjectManager
+var _object_nodes: Array = []
 var _terrain_tex: Texture2D = null
 const SEASON_TERRAIN := [
 	"res://art/terrain_spring.png",
@@ -414,8 +416,100 @@ func _decor_ok(cell: Vector2i, used: Array) -> bool:
 func _build_objects() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = OBJ_SEED
+	_object_nodes.clear()
 	for item in plan_objects():
-		_add_object(item["cell"], int(item["kind"]), rng)
+		var cell: Vector2i = item["cell"]
+		# 上辈子已经清掉的树石不再长回来
+		if WorldObjectManager.is_cleared(cell):
+			continue
+		_add_object(cell, int(item["kind"]), rng)
+
+
+## 当前地图上还活着的树石（供施工占用校验与清障使用）
+func live_objects() -> Array:
+	var out: Array = []
+	for e in _object_nodes:
+		var d: Dictionary = e
+		out.append({"cell": d["cell"], "kind": int(d["kind"])})
+	return out
+
+
+## 玩家附近最近的可交互树石；没有就返回空字典
+func nearest_object(pos: Vector2, max_dist: float = 56.0) -> Dictionary:
+	var best: Dictionary = {}
+	var best_d := max_dist
+	for e in _object_nodes:
+		var d: Dictionary = e
+		var node: Node2D = d["node"]
+		if not is_instance_valid(node):
+			continue
+		var dist: float = node.global_position.distance_to(pos)
+		if dist < best_d:
+			best_d = dist
+			best = d
+	if best.is_empty():
+		return {}
+	var harvestable := WorldObjectManager.is_harvestable(int(best["kind"]))
+	return {
+		"cell": best["cell"],
+		"kind": int(best["kind"]),
+		"node": best["node"],
+		"prompt": WorldObjectManager.prompt_for(int(best["kind"])) if harvestable else "",
+		"harvestable": harvestable,
+	}
+
+
+## 采集一处树石：返回 {ok, item, n, message}，实际入包由调用方负责
+func harvest_object(entry: Dictionary) -> Dictionary:
+	var cell: Vector2i = entry.get("cell", Vector2i(-1, -1))
+	var kind := int(entry.get("kind", -1))
+	var loot := WorldObjectManager.loot_for(kind)
+	if loot.is_empty():
+		if kind == 0 or kind == 1:
+			return {"ok": false, "message": "树太大，得在扩建面板里请人清理工地"}
+		return {"ok": false, "message": "这东西没什么好收的"}
+	var actual := _entry_at(cell)
+	if actual.is_empty():
+		return {"ok": false, "message": "这里已经清过了"}
+	_remove_object_entry(actual)
+	WorldObjectManager.mark_cleared(cell)
+	return {
+		"ok": true,
+		"item": String(loot.get("item", "")),
+		"n": int(loot.get("n", 1)),
+		"message": String(loot.get("verb", "收走")),
+	}
+
+
+## 清障：把矩形内（含外扩一格）的树石一次性清掉，返回清掉的处数
+func remove_objects_in(rect: Rect2i) -> int:
+	var removed := 0
+	var doomed: Array = []
+	for e in _object_nodes:
+		var d: Dictionary = e
+		var cell: Vector2i = d["cell"]
+		if rect.has_point(cell):
+			doomed.append(d)
+	for d in doomed:
+		_remove_object_entry(d)
+		WorldObjectManager.mark_cleared(d["cell"])
+		removed += 1
+	return removed
+
+
+func _entry_at(cell: Vector2i) -> Dictionary:
+	for e in _object_nodes:
+		var d: Dictionary = e
+		if d["cell"] == cell:
+			return d
+	return {}
+
+
+func _remove_object_entry(entry: Dictionary) -> void:
+	var node: Node = entry.get("node", null)
+	if node != null and is_instance_valid(node):
+		node.queue_free()
+	_object_nodes.erase(entry)
 
 
 ## 物体布局：区域配额 + 最小间距 + 可通行约束，固定 seed 可复现
@@ -528,6 +622,7 @@ func _add_object(cell: Vector2i, kind: int, rng: RandomNumberGenerator) -> void:
 	else:
 		body.collision_layer = 0
 	entities.add_child(body)
+	_object_nodes.append({"cell": cell, "kind": kind, "node": body})
 
 
 ## objects.png 是 6×4 的 64px 大格：树/道具占两格宽，才不会像灌木
