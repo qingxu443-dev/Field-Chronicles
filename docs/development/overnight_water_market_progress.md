@@ -108,8 +108,9 @@
 - 完整市场 UI（分类筛选、商户切换、订单筛选、批量买卖）。
 - 订单取消/部分交付。
 - Windows / Android 实机验收（当前只有 Linux headless 证据）。
-- Git：已推送任务分支 `feat/infra-water-market-core`，远端 HEAD `b906460`；未 force push，未改写共享历史。
-- CI：`b906460` 的 GitHub Actions 已排队（run 49012422549），结果待回填。
+- Git：基线分支 `feat/infra-water-market-core` 远端 HEAD `956420b`；多商户分支 `feat/market-multi-merchant` 远端 HEAD `eb2e034`。未 force push，未改写共享历史。
+- CI：基线 `956420b` run 49012457245 成功；多商户 `eb2e034` run 49013304599 成功。
+- Windows：尝试切到本地 Windows 执行实机冒烟，但 PowerShell 工具通道返回 `agent_id is present...` 错误，未能执行任何命令；Windows 验收仍为“待实机验收”，不记为通过。
 
 ## 验收模板
 
@@ -121,5 +122,5 @@
 | 市场订单/交易幂等 | `test_market` 113/0 | 自动化通过 |
 | 多商户账本 | `test_market_multi_shop` 20/0 | 自动化通过 |
 | 全量逻辑回归 | 34 套 / 0 失败（含多商户） | 自动化通过 |
-| Windows 实机 | 无 | 待实机验收 |
+| Windows 实机 | 本地 PowerShell 通道异常，未执行 | 待实机验收 |
 | Android 实机 | 无 | 待实机验收 |
