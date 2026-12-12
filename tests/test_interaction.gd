@@ -1,5 +1,5 @@
 extends Node
-## D5 统一交互路由测试：29 个目标矩阵 / 唯一性 / 分类 / 条件校验 / 反馈 / 出口保护 / 家具占位
+## D5 统一交互路由测试：27 个目标矩阵（D7 起两条 NPC 对话改为按日程条件的目标） / 唯一性 / 分类 / 条件校验 / 反馈 / 出口保护 / 家具占位
 ## 运行：godot --headless --path <project> res://tests/test_interaction.tscn
 
 var passed := 0
@@ -13,7 +13,7 @@ const NARRATIVE_ONLY := ["say", "wardrobe", "fireplace", "music", "journal", "pe
 
 
 func _ready() -> void:
-	print("======== 沃野纪事 交互路由测试（D5）========")
+	print("======== 沃野纪事 交互路由测试（D5）=======")
 	TimeManager.running = false
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(SaveManager.SAVE_DIR))
 	InteractionRouter.reload()
@@ -73,7 +73,7 @@ func _money() -> int:
 
 # ---------------------------------------------------------------- I1
 func _test_registry() -> void:
-	print("[I1] 29 个交互目标注册表")
+	print("[I1] 27 个交互目标注册表")
 	var rows := InteractionRouter.matrix()
 	var ids := InteractionRouter.action_ids()
 	var configs := 0
@@ -83,7 +83,7 @@ func _test_registry() -> void:
 			doors += 1
 		else:
 			configs += 1
-	_check("目标总数 = 29（26 配置 + 3 自动出口）", rows.size() == 29 and configs == 26 and doors == 3, "实际 %d（%d+%d）" % [rows.size(), configs, doors])
+	_check("目标总数 = 27（24 配置 + 3 自动出口）", rows.size() == 27 and configs == 24 and doors == 3, "实际 %d（%d+%d）" % [rows.size(), configs, doors])
 	_check("action_id 无重复", InteractionRouter.duplicate_ids().is_empty(), str(InteractionRouter.duplicate_ids()))
 	_check("action_id 列表与矩阵等长", ids.size() == rows.size())
 	_check("三间房出口 ID 齐全", InteractionRouter.has("house_door") and InteractionRouter.has("warehouse_door") and InteractionRouter.has("shop_door"))
@@ -94,8 +94,8 @@ func _test_registry() -> void:
 	for r in ROOMS:
 		per_room[r] = InteractionRouter.for_room(String(r)).size()
 	_check("house 目标数 = 13 配置 + 门", int(per_room["house"]) == 14, str(per_room["house"]))
-	_check("warehouse 目标数 = 5 配置 + 门", int(per_room["warehouse"]) == 6, str(per_room["warehouse"]))
-	_check("shop 目标数 = 8 配置 + 门", int(per_room["shop"]) == 9, str(per_room["shop"]))
+	_check("warehouse 目标数 = 4 配置 + 门", int(per_room["warehouse"]) == 5, str(per_room["warehouse"]))
+	_check("shop 目标数 = 7 配置 + 门", int(per_room["shop"]) == 8, str(per_room["shop"]))
 
 
 # ---------------------------------------------------------------- I2
@@ -121,7 +121,7 @@ func _test_types() -> void:
 			narrative += 1
 	_check("所有 action_type 都在白名单", bad_type == 0, "越界 %d" % bad_type)
 	_check("所有目标都有合法分类", bad_cat == 0, "非法 %d" % bad_cat)
-	_check("功能类 18 个 / 叙事类 11 个（D6：衣柜/壁炉转功能类）", functional == 18 and narrative == 11, "%d/%d" % [functional, narrative])
+	_check("功能类 18 个 / 叙事类 9 个（D6 衣柜/壁炉转功能，D7 两条 NPC 对话转条件目标）", functional == 18 and narrative == 9, "%d/%d" % [functional, narrative])
 	var exit_cat := true
 	for r in ROOMS:
 		var d := InteractionRouter.definition("%s_door" % String(r))
@@ -289,6 +289,9 @@ func _test_narrative_pure() -> void:
 	for aid in InteractionRouter.action_ids():
 		var d := InteractionRouter.definition(aid)
 		if String(d.get("category", "")) != InteractionRouter.CATEGORY_NARRATIVE:
+			continue
+		if String(d.get("action_type", "")) == "dialogue":
+			# D7：NPC 对话是否成立取决于日程（不在场就该拒绝），不在“永远有文案”的范围内
 			continue
 		var before_modes := modes.size()
 		var r := InteractionRouter.request(String(aid))
