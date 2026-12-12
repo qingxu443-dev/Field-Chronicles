@@ -61,6 +61,15 @@ func _build_shell() -> void:
 
 
 # ---------------------------------------------------------------- 开关
+## 当前容器面板指向的容器（D6）
+var container_id: String = ""
+
+
+func open_container(cid: String) -> void:
+	container_id = cid
+	open("container")
+
+
 func open(new_mode: String) -> void:
 	if visible and new_mode == mode:
 		close()
@@ -95,6 +104,7 @@ func _build() -> void:
 	match mode:
 		"inventory": _build_inventory()
 		"warehouse": _build_warehouse()
+		"container": _build_container()
 		"shop": _build_shop()
 		"codex": _build_codex()
 		"kitchen": _build_kitchen()
@@ -119,6 +129,10 @@ func _build_inventory() -> void:
 			var sell_btn := _btn("出售全部")
 			sell_btn.pressed.connect(_on_sell.bind(item_id, count))
 			actions.append(sell_btn)
+		if String(e["def"].get("type", "")) == "furniture" and GameManager.is_inside() and GameManager.interior != null:
+			var put_btn := _btn("摆到房间")
+			put_btn.pressed.connect(_on_place_furniture.bind(item_id))
+			actions.append(put_btn)
 		v.add_child(_item_row(item_id, count, actions))
 	v.add_child(_hint("提示：出售请在种子商店进行；仓库可长期保存农产品。"))
 
@@ -160,6 +174,77 @@ func _build_warehouse() -> void:
 		rv.add_child(_item_row(id2, n2, [b2]))
 
 
+## D6：独立容器界面（冰箱 / 粮桶等），左侧背包、右侧容器，双向搬运
+func _build_container() -> void:
+	var cid := container_id if container_id != "" else "warehouse"
+	var def := InventoryManager.container_def(cid)
+	var cname := String(def.get("name", cid))
+	var slots := int(def.get("slots", 0))
+	var c = InventoryManager.get_container(cid)
+	var used: int = 0
+	if c != null:
+		used = int(c.used_slots())
+	title.text = "%s · %d/%d 格" % [cname, used, slots]
+
+	var cols := HBoxContainer.new()
+	cols.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	cols.add_theme_constant_override("separation", 22)
+	body.add_child(cols)
+
+	var left := VBoxContainer.new()
+	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cols.add_child(left)
+	left.add_child(_section("背包"))
+	var lv := _make_scroll_in(left)
+	var bag_empty := true
+	for e in InventoryManager.list_bag():
+		bag_empty = false
+		var id := String(e["id"])
+		var n := int(e["count"])
+		var b := _btn("放入 →")
+		b.pressed.connect(_on_container_put.bind(cid, id, n))
+		lv.add_child(_item_row(id, n, [b]))
+	if bag_empty:
+		lv.add_child(_hint("背包是空的。"))
+
+	var right := VBoxContainer.new()
+	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cols.add_child(right)
+	right.add_child(_section(cname))
+	var rv := _make_scroll_in(right)
+	var list := InventoryManager.list_container(cid)
+	if list.is_empty():
+		rv.add_child(_hint("%s还是空的。" % cname))
+	for e in list:
+		var id2 := String(e["id"])
+		var n2 := int(e["count"])
+		var b2 := _btn("← 取出")
+		b2.pressed.connect(_on_container_take.bind(cid, id2, n2))
+		rv.add_child(_item_row(id2, n2, [b2]))
+	if cid == "fridge":
+		rv.add_child(_hint("冰箱里放着的食材腐坏得慢：同样的时间只算四分之一。"))
+	elif cid == "grain_bin":
+		rv.add_child(_hint("粮桶阴凉干燥，种子和谷物腐坏速度减半。"))
+
+
+func _on_container_put(cid: String, item_id: String, _n: int) -> void:
+	var moved := InventoryManager.transfer("bag", cid, item_id, 1)
+	if moved <= 0:
+		GameManager.notify("放不进去（格子不够或分类不允许）")
+	else:
+		GameManager.notify("放入 %s" % InventoryManager.item_name(item_id))
+	_rebuild()
+
+
+func _on_container_take(cid: String, item_id: String, _n: int) -> void:
+	var moved := InventoryManager.transfer(cid, "bag", item_id, 1)
+	if moved <= 0:
+		GameManager.notify("背包放不下")
+	else:
+		GameManager.notify("取出 %s" % InventoryManager.item_name(item_id))
+	_rebuild()
+
+
 func _build_shop() -> void:
 	title.text = "种子商店 · 资金 %d 金币" % EconomyManager.money
 	var v := _make_scroll()
@@ -189,6 +274,27 @@ func _build_shop() -> void:
 		b5.pressed.connect(_on_buy.bind(crop_id, 5))
 		row.add_child(b5)
 		v.add_child(row)
+
+	v.add_child(HSeparator.new())
+	v.add_child(_section("室内家具"))
+	for item_id in RoomStateManager.FURNITURE.keys():
+		var idef := InventoryManager.get_def(String(item_id))
+		var frow := HBoxContainer.new()
+		var ficon := TextureRect.new()
+		ficon.texture = host.call("icon_for_item", String(item_id))
+		ficon.custom_minimum_size = Vector2(34, 34)
+		ficon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ficon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		frow.add_child(ficon)
+		var fname := _label(String(idef.get("name", item_id)))
+		fname.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		frow.add_child(fname)
+		frow.add_child(_label("%d 金" % int(idef.get("price", 0))))
+		var fb := _btn("买 1")
+		fb.pressed.connect(_on_buy_item.bind(String(item_id), 1))
+		frow.add_child(fb)
+		v.add_child(frow)
+	v.add_child(_hint("家具买下后在背包里，进室内点“摆到房间”就能摆放。"))
 
 	v.add_child(HSeparator.new())
 	v.add_child(_section("出售农产品（我的背包）"))
@@ -457,6 +563,32 @@ func _on_sell(item_id: String, count: int) -> void:
 func _on_buy(crop_id: String, count: int) -> void:
 	EconomyManager.buy_seed(crop_id, count)
 	host.call("update_hud")
+	_rebuild()
+
+
+func _on_buy_item(item_id: String, count: int) -> void:
+	var price := int(InventoryManager.get_def(item_id).get("price", 0)) * count
+	if price <= 0 or not EconomyManager.can_afford(price):
+		GameManager.notify("金币不够")
+		_rebuild()
+		return
+	if not EconomyManager.spend(price):
+		GameManager.notify("金币不够")
+		_rebuild()
+		return
+	InventoryManager.add_item(item_id, count)
+	GameManager.notify("买下 %s x%d" % [InventoryManager.item_name(item_id), count])
+	host.call("update_hud")
+	_rebuild()
+
+
+func _on_place_furniture(item_id: String) -> void:
+	if GameManager.interior == null:
+		GameManager.notify("得先进屋才能摆家具")
+		return
+	var room := String(GameManager.interior.get("building_id"))
+	var r := RoomStateManager.place_near_player(room, item_id)
+	GameManager.notify(String(r.get("message", "")))
 	_rebuild()
 
 
