@@ -15,6 +15,7 @@ var settings_tab: String = "音频"   # SET：当前设置分类
 var pending_delete_slot: int = -1    # 存档删除二次确认
 var pending_import: Dictionary = {}  # 导入预览/确认
 var pending_export_slot: int = -1
+var bag_selected: String = ""      # 背包当前选中的物品（网格点选）
 var export_dialog: FileDialog
 var import_dialog: FileDialog
 
@@ -144,27 +145,73 @@ func _build() -> void:
 
 func _build_inventory() -> void:
 	title.text = "背包 · %d/%d 格" % [InventoryManager.bag.size(), InventoryManager.BAG_SLOTS]
-	var v := _make_scroll()
 	var entries := InventoryManager.list_bag()
 	if entries.is_empty():
-		v.add_child(_empty_state("背包是空的", "去种子商店买些种子，或到田里收点作物。"))
+		body.add_child(_empty_state("背包是空的", "去种子商店买些种子，或到田里收点作物。"))
+		return
+	var top := HBoxContainer.new()
+	body.add_child(top)
+	var tip := _hint("点格子查看详情；出售请在种子商店进行。")
+	tip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(tip)
+	var grid := GridContainer.new()
+	grid.columns = 8
+	grid.add_theme_constant_override("h_separation", 10)
+	grid.add_theme_constant_override("v_separation", 10)
+	body.add_child(grid)
+	var ids: Array = []
 	for e in entries:
-		var item_id := String(e["id"])
-		var count := int(e["count"])
-		var actions: Array = []
-		var store_btn := _btn("存入仓库")
-		store_btn.pressed.connect(_on_store.bind(item_id, count))
-		actions.append(store_btn)
-		if String(e["def"].get("type", "")) == "produce":
-			var sell_btn := _btn("出售全部")
-			sell_btn.pressed.connect(_on_sell.bind(item_id, count))
-			actions.append(sell_btn)
-		if String(e["def"].get("type", "")) == "furniture" and GameManager.is_inside() and GameManager.interior != null:
-			var put_btn := _btn("摆到房间")
-			put_btn.pressed.connect(_on_place_furniture.bind(item_id))
-			actions.append(put_btn)
-		v.add_child(_item_row(item_id, count, actions))
-	v.add_child(_hint("提示：出售请在种子商店进行；仓库可长期保存农产品。"))
+		var iid := String(e["id"])
+		var n := int(e["count"])
+		ids.append(iid)
+		var card := _slot_card(host.call("icon_for_item", iid), n, 64)
+		card.tooltip_text = "%s ×%d" % [InventoryManager.item_name(iid), n]
+		card.gui_input.connect(_on_bag_slot.bind(iid))
+		grid.add_child(card)
+	for _i in range(entries.size(), InventoryManager.BAG_SLOTS):
+		grid.add_child(_slot_card(null, 0, 64))
+	if not ids.has(bag_selected):
+		bag_selected = String(ids[0])
+	body.add_child(_bag_detail(bag_selected))
+
+
+## 背包详情：图标 + 名称/数量/说明 + 操作按钮
+func _bag_detail(item_id: String) -> Control:
+	var def := InventoryManager.get_def(item_id)
+	var count := InventoryManager.count_in("bag", item_id)
+	var card := PanelContainer.new()
+	card.theme_type_variation = "SlotCard"
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 14)
+	card.add_child(h)
+	h.add_child(_slot_card(host.call("icon_for_item", item_id), 0, 56))
+	var info := VBoxContainer.new()
+	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	info.add_theme_constant_override("separation", 2)
+	h.add_child(info)
+	info.add_child(_label("%s ×%d" % [InventoryManager.item_name(item_id), count], 19))
+	info.add_child(_hint(String(def.get("desc", ""))))
+	var acts := VBoxContainer.new()
+	acts.add_theme_constant_override("separation", 6)
+	h.add_child(acts)
+	var store_btn := _btn("存入仓库")
+	store_btn.pressed.connect(_on_store.bind(item_id, count))
+	acts.add_child(store_btn)
+	if String(def.get("type", "")) == "produce":
+		var sell_btn := _btn("出售全部")
+		sell_btn.pressed.connect(_on_sell.bind(item_id, count))
+		acts.add_child(sell_btn)
+	if String(def.get("type", "")) == "furniture" and GameManager.is_inside() and GameManager.interior != null:
+		var put_btn := _btn("摆到房间")
+		put_btn.pressed.connect(_on_place_furniture.bind(item_id))
+		acts.add_child(put_btn)
+	return card
+
+
+func _on_bag_slot(event: InputEvent, item_id: String) -> void:
+	if event is InputEventMouseButton and event.pressed and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
+		bag_selected = item_id
+		_rebuild()
 
 
 func _build_warehouse() -> void:
@@ -284,53 +331,34 @@ func _build_shop() -> void:
 		var def := CropManager.get_def(crop_id)
 		var seasons: Array = def.get("season", [])
 		var can := seasons.has(TimeManager.season)
-		var row := HBoxContainer.new()
-		var icon := TextureRect.new()
-		icon.texture = host.call("crop_icon", int(def.get("art", 0)))
-		icon.custom_minimum_size = Vector2(34, 34)
-		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		row.add_child(icon)
-		var name_l := _label("%s%s" % [def.get("name", crop_id), "" if can else "（当季不可种）"])
-		name_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		if not can:
-			name_l.modulate = Color(1, 1, 1, 0.55)
-		row.add_child(name_l)
 		var seed_id := CropManager.get_seed_item(crop_id)
 		var sq := EconomyManager.quote(seed_id, 1, "buy")
-		row.add_child(_label("%d 天 · %d 金 · %s" % [int(float(def.get("grow_days", 5.0))),
-			int(sq.get("unit", EconomyManager.seed_price(crop_id))), MarketManager.stock_text(seed_id)]))
 		var sold_out := MarketManager.is_sold_out(seed_id)
+		var btns: Array = []
 		var b1 := _btn("售罄" if sold_out else "买 1")
 		b1.disabled = sold_out
 		b1.pressed.connect(_on_buy.bind(crop_id, 1))
-		row.add_child(b1)
+		btns.append(b1)
 		var b5 := _btn("买 5")
 		b5.disabled = sold_out
 		b5.pressed.connect(_on_buy.bind(crop_id, 5))
-		row.add_child(b5)
-		v.add_child(row)
+		btns.append(b5)
+		var title := "%s%s" % [def.get("name", crop_id), "" if can else "（当季不可种）"]
+		var meta := "%d 天 · %d 金 · %s" % [int(float(def.get("grow_days", 5.0))),
+			int(sq.get("unit", EconomyManager.seed_price(crop_id))), MarketManager.stock_text(seed_id)]
+		v.add_child(_shop_row(host.call("icon_for_item", seed_id), title, meta, btns, not can))
 
 	v.add_child(HSeparator.new())
 	v.add_child(_section("室内家具"))
 	for item_id in RoomStateManager.FURNITURE.keys():
 		var idef := InventoryManager.get_def(String(item_id))
-		var frow := HBoxContainer.new()
-		var ficon := TextureRect.new()
-		ficon.texture = host.call("icon_for_item", String(item_id))
-		ficon.custom_minimum_size = Vector2(34, 34)
-		ficon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		ficon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		frow.add_child(ficon)
-		var fname := _label(String(idef.get("name", item_id)))
-		fname.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		frow.add_child(fname)
 		var fq := EconomyManager.quote(String(item_id), 1, "buy")
-		frow.add_child(_label("%d 金 · %s" % [int(fq.get("unit", idef.get("price", 0))), MarketManager.stock_text(String(item_id))]))
 		var fb := _btn("买 1")
 		fb.pressed.connect(_on_buy_item.bind(String(item_id), 1))
-		frow.add_child(fb)
-		v.add_child(frow)
+		v.add_child(_shop_row(host.call("icon_for_item", String(item_id)),
+			String(idef.get("name", item_id)),
+			"%d 金 · %s" % [int(fq.get("unit", idef.get("price", 0))), MarketManager.stock_text(String(item_id))],
+			[fb], false))
 	v.add_child(_hint("家具买下后在背包里，进室内点“摆到房间”就能摆放。"))
 
 	var mats: Array = []
@@ -346,22 +374,11 @@ func _build_shop() -> void:
 		v.add_child(_section("建材"))
 		for mid in mats:
 			var mq := EconomyManager.quote(String(mid), 1, "buy")
-			var mrow := HBoxContainer.new()
-			var micon := TextureRect.new()
-			micon.texture = host.call("icon_for_item", String(mid))
-			micon.custom_minimum_size = Vector2(34, 34)
-			micon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-			micon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-			mrow.add_child(micon)
-			var mn := _label(InventoryManager.item_name(String(mid)))
-			mn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			mrow.add_child(mn)
-			mrow.add_child(_label("%d 金 · %s" % [int(mq.get("unit", 0)), MarketManager.stock_text(String(mid))]))
 			var mb := _btn("售罄" if MarketManager.is_sold_out(String(mid)) else "买 1")
 			mb.disabled = MarketManager.is_sold_out(String(mid))
 			mb.pressed.connect(_on_buy_item.bind(String(mid), 1))
-			mrow.add_child(mb)
-			v.add_child(mrow)
+			v.add_child(_shop_row(host.call("icon_for_item", String(mid)), InventoryManager.item_name(String(mid)),
+				"%d 金 · %s" % [int(mq.get("unit", 0)), MarketManager.stock_text(String(mid))], [mb], false))
 		v.add_child(_hint("木料用来扩建农舍：地契箱里的图纸会写明要多少。"))
 
 	v.add_child(HSeparator.new())
@@ -369,23 +386,12 @@ func _build_shop() -> void:
 	for f in PetManager.food_items():
 		var fd: Dictionary = f
 		var fid := String(fd.get("item", ""))
-		var prow := HBoxContainer.new()
-		var picon := TextureRect.new()
-		picon.texture = host.call("icon_for_item", fid)
-		picon.custom_minimum_size = Vector2(34, 34)
-		picon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		picon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		prow.add_child(picon)
-		var pn := _label(String(fd.get("name", fid)))
-		pn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		prow.add_child(pn)
 		var pq := EconomyManager.quote(fid, 1, "buy")
-		prow.add_child(_label("%d 金 · %s" % [int(pq.get("unit", fd.get("price", 8))), MarketManager.stock_text(fid)]))
 		var pb := _btn("售罄" if MarketManager.is_sold_out(fid) else "买 1")
 		pb.disabled = MarketManager.is_sold_out(fid)
 		pb.pressed.connect(_on_buy_item.bind(fid, 1))
-		prow.add_child(pb)
-		v.add_child(prow)
+		v.add_child(_shop_row(host.call("icon_for_item", fid), String(fd.get("name", fid)),
+			"%d 金 · %s" % [int(pq.get("unit", fd.get("price", 8))), MarketManager.stock_text(fid)], [pb], false))
 	v.add_child(_hint("宠物只吃这里卖的宠物干粮；随便丢作物它是不吃的。"))
 
 	v.add_child(HSeparator.new())
@@ -397,27 +403,38 @@ func _build_shop() -> void:
 		any = true
 		var item_id := String(e["id"])
 		var n := int(e["count"])
-		var row2 := HBoxContainer.new()
-		var icon2 := TextureRect.new()
-		icon2.texture = host.call("icon_for_item", item_id)
-		icon2.custom_minimum_size = Vector2(34, 34)
-		icon2.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		icon2.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		row2.add_child(icon2)
-		var nl := _label(InventoryManager.item_name(item_id))
-		nl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row2.add_child(nl)
-		row2.add_child(_label("x%d · 单价 %d" % [n, EconomyManager.sell_price(item_id)]))
 		var s1 := _btn("卖 1")
 		s1.pressed.connect(_on_sell.bind(item_id, 1))
-		row2.add_child(s1)
 		var sa := _btn("全部卖出")
 		sa.pressed.connect(_on_sell.bind(item_id, n))
-		row2.add_child(sa)
-		v.add_child(row2)
+		v.add_child(_shop_row(host.call("icon_for_item", item_id), "%s ×%d" % [InventoryManager.item_name(item_id), n],
+			"单价 %d 金（价格随季节浮动）" % EconomyManager.sell_price(item_id), [s1, sa], false))
 	if not any:
 		v.add_child(_hint("背包里还没有可以出售的农产品。"))
-	v.add_child(_hint("价格随季节与日期浮动：反季节农产品更值钱。"))
+
+
+## 商店行：凹槽图标 + 名称/行情 + 右侧按钮组。当季不可种的行整体压暗。
+func _shop_row(tex: Texture2D, name_text: String, meta: String, buttons: Array, dim: bool) -> Control:
+	var card := PanelContainer.new()
+	card.theme_type_variation = "SlotCard"
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 14)
+	card.add_child(h)
+	h.add_child(_slot_card(tex, 0, 52, dim))
+	var info := VBoxContainer.new()
+	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	info.add_theme_constant_override("separation", 2)
+	h.add_child(info)
+	var nl := _label(name_text, 18)
+	if dim:
+		nl.modulate = Color(1, 1, 1, 0.6)
+	info.add_child(nl)
+	info.add_child(_hint(meta))
+	for b in buttons:
+		var btn: Button = b
+		btn.custom_minimum_size = Vector2(64, 0)
+		h.add_child(btn)
+	return card
 
 
 ## D11：扩建与室内环境（地契箱打开）——先展示新边界 / 费用 / 材料，再原子扣除
@@ -462,45 +479,33 @@ func _on_upgrade_house() -> void:
 ## 农事手册：农舍书柜 / 商店书架共用同一份作物数据（只读，不改任何状态）
 func _build_codex() -> void:
 	title.text = "农事手册 · 图鉴"
-	var top := HBoxContainer.new()
-	body.add_child(top)
-	top.add_child(_label("图鉴只记录已经认识的对象；没见过的只显示「尚未研究」，不显示隐藏数值。", 14))
-	var go := _btn("研究")
-	go.pressed.connect(func(): open("research"))
-	top.add_child(go)
+	var intro := _hint("图鉴只记录已经认识的对象；没见过的只显示「尚未研究」，不显示隐藏数值。")
+	intro.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	body.add_child(intro)
 	var v := _make_scroll()
+	var first := true
 	for kind in CodexManager.KINDS:
 		if kind == "knowledge":
 			continue
 		var prog := CodexManager.progress(kind)
-		v.add_child(_section("%s（已发现 %d / %d）" % [CodexManager.category_name(kind), int(prog["found"]), int(prog["total"])]))
+		var hdr := HBoxContainer.new()
+		hdr.add_child(_section("%s（已发现 %d / %d）" % [CodexManager.category_name(kind), int(prog["found"]), int(prog["total"])]))
+		if first:
+			first = false
+			var spacer := Control.new()
+			spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			hdr.add_child(spacer)
+			var go := _btn("去研究")
+			go.pressed.connect(func(): open("research"))
+			hdr.add_child(go)
+		v.add_child(hdr)
+		var grid := GridContainer.new()
+		grid.columns = 4
+		grid.add_theme_constant_override("h_separation", 10)
+		grid.add_theme_constant_override("v_separation", 10)
+		v.add_child(grid)
 		for id in CodexManager.ids_of(kind):
-			var e := CodexManager.entry(kind, String(id))
-			var row := HBoxContainer.new()
-			if e.is_empty():
-				var nm0 := _label("尚未研究")
-				nm0.custom_minimum_size = Vector2(230, 0)
-				nm0.modulate = Color(1, 1, 1, 0.55)
-				row.add_child(nm0)
-				var hint := _hint("还没有在田里或厨房里见过它")
-				hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-				row.add_child(hint)
-				v.add_child(row)
-				continue
-			if kind == "crop":
-				var icon := TextureRect.new()
-				icon.texture = host.call("crop_icon", int(CropManager.get_def(String(id)).get("art", 0)))
-				icon.custom_minimum_size = Vector2(34, 34)
-				icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-				icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-				row.add_child(icon)
-			var name_l := _label(String(e.get("name", id)))
-			name_l.custom_minimum_size = Vector2(200, 0)
-			row.add_child(name_l)
-			var info := _label("；".join(PackedStringArray(e.get("lines", []))), 15)
-			info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			row.add_child(info)
-			v.add_child(row)
+			grid.add_child(_codex_card(kind, String(id)))
 	var kn := CodexManager.discovered_ids("knowledge")
 	if not kn.is_empty():
 		v.add_child(_section("已掌握的知识（%d）" % kn.size()))
@@ -1345,6 +1350,82 @@ func _item_row(item_id: String, count: int, actions: Array) -> HBoxContainer:
 	for a in actions:
 		row.add_child(a)
 	return row
+
+
+## 图鉴卡：缩略图 + 名称/要点；没发现的对象用压暗的剪影 + 尚未研究
+func _codex_card(kind: String, id: String) -> Control:
+	var e := CodexManager.entry(kind, id)
+	var card := PanelContainer.new()
+	card.theme_type_variation = "SlotCard"
+	card.custom_minimum_size = Vector2(206, 104)
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 10)
+	card.add_child(h)
+	var tex: Texture2D = null
+	if kind == "crop":
+		var cd := CropManager.get_def(id)
+		if not cd.is_empty():
+			tex = host.call("crop_icon", int(cd.get("art", 0)))
+	h.add_child(_slot_card(tex, 0, 44, e.is_empty()))
+	var info := VBoxContainer.new()
+	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	info.add_theme_constant_override("separation", 2)
+	h.add_child(info)
+	if e.is_empty():
+		var un := _label("尚未研究", 17)
+		un.add_theme_color_override("font_color", Color("#8b7a62"))
+		info.add_child(un)
+		var miss := _hint("还没见过")
+		miss.autowrap_mode = TextServer.AUTOWRAP_OFF
+		info.add_child(miss)
+	else:
+		var nm := _label(String(e.get("name", id)), 17)
+		nm.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		nm.custom_minimum_size = Vector2(70, 0)
+		info.add_child(nm)
+		for line in e.get("lines", []):
+			var ln := _hint(String(line))
+			ln.add_theme_font_size_override("font_size", 13)
+			info.add_child(ln)
+	return card
+
+
+## 格子卡：凹槽底板 + 居中图标 + 右下角数量。背包 / 商店 / 图鉴共用同一套外观。
+func _slot_card(tex: Texture2D, count: int = 0, px: int = 64, dim: bool = false) -> PanelContainer:
+	var card := PanelContainer.new()
+	card.theme_type_variation = "SlotCard"
+	card.custom_minimum_size = Vector2(px, px)
+	card.mouse_filter = Control.MOUSE_FILTER_STOP
+	var holder := Control.new()
+	holder.custom_minimum_size = Vector2(px, px)
+	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.add_child(holder)
+	if tex != null:
+		var icon := TextureRect.new()
+		icon.texture = tex
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		icon.set_anchors_preset(Control.PRESET_FULL_RECT)
+		icon.offset_left = 10
+		icon.offset_top = 10
+		icon.offset_right = -10
+		icon.offset_bottom = -18
+		if dim:
+			icon.modulate = Color(0.32, 0.27, 0.2, 0.5)
+		holder.add_child(icon)
+	if count > 1:
+		var n := _label("×%d" % count, 14)
+		n.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		n.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+		n.offset_left = 6
+		n.offset_top = -20
+		n.offset_right = -6
+		n.offset_bottom = -2
+		n.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		n.add_theme_color_override("font_color", Color("#4a3620"))
+		holder.add_child(n)
+	return card
 
 
 func _label(text: String, size: int = 17) -> Label:

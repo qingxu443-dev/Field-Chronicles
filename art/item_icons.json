@@ -1,0 +1,142 @@
+{
+ "coin": [
+  64,
+  128
+ ],
+ "crate": [
+  96,
+  0
+ ],
+ "crop_carrot": [
+  64,
+  32
+ ],
+ "crop_corn": [
+  32,
+  32
+ ],
+ "crop_lettuce": [
+  224,
+  32
+ ],
+ "crop_lettuce_ice": [
+  192,
+  96
+ ],
+ "crop_potato": [
+  96,
+  32
+ ],
+ "crop_pumpkin": [
+  128,
+  32
+ ],
+ "crop_strawberry": [
+  160,
+  32
+ ],
+ "crop_tomato": [
+  192,
+  32
+ ],
+ "crop_tomato_cherry": [
+  160,
+  96
+ ],
+ "crop_wheat": [
+  0,
+  32
+ ],
+ "crop_wheat_durum": [
+  128,
+  96
+ ],
+ "egg": [
+  0,
+  96
+ ],
+ "furniture_bed": [
+  64,
+  96
+ ],
+ "furniture_lamp": [
+  192,
+  0
+ ],
+ "furniture_shelf": [
+  96,
+  96
+ ],
+ "furniture_stool": [
+  160,
+  0
+ ],
+ "hoe": [
+  0,
+  0
+ ],
+ "milk": [
+  32,
+  96
+ ],
+ "seed_bag": [
+  224,
+  0
+ ],
+ "seed_carrot": [
+  64,
+  64
+ ],
+ "seed_corn": [
+  32,
+  64
+ ],
+ "seed_lettuce": [
+  224,
+  64
+ ],
+ "seed_lettuce_ice": [
+  32,
+  128
+ ],
+ "seed_potato": [
+  96,
+  64
+ ],
+ "seed_pumpkin": [
+  128,
+  64
+ ],
+ "seed_strawberry": [
+  160,
+  64
+ ],
+ "seed_tomato": [
+  192,
+  64
+ ],
+ "seed_tomato_cherry": [
+  0,
+  128
+ ],
+ "seed_wheat": [
+  0,
+  64
+ ],
+ "seed_wheat_durum": [
+  224,
+  96
+ ],
+ "sickle": [
+  64,
+  0
+ ],
+ "timber": [
+  128,
+  0
+ ],
+ "watering_can": [
+  32,
+  0
+ ]
+}

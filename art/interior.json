@@ -1,0 +1,334 @@
+{
+ "armchair_brown": [
+  0,
+  0
+ ],
+ "barrel": [
+  32,
+  0
+ ],
+ "bathtub": [
+  64,
+  0
+ ],
+ "bed_blue": [
+  96,
+  0
+ ],
+ "bed_blue#wide": [
+  64,
+  224
+ ],
+ "bed_red": [
+  128,
+  0
+ ],
+ "bed_red#wide": [
+  0,
+  224
+ ],
+ "bed_single_orange": [
+  160,
+  0
+ ],
+ "bookshelf": [
+  192,
+  0
+ ],
+ "box_wood": [
+  224,
+  0
+ ],
+ "cactus_pot": [
+  256,
+  0
+ ],
+ "cat_orange": [
+  288,
+  0
+ ],
+ "chair_wood": [
+  320,
+  0
+ ],
+ "chest_toy": [
+  352,
+  0
+ ],
+ "desk_computer": [
+  0,
+  32
+ ],
+ "dining_table_set": [
+  32,
+  32
+ ],
+ "dining_table_set#wide": [
+  128,
+  256
+ ],
+ "dog_brown": [
+  64,
+  32
+ ],
+ "door_blue": [
+  96,
+  32
+ ],
+ "door_red": [
+  128,
+  32
+ ],
+ "door_wood": [
+  160,
+  32
+ ],
+ "doormat": [
+  192,
+  32
+ ],
+ "dresser": [
+  224,
+  32
+ ],
+ "fireplace": [
+  256,
+  32
+ ],
+ "floor_carpet_green": [
+  288,
+  32
+ ],
+ "floor_carpet_red": [
+  320,
+  32
+ ],
+ "floor_checker": [
+  352,
+  32
+ ],
+ "floor_checker_red": [
+  0,
+  64
+ ],
+ "floor_dark": [
+  32,
+  64
+ ],
+ "floor_lamp_top": [
+  64,
+  64
+ ],
+ "floor_oak": [
+  96,
+  64
+ ],
+ "floor_oak_b": [
+  128,
+  64
+ ],
+ "floor_parquet": [
+  160,
+  64
+ ],
+ "floor_stone": [
+  192,
+  64
+ ],
+ "floor_tile_blue": [
+  224,
+  64
+ ],
+ "floor_tile_green": [
+  256,
+  64
+ ],
+ "flower_vase": [
+  288,
+  64
+ ],
+ "fridge": [
+  320,
+  64
+ ],
+ "kitchen_counter": [
+  352,
+  64
+ ],
+ "kitchen_counter#wide": [
+  64,
+  256
+ ],
+ "kitchen_sink": [
+  0,
+  96
+ ],
+ "mirror": [
+  32,
+  96
+ ],
+ "nightstand_lamp": [
+  64,
+  96
+ ],
+ "npc_dad": [
+  96,
+  96
+ ],
+ "npc_grandma": [
+  128,
+  96
+ ],
+ "npc_mom": [
+  160,
+  96
+ ],
+ "painting_landscape": [
+  192,
+  96
+ ],
+ "painting_sunset": [
+  224,
+  96
+ ],
+ "pet_bowl": [
+  256,
+  96
+ ],
+ "piano": [
+  288,
+  96
+ ],
+ "potted_plant": [
+  320,
+  96
+ ],
+ "potted_plant_dark": [
+  352,
+  96
+ ],
+ "rug_blue": [
+  0,
+  128
+ ],
+ "rug_blue#wide": [
+  320,
+  224
+ ],
+ "rug_red": [
+  32,
+  128
+ ],
+ "rug_red#wide": [
+  256,
+  224
+ ],
+ "rug_round_purple": [
+  64,
+  128
+ ],
+ "sofa_blue": [
+  96,
+  128
+ ],
+ "sofa_blue#wide": [
+  192,
+  224
+ ],
+ "sofa_red": [
+  128,
+  128
+ ],
+ "sofa_red#wide": [
+  128,
+  224
+ ],
+ "stairs_down": [
+  160,
+  128
+ ],
+ "stool": [
+  192,
+  128
+ ],
+ "stove": [
+  224,
+  128
+ ],
+ "table_wood": [
+  256,
+  128
+ ],
+ "table_wood#wide": [
+  0,
+  256
+ ],
+ "toilet": [
+  288,
+  128
+ ],
+ "tv_stand": [
+  320,
+  128
+ ],
+ "wall_clock": [
+  352,
+  128
+ ],
+ "wall_face_blue": [
+  0,
+  160
+ ],
+ "wall_face_brick": [
+  32,
+  160
+ ],
+ "wall_face_cream": [
+  64,
+  160
+ ],
+ "wall_face_pink": [
+  96,
+  160
+ ],
+ "wall_face_wood_panel": [
+  128,
+  160
+ ],
+ "wall_sconce": [
+  160,
+  160
+ ],
+ "wall_shelf": [
+  192,
+  160
+ ],
+ "wall_top_brick": [
+  224,
+  160
+ ],
+ "wall_top_dark": [
+  256,
+  160
+ ],
+ "wall_top_light": [
+  288,
+  160
+ ],
+ "wardrobe": [
+  320,
+  160
+ ],
+ "washbasin": [
+  352,
+  160
+ ],
+ "window": [
+  0,
+  192
+ ],
+ "window_curtains": [
+  32,
+  192
+ ]
+}

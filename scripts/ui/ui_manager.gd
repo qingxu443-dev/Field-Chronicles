@@ -85,18 +85,17 @@ func _build_theme() -> void:
 	var sb := StyleBoxTexture.new()
 	sb.texture = panel_tex
 	sb.set_texture_margin_all(12)
-	sb.modulate_color = TOKENS["paper"]
 	sb.content_margin_left = 20
 	sb.content_margin_right = 20
 	sb.content_margin_top = 14
 	sb.content_margin_bottom = 14
 	theme_res.set_stylebox("panel", "PanelContainer", sb)
-
 	var slot_tex := load("res://art/ui_slot.png") as Texture2D
 	var slot := StyleBoxTexture.new()
 	slot.texture = slot_tex
-	slot.set_texture_margin_all(8)
-	slot.modulate_color = TOKENS["paper_deep"]
+	slot.set_texture_margin_all(12)
+	# 格子卡：背包/商店/图鉴共用的"凹槽"底板，和输入框共用一张九宫格
+	theme_res.set_stylebox("panel", "SlotCard", slot)
 
 	var btn_tex := load("res://art/ui_button.png") as Texture2D
 	for state in ["normal", "hover", "pressed", "disabled"]:

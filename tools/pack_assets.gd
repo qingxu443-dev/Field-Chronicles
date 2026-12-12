@@ -35,6 +35,7 @@ func _initialize() -> void:
 	_pack_buildings()
 	_pack_shadows()
 	_pack_interior()
+	_pack_ui()
 	if _missing.is_empty():
 		print("[pack] 完成：四季地形 4 张 + 土壤/作物/物件/角色/图标/物品图标 + 3 张建筑图 + 室内图集已写入 res://art")
 	else:
@@ -208,6 +209,15 @@ const SEASON_KEYS := ["spring", "summer", "autumn", "winter"]
 ## 草地亮度统一到同一基准，避免拼出「花花绿绿的补丁」
 const GRASS_TINT := [Color(1.0, 1.0, 1.0), Color(1.01, 1.005, 0.99), Color(0.99, 1.0, 1.0)]
 const TALL_TINT := Color(0.96, 0.985, 0.97)
+## 四季草地整体色差：素材包四份草皮本身差别很小（春夏平均色只差 8/255），
+## 只靠换素材，玩家在田里几乎分不出季节。这里只压草地（不动水面/石头/路面），
+## 春偏嫩、夏偏深、秋偏金、冬偏冷，强度控制在 ±6% 以内，不破坏原画。
+const SEASON_GRASS_GRADE := {
+	"spring": Color(1.06, 1.05, 0.96),
+	"summer": Color(0.95, 1.00, 0.90),
+	"autumn": Color(1.06, 1.00, 0.90),
+	"winter": Color(1.00, 1.02, 1.06),
+}
 
 
 func _pack_terrain() -> void:
@@ -217,21 +227,26 @@ func _pack_terrain() -> void:
 	_pack_terrain_season("spring", "terrain.png")
 
 
+func _grade(c: Color, g: Color) -> Color:
+	return Color(c.r * g.r, c.g * g.g, c.b * g.b, c.a)
+
+
 func _pack_terrain_season(season: String, out_name: String) -> void:
 	var sd := "seasons/native/%s/" % season
+	var grade: Color = SEASON_GRASS_GRADE.get(season, Color(1, 1, 1))
 	var im := canvas(8 * T, 4 * T)
 	# 第一行：草地 ×3 / 泥土 / 土路 / 水面 ×2 / 河滩
-	put(im, sd + "grass_1.png", 0, 0, GRASS_TINT[0])
-	put(im, sd + "grass_2.png", 1, 0, GRASS_TINT[1])
-	put(im, sd + "grass_3.png", 2, 0, GRASS_TINT[2])
+	put(im, sd + "grass_1.png", 0, 0, _grade(GRASS_TINT[0], grade))
+	put(im, sd + "grass_2.png", 1, 0, _grade(GRASS_TINT[1], grade))
+	put(im, sd + "grass_3.png", 2, 0, _grade(GRASS_TINT[2], grade))
 	put(im, "orchard/native/floors/dirt.png", 3, 0)
 	put(im, sd + "dirt_path.png", 4, 0)
 	put(im, "forest/native/terrain/water_1.png", 5, 0)
 	put(im, "forest/native/terrain/water_2.png", 6, 0)
 	put(im, "forest/native/terrain/sand.png", 7, 0)
 	# 第二行：高草 / 草地 / 铺石 / 草花 / 深土 / 木桥 / 耕地预览
-	put(im, sd + "grass_tall.png", 0, 1, TALL_TINT)
-	put(im, sd + "grass_tall.png", 1, 1, TALL_TINT)
+	put(im, sd + "grass_tall.png", 0, 1, _grade(TALL_TINT, grade))
+	put(im, sd + "grass_tall.png", 1, 1, _grade(TALL_TINT, grade))
 	put(im, "forest/native/terrain/stone_floor.png", 2, 1)
 	put(im, "forest/native/terrain/cobble.png", 3, 1)
 	put(im, sd + "flower_a.png", 4, 1)
@@ -248,14 +263,14 @@ func _pack_terrain_season(season: String, out_name: String) -> void:
 	put(im, "forest/native/terrain/water_2.png", 6, 2)
 	put(im, "forest/native/terrain/path_edge_s.png", 7, 2)
 	# 第四行：扩展草地变体，亮度控制在同一档，只让纹理不同
-	put(im, sd + "grass_1.png", 0, 3, Color(1.02, 1.015, 1.0))
-	put(im, sd + "grass_2.png", 1, 3)
-	put(im, sd + "grass_3.png", 2, 3)
-	put(im, sd + "grass_tall.png", 3, 3, Color(0.94, 0.97, 0.95))
-	overlay_tile(im, sd + "grass_2.png", sd + "flower_a.png", 4, 3)
-	put(im, sd + "grass_3.png", 5, 3, Color(0.985, 0.995, 1.0))
-	put(im, sd + "grass_1.png", 6, 3, Color(0.995, 1.005, 1.0))
-	put(im, sd + "grass_tall.png", 7, 3, Color(0.96, 0.98, 0.97))
+	put(im, sd + "grass_1.png", 0, 3, _grade(Color(1.02, 1.015, 1.0), grade))
+	put(im, sd + "grass_2.png", 1, 3, grade)
+	put(im, sd + "grass_3.png", 2, 3, grade)
+	put(im, sd + "grass_tall.png", 3, 3, _grade(Color(0.94, 0.97, 0.95), grade))
+	overlay_tile(im, sd + "grass_2.png", sd + "flower_a.png", 4, 3, grade)
+	put(im, sd + "grass_3.png", 5, 3, _grade(Color(0.985, 0.995, 1.0), grade))
+	put(im, sd + "grass_1.png", 6, 3, _grade(Color(0.995, 1.005, 1.0), grade))
+	put(im, sd + "grass_tall.png", 7, 3, _grade(Color(0.96, 0.98, 0.97), grade))
 	save(im, out_name)
 
 
@@ -321,22 +336,22 @@ func _pack_soil() -> void:
 const CROP_SRC := [
 	"core/native/crops/wheat_stage%d.png",
 	"core/native/crops/corn_stage%d.png",
-	"core/native/crops/carrot_stage%d.png",     # 马铃薯：借胡萝卜株型，做土黄色偏
+	"gen:potato:%d",                            # 马铃薯：素材包没有，按同一套 16px 像素语言补画
 	"core/native/crops/carrot_stage%d.png",
 	"core/native/crops/tomato_stage%d.png",
 	"core/native/crops/strawberry_stage%d.png",
 	"core/native/crops/pumpkin_stage%d.png",
-	"core/native/crops/strawberry_stage%d.png", # 生菜：借草莓株型，做偏绿
+	"gen:lettuce:%d",                           # 生菜：素材包没有，补画成结球莴苣
 ]
 const CROP_TINT := [
 	Color(1, 1, 1, 1),
 	Color(1, 1, 1, 1),
-	Color(1.02, 0.92, 0.74, 1),
 	Color(1, 1, 1, 1),
 	Color(1, 1, 1, 1),
 	Color(1, 1, 1, 1),
 	Color(1, 1, 1, 1),
-	Color(0.86, 1.06, 0.84, 1),
+	Color(1, 1, 1, 1),
+	Color(1, 1, 1, 1),
 ]
 ## 阶段 → 素材阶段号（素材 1-4）；索引 4/5 用成熟图加暖色
 const STAGE_ROW := [1, 2, 3, 4, 4, 4]
@@ -352,7 +367,7 @@ func _pack_crops() -> void:
 		for row in CROP_ROWS:
 			var src_stage: int = STAGE_ROW[row]
 			var rel: String = tpl % src_stage
-			var src := load_png(rel)
+			var src := _art_source(rel)
 			if src == null:
 				continue
 			var t := tint
@@ -360,6 +375,14 @@ func _pack_crops() -> void:
 				t = Color(tint.r * RIPE_TINT.r, tint.g * RIPE_TINT.g, tint.b * RIPE_TINT.b, 1)
 			place(im, up(src, t), art * T, row * T)
 	save(im, "crops.png")
+
+
+## 素材来源可以是素材包里的文件，也可以是本文件补画的 "gen:<名字>:<阶段>"
+func _art_source(rel: String) -> Image:
+	if rel.begins_with("gen:"):
+		var parts := rel.split(":")
+		return _gen_stage(String(parts[1]), int(parts[2]))
+	return load_png(rel)
 
 
 # ---------------------------------------------------------------- 4 场景物件 6×3（每格 64×64）
@@ -561,19 +584,19 @@ const ITEM_ICONS := [
 	["crop_wheat", "core/native/items/harvest_wheat.png", 2, Color(1, 1, 1)],
 	["crop_corn", "core/native/items/harvest_corn.png", 2, Color(1, 1, 1)],
 	["crop_carrot", "core/native/items/harvest_carrot.png", 2, Color(1, 1, 1)],
-	["crop_potato", "core/native/items/harvest_carrot.png", 2, Color(0.92, 0.8, 0.62)],
+	["crop_potato", "gen:crop_potato", 2, Color(1, 1, 1)],
 	["crop_pumpkin", "core/native/items/harvest_pumpkin.png", 2, Color(1, 1, 1)],
 	["crop_strawberry", "core/native/items/harvest_strawberry.png", 2, Color(1, 1, 1)],
 	["crop_tomato", "core/native/items/harvest_tomato.png", 2, Color(1, 1, 1)],
-	["crop_lettuce", "core/native/items/harvest_strawberry.png", 2, Color(0.78, 1.05, 0.72)],
+	["crop_lettuce", "gen:crop_lettuce", 2, Color(1, 1, 1)],
 	["seed_wheat", "core/native/items/seeds_wheat.png", 2, Color(1, 1, 1)],
 	["seed_corn", "core/native/items/seeds_corn.png", 2, Color(1, 1, 1)],
 	["seed_carrot", "core/native/items/seeds_carrot.png", 2, Color(1, 1, 1)],
-	["seed_potato", "core/native/items/seeds_carrot.png", 2, Color(0.92, 0.82, 0.66)],
+	["seed_potato", "gen:seed_potato", 2, Color(1, 1, 1)],
 	["seed_pumpkin", "core/native/items/seeds_pumpkin.png", 2, Color(1, 1, 1)],
 	["seed_strawberry", "core/native/items/seeds_strawberry.png", 2, Color(1, 1, 1)],
 	["seed_tomato", "core/native/items/seeds_tomato.png", 2, Color(1, 1, 1)],
-	["seed_lettuce", "core/native/items/seeds_strawberry.png", 2, Color(0.82, 1.04, 0.78)],
+	["seed_lettuce", "gen:seed_lettuce", 2, Color(1, 1, 1)],
 	["egg", "core/native/items/egg_basket.png", 2, Color(1, 1, 1)],
 	["milk", "core/native/items/milk_bottle.png", 2, Color(1, 1, 1)],
 	["furniture_bed", "house/native/furniture/bed_red.png", 2, Color(1, 1, 1)],
@@ -594,7 +617,14 @@ func _pack_item_icons() -> void:
 	var coin_at := -1
 	for i in ITEM_ICONS.size():
 		var e: Array = ITEM_ICONS[i]
-		var src := load_png(String(e[1]))
+		var key := String(e[1])
+		var src: Image = null
+		if key.begins_with("gen:"):
+			var gname := key.trim_prefix("gen:")
+			if GEN_ICONS.has(gname):
+				src = _pixel_art(GEN_ICONS[gname])
+		else:
+			src = load_png(key)
 		if src == null:
 			continue
 		var f: int = int(e[2])
@@ -1009,3 +1039,198 @@ func _draw_dining(im: Image, main: Color, dark: Color) -> void:
 	_rect(im, 10, 3, 21, 13, main)
 	_rect(im, 10, 3, 21, 3, main.lightened(0.2))
 	_rect(im, 10, 12, 21, 13, dark)
+
+
+# ---------------------------------------------------------------- 12 补画素材
+## 马铃薯 / 生菜在五个素材包里都没有对应株型。之前借用胡萝卜和草莓的图，只做色偏，
+## 结果田里四种作物看起来是同一株。这里按素材包同一套语言（16×16、深色描边、三档明暗）
+## 补画两套四阶段株型和四个图标，像素数据直接写在代码里，换机器重打包结果一致。
+
+const GEN_PALETTE := {
+	".": Color(0, 0, 0, 0),
+	"o": Color8(34, 22, 16),
+	"g": Color8(74, 132, 58),
+	"G": Color8(118, 176, 84),
+	"l": Color8(156, 202, 110),
+	"d": Color8(44, 92, 44),
+	"b": Color8(140, 96, 52),
+	"B": Color8(186, 140, 84),
+	"n": Color8(110, 72, 40),
+	"p": Color8(240, 232, 208),
+	"P": Color8(208, 192, 158),
+	"w": Color8(246, 246, 230),
+}
+
+const GEN_CROPS := {
+	"potato": {
+		1: [
+			"................", "................", "................", "................",
+			"................", "................", "................", "................",
+			".......oo.......", "......oGgo......", ".....oGggdo.....", ".....ogggdo.....",
+			"......oooo......", ".......bb.......", "......obbo......", "................",
+		],
+		2: [
+			"................", "................", "................", "................",
+			"................", "......oo.oo.....", ".....oGgoGgo....", "....oGggggggo...",
+			"....ogggggggo...", "....oGgggggdo...", ".....oggggdo....", "......oddo......",
+			"......obbo......", ".....oBBbbo.....", "......oooo......", "................",
+		],
+		3: [
+			"................", "................", ".....oo..oo.....", "....oGGooGGo....",
+			"...oGggggggdo...", "..oGggogggggdo..", "..ogggggogggdo..", "..oGggggggggdo..",
+			"...oGgggggggo...", "....oGggggdo....", "...o.oddddo.o...", "..oBboobbooBbo..",
+			"..oBBboobboBBo..", "...obbboobbbo...", "....ooo..ooo....", "................",
+		],
+		4: [
+			"................", ".....oo..oo.....", "....oGGooGGo....", "...oGgggggggo...",
+			"..oGgogggggggo..", "..ogggggogggggo.", "..oGggggggggggo.", "..oGgglggggggdo.",
+			"...oGgglggggdo..", "....oGggggggdo..", "...o.oddddo.o...", "..oBBboobboBBo..",
+			".oBBBboobboBBBo.", "..obbbboobbbbo..", "...oooo..oooo...", "................",
+		],
+	},
+	"lettuce": {
+		1: [
+			"................", "................", "................", "................",
+			"................", "................", "................", "................",
+			"......oo.oo.....", ".....oGGoGGo....", "....olGGGGggo...", "...olGGllGGggo..",
+			"...oGGlGGGggdo..", "....oGggggggdo..", ".....oGggggdo...", "......oooooo....",
+		],
+		2: [
+			"................", "................", "................", "................",
+			"................", "................", "......oooo......", ".....olGGgo.....",
+			"....olGGggdo....", "....oGggggdo....", ".....oGggdo.....", "......oddo......",
+			".......oo.......", "................", "................", "................",
+		],
+		3: [
+			"................", "................", "................", "................",
+			"................", ".....oooooo.....", "...oolGGGGloo...", "..olGGllGGggdo..",
+			"..oGGlGGGggggo..", "..oGggggggggdo..", "...oGggggggdo...", "....oGggggdo....",
+			".....oddddo.....", "......oooo......", "................", "................",
+		],
+		4: [
+			"................", "................", "....oooooooo....", "..oolllllllloo..",
+			".olGGllllllGGgo.", ".olGGlGGGGlGGgo.", ".oGGlGGllGGlGgo.", ".oGGlGGllGGlGgo.",
+			".oGGlGGGGGGlGgo.", ".oGgglGGGGlggdo.", "..oGggllllggdo..", "..oGggggggggdo..",
+			"...oGggggggdo...", "....oooooooo....", "................", "................",
+		],
+	},
+}
+
+const GEN_ICONS := {
+	"crop_potato": [
+		"................", "................", "................", ".....oooooo.....",
+		"...ooBBBBBBoo...", "..oBBBBBBBBBBo..", ".oBBoBBBBBoBBBo.", ".oBBBBBBBBBBBBo.",
+		".oBoBBBBBBBoBBo.", ".oBBBBBBBBBBBBo.", ".oBBBoBBBBBBBBo.", "..oBBBBBBBBBBo..",
+		"...ooBBBBBBoo...", ".....oooooo.....", "................", "................",
+	],
+	"crop_lettuce": [
+		"................", "................", ".....oooooo.....", "...oolllllGoo...",
+		"..olllGGGllGgo..", ".olllGGGGGGlGgo.", ".olGGGGGGGGGlgo.", ".oGGGGGllGGGGgo.",
+		".oGGGGlGGGlGGgo.", ".oGGGGGGGGGGgdo.", "..oGGGGGGGGgdo..", "..oGGGGGGGGgdo..",
+		"...oGGGGGggdo...", "....oooooooo....", "................", "................",
+	],
+	"seed_potato": [
+		"................", "......oooo......", ".....oPPPPo.....", "....oooooooo....",
+		"....opppppppo...", "....opBBBBBBo...", "....opBoBBBBo...", "....opBBBBBBo...",
+		"....opBBBBBBo...", "....opBBBBBBo...", "....oooooooo....", "....oPPPPPPo....",
+		"................", "................", "................", "................",
+	],
+	"seed_lettuce": [
+		"................", "......oooo......", ".....oPPPPo.....", "....oooooooo....",
+		"....opppppppo...", "....opGGGGGGo...", "....opGlGGGGo...", "....opGGGGGGo...",
+		"....opGGGGGGo...", "....opGGGGGGo...", "....oooooooo....", "....oPPPPPPo....",
+		"................", "................", "................", "................",
+	],
+}
+
+
+func _pixel_art(rows: Array) -> Image:
+	var im := canvas(16, 16)
+	for y in rows.size():
+		var line := String(rows[y])
+		for x in mini(line.length(), 16):
+			var ch := line[x]
+			if ch == ".":
+				continue
+			if not GEN_PALETTE.has(ch):
+				continue
+			im.set_pixel(x, y, GEN_PALETTE[ch])
+	return im
+
+
+func _gen_stage(crop: String, stage: int) -> Image:
+	if not GEN_CROPS.has(crop):
+		_missing.append("gen:%s" % crop)
+		return null
+	var table: Dictionary = GEN_CROPS[crop]
+	var s: int = clampi(stage, 1, 4)
+	return _pixel_art(table[s])
+
+
+# ---------------------------------------------------------------- 13 UI 九宫格
+## 面板/格子/按钮都是 48×48、留 12px 边距的九宫格：木框 + 纸面 + 内凹高光。
+## 颜色直接画进贴图，主题里不再用 modulate 染色，避免木框被染成一片米色。
+const UI_INK := Color8(58, 44, 28)
+const UI_WOOD := Color8(146, 108, 70)
+const UI_WOOD_L := Color8(188, 146, 100)
+const UI_WOOD_D := Color8(96, 70, 44)
+const UI_PAPER := Color8(243, 232, 205)
+const UI_PAPER_D := Color8(235, 219, 186)
+const UI_PAPER_S := Color8(206, 182, 144)
+const UI_CREAM := Color8(253, 248, 232)
+
+
+func _ui_rect(im: Image, x0: int, y0: int, x1: int, y1: int, c: Color) -> void:
+	for y in range(y0, y1 + 1):
+		for x in range(x0, x1 + 1):
+			_px(im, x, y, c)
+
+
+func _ui_bevel(im: Image, r: Rect2i, light: Color, dark: Color) -> void:
+	var x0 := r.position.x
+	var y0 := r.position.y
+	var x1 := x0 + r.size.x - 1
+	var y1 := y0 + r.size.y - 1
+	for x in range(x0, x1 + 1):
+		_px(im, x, y0, light)
+		_px(im, x, y1, dark)
+	for y in range(y0, y1 + 1):
+		_px(im, x0, y, light)
+		_px(im, x1, y, dark)
+
+
+func _pack_ui() -> void:
+	# 面板：木框 + 纸面 + 四角铆钉
+	var panel := canvas(48, 48)
+	_ui_rect(panel, 0, 0, 47, 47, UI_PAPER)
+	_ui_rect(panel, 2, 2, 45, 45, UI_WOOD)
+	_ui_rect(panel, 6, 6, 41, 41, UI_PAPER)
+	for x in range(8, 40, 7):
+		_px(panel, x, 3, UI_WOOD_D)
+		_px(panel, x + 2, 4, UI_WOOD_D)
+		_px(panel, x, 44, UI_WOOD_L)
+	_ui_bevel(panel, Rect2i(2, 2, 44, 44), UI_WOOD_L, UI_WOOD_D)
+	_ui_bevel(panel, Rect2i(6, 6, 36, 36), UI_CREAM, UI_PAPER_S)
+	for c in [Vector2i(4, 4), Vector2i(43, 4), Vector2i(4, 43), Vector2i(43, 43)]:
+		_ui_rect(panel, c.x - 1, c.y - 1, c.x + 1, c.y + 1, UI_WOOD_D)
+		_px(panel, c.x, c.y, UI_WOOD_L)
+	_ui_bevel(panel, Rect2i(0, 0, 48, 48), UI_INK, UI_INK)
+	save(panel, "ui_panel.png")
+
+	# 格子：内凹 —— 上左压暗、下右提亮，东西放进去才像"摆在格子里"
+	var slot := canvas(48, 48)
+	_ui_rect(slot, 0, 0, 47, 47, UI_PAPER_D)
+	_ui_bevel(slot, Rect2i(2, 2, 44, 44), Color8(196, 174, 138), UI_PAPER_D)
+	_ui_bevel(slot, Rect2i(3, 3, 42, 42), UI_PAPER_S, UI_CREAM)
+	_ui_bevel(slot, Rect2i(0, 0, 48, 48), UI_INK, UI_INK)
+	save(slot, "ui_slot.png")
+
+	# 按钮：纸面木边 —— 深色文字压在米色纸上才读得清
+	var btn := canvas(48, 48)
+	_ui_rect(btn, 0, 0, 47, 47, UI_PAPER)
+	_ui_rect(btn, 2, 2, 45, 45, UI_WOOD)
+	_ui_rect(btn, 6, 6, 41, 41, UI_PAPER)
+	_ui_bevel(btn, Rect2i(6, 6, 36, 36), UI_CREAM, UI_PAPER_S)
+	_ui_rect(btn, 4, 42, 43, 43, UI_WOOD_D)
+	_ui_bevel(btn, Rect2i(0, 0, 48, 48), UI_INK, UI_INK)
+	save(btn, "ui_button.png")

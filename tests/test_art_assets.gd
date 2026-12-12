@@ -28,6 +28,9 @@ func _ready() -> void:
 	_test_shadows()
 	_test_player_facing()
 	_test_wide_furniture()
+	_test_dedicated_crop_art()
+	_test_ui_kit()
+	_test_season_grass_contrast()
 	print("-------------------------------------")
 	for l in lines:
 		print(l)
@@ -201,6 +204,97 @@ func _test_item_icons() -> void:
 		if not man.has(id):
 			miss.append(id)
 	_check("物品缩略图覆盖 %d 个物品 id" % need.size(), miss.is_empty(), "缺: %s" % str(miss))
+
+
+## 马铃薯 / 生菜过去借用胡萝卜 / 草莓的株型只做色偏，田里看起来是同一株。
+## 这里锁死：两套株型必须和"借用的那一列"逐像素明显不同；图标也不能是同一张。
+func _test_dedicated_crop_art() -> void:
+	var im := _img("res://art/crops.png")
+	if im == null:
+		_check("crops.png 存在", false)
+		return
+	var pairs := [[2, 3, "马铃薯 ≠ 胡萝卜"], [7, 5, "生菜 ≠ 草莓"]]
+	for p in pairs:
+		var a := int(p[0])
+		var b := int(p[1])
+		var diff := 0
+		var solid := 0
+		for y in T:
+			for x in T:
+				var pa := im.get_pixel(a * T + x, 3 * T + y)
+				var pb := im.get_pixel(b * T + x, 3 * T + y)
+				if pa.a > 0.04 or pb.a > 0.04:
+					solid += 1
+					if absf(pa.r - pb.r) + absf(pa.g - pb.g) + absf(pa.b - pb.b) > 0.08 or absf(pa.a - pb.a) > 0.2:
+						diff += 1
+		var ratio := float(diff) / maxf(float(solid), 1.0)
+		_check("%s（差异 %.0f%%）" % [String(p[2]), ratio * 100.0], ratio > 0.35, "差异仅 %.0f%%" % (ratio * 100.0))
+	var man: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://art/item_icons.json"))
+	var icons := _img("res://art/item_icons.png")
+	if typeof(man) != TYPE_DICTIONARY or icons == null:
+		_check("item_icons 可读", false)
+		return
+	var ipairs := [["crop_potato", "crop_carrot"], ["crop_lettuce", "crop_strawberry"]]
+	for ip in ipairs:
+		if not man.has(ip[0]) or not man.has(ip[1]):
+			_check("图标存在 %s" % String(ip[0]), false)
+			continue
+		var pa2: Array = man[ip[0]]
+		var pb2: Array = man[ip[1]]
+		var d2 := 0
+		for y in T:
+			for x in T:
+				var ca := icons.get_pixel(int(pa2[0]) + x, int(pa2[1]) + y)
+				var cb := icons.get_pixel(int(pb2[0]) + x, int(pb2[1]) + y)
+				if absf(ca.r - cb.r) + absf(ca.g - cb.g) + absf(ca.b - cb.b) > 0.08 or absf(ca.a - cb.a) > 0.2:
+					d2 += 1
+		_check("%s 图标与 %s 不同（%d 像素）" % [String(ip[0]), String(ip[1]), d2], d2 > T * T / 5)
+
+
+## UI 九宫格：面板必须有木框（外圈深色描边 + 内圈纸面），格子与按钮尺寸一致
+func _test_ui_kit() -> void:
+	var panel := _img("res://art/ui_panel.png")
+	var slot := _img("res://art/ui_slot.png")
+	var btn := _img("res://art/ui_button.png")
+	if panel == null or slot == null or btn == null:
+		_check("UI 九宫格三件套齐全", false)
+		return
+	_check("UI 九宫格尺寸 48×48", panel.get_width() == 48 and slot.get_width() == 48 and btn.get_width() == 48)
+	var edge := panel.get_pixel(0, 0)
+	var wood := panel.get_pixel(3, 24)
+	var paper := panel.get_pixel(24, 24)
+	_check("面板外圈是深色描边", edge.r < 0.35 and edge.g < 0.3 and edge.b < 0.25, str(edge))
+	_check("面板有木框（不是纯纸色）", absf(wood.r - paper.r) > 0.05 and wood.r > wood.b, "木 %s 纸 %s" % [str(wood), str(paper)])
+	_check("面板内部是纸面", paper.r > 0.85 and paper.g > 0.8 and paper.b > 0.65, str(paper))
+
+
+## 四季草地必须能分出来：素材包自带的四份草皮平均色只差 8/255，
+## 打包时按季节压了草地色调，这里保证春夏不会又变成同一张图。
+func _test_season_grass_contrast() -> void:
+	var sp := _img("res://art/terrain_spring.png")
+	var su := _img("res://art/terrain_summer.png")
+	var au := _img("res://art/terrain_autumn.png")
+	if sp == null or su == null or au == null:
+		_check("四季地形齐全", false)
+		return
+	var a := _mean_rgb(sp.get_region(Rect2i(0, 0, T, T)))
+	var b := _mean_rgb(su.get_region(Rect2i(0, 0, T, T)))
+	var c := _mean_rgb(au.get_region(Rect2i(0, 0, T, T)))
+	_check("春草比夏草更亮更黄（G 差 %.2f）" % (a.y - b.y), a.y - b.y > 0.015)
+	_check("秋草明显偏金黄（R-B 差 %.2f）" % (c.x - c.z), c.x - c.z > 0.10)
+
+
+func _mean_rgb(im: Image) -> Vector3:
+	var n := 0
+	var sum := Vector3.ZERO
+	for y in im.get_height():
+		for x in im.get_width():
+			var p := im.get_pixel(x, y)
+			if p.a < 0.5:
+				continue
+			sum += Vector3(p.r, p.g, p.b)
+			n += 1
+	return sum / float(maxi(n, 1))
 
 
 func _test_crop_stages() -> void:
