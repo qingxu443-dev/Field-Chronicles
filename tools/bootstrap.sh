@@ -82,6 +82,7 @@ if [ "$RUN_TESTS" = 1 ]; then
   "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_scheduler_facility.tscn
   "$GODOT_BIN" --headless --path "$ROOT" res://tests/bench_facility_scale.tscn
   "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_water_network.tscn
+  "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_facility_interaction.tscn
   "$GODOT_BIN" --headless --path "$ROOT" res://tests/bench_water_scale.tscn
 fi
 

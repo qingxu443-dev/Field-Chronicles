@@ -46,6 +46,21 @@ func setup(def: Dictionary, cell_pos: Vector2i, p_instance_id: String = "", p_or
 	sprite.centered = true
 	add_child(sprite)
 
+	# 方向型设施（洒水器）需要一个不依赖贴图的朝向标记，
+	# 否则玩家旋转后看不出 3×2 覆盖区朝哪边。
+	if bool(def.get("show_orientation", false)):
+		var mark := Polygon2D.new()
+		mark.polygon = PackedVector2Array([
+			Vector2(0, -h * 0.5 - 18),
+			Vector2(5, -h * 0.5 - 10),
+			Vector2(-5, -h * 0.5 - 10),
+		])
+		mark.position = Vector2(0, 0)
+		mark.color = Color(0.42, 0.84, 1.0, 0.9)
+		mark.rotation = orientation * PI * 0.5
+		mark.z_index = 3
+		add_child(mark)
+
 	var body := CollisionShape2D.new()
 	var rect := RectangleShape2D.new()
 	rect.size = Vector2(w * 0.92, h * 0.6)

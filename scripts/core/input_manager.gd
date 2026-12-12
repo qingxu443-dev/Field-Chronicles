@@ -3,9 +3,13 @@ extends Node
 ## PC 键鼠与 Android 触屏 → 同一套动作信号，游戏逻辑只认这里
 
 signal action_pressed(action: String)
+signal action_released(action: String)
 signal slot_selected(index: int)
 
 var _virtual_move := Vector2.ZERO
+## 当前按住的逻辑动作。键鼠与触屏都走这里，手动水泵等“按住持续”交互
+## 只依赖这个状态，不各自猜测输入设备。
+var _held_actions: Dictionary = {}
 
 const ACTION_KEYS := {
 	"move_left": [KEY_A, KEY_LEFT],
@@ -24,6 +28,8 @@ const DIRECT_KEYS := {
 	KEY_F5: "quick_save",
 	KEY_F9: "quick_load",
 	KEY_SPACE: "use_tool",
+	KEY_B: "toggle_facility",
+	KEY_R: "rotate_facility",
 }
 
 const SLOT_KEYS := [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_8, KEY_9]
@@ -46,11 +52,15 @@ func _register_actions() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
+		if mb.button_index == MOUSE_BUTTON_LEFT:
+			if mb.pressed:
+				hold("use_tool")
+			else:
+				release("use_tool")
+			return
 		if not mb.pressed:
 			return
-		if mb.button_index == MOUSE_BUTTON_LEFT:
-			action_pressed.emit("use_tool")
-		elif mb.button_index == MOUSE_BUTTON_RIGHT:
+		if mb.button_index == MOUSE_BUTTON_RIGHT:
 			action_pressed.emit("cancel")
 		elif mb.button_index == MOUSE_BUTTON_WHEEL_UP:
 			action_pressed.emit("hotbar_prev")
@@ -59,12 +69,17 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event is InputEventKey:
 		var key := event as InputEventKey
-		if not key.pressed or key.echo:
+		if key.echo:
 			return
 		var code := key.physical_keycode
 		if DIRECT_KEYS.has(code):
-			action_pressed.emit(DIRECT_KEYS[code])
+			if key.pressed:
+				hold(DIRECT_KEYS[code])
+			else:
+				release(DIRECT_KEYS[code])
 			get_viewport().set_input_as_handled()
+			return
+		if not key.pressed:
 			return
 		var idx := SLOT_KEYS.find(code)
 		if idx >= 0:
@@ -72,9 +87,34 @@ func _unhandled_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 
 
-## 供触屏控件调用
+## 触屏“点一下”类动作：只发一次 pressed，不制造按住状态。
 func press(action: String) -> void:
 	action_pressed.emit(action)
+
+
+## 触屏“按住”类动作：button_down / button_up 必须成对调用。
+func hold(action: String) -> void:
+	if _held_actions.has(action):
+		return
+	_held_actions[action] = true
+	action_pressed.emit(action)
+
+
+func release(action: String) -> void:
+	if not _held_actions.has(action):
+		return
+	_held_actions.erase(action)
+	action_released.emit(action)
+
+
+func is_action_held(action: String) -> bool:
+	return _held_actions.has(action)
+
+
+## 窗口失焦时清空按住状态，避免读档/切窗口后水泵一直转。
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		release_all()
 
 
 func set_virtual_move(v: Vector2) -> void:
@@ -87,5 +127,12 @@ func get_move_vector() -> Vector2:
 	return Input.get_vector("move_left", "move_right", "move_up", "move_down")
 
 
+func release_all() -> void:
+	for action in _held_actions.keys():
+		action_released.emit(String(action))
+	_held_actions.clear()
+
+
 func clear() -> void:
 	_virtual_move = Vector2.ZERO
+	release_all()

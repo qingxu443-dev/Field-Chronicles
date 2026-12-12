@@ -176,6 +176,13 @@ func _build_top_bar() -> void:
 	money_label = _hud_label("600 金币", 20)
 	h.add_child(money_label)
 
+	var facility_button := Button.new()
+	facility_button.text = "设施 (B)"
+	facility_button.focus_mode = Control.FOCUS_NONE
+	facility_button.custom_minimum_size = Vector2(92, 34)
+	facility_button.pressed.connect(func(): open_panel("facility"))
+	h.add_child(facility_button)
+
 	speed_button = Button.new()
 	speed_button.text = "1x"
 	speed_button.focus_mode = Control.FOCUS_NONE
@@ -395,6 +402,20 @@ func open_panel(mode: String) -> void:
 	if mode == "shop" or mode == "market":
 		AudioManager.play_ui("ui.shop_bell")
 	panels.open(mode)
+
+
+## 面板选中某种设施后进入地图放置模式。真正的材料与落位事务
+## 仍由 FacilityBuildService / BuildingManager 负责。
+func begin_facility_placement(def_id: String) -> void:
+	if panels.visible:
+		panels.close()
+	var node := get_tree().get_first_node_in_group("facility_placement")
+	if node == null:
+		GameManager.notify("放置控制器未就绪")
+		return
+	var res: Dictionary = node.call("begin", def_id)
+	if not bool(res.get("ok", false)):
+		GameManager.notify(String(res.get("message", "无法开始放置")))
 
 
 ## D6：独立容器面板（冰箱 / 粮桶 / 仓库），不复用仓库界面

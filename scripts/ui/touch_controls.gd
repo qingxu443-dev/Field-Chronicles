@@ -79,7 +79,8 @@ func _build() -> void:
 	btn_use.offset_bottom = -102
 
 	btn_interact = _round_button("交互", 76)
-	btn_interact.pressed.connect(func(): InputManager.press("interact"))
+	btn_interact.button_down.connect(func(): InputManager.hold("interact"))
+	btn_interact.button_up.connect(func(): InputManager.release("interact"))
 	add_child(btn_interact)
 	btn_interact.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	btn_interact.offset_left = -256

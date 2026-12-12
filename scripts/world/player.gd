@@ -14,6 +14,10 @@ var selected_seed: String = ""
 var use_cooldown: float = 0.0
 var _was_moving := false
 var _step_timer := 0.0
+## P6：手动水泵必须“按住 E 才转”。这里保存本次按住的实例，松开、离开
+## 交互范围、打开 UI 或读档时都必须停止，不能留下无限运行的水泵。
+var _pump_hold_id: String = ""
+var _pump_probe_cell: Vector2i = Vector2i(-9999, -9999)
 
 
 func _ready() -> void:
@@ -24,6 +28,8 @@ func _ready() -> void:
 		RoomStateManager.outfit_changed.connect(_on_outfit_changed)
 	refresh_outfit()
 	InputManager.action_pressed.connect(_on_action)
+	if not InputManager.action_released.is_connected(_on_action_released):
+		InputManager.action_released.connect(_on_action_released)
 
 
 func _on_outfit_changed(_outfit_id: String) -> void:
@@ -63,6 +69,7 @@ func _build_nodes() -> void:
 
 func _physics_process(delta: float) -> void:
 	use_cooldown = maxf(0.0, use_cooldown - delta)
+	_tick_pump_hold()
 	if not GameManager.can_player_act():
 		velocity = Vector2.ZERO
 		_animate(0.0, false)
@@ -127,11 +134,75 @@ func _facing_offset() -> Vector2i:
 
 
 func _on_action(action: String) -> void:
+	if _facility_placement_active() and action in ["use_tool", "interact"]:
+		return
 	match action:
 		"use_tool":
 			_use_tool()
 		"interact":
 			_interact()
+
+
+func _on_action_released(action: String) -> void:
+	if action == "interact" and _pump_hold_id != "":
+		_stop_pump_hold()
+
+
+func _facility_placement_active() -> bool:
+	var node := get_tree().get_first_node_in_group("facility_placement")
+	return node != null and bool(node.call("is_active"))
+
+
+func _tick_pump_hold() -> void:
+	if _pump_hold_id == "":
+		# 支持“先按住 E 再走进范围”：进入水泵交互圈后自动接管；
+		# 但只在跨格时探一次，不在地面每帧遍历建筑节点。
+		if not InputManager.is_action_held("interact"):
+			_pump_probe_cell = Vector2i(-9999, -9999)
+			return
+		if not GameManager.can_player_act() or GameManager.is_inside():
+			return
+		var probe_cell := WorldManager.world_to_cell(global_position)
+		if probe_cell == _pump_probe_cell:
+			return
+		_pump_probe_cell = probe_cell
+		var pump := _nearest_water_pump()
+		if not pump.is_empty():
+			_begin_pump_hold(String(pump.get("instance_id", "")))
+		return
+	if not InputManager.is_action_held("interact") or not GameManager.can_player_act() \
+			or GameManager.is_inside():
+		_stop_pump_hold()
+		return
+	var target := BuildingManager.get_nearest_interactable(global_position)
+	if target.is_empty() or String(target.get("instance_id", "")) != _pump_hold_id:
+		_stop_pump_hold()
+
+
+func _begin_pump_hold(instance_id: String) -> void:
+	if _pump_hold_id == instance_id:
+		return
+	_stop_pump_hold()
+	var res: Dictionary = WaterNetwork.command_device(instance_id, "set_pump_active", {"active": true})
+	if not bool(res.get("ok", false)):
+		GameManager.notify(String(res.get("message", "水泵启动失败")))
+		return
+	_pump_hold_id = instance_id
+	if GameManager.hud != null:
+		GameManager.hud.call("set_prompt", "水泵运行中，松手停止")
+
+
+func _stop_pump_hold() -> void:
+	if _pump_hold_id == "":
+		return
+	var iid := _pump_hold_id
+	_pump_hold_id = ""
+	if is_instance_valid(WaterNetwork):
+		WaterNetwork.command_device(iid, "set_pump_active", {"active": false})
+
+
+func _exit_tree() -> void:
+	_stop_pump_hold()
 
 
 func _target_cell() -> Vector2i:
@@ -316,6 +387,11 @@ func _interact() -> void:
 				GameManager.notify(String(r.get("text", "")))
 				GameManager.hud.call("refresh_toolbar")
 				return
+	# P6：手动水泵只接受“按住 E”，按下时启动，松手/离开范围停止
+	var pump:= _nearest_water_pump()
+	if not pump.is_empty():
+		_begin_pump_hold(String(pump.get("instance_id", "")))
+		return
 	# 野外：先看脚下的树石（捡碎石、收树桩），再看建筑门
 	if GameManager.world != null and GameManager.world.has_method("nearest_object"):
 		var obj: Dictionary = GameManager.world.call("nearest_object", global_position)
@@ -352,6 +428,18 @@ func _interact() -> void:
 			GameManager.notify("一觉睡到第二天早上 6:00")
 
 
+func _nearest_water_pump() -> Dictionary:
+	var target := BuildingManager.get_nearest_interactable(global_position)
+	if target.is_empty():
+		return {}
+	var iid := String(target.get("instance_id", ""))
+	if _pump_hold_id != "" and iid == _pump_hold_id:
+		return target
+	if String(target.get("interact", "")) != "operate_pump":
+		return {}
+	return target
+
+
 func _update_prompt() -> void:
 	if GameManager.hud == null:
 		return
@@ -366,6 +454,14 @@ func _update_prompt() -> void:
 			if bool(c.get("ok", false)):
 				GameManager.hud.call("set_prompt", "给水壶装满水")
 				return
+	if _pump_hold_id != "":
+		if GameManager.hud != null:
+			GameManager.hud.call("set_prompt", "水泵运行中，松手停止")
+		return
+	var pump := _nearest_water_pump()
+	if not pump.is_empty():
+		GameManager.hud.call("set_prompt", "按住打水，松手停止")
+		return
 	if GameManager.world != null and GameManager.world.has_method("nearest_object"):
 		var obj: Dictionary = GameManager.world.call("nearest_object", global_position)
 		if not obj.is_empty() and bool(obj.get("harvestable", false)):

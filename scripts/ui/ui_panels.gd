@@ -15,6 +15,8 @@ var settings_tab: String = "音频"   # SET：当前设置分类
 var pending_delete_slot: int = -1    # 存档删除二次确认
 var pending_import: Dictionary = {}  # 导入预览/确认
 var pending_export_slot: int = -1
+var pending_demolish: String = ""   # 设施拆除二次确认
+const WATER_DEF_IDS := ["water_pump", "water_tank", "water_sprinkler", "water_pipe"]
 var bag_selected: String = ""      # 背包当前选中的物品（网格点选）
 var export_dialog: FileDialog
 var import_dialog: FileDialog
@@ -141,6 +143,7 @@ func _build() -> void:
 		"pause": _build_pause()
 		"settings": _build_settings()
 		"save": _build_save()
+		"facility": _build_facility()
 		"dialogue": _build_dialogue()
 
 
@@ -1092,6 +1095,212 @@ func _food_row(item_id: String, count: int) -> HBoxContainer:
 		row.add_child(b)
 	return row
 
+
+
+# ---------------------------------------------------------------- 设施管理（P6）
+func _build_facility() -> void:
+	title.text = "设施管理 · 水利"
+	var v := _make_scroll()
+	v.add_child(_hint("按住 E 操作水泵；松手停止。右键/R 旋转预览，Esc 取消放置。"))
+	v.add_child(_section("建造水利设施"))
+	for def_id in WATER_DEF_IDS:
+		if BuildingManager.defs.has(def_id):
+			v.add_child(_facility_build_row(String(def_id)))
+
+	var groups := _water_network_groups()
+	if groups.is_empty():
+		v.add_child(_hint("还没有水利设施。先建一台手动水泵，再用水管连接到水箱和洒水器。"))
+	else:
+		v.add_child(_section("水网诊断"))
+		for nid in groups.keys():
+			var snap: Dictionary = WaterNetwork.get_network_snapshot(String(nid))
+			if bool(snap.get("ok", false)):
+				v.add_child(_network_card(snap))
+
+	v.add_child(_section("已建设施"))
+	var any := false
+	for inst in BuildingManager.instances:
+		if inst is not FacilityInstance:
+			continue
+		if WaterNetwork.device_role(inst) == "":
+			continue
+		any = true
+		v.add_child(_facility_instance_row(inst))
+	if not any:
+		v.add_child(_hint("当前没有可管理的水利设施。"))
+
+
+func _water_network_groups() -> Dictionary:
+	var groups := {}
+	for inst in BuildingManager.instances:
+		if not (inst is FacilityInstance):
+			continue
+		if WaterNetwork.device_role(inst) == "":
+			continue
+		var nid := ""
+		if is_instance_valid(FacilityNetwork):
+			nid = FacilityNetwork.network_id("water", inst.instance_id)
+		if nid == "":
+			continue
+		if not groups.has(nid):
+			groups[nid] = []
+		(groups[nid] as Array).append(inst.instance_id)
+	return groups
+
+
+func _facility_build_row(def_id: String) -> Control:
+	var def: Dictionary = BuildingManager.defs.get(def_id, {})
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	var icon := TextureRect.new()
+	icon.texture = load(String(def.get("sprite", "")))
+	icon.custom_minimum_size = Vector2(34, 34)
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	row.add_child(icon)
+	var info := VBoxContainer.new()
+	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	info.add_theme_constant_override("separation", 1)
+	row.add_child(info)
+	info.add_child(_label(String(def.get("name", def_id)), 17))
+	var cost: Dictionary = def.get("build_cost", def.get("cost", {}))
+	info.add_child(_hint("材料：" + _cost_text(cost)))
+	var b := _btn("建造")
+	b.custom_minimum_size = Vector2(82, 36)
+	var build_id := def_id
+	b.pressed.connect(func(): host.call("begin_facility_placement", build_id))
+	row.add_child(b)
+	return row
+
+
+func _facility_instance_row(inst: FacilityInstance) -> Control:
+	var def: Dictionary = BuildingManager.defs.get(inst.definition_id, {})
+	var role := WaterNetwork.device_role(inst)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	var icon := TextureRect.new()
+	icon.texture = load(String(def.get("sprite", "")))
+	icon.custom_minimum_size = Vector2(34, 34)
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	row.add_child(icon)
+	var info := VBoxContainer.new()
+	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	info.add_theme_constant_override("separation", 1)
+	row.add_child(info)
+	var nid := ""
+	if is_instance_valid(FacilityNetwork):
+		nid = FacilityNetwork.network_id("water", inst.instance_id)
+	var iid := inst.instance_id
+	var where := "(%d,%d)" % [inst.cell.x, inst.cell.y]
+	info.add_child(_label("%s %s" % [String(def.get("name", inst.definition_id)), where], 16))
+	info.add_child(_hint("网络：%s" % (_short_network(nid) if nid != "" else "未接入")))
+	match role:
+		"pump":
+			info.add_child(_hint("手动泵：%s · 需在现场按住 E" % ("运行中" if WaterNetwork.pump_active(iid) else "未运行")))
+		"tank":
+			var st := WaterNetwork.get_device_connection_state(iid)
+			info.add_child(_hint("储水 %.2f / %.2f WU · 进水 %s · 出水 %s" % [
+				float(st.get("stored_mwu", 0)) / 1000.0,
+				float(st.get("capacity_mwu", 0)) / 1000.0,
+				"开" if bool(st.get("inlet_open", true)) else "关",
+				"开" if bool(st.get("outlet_open", true)) else "关",
+			]))
+			var inlet := _btn("进水" + ("关" if bool(st.get("inlet_open", true)) else "开"))
+			inlet.pressed.connect(func(): _set_tank_switch(iid, "inlet", not bool(st.get("inlet_open", true))))
+			row.add_child(inlet)
+			var outlet := _btn("出水" + ("关" if bool(st.get("outlet_open", true)) else "开"))
+			outlet.pressed.connect(func(): _set_tank_switch(iid, "outlet", not bool(st.get("outlet_open", true))))
+			row.add_child(outlet)
+		"sprinkler":
+			var cells: Array = WaterNetwork.coverage_cells(inst)
+			info.add_child(_hint("覆盖 %d 格 · 朝向 %s" % [cells.size(), _orientation_name(inst.orientation)]))
+			var rot := _btn("旋转")
+			rot.pressed.connect(func(): _rotate_sprinkler(iid))
+			row.add_child(rot)
+		"pipe":
+			info.add_child(_hint("管道不储水，只负责连通。"))
+	var del := _btn("确认拆除" if pending_demolish == inst.instance_id else "拆除")
+	del.pressed.connect(func(): _request_demolish(iid))
+	row.add_child(del)
+	return row
+
+
+func _network_card(snap: Dictionary) -> Control:
+	var card := PanelContainer.new()
+	card.theme_type_variation = "SlotCard"
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 2)
+	card.add_child(box)
+	box.add_child(_label("网络 %s" % _short_network(String(snap.get("network_id", ""))), 16))
+	box.add_child(_hint("泵 %d · 箱 %d · 喷 %d · 管 %d · 成员 %d" % [
+		int(snap.get("pump_count", 0)), int(snap.get("tank_count", 0)),
+		int(snap.get("sprinkler_count", 0)), int(snap.get("pipe_count", 0)),
+		int(snap.get("member_count", 0)),
+	]))
+	var delta := int(snap.get("conservation_delta_mwu", 0))
+	box.add_child(_hint("储水 %.2f/%.2f WU · 需求 %.1f · 实灌 %.1f · 溢流 %.1f · 守恒Δ %d mWU" % [
+		float(snap.get("tank_stored_mwu", 0)) / 1000.0,
+		float(snap.get("tank_capacity_mwu", 0)) / 1000.0,
+		float(snap.get("demand_mwu", 0)) / 1000.0,
+		float(snap.get("accepted_mwu", 0)) / 1000.0,
+		float(snap.get("overflow_mwu", 0)) / 1000.0,
+		delta,
+	]))
+	return card
+
+
+func _set_tank_switch(instance_id: String, which: String, value: bool) -> void:
+	var cmd := "set_tank_inlet" if which == "inlet" else "set_tank_outlet"
+	var res: Dictionary = WaterNetwork.command_device(instance_id, cmd, {"open": value})
+	if not bool(res.get("ok", false)):
+		GameManager.notify(String(res.get("message", "水箱开关失败")))
+		return
+	_rebuild()
+
+
+func _rotate_sprinkler(instance_id: String) -> void:
+	var res: Dictionary = WaterNetwork.command_device(instance_id, "rotate_sprinkler", {"delta": 1})
+	if not bool(res.get("ok", false)):
+		GameManager.notify(String(res.get("message", "旋转失败")))
+		return
+	_rebuild()
+
+
+func _request_demolish(instance_id: String) -> void:
+	if pending_demolish != instance_id:
+		pending_demolish = instance_id
+		GameManager.notify("再次点击“确认拆除”才会拆除并退还材料")
+		_rebuild()
+		return
+	pending_demolish = ""
+	var res := FacilityBuildService.demolish(instance_id)
+	if bool(res.get("ok", false)):
+		GameManager.notify("已拆除设施并退还材料")
+		_rebuild()
+	else:
+		GameManager.notify(String(res.get("message", "拆除失败")))
+
+
+func _cost_text(cost: Dictionary) -> String:
+	var parts: Array = []
+	for item_id in cost.keys():
+		parts.append("%s×%d" % [InventoryManager.item_name(String(item_id)), int(cost[item_id])])
+	return "、".join(PackedStringArray(parts)) if not parts.is_empty() else "无"
+
+
+func _short_network(nid: String) -> String:
+	if nid.length() <= 16:
+		return nid
+	return nid.substr(0, 6) + "…" + nid.substr(nid.length() - 4)
+
+
+func _orientation_name(o: int) -> String:
+	match FacilityInstance.normalize_orientation(o):
+		0: return "北"
+		1: return "东"
+		2: return "南"
+		_: return "西"
 
 func _build_pause() -> void:
 	title.text = "暂停菜单"

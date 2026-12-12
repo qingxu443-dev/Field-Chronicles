@@ -265,6 +265,7 @@
     ],
     "interact": "rotate_sprinkler",
     "prompt": "旋转洒水器",
+    "show_orientation": true,
     "default_enabled": false,
     "capabilities": [
       "can_rotate"

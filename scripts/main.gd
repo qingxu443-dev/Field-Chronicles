@@ -5,11 +5,13 @@ const FARM_WORLD := preload("res://scripts/world/farm_world.gd")
 const PLAYER := preload("res://scripts/world/player.gd")
 const UI := preload("res://scripts/ui/ui_manager.gd")
 const INTERIOR := preload("res://scripts/world/interior_world.gd")
+const FACILITY_PLACEMENT := preload("res://scripts/world/facility_placement.gd")
 
 var world: Node2D
 var player: CharacterBody2D
 var hud: CanvasLayer
 var interior: Node2D = null
+var facility_placement: Node2D = null
 var _late_remind_minute: int = -1
 
 
@@ -39,6 +41,10 @@ func _build_world() -> void:
 	player.name = "Player"
 	player.position = WorldManager.cell_to_world(WorldManager.SPAWN_CELL)
 	world.entities.add_child(player)
+
+	facility_placement = FACILITY_PLACEMENT.new()
+	facility_placement.name = "FacilityPlacement"
+	world.add_child(facility_placement)
 
 
 func _build_ui() -> void:
@@ -86,6 +92,18 @@ func _bootstrap() -> void:
 	if _has_arg("--site-info"):
 		for pid in ["workshop_build", "storage_build", "workroom_build"]:
 			print("[site] %s -> %s" % [pid, str(ConstructionManager.site_info(pid))])
+	if _has_arg("--facility-ui"):
+		# 调试机位：摆一组水利设施并打开设施面板，用于 UI 截图验收
+		BuildingManager.force_place_facility("water_pump", Vector2i(2, 8), 0)
+		BuildingManager.force_place_facility("water_tank", Vector2i(8, 7), 0)
+		BuildingManager.force_place_facility("water_sprinkler", Vector2i(11, 10), 2)
+		for c in [Vector2i(3, 8), Vector2i(4, 8), Vector2i(7, 7), Vector2i(8, 9)]:
+			BuildingManager.force_place_facility("water_pipe", c, 0)
+		WaterNetwork.sync_all()
+		FacilityNetwork.sync_all()
+		WaterNetwork.rebuild_dirty_components()
+		player.position = WorldManager.cell_to_world(Vector2i(3, 10))
+		hud.call("open_panel", "facility")
 	var cam := player.get_node_or_null("Camera2D") as Camera2D
 	if cam != null:
 		cam.reset_smoothing()
@@ -97,10 +115,22 @@ func _on_action(action: String) -> void:
 	var panels: Control = hud.get("panels")
 	match action:
 		"pause_game":
-			if panels.visible:
+			if _placement_active():
+				facility_placement.call("cancel")
+			elif panels.visible:
 				panels.call("close")
 			else:
 				hud.call("open_panel", "pause")
+		"toggle_facility":
+			if _placement_active():
+				facility_placement.call("cancel")
+			elif panels.visible:
+				panels.call("close")
+			else:
+				hud.call("open_panel", "facility")
+		"rotate_facility":
+			if _placement_active():
+				facility_placement.call("rotate_preview", 1)
 		"toggle_inventory":
 			if panels.visible:
 				panels.call("close")
@@ -123,8 +153,14 @@ func _on_action(action: String) -> void:
 				hud.call("update_hud")
 				hud.call("refresh_toolbar")
 		"cancel":
-			if panels.visible:
+			if _placement_active():
+				facility_placement.call("rotate_preview", 1)
+			elif panels.visible:
 				panels.call("close")
+
+
+func _placement_active() -> bool:
+	return facility_placement != null and bool(facility_placement.call("is_active"))
 
 
 ## 数字键 1-9：直接选中对应格（越界忽略，不改当前选择）
