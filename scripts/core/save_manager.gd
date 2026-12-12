@@ -43,6 +43,7 @@ func _collect() -> Dictionary:
 		"weather": WeatherManager.serialize(),
 		"economy": EconomyManager.serialize(),
 		"inventory": InventoryManager.serialize(),
+		"kitchen": KitchenManager.serialize(),
 		"soil": SoilManager.serialize(),
 		"buildings": BuildingManager.serialize(),
 		"player": player_pos,
@@ -95,11 +96,12 @@ func load_game(slot: int) -> Dictionary:
 		if not data.has(key):
 			return {"ok": false, "message": "存档缺少关键数据：%s" % key}
 
-	# 依次恢复：时间 → 天气 → 土地 → 背包 → 资金 → 建筑 → 玩家
+	# 依次恢复：时间 → 天气 → 土地 → 背包 → 厨房 → 资金 → 建筑 → 玩家
 	TimeManager.deserialize(data.get("calendar", {}))
 	WeatherManager.deserialize(data.get("weather", {}))
 	SoilManager.deserialize(data.get("soil", {}))
 	InventoryManager.deserialize(data.get("inventory", {}))
+	KitchenManager.deserialize(data.get("kitchen", {}))
 	EconomyManager.deserialize(data.get("economy", {}))
 	BuildingManager.deserialize(data.get("buildings", {}))
 	GameManager.touch_mode = bool(data.get("touch_mode", false))
@@ -160,6 +162,7 @@ func start_new_game() -> void:
 	TimeManager.year = 1
 	EconomyManager.reset()
 	InventoryManager.deserialize({"bag": {}, "warehouse": {}})
+	KitchenManager.reset_new_game()
 	SoilManager.build_farm(WorldManager.FARM_RECT)
 	WeatherManager.roll_for_today()
 	InventoryManager.add_item("seed_wheat", 6)
