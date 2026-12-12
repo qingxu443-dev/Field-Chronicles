@@ -14,6 +14,7 @@ func _initialize() -> void:
 	_gen_player()
 	_gen_icons()
 	_gen_ui()
+	_gen_interior()
 	print("[gen] all assets written to res://art")
 	quit()
 
@@ -89,59 +90,120 @@ const C_FOREST := Color("#4a6f36")
 const C_STONE := Color("#8b8b83")
 const C_WOOD := Color("#9a6b42")
 
+const TERRAIN_ROWS := 4
+
+## 四季调色：只改草地与林地；水面 / 土路 / 砂石不随季节变化（避免冬季整图发黑）
+const SEASON_PALETTES := [
+	{"key": "spring", "grass": "#6d9c48", "grass_l": "#83b158", "grass_d": "#5b8840", "forest": "#4a6f36"},
+	{"key": "summer", "grass": "#5f9440", "grass_l": "#7cae4d", "grass_d": "#4f7c37", "forest": "#3d6630"},
+	{"key": "autumn", "grass": "#8e9a4b", "grass_l": "#a9ae60", "grass_d": "#767d3a", "forest": "#6b6a34"},
+	{"key": "winter", "grass": "#a7b4a6", "grass_l": "#c8d2c6", "grass_d": "#8c9a8b", "forest": "#88937f"},
+]
+
+## 四季各出一张 8×4 图集，四张布局完全一致（换季只换纹理，坐标不变）
 func _gen_terrain() -> void:
-	var im := new_img(T * 8, T * 2)
-	_tile_grass(im, 0, 0, 1)
-	_tile_grass(im, 1, 0, 2)
-	_tile_grass(im, 2, 0, 3)
+	for pal in SEASON_PALETTES:
+		_gen_terrain_season(pal, "terrain_%s.png" % String(pal["key"]))
+	_gen_terrain_season(SEASON_PALETTES[0], "terrain.png")
+
+func _gen_terrain_season(pal: Dictionary, out_name: String) -> void:
+	var im := new_img(T * 8, T * TERRAIN_ROWS)
+	# 行 0：草地 ×3 / 泥土 / 土路 / 水面 ×2 / 河滩
+	_tile_grass(im, 0, 0, 1, pal)
+	_tile_grass(im, 1, 0, 2, pal)
+	_tile_grass(im, 2, 0, 3, pal)
 	_tile_dirt(im, 3, 0)
 	_tile_path(im, 4, 0)
 	_tile_water(im, 5, 0)
 	_tile_water(im, 6, 0)
 	_tile_sand(im, 7, 0)
-	_tile_sand(im, 0, 1)
-	_tile_forest(im, 1, 1)
-	_tile_forest(im, 2, 1)
+	# 行 1：高草 / 林下 ×2 / 铺石 / 花地 / 泥土 2 / 木桥 / 耕地预览
+	_tile_grass(im, 0, 1, 5, pal)
+	_tile_forest(im, 1, 1, pal)
+	_tile_forest(im, 2, 1, pal)
 	_tile_stone(im, 3, 1)
-	_tile_grass(im, 4, 1, 4)
+	_tile_grass(im, 4, 1, 4, pal)
 	_tile_dirt(im, 5, 1)
 	_tile_wood(im, 6, 1)
 	_tile_tilled_preview(im, 7, 1)
-	save(im, "terrain.png")
+	# 行 2：河岸过渡 东/北/南/西 + 深水 + 水面 ×2 + 路缘
+	_tile_shore(im, 0, 2, 0)
+	_tile_shore(im, 1, 2, 1)
+	_tile_shore(im, 2, 2, 2)
+	_tile_shore(im, 3, 2, 3)
+	_tile_water(im, 4, 2, C_WATER.darkened(0.12))
+	_tile_water(im, 5, 2)
+	_tile_water(im, 6, 2)
+	_tile_path(im, 7, 2)
+	# 行 3：扩展草地变体 明亮 / 基础 / 柔和 / 林下 / 草花 / 稀疏
+	_tile_grass(im, 0, 3, 6, pal, 0.16)
+	_tile_grass(im, 1, 3, 7, pal)
+	_tile_grass(im, 2, 3, 2, pal, 0.05)
+	_tile_forest(im, 3, 3, pal)
+	_tile_grass(im, 4, 3, 4, pal, 0.05)
+	_tile_grass(im, 5, 3, 3, pal, -0.08)
+	save(im, out_name)
 
-func _grass_base(im: Image, ox: int, oy: int, rng: RandomNumberGenerator) -> void:
-	for y in T:
-		for x in T:
-			var c := C_GRASS
-			var n := float(sin(x * 0.7) * cos(y * 0.5))
-			if n > 0.6:
-				c = C_GRASS_L
-			elif n < -0.6:
-				c = C_GRASS_D
-			px(im, ox + x, oy + y, jitter(c, rng, 0.035))
+func _pal(pal: Dictionary, key: String, fallback: Color) -> Color:
+	if pal.has(key):
+		return Color(String(pal[key]))
+	return fallback
 
-func _tile_grass(im: Image, cx: int, cy: int, variant: int) -> void:
+func _tile_grass(im: Image, cx: int, cy: int, variant: int, pal: Dictionary = {}, lift: float = 0.0) -> void:
 	var rng := RandomNumberGenerator.new()
-	rng.seed = 1000 + variant
+	rng.seed = 1000 + variant + cx * 11 + cy * 7
 	var ox := cx * T
 	var oy := cy * T
-	_grass_base(im, ox, oy, rng)
-	speckle(im, ox, oy, T, T, C_GRASS_D, 26, rng, 0.05)
-	# grass blades
-	for i in 10 + variant * 3:
+	var base := _pal(pal, "grass", C_GRASS)
+	var light := _pal(pal, "grass_l", C_GRASS_L)
+	var dark := _pal(pal, "grass_d", C_GRASS_D)
+	if lift > 0.0:
+		base = base.lightened(lift)
+		light = light.lightened(lift)
+		dark = dark.lightened(lift * 0.5)
+	elif lift < 0.0:
+		base = base.darkened(-lift)
+		light = light.darkened(-lift * 0.5)
+		dark = dark.darkened(-lift)
+	for y in T:
+		for x in T:
+			var c := base
+			var n := float(sin(x * 0.7) * cos(y * 0.5))
+			if n > 0.6:
+				c = light
+			elif n < -0.6:
+				c = dark
+			px(im, ox + x, oy + y, jitter(c, rng, 0.035))
+	var blades := 10 + variant * 3
+	if variant == 5:
+		blades = 26
+	elif variant == 7:
+		blades = 6
+	speckle(im, ox, oy, T, T, dark, 20 + variant, rng, 0.05)
+	for i in blades:
 		var bx := ox + rng.randi_range(0, T - 2)
 		var by := oy + rng.randi_range(2, T - 1)
-		px(im, bx, by, C_GRASS_D)
-		px(im, bx + 1, by - 1, C_GRASS_L)
-		px(im, bx + 1, by, C_GRASS_L)
+		px(im, bx, by, dark)
+		px(im, bx + 1, by - 1, light)
+		px(im, bx + 1, by, light)
 	if variant == 4:
-		for i in 2:
+		for i in 5:
 			var fx := ox + rng.randi_range(4, T - 6)
 			var fy := oy + rng.randi_range(4, T - 6)
-			px(im, fx, fy + 1, C_GRASS_D.darkened(0.2))
-			px(im, fx, fy, Color("#f2d55e"))
-			px(im, fx + 1, fy, Color("#f7e98a"))
-			px(im, fx, fy - 1, Color("#f2d55e"))
+			px(im, fx, fy + 1, dark.darkened(0.2))
+			var petal := Color("#f2d55e") if i % 2 == 0 else Color("#e69ab8")
+			px(im, fx, fy, petal)
+			px(im, fx + 1, fy, petal.lightened(0.2))
+			px(im, fx, fy - 1, petal)
+	if variant == 7:
+		# 稀疏草地：露出小块裸土，边缘不整齐
+		for i in 4:
+			var sx := ox + rng.randi_range(2, T - 6)
+			var sy := oy + rng.randi_range(2, T - 6)
+			for yy in rng.randi_range(1, 3):
+				for xx in rng.randi_range(2, 5):
+					if rng.randf() > 0.25:
+						px(im, sx + xx, sy + yy, jitter(C_DIRT, rng, 0.04))
 
 func _tile_dirt(im: Image, cx: int, cy: int) -> void:
 	var rng := RandomNumberGenerator.new()
@@ -170,7 +232,7 @@ func _tile_path(im: Image, cx: int, cy: int) -> void:
 		px(im, sx + 1, sy, c)
 		px(im, sx, sy + 1, c.darkened(0.1))
 
-func _tile_water(im: Image, cx: int, cy: int) -> void:
+func _tile_water(im: Image, cx: int, cy: int, base: Color = C_WATER) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 4001 + cx
 	var ox := cx * T
@@ -178,7 +240,7 @@ func _tile_water(im: Image, cx: int, cy: int) -> void:
 	for y in T:
 		for x in T:
 			var t := float(y) / float(T)
-			var c := C_WATER.lerp(C_WATER.darkened(0.18), t)
+			var c := base.lerp(base.darkened(0.18), t)
 			px(im, ox + x, oy + y, jitter(c, rng, 0.03))
 	# ripples
 	for i in 5:
@@ -188,6 +250,36 @@ func _tile_water(im: Image, cx: int, cy: int) -> void:
 		for k in w:
 			px(im, rx + k, ry, C_WATER_L)
 		px(im, rx, ry + 1, C_WATER_L.darkened(0.15))
+
+
+## 河岸过渡瓦片：side 0=东 1=北 2=南 3=西，靠岸一侧铺浅滩
+func _tile_shore(im: Image, cx: int, cy: int, side: int) -> void:
+	_tile_water(im, cx, cy, C_WATER)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 4200 + side + cx
+	var ox := cx * T
+	var oy := cy * T
+	var depth := 6
+	for i in depth:
+		for k in T:
+			var x := ox + k
+			var y := oy + k
+			match side:
+				0:
+					x = ox + T - 1 - i
+					y = oy + k
+				1:
+					x = ox + k
+					y = oy + i
+				2:
+					x = ox + k
+					y = oy + T - 1 - i
+				_:
+					x = ox + i
+					y = oy + k
+			var t := float(i) / float(depth)
+			if rng.randf() < 0.82 - t * 0.35:
+				px(im, x, y, jitter(C_SAND.lerp(C_WATER_L, t * 0.4), rng, 0.05))
 
 func _tile_sand(im: Image, cx: int, cy: int) -> void:
 	var rng := RandomNumberGenerator.new()
@@ -199,15 +291,16 @@ func _tile_sand(im: Image, cx: int, cy: int) -> void:
 			px(im, ox + x, oy + y, jitter(C_SAND, rng, 0.035))
 	speckle(im, ox, oy, T, T, Color("#b09a70"), 30, rng, 0.04)
 
-func _tile_forest(im: Image, cx: int, cy: int) -> void:
+func _tile_forest(im: Image, cx: int, cy: int, pal: Dictionary = {}) -> void:
 	var rng := RandomNumberGenerator.new()
-	rng.seed = 6001 + cx
+	rng.seed = 6001 + cx + cy * 3
 	var ox := cx * T
 	var oy := cy * T
+	var base := _pal(pal, "forest", C_FOREST)
 	for y in T:
 		for x in T:
-			px(im, ox + x, oy + y, jitter(C_FOREST, rng, 0.05))
-	speckle(im, ox, oy, T, T, Color("#3c5c2c"), 35, rng, 0.05)
+			px(im, ox + x, oy + y, jitter(base, rng, 0.05))
+	speckle(im, ox, oy, T, T, base.darkened(0.16), 35, rng, 0.05)
 	# fallen leaves
 	for i in 9:
 		var lx := ox + rng.randi_range(0, T - 2)
@@ -321,14 +414,14 @@ func _soil_tile(im: Image, cx: int, cy: int, base: Color, col: int, row: int) ->
 
 # ---------------------------------------------------------------- crops
 const CROP_ART := [
-	{"form": "tall", "leaf": "#b5a04a", "accent": "#e8cc72"},
-	{"form": "tall", "leaf": "#4f8f3a", "accent": "#e8c65a"},
-	{"form": "root", "leaf": "#4a7f38", "accent": "#c9a76a"},
-	{"form": "root", "leaf": "#58934a", "accent": "#d9732f"},
-	{"form": "bush", "leaf": "#417a3a", "accent": "#cf4a3a"},
-	{"form": "low", "leaf": "#4a8a42", "accent": "#cf3f46"},
-	{"form": "vine", "leaf": "#4f7a34", "accent": "#d97a2b"},
-	{"form": "rosette", "leaf": "#7ab85c", "accent": "#a8d67a"},
+	{"form": "tall", "leaf": "#b5a04a", "accent": "#e8cc72"},   # 0 小麦
+	{"form": "tall", "leaf": "#4f8f3a", "accent": "#e8c65a"},   # 1 玉米
+	{"form": "root", "leaf": "#4a7f38", "accent": "#c9a76a"},   # 2 马铃薯
+	{"form": "root", "leaf": "#58934a", "accent": "#d9732f"},   # 3 胡萝卜
+	{"form": "bush", "leaf": "#417a3a", "accent": "#cf4a3a"},   # 4 番茄
+	{"form": "low", "leaf": "#4a8a42", "accent": "#cf3f46"},    # 5 草莓
+	{"form": "vine", "leaf": "#4f7a34", "accent": "#d97a2b"},   # 6 南瓜
+	{"form": "rosette", "leaf": "#7ab85c", "accent": "#a8d67a"},# 7 生菜
 ]
 
 func _gen_crops() -> void:
@@ -351,6 +444,7 @@ func _crop_cell(im: Image, ox: int, oy: int, crop: int, stage: int, info: Dictio
 	# 根影
 	disc(im, ox + cx, oy + bottom, 3, Color(0, 0, 0, 0.10))
 	if stage == 0:
+		# 种子/芽
 		px(im, ox + cx, oy + bottom - 2, leaf.darkened(0.2))
 		px(im, ox + cx, oy + bottom - 3, leaf)
 		px(im, ox + cx - 1, oy + bottom - 3, leaf.lightened(0.12))
@@ -432,8 +526,8 @@ func _crop_cell(im: Image, ox: int, oy: int, crop: int, stage: int, info: Dictio
 # ---------------------------------------------------------------- objects
 func _gen_objects() -> void:
 	var im := new_img(64 * 6, 64)
-	_tree(im, 0, 0, 3, 2)
-	_tree(im, 1, 0, 2, 2)
+	_tree(im, 0, 0, 3, 2)   # big tree (2x2 tiles)
+	_tree(im, 1, 0, 2, 2)   # medium tree
 	_bush(im, 2, 0)
 	_rock(im, 3, 0, 2)
 	_rock(im, 4, 0, 1)
@@ -448,6 +542,7 @@ func _tree(im: Image, cx: int, cy: int, size: int, _sub: int) -> void:
 	var cxs := ox + 32
 	var trunk_top := oy + 26
 	if size >= 3:
+		# 树影
 		disc(im, cxs + 4, oy + 52, 18, Color(0, 0, 0, 0.12))
 		rect(im, cxs - 4, trunk_top, 8, 60 - 26, Color("#63442b"))
 		rect(im, cxs - 4, trunk_top, 3, 60 - 26, Color("#7a5636"))
@@ -458,20 +553,20 @@ func _tree(im: Image, cx: int, cy: int, size: int, _sub: int) -> void:
 		var ry := oy + rng.randi_range(14, 34)
 		disc(im, rx, ry, r, Color("#2f5a30"))
 	for k in 6:
-		var r2 := rng.randf_range(7.0, 12.0)
-		var rx2 := cxs + rng.randi_range(-13, 13) - 2
-		var ry2 := oy + rng.randi_range(12, 32) - 2
-		disc(im, rx2, ry2, r2, Color("#3d7238"))
+		var r := rng.randf_range(7.0, 12.0)
+		var rx := cxs + rng.randi_range(-13, 13) - 2
+		var ry := oy + rng.randi_range(12, 32) - 2
+		disc(im, rx, ry, r, Color("#3d7238"))
 	for k in 5:
-		var r3 := rng.randf_range(4.0, 8.0)
-		var rx3 := cxs + rng.randi_range(-11, 11) - 3
-		var ry3 := oy + rng.randi_range(10, 26) - 3
-		disc(im, rx3, ry3, r3, Color("#4f8b41"))
+		var r := rng.randf_range(4.0, 8.0)
+		var rx := cxs + rng.randi_range(-11, 11) - 3
+		var ry := oy + rng.randi_range(10, 26) - 3
+		disc(im, rx, ry, r, Color("#4f8b41"))
 	for k in 12:
-		var rx4 := cxs + rng.randi_range(-16, 16)
-		var ry4 := oy + rng.randi_range(6, 40)
-		if im.get_pixel(rx4, ry4).a > 0.1:
-			px(im, rx4, ry4, Color("#63a24f"))
+		var rx := cxs + rng.randi_range(-16, 16)
+		var ry := oy + rng.randi_range(6, 40)
+		if im.get_pixel(rx, ry).a > 0.1:
+			px(im, rx, ry, Color("#63a24f"))
 	if size == 2:
 		rect(im, cxs - 3, trunk_top + 6, 6, 30, Color("#63442b"))
 
@@ -490,11 +585,12 @@ func _bush(im: Image, cx: int, cy: int) -> void:
 		var by := oy + rng.randi_range(24, 48)
 		if im.get_pixel(bx, by).a > 0.1:
 			px(im, bx, by, Color("#63a24f"))
+	# 小浆果
 	for i in 5:
-		var bx2 := ox + rng.randi_range(20, 44)
-		var by2 := oy + rng.randi_range(28, 44)
-		if im.get_pixel(bx2, by2).a > 0.1:
-			px(im, bx2, by2, Color("#b4404a"))
+		var bx := ox + rng.randi_range(20, 44)
+		var by := oy + rng.randi_range(28, 44)
+		if im.get_pixel(bx, by).a > 0.1:
+			px(im, bx, by, Color("#b4404a"))
 
 func _rock(im: Image, cx: int, cy: int, size: int) -> void:
 	var rng := RandomNumberGenerator.new()
@@ -538,6 +634,7 @@ func _gen_buildings() -> void:
 
 	var wh := new_img(128, 96)
 	_building_box(wh, 128, 96, Color("#b89a74"), Color("#7a4a32"), false)
+	# 大门
 	rect(wh, 40, 52, 48, 40, Color("#8a5b36"))
 	rect(wh, 40, 52, 48, 3, Color("#5f3a22"))
 	for x in range(46, 88, 9):
@@ -548,33 +645,42 @@ func _gen_buildings() -> void:
 
 	var shop := new_img(96, 96)
 	_building_box(shop, 96, 96, Color("#d5bd93"), Color("#4e6b8c"), false)
+	# 遮阳篷条纹
 	for i in 8:
 		var c := Color("#c1503f") if i % 2 == 0 else Color("#e8dfc8")
 		rect(shop, 12 + i * 10, 46, 10, 12, c)
 	rect(shop, 10, 58, 76, 2, Color("#8a6a48"))
+	# 店面窗
 	rect(shop, 22, 66, 20, 16, Color("#7fa8c4"))
 	rect(shop, 54, 66, 20, 16, Color("#7fa8c4"))
 	rect(shop, 22, 66, 20, 2, Color("#5c7f99"))
 	rect(shop, 54, 66, 20, 2, Color("#5c7f99"))
+	# 招牌
 	rect(shop, 30, 30, 36, 12, Color("#f0e2bd"))
 	rect(shop, 30, 30, 36, 1, Color("#9b4a3f"))
 	save(shop, "building_shop.png")
 
 func _building_box(im: Image, w: int, h: int, wall: Color, roof: Color, _chimney: bool) -> void:
+	# 地面阴影
 	rect(im, 4, h - 8, w - 8, 6, Color(0, 0, 0, 0.16))
+	# 墙体
 	rect(im, 10, 40, w - 20, h - 46, wall)
 	for y in range(41, h - 6, 8):
 		line(im, 10, y, w - 11, y, wall.darkened(0.07))
 	for x in range(10, w - 9, 16):
 		line(im, x, 40, x, h - 7, wall.darkened(0.05))
+	# 屋檐投影
 	rect(im, 8, 38, w - 16, 4, Color(0, 0, 0, 0.14))
+	# 屋顶
 	for i in 16:
 		var yy := 6 + i * 2
 		var inset := int((16 - i) * 1.9)
 		var c := roof.lerp(roof.lightened(0.12), float(i) / 16.0)
 		rect(im, 6 + inset, yy, w - 12 - inset * 2, 2, c)
 	rect(im, 4, 36, w - 8, 5, roof.darkened(0.25))
+	# 屋脊高光
 	rect(im, w / 2 - 20, 6, 40, 1, roof.lightened(0.3))
+	# 门窗
 	rect(im, w / 2 - 9, h - 30, 18, 24, Color("#7a5233"))
 	rect(im, w / 2 - 9, h - 30, 18, 2, Color("#59391f"))
 	px(im, w / 2 + 5, h - 18, Color("#e0c26a"))
@@ -582,12 +688,15 @@ func _building_box(im: Image, w: int, h: int, wall: Color, roof: Color, _chimney
 	rect(im, w - 40, 56, 18, 16, Color("#82a9bf"))
 	rect(im, 22, 56, 18, 1, Color("#5c7f99"))
 	rect(im, w - 40, 56, 18, 1, Color("#5c7f99"))
+	# 门框
 	rect(im, w / 2 - 11, h - 32, 22, 2, Color("#59391f"))
+	# 石基
 	rect(im, 10, h - 8, w - 20, 4, Color("#8b8378"))
 
 # ---------------------------------------------------------------- player
 func _gen_player() -> void:
 	var im := new_img(T * 4, T * 4)
+	# rows: 0 down, 1 left, 2 right, 3 up
 	for dir in 4:
 		for f in 4:
 			_player_frame(im, f * T, dir * T, dir, f)
@@ -606,20 +715,25 @@ func _player_frame(im: Image, ox: int, oy: int, dir: int, frame: int) -> void:
 		leg = 1
 	elif frame == 3:
 		leg = -1
+	# 阴影
 	disc(im, ox + 16, oy + 30, 7, Color(0, 0, 0, 0.18))
 	if leg != 0:
 		bob = 1
+	# 腿
 	rect(im, ox + 12, oy + 25 - bob, 3, 5, pants)
 	rect(im, ox + 17, oy + 25 - bob, 3, 5, pants)
 	if leg > 0:
 		rect(im, ox + 11, oy + 24 - bob, 3, 5, pants)
 	elif leg < 0:
 		rect(im, ox + 18, oy + 24 - bob, 3, 5, pants)
+	# 鞋
 	rect(im, ox + 12, oy + 29 - bob, 3, 2, Color("#2f2823"))
 	rect(im, ox + 17, oy + 29 - bob, 3, 2, Color("#2f2823"))
+	# 身体
 	rect(im, ox + 11, oy + 16 - bob, 10, 10, shirt)
 	rect(im, ox + 11, oy + 16 - bob, 10, 3, shirt.lightened(0.08))
 	rect(im, ox + 19, oy + 16 - bob, 2, 10, shirt_d)
+	# 手
 	if dir == 1:
 		rect(im, ox + 9, oy + 18 - bob, 3, 6, shirt)
 		rect(im, ox + 9, oy + 23 - bob, 3, 2, skin)
@@ -631,6 +745,7 @@ func _player_frame(im: Image, ox: int, oy: int, dir: int, frame: int) -> void:
 		rect(im, ox + 21, oy + 18 - bob, 3, 6, shirt)
 		rect(im, ox + 8, oy + 23 - bob, 3, 2, skin)
 		rect(im, ox + 21, oy + 23 - bob, 3, 2, skin)
+	# 头
 	rect(im, ox + 12, oy + 9 - bob, 8, 8, skin)
 	if dir == 0:
 		px(im, ox + 14, oy + 12 - bob, Color("#3a2f28"))
@@ -644,6 +759,7 @@ func _player_frame(im: Image, ox: int, oy: int, dir: int, frame: int) -> void:
 		rect(im, ox + 17, oy + 9 - bob, 3, 8, Color("#6b4a2f"))
 	else:
 		rect(im, ox + 12, oy + 9 - bob, 8, 8, Color("#6b4a2f"))
+	# 草帽
 	rect(im, ox + 9, oy + 8 - bob, 14, 2, hat_d)
 	rect(im, ox + 11, oy + 5 - bob, 10, 4, hat)
 	rect(im, ox + 11, oy + 5 - bob, 10, 1, hat.lightened(0.15))
@@ -662,7 +778,7 @@ func _gen_icons() -> void:
 
 func _icon_hoe(im: Image, cx: int) -> void:
 	var ox := cx * T
-	line(im, ox + 9, 24, ox + 22, 8, Color("#8a5b36"))
+	line(im, ox + 9, ox * 0 + 24, ox + 22, 8, Color("#8a5b36"))
 	line(im, ox + 10, 24, ox + 23, 8, Color("#a97944"))
 	rect(im, ox + 19, 6, 9, 5, Color("#b9bcc0"))
 	rect(im, ox + 19, 6, 9, 2, Color("#d8dade"))
@@ -718,6 +834,82 @@ func _icon_crate(im: Image, cx: int) -> void:
 	line(im, ox + 6, 11, ox + 26, 26, Color("#8a5b36"))
 	line(im, ox + 6, 26, ox + 26, 11, Color("#8a5b36"))
 	rect(im, ox + 6, 18, 20, 2, Color("#8a5b36"))
+
+# ---------------------------------------------------------------- interior（回退占位）
+## 没有素材包时，按 data/interiors.json 里出现过的素材名生成一张占位室内图集，
+## 保证干净克隆也能进房间、跑室内测试；正式外观仍以 tools/pack_assets.gd 为准。
+const INTERIOR_COLS := 12
+
+func _gen_interior() -> void:
+	var names := _interior_names()
+	if names.is_empty():
+		return
+	var rows := int(ceil(float(names.size()) / float(INTERIOR_COLS)))
+	var im := new_img(INTERIOR_COLS * T, rows * T)
+	var manifest: Dictionary = {}
+	for i in names.size():
+		var nm := String(names[i])
+		var px_x := (i % INTERIOR_COLS) * T
+		var py_y := int(floor(float(i) / float(INTERIOR_COLS))) * T
+		_interior_tile(im, px_x, py_y, nm)
+		manifest[nm] = [px_x, py_y]
+	save(im, "interior.png")
+	var f := FileAccess.open("res://art/interior.json", FileAccess.WRITE)
+	if f != null:
+		f.store_string(JSON.stringify(manifest, " "))
+		f.close()
+
+## 收集房间数据里引用到的全部素材名（地板/墙/门/家具/角色/宠物）
+func _interior_names() -> Array:
+	var out: Dictionary = {}
+	var f := FileAccess.open("res://data/interiors.json", FileAccess.READ)
+	if f == null:
+		return []
+	var data: Variant = JSON.parse_string(f.get_as_text())
+	if typeof(data) != TYPE_DICTIONARY:
+		return []
+	for room_id in (data as Dictionary).keys():
+		var room: Dictionary = data[room_id]
+		for key in ["floor", "wall_top", "wall_face", "door_sprite"]:
+			if room.has(key):
+				out[String(room[key])] = true
+		for p in room.get("props", []):
+			out[String((p as Dictionary).get("name", ""))] = true
+	out.erase("")
+	var list := out.keys()
+	list.sort()
+	return list
+
+func _interior_tile(im: Image, ox: int, oy: int, name: String) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = absi(hash(name)) % 100000
+	var base := Color.from_hsv(float(rng.randi_range(0, 360)) / 360.0, 0.28, 0.72)
+	var is_floor := name.begins_with("floor")
+	var is_wall := name.begins_with("wall")
+	if is_floor:
+		base = Color("#b08356") if name.contains("wood") or name.contains("oak") else Color("#a9a49a")
+	if is_wall:
+		base = Color("#e2d3b4")
+	for y in T:
+		for x in T:
+			px(im, ox + x, oy + y, jitter(base, rng, 0.03))
+	if is_floor:
+		for y in range(0, T, 8):
+			for x in T:
+				px(im, ox + x, oy + y, base.darkened(0.18))
+		for x in range(0, T, 16):
+			for y in T:
+				px(im, ox + x, oy + y, base.darkened(0.1))
+	elif is_wall:
+		for x in T:
+			px(im, ox + x, oy + 24, base.darkened(0.16))
+			px(im, ox + x, oy + 25, base.darkened(0.24))
+	else:
+		# 家具/角色/宠物：中心色块 + 描边，保证能看出占位体块
+		rect(im, ox + 4, oy + 6, T - 8, T - 8, base.darkened(0.12))
+		rect(im, ox + 6, oy + 8, T - 12, T - 16, base)
+		rect(im, ox + 8, oy + 10, T - 16, 3, base.lightened(0.2))
+
 
 # ---------------------------------------------------------------- ui
 func _gen_ui() -> void:
