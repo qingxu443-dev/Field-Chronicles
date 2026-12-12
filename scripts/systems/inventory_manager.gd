@@ -19,6 +19,8 @@ const CONTAINER_SCRIPT := preload("res://scripts/systems/inventory_container.gd"
 const BAG_SLOTS := 24
 const UNKNOWN := "UNKNOWN"
 const LEGACY_SOURCE := "legacy_untracked"
+## 预留超时（世界分钟）：D3 遗留修复，令牌到期自动释放，避免预留把背包永久锁死
+const RESERVE_TTL_MINUTES := 720
 
 var bag: Dictionary = {}          # item_id -> count（旧接口，仍是背包容器的底层数据）
 var warehouse: Dictionary = {}    # item_id -> count（旧接口，仍是仓库容器的底层数据）
@@ -27,8 +29,11 @@ var tools: Array = []             # items.json 中的工具定义
 var containers: Dictionary = {}   # container_id -> InventoryContainer
 
 var _extra_stores: Dictionary = {} # container_id -> 该容器独立的数据字典（冰箱等）
-var _reservations: Dictionary = {} # token -> {container, item, count}
+var _reservations: Dictionary = {} # token -> {container, item, count, expires_at}
+## 读档时 inventory 块与 containers 块数量不一致的条数（D3 遗留：过去静默忽略，现在记账）
+var last_load_mismatches := 0
 var _reservation_seq := 0
+var _batch_seq := 0
 
 
 func _ready() -> void:
@@ -148,7 +153,9 @@ func _build_containers() -> void:
 			int(d.get("slots", 24)),
 			d.get("allow", []),
 			bool(d.get("open", true)),
-			_store_for(cid)
+			_store_for(cid),
+			float(d.get("fresh_factor", 1.0)),
+			int(d.get("stack_limit", 99))
 		)
 	if not containers.has("bag"):
 		containers["bag"] = CONTAINER_SCRIPT.new("bag", "背包", BAG_SLOTS, [], true, bag)
@@ -301,6 +308,9 @@ func transfer(from_id: String, to_id: String, item_id: String, n: int, source: S
 	if not dst.can_accept(item_id, _type_of(item_id), take):
 		GameManager.notify("%s放不下 %s x%d（容量或分类限制）" % [dst.display_name, item_name(item_id), take])
 		return 0
+	var now := TimeManager.get_world_minutes_total()
+	# 先结算旧环境：列出要走的批次（最老优先），再真正扣减
+	var plan: Array = src.plan_consume(item_id, take)
 	var moved = src.take_available(item_id, take)
 	if moved <= 0:
 		return 0
@@ -312,6 +322,18 @@ func transfer(from_id: String, to_id: String, item_id: String, n: int, source: S
 	if moved <= 0:
 		return 0
 	dst.mark(item_id, source)
+	# 再应用新环境：批次带着自己的年龄换环境，等效常温时间 = 年龄 × 旧倍率 / 新倍率
+	var carried := 0
+	for p in plan:
+		if carried >= moved:
+			break
+		var c := mini(int(p["count"]), moved - carried)
+		if c <= 0:
+			continue
+		var age: float = float(now - int(p["created"])) * float(src.fresh_factor)
+		var nc: int = now - int(round(age / float(dst.fresh_factor)))
+		dst.push_batch_slice(item_id, c, nc, String(p["source"]), String(p["quality"]), false, String(p["batch_id"]))
+		carried += c
 	_emit_changed(from_id)
 	_emit_changed(to_id)
 	return moved
@@ -330,6 +352,7 @@ func available_in(cid: String, item_id: String) -> int:
 # ---------------------------------------------------------------- 预留（D4 批次结算用）
 func reserve(cid: String, item_id: String, n: int) -> String:
 	_ensure_ready()
+	sweep_reservations()
 	var c = get_container(cid)
 	if c == null or n <= 0:
 		return ""
@@ -338,12 +361,13 @@ func reserve(cid: String, item_id: String, n: int) -> String:
 		return ""
 	_reservation_seq += 1
 	var token := "rsv_%d" % _reservation_seq
-	_reservations[token] = {"container": cid, "item": item_id, "count": take}
+	_reservations[token] = {"container": cid, "item": item_id, "count": take, "expires_at": _now_minutes() + RESERVE_TTL_MINUTES}
 	container_changed.emit(cid)
 	return token
 
 
 func release_reservation(token: String) -> bool:
+	sweep_reservations()
 	var r: Dictionary = _reservations.get(token, {})
 	if r.is_empty():
 		return false
@@ -358,6 +382,7 @@ func release_reservation(token: String) -> bool:
 
 ## 结算预留：真正把物品从容器扣掉
 func consume_reservation(token: String) -> int:
+	sweep_reservations()
 	var r: Dictionary = _reservations.get(token, {})
 	if r.is_empty():
 		return 0
@@ -381,6 +406,33 @@ func reserved_count_in(cid: String, item_id: String) -> int:
 
 func reservations_snapshot() -> Dictionary:
 	return _reservations.duplicate(true)
+
+
+func _now_minutes() -> int:
+	return int(TimeManager.get_world_minutes_total())
+
+
+## 释放过期预留（D3 遗留修复）。返回释放的令牌数；预留到期不会自己消失，必须有地方触发
+func sweep_reservations(now: int = -1) -> int:
+	var t := now if now >= 0 else _now_minutes()
+	var expired: Array = []
+	for token in _reservations.keys():
+		var r: Dictionary = _reservations[token]
+		if int(r.get("expires_at", t + 1)) <= t:
+			expired.append(token)
+	for token in expired:
+		var r: Dictionary = _reservations[token]
+		_reservations.erase(token)
+		var c = get_container(String(r["container"]))
+		if c != null:
+			c.release(String(r["item"]), int(r["count"]))
+			container_changed.emit(c.id)
+	return expired.size()
+
+
+func reservation_info(token: String) -> Dictionary:
+	var r: Dictionary = _reservations.get(token, {})
+	return r.duplicate(true)
 
 
 # ---------------------------------------------------------------- 列表
@@ -430,9 +482,11 @@ func serialize_containers() -> Dictionary:
 func deserialize(d: Dictionary) -> void:
 	_ensure_ready()
 	for cid in containers.keys():
+		# inventory 块是数量的唯一权威：读档时先把所有容器的数量与批次清空，
+		# 再由旧 inventory 块重建背包/仓库、由 containers 块补其余容器（D4）
 		containers[cid].clear_reservations()
 		containers[cid].meta.clear()
-		# 背包/仓库以旧 inventory 块为准，其余容器的数量来自 containers 块
+		containers[cid].clear_batches()
 		if cid != "bag" and cid != "warehouse":
 			containers[cid].data.clear()
 	_reservations.clear()
@@ -454,6 +508,8 @@ func deserialize(d: Dictionary) -> void:
 ## 应用存档里的 containers 块：背包/仓库以旧 inventory 块的数量为准，只恢复元信息与预留
 func deserialize_containers(d: Dictionary) -> void:
 	_ensure_ready()
+	_reservations.clear()
+	last_load_mismatches = 0
 	if typeof(d) != TYPE_DICTIONARY or d.is_empty():
 		return
 	for key in d.keys():
@@ -463,6 +519,186 @@ func deserialize_containers(d: Dictionary) -> void:
 			push_warning("存档里有未知容器，已跳过: %s" % cid)
 			continue
 		var keep := cid == "bag" or cid == "warehouse"
-		c.deserialize(d[key] if typeof(d[key]) == TYPE_DICTIONARY else {}, keep)
+		var blk: Dictionary = d[key] if typeof(d[key]) == TYPE_DICTIONARY else {}
+		c.deserialize(blk, keep)
+		if keep:
+			# D3 遗留：过去 containers 块与 inventory 块数量不一致时静默以 inventory 为准，现在记账
+			var items: Dictionary = blk.get("items", {})
+			var seen: Dictionary = {}
+			for k in items.keys():
+				seen[String(k)] = true
+			for k in c.data.keys():
+				seen[String(k)] = true
+			for iid in seen.keys():
+				if int(items.get(iid, 0)) != c.count(String(iid)):
+					last_load_mismatches += 1
+	# D3 遗留：令牌不跨会话。按容器里恢复出来的预留量重建令牌，并给新的超时窗口
+	var now := _now_minutes()
+	for cid2 in containers.keys():
+		var cc = containers[cid2]
+		for iid2 in cc.reserved.keys():
+			var cnt := int(cc.reserved[iid2])
+			if cnt <= 0:
+				continue
+			_reservation_seq += 1
+			_reservations["rsv_%d" % _reservation_seq] = {
+				"container": String(cid2),
+				"item": String(iid2),
+				"count": cnt,
+				"expires_at": now + RESERVE_TTL_MINUTES,
+			}
 	bag_changed.emit()
 	warehouse_changed.emit()
+
+# ---------------------------------------------------------------- 批次与保鲜（D4）
+## 批次号：同一时间点多次产出也不会撞号（序号 + 产出分钟）
+func next_batch_id(created: int) -> String:
+	_batch_seq += 1
+	return "b%d_%d" % [_batch_seq, created]
+
+
+## 读档后把发号器推到已有序号之后，避免新旧批次同号
+func _sync_batch_seq() -> void:
+	var best := _batch_seq
+	for cid in containers.keys():
+		for iid in containers[cid].batches.keys():
+			for s in containers[cid].batches[iid]:
+				var bid := String(s.get("batch_id", ""))
+				if not bid.begins_with("b"):
+					continue
+				var cut := bid.find("_")
+				if cut <= 1:
+					continue
+				best = maxi(best, bid.substr(1, cut - 1).to_int())
+	_batch_seq = best
+
+
+## 产出/买入时记一个批次；带容量与分类判定，装不下则整体失败
+func add_batch_to(cid: String, item_id: String, n: int, created: int, source: String, quality: String = UNKNOWN, legacy: bool = false) -> int:
+	_ensure_ready()
+	if n <= 0:
+		return 0
+	var c = get_container(cid)
+	if c == null or not item_defs.has(item_id):
+		return 0
+	if not c.can_accept(item_id, _type_of(item_id), n):
+		return 0
+	c.add_batch(item_id, n, created, source, quality, legacy, next_batch_id(created))
+	_emit_changed(cid)
+	return n
+
+
+func batches_in(cid: String, item_id: String) -> Array:
+	var c = get_container(cid)
+	return c.batch_slices(item_id) if c != null else []
+
+
+func untracked_in(cid: String, item_id: String) -> int:
+	var c = get_container(cid)
+	return c.untracked_count(item_id) if c != null else 0
+
+
+## 物品的保质时长（分钟）；没有 shelf_hours 的物品不衰减，返回 -1
+func shelf_minutes(item_id: String) -> float:
+	var d := get_def(item_id)
+	if not d.has("shelf_hours"):
+		return -1.0
+	return maxf(1.0, float(d.get("shelf_hours", 24.0))) * 60.0
+
+
+func _now_or(now: int) -> int:
+	return now if now >= 0 else TimeManager.get_world_minutes_total()
+
+
+## 某容器里该物品最差批次的保鲜档位：fresh / aging / stale / spoiled
+func item_state(cid: String, item_id: String, now: int = -1) -> String:
+	var c = get_container(cid)
+	if c == null:
+		return "fresh"
+	var shelf := shelf_minutes(item_id)
+	if shelf <= 0.0:
+		return "fresh"
+	var t := _now_or(now)
+	var worst := 0.0
+	for s in c.batch_slices(item_id):
+		var age: float = float(t - int(s["created"])) * float(c.fresh_factor)
+		worst = maxf(worst, age / shelf)
+	if worst >= 1.0:
+		return "spoiled"
+	if worst >= 0.75:
+		return "stale"
+	if worst >= 0.4:
+		return "aging"
+	return "fresh"
+
+
+## 最早到期批次还剩多少小时（UI 用最紧迫的那个）
+func hours_left_in(cid: String, item_id: String, now: int = -1) -> float:
+	var c = get_container(cid)
+	if c == null:
+		return 0.0
+	var shelf := shelf_minutes(item_id)
+	if shelf <= 0.0:
+		return 0.0
+	var t := _now_or(now)
+	var arr: Array = c.batch_slices(item_id)
+	if arr.is_empty():
+		return shelf / 60.0
+	var worst := 0.0
+	for s in arr:
+		var age: float = float(t - int(s["created"])) * float(c.fresh_factor)
+		worst = maxf(worst, age / shelf)
+	return maxf(0.0, (shelf - worst * shelf) / 60.0)
+
+
+## 丢弃某容器里已经腐坏的批次，返回丢掉的数量；新鲜批次一条不动
+func discard_spoiled(cid: String, item_id: String, now: int = -1, limit: int = -1) -> int:
+	var c = get_container(cid)
+	if c == null:
+		return 0
+	var shelf := shelf_minutes(item_id)
+	if shelf <= 0.0:
+		return 0
+	var t := _now_or(now)
+	var doomed: Array = []
+	var left := limit
+	for s in c.batch_slices(item_id):
+		if limit >= 0 and left <= 0:
+			break
+		var age: float = float(t - int(s["created"])) * float(c.fresh_factor)
+		if age / shelf >= 1.0:
+			var take := int(s["count"]) if limit < 0 else mini(int(s["count"]), left)
+			if take <= 0:
+				continue
+			doomed.append({"id": String(s["batch_id"]), "n": take})
+			left -= take
+	var gone := 0
+	for d in doomed:
+		gone += c.remove_batch_slice(item_id, String(d["id"]), int(d["n"]))
+	if gone > 0:
+		_emit_changed(cid)
+	return gone
+
+
+## 老存档的 kitchen.made_at 迁移：只给「完全没有批次信息」的料理补一条 legacy 批次
+## created 沿用旧记录，来源标 legacy_made_at，quality 保持 UNKNOWN，不伪造历史
+func apply_legacy_made_at(made_at: Dictionary, cid: String = "bag") -> int:
+	_ensure_ready()
+	if typeof(made_at) != TYPE_DICTIONARY:
+		return 0
+	var c = get_container(cid)
+	if c == null:
+		return 0
+	var tagged := 0
+	for key in made_at.keys():
+		var iid := String(key)
+		if not item_defs.has(iid):
+			continue
+		var n: int = c.count(iid)
+		if n <= 0:
+			continue
+		if c.batched_total(iid) > 0:
+			continue
+		c.push_batch_slice(iid, n, int(made_at[key]), "legacy_made_at", UNKNOWN, true, "legacy_%s" % iid)
+		tagged += n
+	return tagged
