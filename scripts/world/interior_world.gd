@@ -195,6 +195,7 @@ func _build_props() -> void:
 				"action": atype,
 				"action_type": atype,
 				"action_id": String(item.get("action_id", "")),
+				"facility": String(item.get("facility", "")),
 				"name": name,
 				"prompt": String(item.get("prompt", "")),
 				"text": String(item.get("text", "")),
@@ -309,10 +310,16 @@ func _open_panel(mode: String) -> void:
 
 
 ## 返回 true 表示这次交互确实走了业务，false 表示条件不满足或未实现
-func activate(action: String, text: String = "") -> bool:
+func activate(action: String, text: String = "", facility_id: String = "") -> bool:
 	match action:
 		"exit":
 			exit_requested.emit()
+			return true
+		"kitchen":
+			# 料理台 / 炉灶共用一块厨房面板；能做什么由设施决定，不写在 UI 里
+			KitchenManager.set_facility(facility_id if facility_id != "" else "counter")
+			KitchenManager.collect_pending()
+			_open_panel("kitchen")
 			return true
 		"shop", "seed_bin", "fertilizer_catalog":
 			_open_panel("shop")
@@ -332,7 +339,7 @@ func activate(action: String, text: String = "") -> bool:
 			SaveManager.save_game(0, true)
 			GameManager.notify("一觉睡到第二天早上 6:00")
 			return true
-		"say", "wardrobe", "fireplace", "music", "journal", "kitchen", "pet", "dialogue", "deed_archive", "market_board", "variety_showcase":
+		"say", "wardrobe", "fireplace", "music", "journal", "pet", "dialogue", "deed_archive", "market_board", "variety_showcase":
 			GameManager.notify(text if text != "" else "看了一会儿，没什么特别的。")
 			return true
 		_:
