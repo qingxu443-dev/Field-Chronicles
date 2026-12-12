@@ -59,6 +59,7 @@ if [ "$RUN_TESTS" = 1 ]; then
   "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_npc.tscn
   "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_journal.tscn
   "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_pet.tscn
+  "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_economy_currency.tscn
   "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_market.tscn
   "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_environment.tscn
   "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_settings.tscn
@@ -82,6 +83,7 @@ if [ "$RUN_TESTS" = 1 ]; then
   "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_scheduler_facility.tscn
   "$GODOT_BIN" --headless --path "$ROOT" res://tests/bench_facility_scale.tscn
   "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_water_network.tscn
+  "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_water_save.tscn
   "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_water_valve.tscn
   "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_facility_interaction.tscn
   "$GODOT_BIN" --headless --path "$ROOT" res://tests/bench_water_scale.tscn

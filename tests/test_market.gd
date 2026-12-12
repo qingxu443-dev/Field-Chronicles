@@ -21,12 +21,16 @@ func _ready() -> void:
 	_test_buy()
 	_test_buy_rollback()
 	_test_sell()
+	_test_sell_insufficient()
 	_test_quote_expiry()
 	_test_orders()
 	_test_order_expiry()
 	_test_daily_restock()
 	_test_idempotent()
 	_test_save_and_migration()
+	_test_order_snapshot_lock()
+	_test_market_tx_restart()
+	_test_cancel_order()
 	_test_router_and_journal()
 	print("-------------------------------------")
 	for l in lines:
@@ -186,10 +190,22 @@ func _test_sell() -> void:
 	var r2 := MarketManager.sell("seed_wheat", 1)
 	_check("种子不回收", not bool(r2.get("ok", true)))
 	var r3 := MarketManager.sell("crop_corn", 99)
-	_check("超出持有量按实际数量结算", bool(r3.get("ok", false)) and _bag("crop_corn") == 0)
+	_check("超出持有量整笔失败", not bool(r3.get("ok", true)) and _bag("crop_corn") == 2)
 
 
 # ---------------------------------------------------------------- M5
+func _test_sell_insufficient() -> void:
+	print("[M3] 出售不足整笔失败")
+	_fresh()
+	InventoryManager.add_item("crop_wheat", 2)
+	var money_before := _money()
+	var r := MarketManager.sell("crop_wheat", 3)
+	_check("出售数量超过背包失败", not bool(r.get("ok", true)), str(r))
+	_check("失败不扣物品", _bag("crop_wheat") == 2, str(_bag("crop_wheat")))
+	_check("失败不入账", _money() == money_before, str(_money() - money_before))
+	_fresh()
+
+
 func _test_quote_expiry() -> void:
 	print("[M5] 报价有效期")
 	_fresh()
@@ -295,7 +311,7 @@ func _test_save_and_migration() -> void:
 	MarketManager.accept_order("order_strawberry_cafe")
 	MarketManager.buy("seed_lettuce", 1, "tx_save")
 	var s := MarketManager.serialize()
-	_check("存档块版本 = 1", int(s.get("version", 0)) == 1)
+	_check("存档块版本 = 2", int(s.get("version", 0)) == 2)
 	_check("存档块含库存/订单/日志", s.has("stock") and s.has("orders") and s.has("log"))
 	var data: Dictionary = SaveManager._collect()
 	_check("总存档版本 = 当前版本", int(data.get("version", 0)) == SaveManager.SAVE_VERSION)
@@ -326,6 +342,83 @@ func _test_save_and_migration() -> void:
 	_check("迁移空市场块可被接受", bool((SaveManager.validate_save_data(mig) as Dictionary).get("ok", false)))
 	MarketManager.deserialize(mig.get("market", {}))
 	_check("旧档读入后库存回到满额", MarketManager.stock_of("seed_wheat") == 60, str(MarketManager.stock_of("seed_wheat")))
+
+
+# ---------------------------------------------------------------- M11
+func _test_order_snapshot_lock() -> void:
+	print("[M11] 接单后奖励/条件快照锁定")
+	_fresh()
+	var oid := "order_wheat_mill"
+	var acc := MarketManager.accept_order(oid)
+	_check("快照订单接单成功", bool(acc.get("ok", false)), str(acc))
+	var snapshot: Dictionary = MarketManager.orders.get(oid, {}).get("snapshot", {})
+	_check("接单写入条款快照", not snapshot.is_empty(), str(snapshot))
+	var locked_reward := int(snapshot.get("reward", -1))
+	# 模拟配置在接单后被改价：已接订单不得跟着变。
+	for i in range(MarketManager.templates.size()):
+		var t: Dictionary = MarketManager.templates[i]
+		if String(t.get("id", "")) == oid:
+			t["reward"] = locked_reward + 9999
+			t["item"] = "crop_pumpkin"
+			t["count"] = 1
+			t["title"] = "被改掉的标题"
+			MarketManager.templates[i] = t
+			break
+	InventoryManager.add_item("crop_wheat", int(snapshot.get("count", 1)))
+	var before := _money()
+	var delivered := MarketManager.deliver_order(oid)
+	_check("快照订单可交付", bool(delivered.get("ok", false)), str(delivered))
+	_check("奖励按接单快照发放", int(delivered.get("gained", -1)) == locked_reward,
+		"%d / %d" % [int(delivered.get("gained", -1)), locked_reward])
+	_check("资金按快照奖励到账", _money() == before + locked_reward,
+		"%d / %d" % [_money(), before + locked_reward])
+	_check("视图奖励不被新模板改写", int(MarketManager.order_view(oid).get("reward", -1)) == locked_reward,
+		str(MarketManager.order_view(oid).get("reward", -1)))
+	_check("视图标题不被新模板改写", String(MarketManager.order_view(oid).get("title", "")) == String(snapshot.get("title", "")),
+		String(MarketManager.order_view(oid).get("title", "")))
+	_fresh()
+
+
+# ---------------------------------------------------------------- M11
+func _test_market_tx_restart() -> void:
+	print("[M11] 市场交易跨重启幂等")
+	_fresh()
+	var r := MarketManager.buy("seed_wheat", 2, "tx-market-restart")
+	_check("首笔购买成功", bool(r.get("ok", false)), str(r))
+	var money_before := _money()
+	var stock_before := MarketManager.stock_of("seed_wheat")
+	var bag_before := _bag("seed_wheat")
+	var saved := MarketManager.serialize()
+	MarketManager.reset()
+	MarketManager.deserialize(saved)
+	var replay := MarketManager.buy("seed_wheat", 2, "tx-market-restart")
+	_check("读档后重复购买返回 repeat", bool(replay.get("repeat", false)), str(replay))
+	_check("重复购买不再扣款", _money() == money_before, "%d / %d" % [_money(), money_before])
+	_check("重复购买不再扣库存", MarketManager.stock_of("seed_wheat") == stock_before,
+		"%d / %d" % [MarketManager.stock_of("seed_wheat"), stock_before])
+	_check("重复购买不再发物品", _bag("seed_wheat") == bag_before,
+		"%d / %d" % [_bag("seed_wheat"), bag_before])
+	_fresh()
+
+
+# ---------------------------------------------------------------- M11
+func _test_cancel_order() -> void:
+	print("[M11] 订单取消不扣物品")
+	_fresh()
+	var oid := "order_potato_tavern"
+	MarketManager.accept_order(oid)
+	InventoryManager.add_item("crop_potato", 3)
+	var bag_before := _bag("crop_potato")
+	var money_before := _money()
+	var r := MarketManager.cancel_order(oid, "tx-cancel-order")
+	_check("取消订单成功", bool(r.get("ok", false)), str(r))
+	_check("取消后状态为已取消", MarketManager.status_of(oid) == "CANCELLED", MarketManager.status_of(oid))
+	_check("取消不扣物品", _bag("crop_potato") == bag_before, "%d / %d" % [_bag("crop_potato"), bag_before])
+	_check("取消不发奖励", _money() == money_before, "%d / %d" % [_money(), money_before])
+	var again := MarketManager.cancel_order(oid, "tx-cancel-order")
+	_check("重复取消是幂等请求", bool(again.get("repeat", false)), str(again))
+	_check("重复取消不改物品", _bag("crop_potato") == bag_before)
+	_fresh()
 
 
 # ---------------------------------------------------------------- M11

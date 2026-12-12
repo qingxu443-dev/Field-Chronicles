@@ -293,7 +293,7 @@ func expansion_status() -> Dictionary:
 	if lvl >= max_lvl:
 		reasons.append("已经扩建到当前最大规模")
 	if EconomyManager.money < cost:
-		reasons.append("金币不足：需要 %d 金币" % cost)
+		reasons.append("资金不足：需要 %s" % EconomyManager.format_money(cost))
 	if not mats_ok:
 		reasons.append("材料不足")
 	var size: Array = plan.get("size", [24, 11])
@@ -327,7 +327,7 @@ func upgrade_house() -> Dictionary:
 	var cost := int(st.get("cost", 0))
 	if cost > 0 and not EconomyManager.spend(cost):
 		_give_back(removed)
-		return {"ok": false, "message": "金币不足，扩建已取消"}
+		return {"ok": false, "message": "资金不足，扩建已取消"}
 	house_level = int(st.get("level", 0)) + 1
 	var nm := String(st.get("name", "扩建"))
 	GameManager.notify("扩建完成：%s" % nm)

@@ -6,39 +6,180 @@ extends Node
 
 signal money_changed(amount: int)
 
-const START_MONEY := 600
+## ACR / ALF：1 榆冠 = 100 榆叶；权威金额统一保存为整数 ALF。
+const ALF_PER_ACR := 100
+const START_MONEY_ALF := 600
+const START_MONEY := START_MONEY_ALF
+const LEGACY_COIN_TO_ALF := 1
+const CATALOG_PATH := "res://data/economy_catalog.json"
+const LEDGER_CAP := 300
 const QUOTE_VERSION := 1
 const QUOTE_TTL_MINUTES := 30
 const PRICE_FLOOR_RATIO := 0.60
 const PRICE_CEIL_RATIO := 1.60
 
 var money: int = START_MONEY
+var ledger: Array = []
+var _ledger_seq: int = 0
+var _tx_cache: Dictionary = {}
+var _tx_order: Array = []
+var _catalog: Dictionary = {}
+var _catalog_ready := false
+
+
+func _ready() -> void:
+	_load_catalog()
 
 
 func reset() -> void:
 	money = START_MONEY
+	ledger.clear()
+	_ledger_seq = 0
+	_tx_cache.clear()
+	_tx_order.clear()
 	money_changed.emit(money)
 
 
 func can_afford(n: int) -> bool:
-	return money >= n
+	return n >= 0 and money >= n
 
 
-func spend(n: int) -> bool:
+## 资金支出。金额单位为 ALF；tx_id 非空时同一请求重放不会重复扣款。
+func spend(n: int, reason: String = "", tx_id: String = "") -> bool:
+	return bool(debit(n, reason, tx_id).get("ok", false))
+
+
+## 资金收入。金额单位为 ALF；tx_id 非空时同一请求重放不会重复入账。
+func earn(n: int, reason: String = "", tx_id: String = "") -> void:
+	credit(n, reason, tx_id)
+
+
+func debit(n: int, reason: String = "", tx_id: String = "") -> Dictionary:
 	if n <= 0:
-		return false
+		return {"ok": false, "error": "invalid_amount", "balance": money}
+	var cached := _tx_lookup(tx_id)
+	if not cached.is_empty():
+		return cached
 	if money < n:
-		return false
+		return {"ok": false, "error": "insufficient_funds", "balance": money, "need": n}
 	money -= n
+	var entry := _record_ledger(-n, reason, tx_id)
+	var result := {"ok": true, "delta": -n, "balance": money, "ledger": entry}
+	_tx_store(tx_id, result)
 	money_changed.emit(money)
-	return true
+	return result
 
 
-func earn(n: int) -> void:
+func credit(n: int, reason: String = "", tx_id: String = "") -> Dictionary:
 	if n <= 0:
-		return
+		return {"ok": false, "error": "invalid_amount", "balance": money}
+	var cached := _tx_lookup(tx_id)
+	if not cached.is_empty():
+		return cached
 	money += n
+	var entry := _record_ledger(n, reason, tx_id)
+	var result := {"ok": true, "delta": n, "balance": money, "ledger": entry}
+	_tx_store(tx_id, result)
 	money_changed.emit(money)
+	return result
+
+
+func format_money(amount_alf: int = -2147483648) -> String:
+	var v := money if amount_alf == -2147483648 else amount_alf
+	var negative := v < 0
+	var abs_v := absi(v)
+	var acr := abs_v / ALF_PER_ACR
+	var alf := abs_v % ALF_PER_ACR
+	var text := ""
+	if acr > 0 and alf > 0:
+		text = "%d 榆冠 %02d 榆叶" % [acr, alf]
+	elif acr > 0:
+		text = "%d 榆冠" % acr
+	else:
+		text = "%d 榆叶" % alf
+	return ("-" + text) if negative else text
+
+
+func ledger_entries(n: int = 20) -> Array:
+	var out: Array = []
+	var i := ledger.size() - 1
+	while i >= 0 and out.size() < n:
+		out.append((ledger[i] as Dictionary).duplicate(true))
+		i -= 1
+	return out
+
+
+func _record_ledger(delta: int, reason: String, tx_id: String) -> Dictionary:
+	_ledger_seq += 1
+	var entry := {
+		"ledger_id": "led_%06d" % _ledger_seq,
+		"delta_alf": delta,
+		"balance_after": money,
+		"world_minutes": int(TimeManager.world_minutes_total),
+		"day_index": int(TimeManager.day_index),
+		"reason": reason,
+		"tx_id": tx_id,
+	}
+	ledger.append(entry)
+	if ledger.size() > LEDGER_CAP:
+		ledger = ledger.slice(ledger.size() - LEDGER_CAP, ledger.size())
+	return entry.duplicate(true)
+
+
+func _tx_lookup(tx_id: String) -> Dictionary:
+	if tx_id == "":
+		return {}
+	var cached: Dictionary = _tx_cache.get(tx_id, {})
+	if cached.is_empty():
+		return {}
+	var out := cached.duplicate(true)
+	out["repeat"] = true
+	return out
+
+
+func _tx_store(tx_id: String, result: Dictionary) -> void:
+	if tx_id == "":
+		return
+	_tx_cache[tx_id] = result.duplicate(true)
+	_tx_order.append(tx_id)
+	while _tx_order.size() > 128:
+		var old := String(_tx_order.pop_front())
+		_tx_cache.erase(old)
+
+
+func _load_catalog() -> void:
+	_catalog = {}
+	_catalog_ready = false
+	var f := FileAccess.open(CATALOG_PATH, FileAccess.READ)
+	if f == null:
+		push_warning("[economy] 读不到 %s，回退旧价格配置" % CATALOG_PATH)
+		return
+	var data: Variant = JSON.parse_string(f.get_as_text())
+	if typeof(data) != TYPE_DICTIONARY:
+		push_warning("[economy] economy_catalog.json 解析失败")
+		return
+	_catalog = data.get("items", {}) if typeof(data.get("items", {})) == TYPE_DICTIONARY else {}
+	_catalog_ready = true
+
+
+func catalog_entry(item_id: String) -> Dictionary:
+	if not _catalog_ready:
+		_load_catalog()
+	var raw: Variant = _catalog.get(item_id, {})
+	return raw if raw is Dictionary else {}
+
+
+func is_registered(item_id: String) -> bool:
+	return not catalog_entry(item_id).is_empty()
+
+
+func is_tradeable(item_id: String, side: String = "buy") -> bool:
+	var entry := catalog_entry(item_id)
+	if entry.is_empty():
+		return false
+	if not bool(entry.get("enabled", true)) or not bool(entry.get("tradeable", false)):
+		return false
+	return bool(entry.get("buyable", false)) if side == "buy" else bool(entry.get("sellable", false))
 
 
 ## 当日价格波动系数：0.92 ~ 1.08，按日期确定，读档后仍然一致
@@ -59,8 +200,12 @@ func _market() -> Node:
 	return loop.root.get_node_or_null("MarketManager")
 
 
-## 基准单价：种子用种子价，其余用物品标价；种子不回收
+## 基准单价：统一经济目录优先；目录未登记的旧物品回退到作物/物品配置。
 func _base_unit(item_id: String, side: String) -> float:
+	var entry := catalog_entry(item_id)
+	if not entry.is_empty():
+		var key := "base_buy" if side == "buy" else "base_sell"
+		return maxf(0.0, float(entry.get(key, entry.get("base", 0.0))))
 	if item_id.begins_with("seed_"):
 		if side == "sell":
 			return 0.0
@@ -188,9 +333,36 @@ func buy_goods(item_id: String, qty: int = 1) -> Dictionary:
 
 
 func serialize() -> Dictionary:
-	return {"money": money}
+	return {
+		"money": money,
+		"currency": "ALF",
+		"alf_per_acr": ALF_PER_ACR,
+		"legacy_coin_to_alf": LEGACY_COIN_TO_ALF,
+		"legacy_migrated": true,
+		"ledger": ledger.duplicate(true),
+		"ledger_seq": _ledger_seq,
+		"tx_cache": _tx_cache.duplicate(true),
+		"tx_order": _tx_order.duplicate(true),
+	}
 
 
 func deserialize(d: Dictionary) -> void:
-	money = int(d.get("money", START_MONEY))
+	money = maxi(int(d.get("money", START_MONEY)), 0)
+	ledger = []
+	for raw in d.get("ledger", []):
+		if raw is Dictionary:
+			ledger.append((raw as Dictionary).duplicate(true))
+	if ledger.size() > LEDGER_CAP:
+		ledger = ledger.slice(ledger.size() - LEDGER_CAP, ledger.size())
+	_ledger_seq = maxi(int(d.get("ledger_seq", ledger.size())), 0)
+	_tx_cache = {}
+	_tx_order = []
+	var cached: Variant = d.get("tx_cache", {})
+	if cached is Dictionary:
+		for key in (cached as Dictionary).keys():
+			var value: Variant = (cached as Dictionary)[key]
+			if value is Dictionary:
+				_tx_cache[String(key)] = (value as Dictionary).duplicate(true)
+	for raw_tx in d.get("tx_order", []):
+		_tx_order.append(String(raw_tx))
 	money_changed.emit(money)

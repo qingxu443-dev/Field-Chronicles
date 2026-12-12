@@ -817,11 +817,19 @@ func serialize() -> Dictionary:
 			"inlet_open": bool(st.get("inlet_open", true)),
 			"outlet_open": bool(st.get("outlet_open", true)),
 		}
+	var pumps: Dictionary = {}
+	for iid in pump_states.keys():
+		var pst: Dictionary = pump_states[iid]
+		pumps[String(iid)] = {
+			"active": bool(pst.get("active", false)),
+			"source_id": String(pst.get("source_id", "source_farm_well")),
+		}
 	return {
-		"schema_version": 1,
+		"schema_version": 2,
 		"tanks": tanks,
-		# 手动泵 active 不跨存档恢复；只保留来源字段，加载后统一为 false。
-		"pump_sources": pump_states.duplicate(true),
+		"pump_states": pumps,
+		# 兼容 v1 水网块：只含 source_id 的旧字段继续写出，读取时优先 pump_states。
+		"pump_sources": pumps.duplicate(true),
 	}
 
 
@@ -835,6 +843,7 @@ func deserialize(d: Dictionary) -> Dictionary:
 	load_errors.clear()
 	sync_all()
 	var loaded := 0
+	var loaded_pumps := 0
 	var skipped := 0
 	var raw_tanks: Variant = d.get("tanks", {})
 	if raw_tanks is Dictionary:
@@ -859,17 +868,34 @@ func deserialize(d: Dictionary) -> Dictionary:
 				"outlet_open": bool(src.get("outlet_open", true)),
 			}
 			loaded += 1
-	var raw_pumps: Variant = d.get("pump_sources", {})
+	var raw_pumps: Variant = d.get("pump_states", d.get("pump_sources", {}))
 	if raw_pumps is Dictionary:
 		for iid in (raw_pumps as Dictionary).keys():
-			if pump_states.has(String(iid)):
-				var st: Dictionary = pump_states[String(iid)]
-				st["source_id"] = String(((raw_pumps as Dictionary)[iid] as Dictionary).get("source_id",
-					st.get("source_id", "source_farm_well")))
-				st["active"] = false
-				pump_states[String(iid)] = st
+			var sid := String(iid)
+			var inst := _instance(sid)
+			if inst == null or device_role(inst) != ROLE_PUMP:
+				skipped += 1
+				load_errors.append({"instance_id": sid, "reason": "pump_not_found"})
+				continue
+			var src_raw: Variant = (raw_pumps as Dictionary)[iid]
+			var src: Dictionary = src_raw if src_raw is Dictionary else {}
+			var st: Dictionary = pump_states.get(sid, {"active": false, "source_id": "source_farm_well"})
+			st["source_id"] = String(src.get("source_id", st.get("source_id", "source_farm_well")))
+			var active := bool(src.get("active", false))
+			if active and String(inst.state) != FacilityInstance.STATE_ACTIVE:
+				active = false
+				load_errors.append({"instance_id": sid, "reason": "pump_inactive_facility"})
+			st["active"] = active
+			pump_states[sid] = st
+			loaded_pumps += 1
 	_invalidate_cache()
-	return {"ok": true, "tanks_loaded": loaded, "skipped": skipped, "errors": load_errors.duplicate(true)}
+	return {
+		"ok": true,
+		"tanks_loaded": loaded,
+		"pumps_loaded": loaded_pumps,
+		"skipped": skipped,
+		"errors": load_errors.duplicate(true),
+	}
 
 
 # ---------------------------------------------------------------- 工具

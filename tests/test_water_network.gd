@@ -306,7 +306,7 @@ func _test_snapshot_and_serialize() -> void:
 	WaterNetwork.deserialize(saved)
 	_check("存档恢复水箱储量", WaterNetwork.tank_stored(tank_id) == stored_before,
 		"%d / %d" % [WaterNetwork.tank_stored(tank_id), stored_before])
-	_check("手动泵 active 不跨存档恢复", not WaterNetwork.pump_active(pump_id))
+	_check("手动泵 active 跨存档恢复", WaterNetwork.pump_active(pump_id))
 	_check("存档无加载错误", (WaterNetwork.load_errors as Array).is_empty(),
 		str(WaterNetwork.load_errors))
 
@@ -317,9 +317,21 @@ func _test_30_day_conservation() -> void:
 	WaterNetwork.command_device(pump_id, "set_pump_active", {"active": true})
 	var conservation_fail := 0
 	var negative := 0
+	var total_accepted := 0
+	var mid_recovered := false
+	var sample := Vector2i(11, 11)
 	var ticks := 30 * 144
-	for _i in range(ticks):
+	for i in range(ticks):
+		if i == 100:
+			var dry := SoilManager.get_cell(sample)
+			if dry != null:
+				dry.moisture = 0.20
 		var led := _tick()
+		total_accepted += int(led.get("accepted_mwu", 0))
+		if i == 100:
+			var wet := SoilManager.get_cell(sample)
+			mid_recovered = wet != null and float(wet.moisture) > 0.20 \
+				and int(led.get("accepted_mwu", 0)) > 0
 		if int(led.get("conservation_delta_mwu", 0)) != 0:
 			conservation_fail += 1
 		if int(led.get("tank_in_mwu", 0)) < 0 or int(led.get("accepted_mwu", 0)) < 0 \
@@ -329,7 +341,11 @@ func _test_30_day_conservation() -> void:
 	_check("30 天无负水量/负库存", negative == 0, str(negative))
 	_check("水箱不超过 45 WU 容量", WaterNetwork.tank_stored(tank_id) <= 45000,
 		str(WaterNetwork.tank_stored(tank_id)))
-	_check("30 天确有实际灌溉", int((WaterNetwork.last_ledgers.get(net_id, {}) as Dictionary).get("accepted_mwu", 0)) >= 0)
+	_check("30 天累计实际接纳水量 > 0", total_accepted > 0, str(total_accepted))
+	_check("中途干田重新被实际灌溉", mid_recovered)
+	var picked := SoilManager.get_cell(sample)
+	_check("30 天后目标农田保持可用湿度", picked != null and float(picked.moisture) > 0.45,
+		"%.3f" % (float(picked.moisture) if picked != null else -1.0))
 
 
 func _test_static_constraints() -> void:

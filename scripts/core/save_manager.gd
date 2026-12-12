@@ -19,7 +19,7 @@ signal saved(slot: int)
 signal deleted(slot: int)
 signal loaded(slot: int)
 
-const SAVE_VERSION := 11
+const SAVE_VERSION := 13
 ## 支持从哪些旧版本迁移（低于此版本一律当 v1 处理）
 const MIN_MIGRATABLE_VERSION := 1
 const SAVE_DIR := "user://saves"
@@ -127,6 +127,9 @@ func _collect() -> Dictionary:
 		"kitchen": KitchenManager.serialize(),
 		"soil": SoilManager.serialize(),
 		"buildings": BuildingManager.serialize(),
+		# P6/P8：水网账本、泵/箱/阀状态与设施建设操作幂等窗口
+		"water": WaterNetwork.serialize(),
+		"facility_operations": FacilityBuildService.serialize(),
 		# D6：房间生活状态（壁炉 / 摆设家具 / 外观）
 		"room_state": RoomStateManager.serialize(),
 		# D7：NPC 关系 / 已完成对话 / 事件标记 / 委托状态
@@ -287,6 +290,46 @@ func _migrate_step(data: Dictionary, from_version: int) -> Dictionary:
 			out = _migrate_9_to_10(out)
 		10:
 			out = _migrate_10_to_11(out)
+		11:
+			out = _migrate_11_to_12(out)
+		12:
+			out = _migrate_12_to_13(out)
+	return out
+
+
+## v11 → v12：补 water / facility_operations。老档没有水网状态时按空账本初始化；
+## 已建设施由 BuildingManager 的 instances 恢复，水网随后 sync 并接管设备状态。
+func _migrate_11_to_12(data: Dictionary) -> Dictionary:
+	var out: Dictionary = data.duplicate(true)
+	if not out.has("water"):
+		out["water"] = {"schema_version": 1, "tanks": {}, "pump_sources": {}}
+	if not out.has("facility_operations"):
+		out["facility_operations"] = {"schema_version": 1, "op_seq": 0, "operations": {}, "demolished": {}}
+	out["version"] = 12
+	return out
+
+
+## v12 → v13：货币语义改为整数 ALF。历史 1 金币 = 1 ALF，旧金额数值不缩放；
+## 只补货币元数据与空流水，避免静默改变购买力。
+func _migrate_12_to_13(data: Dictionary) -> Dictionary:
+	var out: Dictionary = data.duplicate(true)
+	var eco: Dictionary = out.get("economy", {})
+	eco = eco.duplicate(true)
+	eco["money"] = maxi(int(eco.get("money", EconomyManager.START_MONEY)), 0)
+	eco["currency"] = "ALF"
+	eco["alf_per_acr"] = EconomyManager.ALF_PER_ACR
+	eco["legacy_coin_to_alf"] = EconomyManager.LEGACY_COIN_TO_ALF
+	eco["legacy_migrated"] = true
+	if not eco.has("ledger"):
+		eco["ledger"] = []
+	if not eco.has("ledger_seq"):
+		eco["ledger_seq"] = 0
+	if not eco.has("tx_cache"):
+		eco["tx_cache"] = {}
+	if not eco.has("tx_order"):
+		eco["tx_order"] = []
+	out["economy"] = eco
+	out["version"] = 13
 	return out
 
 
@@ -590,7 +633,7 @@ func validate_save_data(data: Dictionary) -> Dictionary:
 			return _res(false, CODE_DATA_INVALID, "资金字段类型错误")
 		if float(eco["money"]) < 0.0 or float(eco["money"]) > 1000000000.0:
 			return _res(false, CODE_DATA_INVALID, "资金数值越界")
-	for optional in ["containers", "room_state", "weather", "kitchen", "batches", "npcs", "journal", "codex", "research", "pets", "market", "environment", "construction", "crafting", "world_objects", "tool_states", "hotbar"]:
+	for optional in ["containers", "room_state", "weather", "kitchen", "batches", "npcs", "journal", "codex", "research", "pets", "market", "environment", "construction", "crafting", "world_objects", "tool_states", "hotbar", "water", "facility_operations"]:
 		if data.has(optional) and typeof(data[optional]) != TYPE_DICTIONARY:
 			return _res(false, CODE_DATA_INVALID, "存档数据块类型错误：%s" % optional, {"key": optional})
 	return _res(true, CODE_OK, "")
@@ -630,6 +673,10 @@ func apply_save_data(data: Dictionary) -> Dictionary:
 	InventoryManager.apply_legacy_made_at(KitchenManager.made_at)
 	EconomyManager.deserialize(data.get("economy", {}))
 	BuildingManager.deserialize(data.get("buildings", {}))
+	# P8：水网必须在设施实例恢复后重建；设备状态读取自独立 water 块。
+	WaterNetwork.deserialize(data.get("water", {}))
+	# 建设操作幂等窗口必须在 BuildingManager.clear_all 触发的 clear_history 之后恢复。
+	FacilityBuildService.deserialize(data.get("facility_operations", {}))
 	# D6：房间状态（老档没有这块时给空状态，不猜任何家具/壁炉）
 	RoomStateManager.deserialize(data.get("room_state", {}))
 	# D7：NPC 状态（老档没有这块时按「全都刚认识」处理）

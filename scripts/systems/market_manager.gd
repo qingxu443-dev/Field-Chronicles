@@ -13,7 +13,7 @@ signal market_changed
 signal orders_changed
 
 const DATA_PATH := "res://data/market.json"
-const SAVE_BLOCK_VERSION := 1
+const SAVE_BLOCK_VERSION := 2
 const LOG_CAP := 200
 const TX_CACHE_CAP := 64
 const DEFAULT_COOLDOWN_DAYS := 2
@@ -34,7 +34,7 @@ var log: Array = []               # 交易日志（审计 / 日记摘要用，�
 var templates: Array = []         # 订单模板（只读配置）
 
 var _config: Dictionary = {}
-var _tx_cache: Dictionary = {}    # tx_id -> 结果
+var _tx_cache: Dictionary = {}    # tx_id -> 结果（随存档持久化，跨重启幂等）
 var _tx_order: Array = []
 var _tx_seq: int = 0
 var _loaded := false
@@ -209,24 +209,33 @@ func _fail(msg: String) -> Dictionary:
 	return {"ok": false, "message": msg, "gained": 0, "spent": 0}
 
 
+## 目录已登记的商品必须同时满足 enabled / tradeable / 方向能力；未登记旧物品沿用原逻辑。
+func _catalog_allows(item_id: String, side: String) -> bool:
+	if not EconomyManager.is_registered(item_id):
+		return true
+	return EconomyManager.is_tradeable(item_id, side)
+
+
 ## 买入：先验库存与资金，任一步失败都不产生部分交易
 func buy(item_id: String, qty: int = 1, tx_id: String = "") -> Dictionary:
 	var tx := _tx_id(tx_id)
 	var cached := _tx_lookup(tx)
 	if not cached.is_empty():
 		return cached
-	var res := _do_buy(item_id, qty)
+	var res := _do_buy(item_id, qty, tx)
 	res["tx"] = tx
 	_tx_store(tx, res)
 	return res
 
 
-func _do_buy(item_id: String, qty: int) -> Dictionary:
+func _do_buy(item_id: String, qty: int, tx: String = "") -> Dictionary:
 	if qty <= 0:
 		return _fail("数量不对")
 	var d := InventoryManager.get_def(item_id)
 	if d.is_empty():
 		return _fail("商店没有这件东西：%s" % item_id)
+	if not _catalog_allows(item_id, "buy"):
+		return _fail("%s 未开放购买" % InventoryManager.item_name(item_id))
 	var nm := InventoryManager.item_name(item_id)
 	if is_sold_out(item_id):
 		return _fail("%s 今天已售罄，等明天补货" % nm)
@@ -238,19 +247,19 @@ func _do_buy(item_id: String, qty: int) -> Dictionary:
 	if total <= 0:
 		return _fail("%s 没有有效报价" % nm)
 	if not EconomyManager.can_afford(total):
-		return _fail("资金不足：需要 %d 金币" % total)
-	if not EconomyManager.spend(total):
-		return _fail("资金不足：需要 %d 金币" % total)
+		return _fail("资金不足：需要 %s" % EconomyManager.format_money(total))
+	if not EconomyManager.spend(total, "market_buy", tx):
+		return _fail("资金不足：需要 %s" % EconomyManager.format_money(total))
 	var added := InventoryManager.add_item(item_id, qty)
 	if added < qty:
 		# 背包放不下：整笔回滚，不留部分交易
 		if added > 0:
 			InventoryManager.remove_from("bag", item_id, added)
-		EconomyManager.earn(total)
+		EconomyManager.earn(total, "market_refund")
 		return _fail("背包放不下 %s x%d" % [nm, qty])
 	if not e.is_empty():
 		e["qty"] = maxi(0, int(e.get("qty", 0)) - qty)
-	var msg := "买入 %s x%d，花费 %d 金币" % [nm, qty, total]
+	var msg := "买入 %s x%d，花费 %s" % [nm, qty, EconomyManager.format_money(total)]
 	GameManager.notify(msg)
 	_log_trade("shop", item_id, qty, q, -total, "买入")
 	market_changed.emit()
@@ -263,22 +272,26 @@ func sell(item_id: String, qty: int = 1, tx_id: String = "") -> Dictionary:
 	var cached := _tx_lookup(tx)
 	if not cached.is_empty():
 		return cached
-	var res := _do_sell(item_id, qty)
+	var res := _do_sell(item_id, qty, tx)
 	res["tx"] = tx
 	_tx_store(tx, res)
 	return res
 
 
-func _do_sell(item_id: String, qty: int) -> Dictionary:
+func _do_sell(item_id: String, qty: int, tx: String = "") -> Dictionary:
 	if qty <= 0:
 		return _fail("数量不对")
 	var d := InventoryManager.get_def(item_id)
 	if String(d.get("type", "")) != "produce":
 		return _fail("这里只收农产品")  # 与旧口径一致：种子/工具/家具不回收
+	if not _catalog_allows(item_id, "sell"):
+		return _fail("%s 未开放收购" % InventoryManager.item_name(item_id))
 	var have := InventoryManager.count_in("bag", item_id)
 	if have <= 0:
 		return _fail("背包里没有%s" % InventoryManager.item_name(item_id))
-	var n := mini(qty, have)
+	if have < qty:
+		return _fail("背包里只有 %d 份%s，整笔交易已取消" % [have, InventoryManager.item_name(item_id)])
+	var n := qty
 	var q := quote(item_id, n, "sell")
 	var gained := int(q.get("total", 0))
 	var removed := InventoryManager.remove_from("bag", item_id, n)
@@ -287,11 +300,11 @@ func _do_sell(item_id: String, qty: int) -> Dictionary:
 			InventoryManager.add_item(item_id, removed)
 		return _fail("扣除失败，交易已取消")
 	if gained > 0:
-		EconomyManager.earn(gained)
+		EconomyManager.earn(gained, "market_sell", tx)
 	var e := stock_entry(item_id)
 	if not e.is_empty():
 		e["qty"] = mini(int(e.get("max", 1)) * 2, int(e.get("qty", 0)) + n)
-	var msg := "售出 %s x%d，收入 %d 金币" % [InventoryManager.item_name(item_id), n, gained]
+	var msg := "售出 %s x%d，收入 %s" % [InventoryManager.item_name(item_id), n, EconomyManager.format_money(gained)]
 	GameManager.notify(msg)
 	_log_trade("shop", item_id, n, q, gained, "售出")
 	market_changed.emit()
@@ -307,6 +320,14 @@ func _template(order_id: String) -> Dictionary:
 	return {}
 
 
+## 已接受订单的权威条款：优先读接受时快照；旧档无快照才回退当前模板。
+func _order_data(order_id: String) -> Dictionary:
+	var rec: Dictionary = orders.get(order_id, {})
+	if rec.has("snapshot") and rec["snapshot"] is Dictionary:
+		return (rec["snapshot"] as Dictionary).duplicate(true)
+	return _template(order_id)
+
+
 func template_ids() -> Array:
 	var out: Array = []
 	for t in templates:
@@ -315,6 +336,11 @@ func template_ids() -> Array:
 
 
 func order_title(order_id: String) -> String:
+	var rec: Dictionary = orders.get(order_id, {})
+	if rec.has("snapshot") and rec["snapshot"] is Dictionary:
+		var snap_title := String((rec["snapshot"] as Dictionary).get("title", ""))
+		if snap_title != "":
+			return snap_title
 	var t := _template(order_id)
 	if t.is_empty():
 		return order_id
@@ -325,17 +351,17 @@ func order_title(order_id: String) -> String:
 
 
 func can_repeat(order_id: String) -> bool:
-	return bool(_template(order_id).get("repeat", true))
+	return bool(_order_data(order_id).get("repeat", true))
 
 
 func cooldown_of(order_id: String) -> int:
-	var t := _template(order_id)
+	var t := _order_data(order_id)
 	return maxi(0, int(t.get("cooldown_days", DEFAULT_COOLDOWN_DAYS)))
 
 
 ## 订单状态：存档里只存接受/完成记录，过期与再次可接由当前世界日现算
 func status_of(order_id: String) -> String:
-	var t := _template(order_id)
+	var t := _order_data(order_id)
 	if t.is_empty():
 		return ""
 	var rec: Dictionary = orders.get(order_id, {})
@@ -358,6 +384,8 @@ func status_of(order_id: String) -> String:
 				return "AVAILABLE"
 			return "EXPIRED"
 		"CANCELLED":
+			if can_repeat(order_id) and today >= int(rec.get("cancelled_day", today)) + cooldown_of(order_id):
+				return "AVAILABLE"
 			return "CANCELLED"
 		_:
 			return st
@@ -369,7 +397,7 @@ func status_name(st: String) -> String:
 
 ## 单个订单的展示数据（含真实进度）
 func order_view(order_id: String) -> Dictionary:
-	var t := _template(order_id)
+	var t := _order_data(order_id)
 	if t.is_empty():
 		return {}
 	var item := String(t.get("item", ""))
@@ -438,6 +466,19 @@ func accept_order(order_id: String, tx_id: String = "") -> Dictionary:
 		"completed_day": -1,
 		"delivered": 0,
 		"tx": tx,
+		# 接单即锁定商品、数量、奖励、期限和配置版本，后续模板改价不影响本单。
+		"snapshot": {
+			"order_id": order_id,
+			"title": order_title(order_id),
+			"publisher": String(t.get("publisher", "")),
+			"item": String(t.get("item", "")),
+			"count": maxi(1, int(t.get("count", 1))),
+			"reward": maxi(0, int(t.get("reward", 0))),
+			"days": days,
+			"repeat": bool(t.get("repeat", true)),
+			"cooldown_days": maxi(0, int(t.get("cooldown_days", DEFAULT_COOLDOWN_DAYS))),
+			"config_version": int(_config.get("version", 1)),
+		},
 	}
 	var msg := "接下了%s：%s x%d（%d 天内交付）" % [
 		order_title(order_id), InventoryManager.item_name(String(t.get("item", ""))), int(t.get("count", 1)), days]
@@ -462,7 +503,7 @@ func deliver_order(order_id: String, tx_id: String = "") -> Dictionary:
 
 
 func _do_deliver(order_id: String, tx: String) -> Dictionary:
-	var t := _template(order_id)
+	var t := _order_data(order_id)
 	if t.is_empty():
 		return _fail("没有这个订单")
 	var st := status_of(order_id)
@@ -485,7 +526,7 @@ func _do_deliver(order_id: String, tx: String) -> Dictionary:
 		return _fail("扣除失败，订单未结算")
 	var reward := maxi(0, int(t.get("reward", 0)))
 	if reward > 0:
-		EconomyManager.earn(reward)
+		EconomyManager.earn(reward, "market_order", tx)
 	AudioManager.play_ui("ui.quest_complete")
 	AudioManager.play_ui("ui.coin")
 	var rec: Dictionary = orders.get(order_id, {})
@@ -494,13 +535,45 @@ func _do_deliver(order_id: String, tx: String) -> Dictionary:
 	rec["delivered"] = need
 	rec["tx"] = tx
 	orders[order_id] = rec
-	var msg := "交付%s x%d，获得 %d 金币" % [InventoryManager.item_name(item), need, reward]
+	var msg := "交付%s x%d，获得 %s" % [InventoryManager.item_name(item), need, EconomyManager.format_money(reward)]
 	GameManager.notify(msg)
 	_log_trade("order", item, need, quote(item, need, "sell", {"order_bonus": 1.0}), reward, "订单交付")
 	JournalManager.log_event("order", "order_done", {"a": order_title(order_id), "b": reward}, order_id, true,
 		"order_done:%s:%d" % [order_id, int(TimeManager.day_index)])
 	orders_changed.emit()
 	return {"ok": true, "message": msg, "gained": reward, "spent": 0, "order": order_view(order_id), "tx": tx}
+
+
+## 取消：只改状态，不扣物品、不发奖励；可重复订单按冷却回到可接。
+func cancel_order(order_id: String, tx_id: String = "") -> Dictionary:
+	var tx := _tx_id(tx_id)
+	var cached := _tx_lookup(tx)
+	if not cached.is_empty():
+		return cached
+	var res := _do_cancel(order_id, tx)
+	res["tx"] = tx
+	_tx_store(tx, res)
+	return res
+
+
+func _do_cancel(order_id: String, tx: String) -> Dictionary:
+	var t := _order_data(order_id)
+	if t.is_empty():
+		return _fail("没有这个订单")
+	var st := status_of(order_id)
+	if st != "ACCEPTED" and st != "IN_PROGRESS":
+		return _fail("这个订单现在不能取消（%s）" % status_name(st))
+	var rec: Dictionary = orders.get(order_id, {})
+	rec["status"] = "CANCELLED"
+	rec["cancelled_day"] = int(TimeManager.day_index)
+	rec["tx"] = tx
+	orders[order_id] = rec
+	var msg := "已取消订单「%s」，物品没有被扣除" % order_title(order_id)
+	GameManager.notify(msg)
+	JournalManager.log_event("order", "order_cancelled", {"a": order_title(order_id)}, order_id, true,
+		"order_cancel:%s:%d" % [order_id, int(TimeManager.day_index)])
+	orders_changed.emit()
+	return {"ok": true, "message": msg, "gained": 0, "spent": 0, "order": order_view(order_id), "tx": tx}
 
 
 ## 把到期未交付的订单标成 EXPIRED（每天结算一次；不扣任何物品）
@@ -578,6 +651,8 @@ func serialize() -> Dictionary:
 		"orders": orders.duplicate(true),
 		"log": log.duplicate(true),
 		"tx_seq": _tx_seq,
+		"tx_cache": _tx_cache.duplicate(true),
+		"tx_order": _tx_order.duplicate(true),
 	}
 
 
@@ -611,5 +686,13 @@ func deserialize(d: Dictionary) -> void:
 	if log.size() > LOG_CAP:
 		log = log.slice(log.size() - LOG_CAP, log.size())
 	_tx_seq = int(d.get("tx_seq", 0))
+	var tx_cache: Variant = d.get("tx_cache", {})
+	if tx_cache is Dictionary:
+		for key in (tx_cache as Dictionary).keys():
+			var value: Variant = (tx_cache as Dictionary)[key]
+			if value is Dictionary:
+				_tx_cache[String(key)] = (value as Dictionary).duplicate(true)
+	for raw_tx in d.get("tx_order", []):
+		_tx_order.append(String(raw_tx))
 	market_changed.emit()
 	orders_changed.emit()

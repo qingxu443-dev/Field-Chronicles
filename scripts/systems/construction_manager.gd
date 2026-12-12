@@ -196,7 +196,7 @@ func clear_site(pid: String) -> Dictionary:
 		return {"ok": false, "message": "工地上没有要清的树石"}
 	var cost := int(info.get("cost", 0))
 	if not EconomyManager.spend(cost):
-		return {"ok": false, "message": "金币不足（清障要 %d）" % cost}
+		return {"ok": false, "message": "资金不足（清障要 %s）" % EconomyManager.format_money(cost)}
 	var world := _farm_world()
 	if world == null:
 		EconomyManager.earn(cost)
@@ -208,7 +208,7 @@ func clear_site(pid: String) -> Dictionary:
 		EconomyManager.earn(cost)
 		return {"ok": false, "message": "工地上没找到要清的树石"}
 	changed.emit()
-	GameManager.notify("工地清理完成：清掉 %d 处树石，花 %d 金币" % [removed, cost])
+	GameManager.notify("工地清理完成：清掉 %d 处树石，花 %s" % [removed, EconomyManager.format_money(cost)])
 	return {"ok": true, "message": "清掉 %d 处树石" % removed, "removed": removed, "cost": cost}
 
 
@@ -310,7 +310,7 @@ func start(order_id: String) -> Dictionary:
 	var p := project(String(o.get("project", "")))
 	var cost := int(p.get("cost", 0))
 	if cost > 0 and not EconomyManager.spend(cost):
-		return {"ok": false, "message": "金币不足（需要 %d）" % cost}
+		return {"ok": false, "message": "资金不足（需要 %s）" % EconomyManager.format_money(cost)}
 	var dur := duration_minutes(String(o.get("project", "")))
 	orders[order_id]["status"] = "building"
 	orders[order_id]["paid_gold"] = cost

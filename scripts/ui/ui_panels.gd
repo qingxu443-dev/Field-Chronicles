@@ -382,7 +382,7 @@ func _on_container_take(cid: String, item_id: String, _n: int) -> void:
 
 
 func _build_shop() -> void:
-	title.text = "种子商店 · 资金 %d 金币" % EconomyManager.money
+	title.text = "种子商店 · 资金 %s" % EconomyManager.format_money()
 	var v := _make_scroll()
 
 	v.add_child(_section("种子（%s季）" % TimeManager.get_season_name()))
@@ -403,11 +403,11 @@ func _build_shop() -> void:
 		b5.pressed.connect(_on_buy.bind(crop_id, 5))
 		btns.append(b5)
 		var title := "%s%s" % [def.get("name", crop_id), "" if can else "（当季不可种）"]
-		var meta := "%d 天 · %d 金 · %s" % [int(float(def.get("grow_days", 5.0))),
-			int(sq.get("unit", EconomyManager.seed_price(crop_id))), MarketManager.stock_text(seed_id)]
+		var meta := "%d 天 · %s · %s" % [int(float(def.get("grow_days", 5.0))),
+			EconomyManager.format_money(int(sq.get("unit", EconomyManager.seed_price(crop_id)))), MarketManager.stock_text(seed_id)]
 		v.add_child(_shop_row(host.call("icon_for_item", seed_id), title, meta, btns, not can))
 
-	_append_repair_section(v, "工坊建好前，种子商店先提供临时维修：按缺失耐久计价，最低 40 金币；恢复满耐久，不补壶里的水。")
+	_append_repair_section(v, "工坊建好前，种子商店先提供临时维修：按缺失耐久计价，最低 %s；恢复满耐久，不补壶里的水。" % EconomyManager.format_money(40))
 
 	v.add_child(HSeparator.new())
 	v.add_child(_section("室内家具"))
@@ -418,7 +418,7 @@ func _build_shop() -> void:
 		fb.pressed.connect(_on_buy_item.bind(String(item_id), 1))
 		v.add_child(_shop_row(host.call("icon_for_item", String(item_id)),
 			String(idef.get("name", item_id)),
-			"%d 金 · %s" % [int(fq.get("unit", idef.get("price", 0))), MarketManager.stock_text(String(item_id))],
+			"%s · %s" % [EconomyManager.format_money(int(fq.get("unit", idef.get("price", 0)))), MarketManager.stock_text(String(item_id))],
 			[fb], false))
 	v.add_child(_hint("家具买下后在背包里，进室内点“摆到房间”就能摆放。"))
 
@@ -439,7 +439,7 @@ func _build_shop() -> void:
 			mb.disabled = MarketManager.is_sold_out(String(mid))
 			mb.pressed.connect(_on_buy_item.bind(String(mid), 1))
 			v.add_child(_shop_row(host.call("icon_for_item", String(mid)), InventoryManager.item_name(String(mid)),
-				"%d 金 · %s" % [int(mq.get("unit", 0)), MarketManager.stock_text(String(mid))], [mb], false))
+				"%s · %s" % [EconomyManager.format_money(int(mq.get("unit", 0))), MarketManager.stock_text(String(mid))], [mb], false))
 		v.add_child(_hint("木料用来扩建农舍：地契箱里的图纸会写明要多少。"))
 
 	v.add_child(HSeparator.new())
@@ -452,7 +452,7 @@ func _build_shop() -> void:
 		pb.disabled = MarketManager.is_sold_out(fid)
 		pb.pressed.connect(_on_buy_item.bind(fid, 1))
 		v.add_child(_shop_row(host.call("icon_for_item", fid), String(fd.get("name", fid)),
-			"%d 金 · %s" % [int(pq.get("unit", fd.get("price", 8))), MarketManager.stock_text(fid)], [pb], false))
+			"%s · %s" % [EconomyManager.format_money(int(pq.get("unit", fd.get("price", 8)))), MarketManager.stock_text(fid)], [pb], false))
 	v.add_child(_hint("宠物只吃这里卖的宠物干粮；随便丢作物它是不吃的。"))
 
 	v.add_child(HSeparator.new())
@@ -469,7 +469,7 @@ func _build_shop() -> void:
 		var sa := _btn("全部卖出")
 		sa.pressed.connect(_on_sell.bind(item_id, n))
 		v.add_child(_shop_row(host.call("icon_for_item", item_id), "%s ×%d" % [InventoryManager.item_name(item_id), n],
-			"单价 %d 金（价格随季节浮动）" % EconomyManager.sell_price(item_id), [s1, sa], false))
+			"单价 %s（价格随季节浮动）" % EconomyManager.format_money(EconomyManager.sell_price(item_id)), [s1, sa], false))
 	if not any:
 		v.add_child(_hint("背包里还没有可以出售的农产品。"))
 
@@ -500,7 +500,7 @@ func _shop_row(tex: Texture2D, name_text: String, meta: String, buttons: Array, 
 
 ## D11：扩建与室内环境（地契箱打开）——先展示新边界 / 费用 / 材料，再原子扣除
 func _build_expand() -> void:
-	title.text = "扩建与工坊 · 施工订单 · 资金 %d 金币" % EconomyManager.money
+	title.text = "扩建与工坊 · 施工订单 · 资金 %s" % EconomyManager.format_money()
 	var v := _make_scroll()
 
 	v.add_child(_section("农舍现状"))
@@ -513,7 +513,7 @@ func _build_expand() -> void:
 
 	v.add_child(HSeparator.new())
 	v.add_child(_section("施工订单"))
-	v.add_child(_hint("接单不花钱：先把材料交到工地，再点「开工」才扣金币。工期按游戏时间推进，睡觉时也在施工。"))
+	v.add_child(_hint("接单不花钱：先把材料交到工地，再点「开工」才扣款。工期按游戏时间推进，睡觉时也在施工。"))
 	for pid in ConstructionManager.project_order:
 		v.add_child(_project_card(String(pid)))
 	if not ConstructionManager.refunds.is_empty():
@@ -568,16 +568,16 @@ func _project_card(pid: String) -> Control:
 			hb.add_child(db)
 			v.add_child(hb)
 		if ConstructionManager.status_of(pid) != "building":
-			v.add_child(_hint("开工时扣金币：%d（现有 %d）" % [int(p.get("cost", 0)), EconomyManager.money]))
+			v.add_child(_hint("开工时扣款：%s（现有 %s）" % [EconomyManager.format_money(int(p.get("cost", 0))), EconomyManager.format_money()]))
 	else:
 		var mats: Array = []
 		for m in p.get("materials", []):
 			mats.append("%s×%d" % [InventoryManager.item_name(String((m as Dictionary).get("item", ""))), int((m as Dictionary).get("need", 0))])
-		v.add_child(_hint("需要：%d 金币 · %s" % [int(p.get("cost", 0)), "、".join(mats) if not mats.is_empty() else "无材料"]))
+		v.add_child(_hint("需要：%s · %s" % [EconomyManager.format_money(int(p.get("cost", 0))), "、".join(mats) if not mats.is_empty() else "无材料"]))
 
 	var site := ConstructionManager.site_info(pid)
 	if int(site.get("count", 0)) > 0 and ConstructionManager.status_of(pid) != "built":
-		var sb := _btn_wide("清理工地：%d 处树石 · %d 金币" % [int(site.get("count", 0)), int(site.get("cost", 0))],
+		var sb := _btn_wide("清理工地：%d 处树石 · %s" % [int(site.get("count", 0)), EconomyManager.format_money(int(site.get("cost", 0)))],
 			_on_clear_site.bind(pid))
 		sb.disabled = EconomyManager.money < int(site.get("cost", 0))
 		v.add_child(sb)
@@ -662,7 +662,7 @@ func _build_craft() -> void:
 	title.text = "工坊 · 木工台"
 	var v := _make_scroll()
 	if not BuildingManager.is_placed("workshop"):
-		body.add_child(_empty_state("工坊还没建好", "在「扩建与工坊」里接下工坊工程，备好 1500 金币和木料×18 就能动工。"))
+		body.add_child(_empty_state("工坊还没建好", "在「扩建与工坊」里接下工坊工程，备好 %s 和木料×18 就能动工。" % EconomyManager.format_money(1500)))
 		return
 	v.add_child(_section("木工台"))
 	v.add_child(_hint(CraftingManager.progress_text()))
@@ -683,7 +683,7 @@ func _build_craft() -> void:
 		hb.add_child(gb)
 		v.add_child(hb)
 
-	_append_repair_section(v, "工坊负责修理农具：按缺失耐久计价，最低 40 金币；维修恢复满耐久，不补壶里的水。")
+	_append_repair_section(v, "工坊负责修理农具：按缺失耐久计价，最低 %s；维修恢复满耐久，不补壶里的水。" % EconomyManager.format_money(40))
 	v.add_child(HSeparator.new())
 	v.add_child(_section("配方"))
 	for r in CraftingManager.recipe_list():
@@ -753,7 +753,7 @@ func _append_repair_section(v: Node, intro: String) -> void:
 			row.add_child(_label("耐久已满", 15))
 		else:
 			any_repair = true
-			row.add_child(_label("%d 金币" % int(q.get("cost", 0)), 15))
+			row.add_child(_label(EconomyManager.format_money(int(q.get("cost", 0))), 15))
 			var rb := _btn("维修")
 			rb.custom_minimum_size = Vector2(64, 28)
 			rb.pressed.connect(_on_repair.bind(id))
@@ -1371,7 +1371,7 @@ func _build_save() -> void:
 		v.add_child(_section("导入预览 · 待确认"))
 		var pv: Dictionary = pending_import.get("preview", {})
 		v.add_child(_label("来源：%s" % String(pending_import.get("file_name", "存档文件"))))
-		v.add_child(_label("存档内容：%s · %d 金币" % [String(pv.get("date", "?")), int(pv.get("money", 0))]))
+		v.add_child(_label("存档内容：%s · %s" % [String(pv.get("date", "?")), EconomyManager.format_money(int(pv.get("money", 0)))]))
 		var target := int(pending_import.get("target_slot", 1))
 		v.add_child(_label("将写入：%s" % ("自动存档（槽位 0）" if target == 0 else "存档 %d" % target)))
 		if bool(pv.get("will_migrate", false)):
@@ -1410,7 +1410,7 @@ func _build_save() -> void:
 			if info.get("corrupt", false):
 				desc = "存档损坏（%s），原文件已保留" % String(info.get("code", ""))
 			else:
-				desc = "%s · %d 金币 · 存档版本 v%d" % [String(info.get("date", "?")), int(info.get("money", 0)), int(info.get("version", 0))]
+				desc = "%s · %s · 存档版本 v%d" % [String(info.get("date", "?")), EconomyManager.format_money(int(info.get("money", 0))), int(info.get("version", 0))]
 		cv.add_child(_label(desc, 15))
 		if pending_delete_slot == slot:
 			cv.add_child(_hint("删除后该槽位存档与备份都会移除，无法恢复。"))
@@ -1658,7 +1658,7 @@ func _on_buy_item(item_id: String, count: int) -> void:
 
 ## 行情板：今日报价、库存与收购订单（订单交付只在这里和面板按钮走同一条事务）
 func _build_market() -> void:
-	title.text = "行情与收购 · 资金 %d 金币" % EconomyManager.money
+	title.text = "行情与收购 · 资金 %s" % EconomyManager.format_money()
 	var v := _make_scroll()
 	v.add_child(_section("今日行情 · %s（%s）" % [MarketManager.shop_name, TimeManager.get_date_string()]))
 	for item_id in MarketManager.shop_items():
@@ -1674,7 +1674,7 @@ func _build_market() -> void:
 		var nm := _label(InventoryManager.item_name(iid))
 		nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(nm)
-		row.add_child(_label("%d 金 · %s" % [int(q.get("unit", 0)), MarketManager.stock_text(iid)]))
+		row.add_child(_label("%s · %s" % [EconomyManager.format_money(int(q.get("unit", 0))), MarketManager.stock_text(iid)]))
 		var sold_out := MarketManager.is_sold_out(iid)
 		var b := _btn("售罄" if sold_out else "买 1")
 		b.disabled = sold_out
@@ -1682,7 +1682,34 @@ func _build_market() -> void:
 		row.add_child(b)
 		v.add_child(row)
 	v.add_child(_hint("报价 = 基准价 × 季节 × 供需 × 当日浮动，%d 分钟一档；库存每天清晨补货，售罄要等明天。" % EconomyManager.QUOTE_TTL_MINUTES))
-	v.add_child(_hint("想卖农产品去柜台（价格同这份报价）。"))
+
+	v.add_child(HSeparator.new())
+	v.add_child(_section("出售背包"))
+	var sellable := 0
+	for entry in InventoryManager.list_bag():
+		var row_bag: Dictionary = entry
+		var iid_sell := String(row_bag.get("id", ""))
+		var have_sell := int(row_bag.get("count", 0))
+		if iid_sell == "" or have_sell <= 0:
+			continue
+		if not EconomyManager.is_tradeable(iid_sell, "sell"):
+			continue
+		var qs := MarketManager.quote(iid_sell, 1, "sell")
+		if not bool(qs.get("ok", false)):
+			continue
+		sellable += 1
+		var rs := HBoxContainer.new()
+		var ns := _label("%s ×%d" % [InventoryManager.item_name(iid_sell), have_sell])
+		ns.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		rs.add_child(ns)
+		rs.add_child(_label(EconomyManager.format_money(int(qs.get("unit", 0)))))
+		var sb := _btn("卖 1")
+		sb.pressed.connect(_on_sell_item.bind(iid_sell, 1))
+		rs.add_child(sb)
+		v.add_child(rs)
+	if sellable == 0:
+		v.add_child(_hint("背包里暂时没有可出售的农产品或加工品。"))
+	v.add_child(_hint("出售与柜台共用同一份报价和事务；背包不足整笔失败，不产生部分交易。"))
 
 	v.add_child(HSeparator.new())
 	var view := MarketManager.orders_view()
@@ -1701,6 +1728,9 @@ func _build_market() -> void:
 		db.disabled = not bool(od["ready"])
 		db.pressed.connect(_on_deliver_order.bind(String(od["id"])))
 		r1.add_child(db)
+		var cb := _btn("取消")
+		cb.pressed.connect(_on_cancel_order.bind(String(od["id"])))
+		r1.add_child(cb)
 		v.add_child(r1)
 
 	v.add_child(_section("可接的收购订单"))
@@ -1713,7 +1743,7 @@ func _build_market() -> void:
 		var t2 := _label("%s · %s x%d" % [String(od2["title"]), String(od2["item_name"]), int(od2["need"])])
 		t2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		r2.add_child(t2)
-		r2.add_child(_label("报酬 %d 金 · %d 天内" % [int(od2["reward"]), int(od2["days"])]))
+		r2.add_child(_label("报酬 %s · %d 天内" % [EconomyManager.format_money(int(od2["reward"])), int(od2["days"])]))
 		var ab := _btn("接下")
 		ab.pressed.connect(_on_accept_order.bind(String(od2["id"])))
 		r2.add_child(ab)
@@ -1733,9 +1763,13 @@ func _build_market() -> void:
 		v.add_child(_hint("还没有交易记录。"))
 	for t in trs:
 		var tr: Dictionary = t
-		v.add_child(_hint("· %s %s x%d · %+d 金（第 %d 天）" % [String(tr.get("result", "")),
+		var delta := int(tr.get("money_delta", 0))
+		var delta_text := EconomyManager.format_money(delta)
+		if delta > 0:
+			delta_text = "+" + delta_text
+		v.add_child(_hint("· %s %s x%d · %s（第 %d 天）" % [String(tr.get("result", "")),
 			InventoryManager.item_name(String(tr.get("item", ""))), int(tr.get("count", 0)),
-			int(tr.get("money_delta", 0)), int(tr.get("day_index", 0))]))
+			delta_text, int(tr.get("day_index", 0))]))
 	v.add_child(_hint("交易日志只用于核对与日记摘要，真实状态以背包、库存和资金为准。"))
 
 
@@ -1747,6 +1781,20 @@ func _on_accept_order(order_id: String) -> void:
 
 func _on_deliver_order(order_id: String) -> void:
 	MarketManager.deliver_order(order_id)
+	host.call("update_hud")
+	_rebuild()
+
+
+func _on_cancel_order(order_id: String) -> void:
+	var r := MarketManager.cancel_order(order_id)
+	if not bool(r.get("ok", false)):
+		GameManager.notify(String(r.get("message", "取消失败")))
+	host.call("update_hud")
+	_rebuild()
+
+
+func _on_sell_item(item_id: String, count: int) -> void:
+	MarketManager.sell(item_id, count)
 	host.call("update_hud")
 	_rebuild()
 

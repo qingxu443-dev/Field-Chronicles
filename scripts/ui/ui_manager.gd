@@ -173,7 +173,7 @@ func _build_top_bar() -> void:
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.add_child(spacer)
 
-	money_label = _hud_label("600 金币", 20)
+	money_label = _hud_label(EconomyManager.format_money(), 20)
 	h.add_child(money_label)
 
 	var facility_button := Button.new()
@@ -311,7 +311,7 @@ func update_hud() -> void:
 	date_label.text = TimeManager.get_date_string()
 	clock_label.text = TimeManager.get_clock_string()
 	weather_label.text = WeatherManager.get_summary()
-	money_label.text = "%d 金币" % EconomyManager.money
+	money_label.text = EconomyManager.format_money()
 	speed_button.text = TimeManager.get_speed_name()
 
 
@@ -548,7 +548,7 @@ func seed_desc(crop_id: String) -> String:
 		parts.append("可种：%s季" % "".join(PackedStringArray(names)))
 	parts.append("%.0f 天成熟" % float(d.get("grow_days", 0.0)))
 	parts.append("需水%s" % water_need_text(float(d.get("water_need", 0.5))))
-	parts.append("售价 %d 金币" % int(d.get("sell_price", 0)))
+	parts.append("售价 %s" % EconomyManager.format_money(int(d.get("sell_price", 0))))
 	return " · ".join(PackedStringArray(parts))
 
 

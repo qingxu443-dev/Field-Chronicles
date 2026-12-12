@@ -279,14 +279,14 @@ func repair(tool_id: String) -> Dictionary:
 		return q
 	var cost := int(q.get("cost", 0))
 	if not EconomyManager.can_afford(cost):
-		return {"ok": false, "reason": "INSUFFICIENT_REPAIR_COST", "text": "金币不足，维修需要 %d 金币" % cost}
+		return {"ok": false, "reason": "INSUFFICIENT_REPAIR_COST", "text": "资金不足，维修需要 %s" % EconomyManager.format_money(cost)}
 	if not EconomyManager.spend(cost):
-		return {"ok": false, "reason": "INSUFFICIENT_REPAIR_COST", "text": "金币不足，维修需要 %d 金币" % cost}
+		return {"ok": false, "reason": "INSUFFICIENT_REPAIR_COST", "text": "资金不足，维修需要 %s" % EconomyManager.format_money(cost)}
 	var mx := max_durability(tool_id)
 	set_durability(tool_id, mx)
 	tool_repaired.emit(tool_id, mx)
 	return {"ok": true, "reason": "OK", "cost": cost, "durability": mx,
-		"text": "%s修好了（耐久 %d/%d，花费 %d 金币）" % [display_name(tool_id), mx, mx, cost]}
+		"text": "%s修好了（耐久 %d/%d，花费 %s）" % [display_name(tool_id), mx, mx, EconomyManager.format_money(cost)]}
 
 
 # ---------------------------------------------------------------- 存档

@@ -13,6 +13,8 @@ signal facility_demolished(result: Dictionary)
 
 const DEFAULT_CONTAINER := "warehouse"
 const OP_PREFIX := "fop_"
+## 跨重启幂等只需要最近的操作窗口；过大历史会拖慢存档且没有收益。
+const HISTORY_CAP := 256
 
 var _op_seq: int = 0
 var _operations: Dictionary = {}   # operation_id -> 成功结果
@@ -155,6 +157,47 @@ func demolish(instance_id: String, options: Dictionary = {}) -> Dictionary:
 
 func operation_result(operation_id: String) -> Dictionary:
 	return (_operations.get(operation_id, {}) as Dictionary).duplicate(true)
+
+
+## 跨重启幂等：保存最近的建设/拆除结果，读档后同一 operation_id 不再重复扣料或落地。
+func serialize() -> Dictionary:
+	return {
+		"schema_version": 1,
+		"op_seq": _op_seq,
+		"operations": _trim_history(_operations).duplicate(true),
+		"demolished": _trim_history(_demolished).duplicate(true),
+	}
+
+
+func deserialize(d: Dictionary) -> void:
+	clear_history()
+	if typeof(d) != TYPE_DICTIONARY:
+		return
+	_op_seq = maxi(int(d.get("op_seq", 0)), 0)
+	var raw_ops: Variant = d.get("operations", {})
+	if raw_ops is Dictionary:
+		for key in (raw_ops as Dictionary).keys():
+			var value: Variant = (raw_ops as Dictionary)[key]
+			if value is Dictionary:
+				_operations[String(key)] = (value as Dictionary).duplicate(true)
+	var raw_demolished: Variant = d.get("demolished", {})
+	if raw_demolished is Dictionary:
+		for key in (raw_demolished as Dictionary).keys():
+			var value2: Variant = (raw_demolished as Dictionary)[key]
+			if value2 is Dictionary:
+				_demolished[String(key)] = (value2 as Dictionary).duplicate(true)
+	_trim_history(_operations)
+	_trim_history(_demolished)
+
+
+func _trim_history(history: Dictionary) -> Dictionary:
+	if history.size() <= HISTORY_CAP:
+		return history
+	var keys := history.keys()
+	var remove_count := history.size() - HISTORY_CAP
+	for i in range(remove_count):
+		history.erase(keys[i])
+	return history
 
 
 func clear_history() -> void:

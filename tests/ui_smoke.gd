@@ -95,11 +95,16 @@ func _ready() -> void:
 	panels.call("close")
 	await get_tree().process_frame
 
-	# 行情板：今日报价 + 收购订单
+	# 行情板：今日报价 + 收购订单 + 背包出售
 	hud.call("open_panel", "market")
 	await get_tree().process_frame
 	_check("行情面板标题带收购", String(panels.get("title").text).contains("行情"), String(panels.get("title").text))
 	_check("行情面板有内容", (panels.get("body") as Node).get_child_count() > 0)
+	InventoryManager.add_item("crop_wheat", 2)
+	panels.call("_rebuild")
+	await get_tree().process_frame
+	var market_text := _all_text(panels.get("body"))
+	_check("行情面板列出可出售背包农产品", market_text.contains("小麦"), market_text.substr(0, 120))
 	panels.call("close")
 	await get_tree().process_frame
 
