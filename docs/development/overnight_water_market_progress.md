@@ -9,6 +9,14 @@
 - 货币：1 ACR（榆冠）= 100 ALF（榆叶）；旧 1 金币 = 1 ALF，数值 1:1 迁移。
 - 验收口径：Linux headless 自动化通过 ≠ Windows/Android 实机通过；实机项统一标“待实机验收”。
 
+## Git / CI 记录（本轮）
+
+- `feat/infra-water-market-core` @ `956420b`：CI run 49012457245 成功。
+- `feat/market-multi-merchant` @ `417fb5f`：代码 `eb2e034` run 49013304599、文档 `417fb5f` run 49013604355 均成功。
+- `feat/market-order-partial` @ `0217cae`：部分交付，CI run 49014357897 成功。
+- `feat/market-order-partial` @ `04e6d2a`：商户资金账本，CI run 49015490887 成功。
+- 所有推送均为普通快进推送，未 force push，未改写共享历史。
+
 ## W1 水网接入总存档（v12 → v13）
 
 状态：**已实现，自动化通过**。
