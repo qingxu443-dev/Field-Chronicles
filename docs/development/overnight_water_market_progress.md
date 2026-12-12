@@ -96,7 +96,8 @@
 - 完整市场 UI（分类筛选、商户切换、订单筛选、批量买卖）。
 - 订单取消/部分交付。
 - Windows / Android 实机验收（当前只有 Linux headless 证据）。
-- Git：本轮改动待提交、待推送任务分支；推送前需再次确认远端无冲突。
+- Git：已推送任务分支 `feat/infra-water-market-core`，远端 HEAD `b906460`；未 force push，未改写共享历史。
+- CI：`b906460` 的 GitHub Actions 已排队（run 49012422549），结果待回填。
 
 ## 验收模板
 
