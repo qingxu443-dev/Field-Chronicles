@@ -6,6 +6,7 @@ on:
       - dev
       - main
       - "chore/**"
+      - "feat/**"
   pull_request:
     branches:
       - dev
