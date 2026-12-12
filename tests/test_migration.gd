@@ -1,0 +1,252 @@
+extends Node
+## 存档迁移与安全写入的专项测试（D2）
+## 运行：godot --headless --path <project> res://tests/test_migration.tscn
+
+var passed := 0
+var failed := 0
+var lines: Array = []
+
+const SLOT := 1
+
+
+func _ready() -> void:
+	print("======== 沃野纪事 存档迁移测试 ========")
+	TimeManager.running = false
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(SaveManager.SAVE_DIR))
+	_cleanup()
+	_test_migration_is_pure()
+	_test_v1_load_migrates_and_persists()
+	_test_repeat_migration_same_result()
+	_test_reject_too_new()
+	_test_reject_missing_key()
+	_test_reject_corrupt_keeps_bytes()
+	_test_backup_created()
+	_test_write_failure_keeps_old()
+	_test_migration_write_failure_keeps_v1()
+	_cleanup()
+	print("-------------------------------------")
+	for l in lines:
+		print(l)
+	print("======== 迁移通过 %d / 失败 %d ========" % [passed, failed])
+	get_tree().quit(0 if failed == 0 else 1)
+
+
+func _check(name: String, cond: bool, extra: String = "") -> void:
+	if cond:
+		passed += 1
+		lines.append("  [PASS] %s" % name)
+	else:
+		failed += 1
+		lines.append("  [FAIL] %s %s" % [name, extra])
+
+
+# ---------------------------------------------------------------- 工具
+func _fresh() -> void:
+	TimeManager.total_minutes = 6 * 60
+	TimeManager.world_minutes_total = 6 * 60
+	TimeManager.day_index = 0
+	TimeManager.day = 1
+	TimeManager.season = 0
+	TimeManager.year = 1
+	InventoryManager.deserialize({"bag": {}, "warehouse": {}})
+	EconomyManager.reset()
+
+
+func _read_raw(path: String) -> String:
+	if not FileAccess.file_exists(path):
+		return ""
+	var f := FileAccess.open(path, FileAccess.READ)
+	if f == null:
+		return ""
+	var t := f.get_as_text()
+	f.close()
+	return t
+
+
+func _write_raw(path: String, text: String) -> void:
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(SaveManager.SAVE_DIR))
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	f.store_string(text)
+	f.flush()
+	f.close()
+
+
+func _read_dict(path: String) -> Dictionary:
+	var text := _read_raw(path)
+	if text == "":
+		return {}
+	var d: Variant = JSON.parse_string(text)
+	return d if typeof(d) == TYPE_DICTIONARY else {}
+
+
+## 造一份「真实结构的 v1 存档」：先正常保存，再把版本降回 1、删掉 v2 新字段
+func _make_v1_on_disk() -> Dictionary:
+	_fresh()
+	InventoryManager.add_item("crop_potato", 3)
+	EconomyManager.money = 999
+	TimeManager.day_index = 3
+	TimeManager.day = 4
+	TimeManager.season = 1
+	TimeManager.total_minutes = 420
+	TimeManager.world_minutes_total = 3 * 1440 + 420
+	SaveManager.save_game(SLOT, true)
+	var d := _read_dict(SaveManager.slot_path(SLOT))
+	if d.is_empty():
+		return {}
+	d["version"] = 1
+	d.erase("containers")
+	d.erase("batches")
+	var cal: Dictionary = d.get("calendar", {})
+	cal["total_minutes"] = 420
+	cal["day_index"] = 3
+	cal["day"] = 4
+	cal["season"] = 1
+	cal.erase("world_minutes_total")
+	d["calendar"] = cal
+	_write_raw(SaveManager.slot_path(SLOT), JSON.stringify(d, "\t"))
+	return d
+
+
+func _cleanup() -> void:
+	for p in [SaveManager.slot_path(SLOT), SaveManager.backup_path(SLOT), SaveManager.slot_path(SLOT) + ".tmp"]:
+		if FileAccess.file_exists(p):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(p))
+	SaveManager.fail_next_write = false
+
+
+# ---------------------------------------------------------------- 1. 纯函数迁移
+func _test_migration_is_pure() -> void:
+	print("[M1] 迁移函数纯函数性与字段补齐")
+	var v1 := _make_v1_on_disk()
+	if v1.is_empty():
+		_check("能造出 v1 样本", false)
+		return
+	var snapshot := JSON.stringify(v1)
+	var m := SaveManager.migrate(v1)
+	_check("迁移结果版本为当前版本", int(m.get("version", 0)) == SaveManager.SAVE_VERSION, str(m.get("version", 0)))
+	var cal: Dictionary = m.get("calendar", {})
+	var expect := 3 * TimeManager.MINUTES_PER_DAY + 420
+	_check("旧档补上累计世界分钟", int(cal.get("world_minutes_total", -1)) == expect,
+		"%d vs %d" % [int(cal.get("world_minutes_total", -1)), expect])
+	_check("迁移不修改入参", JSON.stringify(v1) == snapshot)
+	_check("补齐容器与批次占位块", m.has("containers") and m.has("batches"))
+	_check("原档字段全部保留", m.get("economy", {}).get("money", 0) == 999 and m.has("soil") and m.has("buildings"))
+
+
+# ---------------------------------------------------------------- 2. 读档即迁移并写回
+func _test_v1_load_migrates_and_persists() -> void:
+	print("[M2] v1 存档读入后迁移并写回磁盘")
+	_make_v1_on_disk()
+	_fresh()
+	EconomyManager.money = 1
+	var r := SaveManager.load_game(SLOT)
+	_check("v1 存档能读入", bool(r.get("ok", false)), str(r))
+	_check("返回值标明迁移来源 v1", int(r.get("migrated_from", 0)) == 1, str(r.get("migrated_from", -1)))
+	_check("迁移记录挂到 SaveManager 上", SaveManager.migrated_from == 1)
+	_check("资金恢复", EconomyManager.money == 999, str(EconomyManager.money))
+	_check("日历恢复", TimeManager.day_index == 3 and TimeManager.total_minutes == 420,
+		"day=%d min=%d" % [TimeManager.day_index, TimeManager.total_minutes])
+	_check("累计分钟按日历推导", TimeManager.world_minutes_total == 3 * 1440 + 420,
+		str(TimeManager.world_minutes_total))
+	var disk := _read_dict(SaveManager.slot_path(SLOT))
+	_check("磁盘存档升级为 v2", int(disk.get("version", 0)) == 2, str(disk.get("version", 0)))
+	_check("磁盘存档带上累计分钟",
+		int(disk.get("calendar", {}).get("world_minutes_total", -1)) == 3 * 1440 + 420)
+	var again := SaveManager.load_game(SLOT)
+	_check("迁移后的存档再读不再迁移", bool(again.get("ok", false)) and SaveManager.migrated_from == 0)
+
+
+# ---------------------------------------------------------------- 3. 重复迁移一致
+func _test_repeat_migration_same_result() -> void:
+	print("[M3] 重复迁移结果一致（幂等）")
+	var v1 := _make_v1_on_disk()
+	if v1.is_empty():
+		_check("能造出 v1 样本", false)
+		return
+	var once := JSON.stringify(SaveManager.migrate(v1))
+	var twice := JSON.stringify(SaveManager.migrate(SaveManager.migrate(v1)))
+	var thrice := JSON.stringify(SaveManager.migrate(SaveManager.migrate(v1)))
+	_check("对迁移结果再迁移不变", twice == once)
+	_check("多次迁移结果彼此一致", thrice == twice)
+	var m: Dictionary = JSON.parse_string(once)
+	_check("重复迁移不会累加累计分钟",
+		int(m.get("calendar", {}).get("world_minutes_total", -1)) == 3 * 1440 + 420)
+
+
+# ---------------------------------------------------------------- 4-6. 拒绝路径
+func _test_reject_too_new() -> void:
+	print("[M4] 版本过新的存档被拒绝且不改原档")
+	var d := _make_v1_on_disk()
+	d["version"] = 99
+	_write_raw(SaveManager.slot_path(SLOT), JSON.stringify(d, "\t"))
+	var before := _read_raw(SaveManager.slot_path(SLOT))
+	var r := SaveManager.load_game(SLOT)
+	_check("未来版本被拒绝", not bool(r.get("ok", false)))
+	_check("未来版本原档字节未变", _read_raw(SaveManager.slot_path(SLOT)) == before)
+
+
+func _test_reject_missing_key() -> void:
+	print("[M5] 缺关键字段的存档被拒绝且不改原档")
+	var d := _make_v1_on_disk()
+	d.erase("economy")
+	_write_raw(SaveManager.slot_path(SLOT), JSON.stringify(d, "\t"))
+	var before := _read_raw(SaveManager.slot_path(SLOT))
+	var r := SaveManager.load_game(SLOT)
+	_check("缺字段被拒绝", not bool(r.get("ok", false)))
+	_check("缺字段原档字节未变", _read_raw(SaveManager.slot_path(SLOT)) == before)
+
+
+func _test_reject_corrupt_keeps_bytes() -> void:
+	print("[M6] 损坏 JSON 被拒绝且原文件保留")
+	_write_raw(SaveManager.slot_path(SLOT), "{ this is not json ")
+	var before := _read_raw(SaveManager.slot_path(SLOT))
+	var r := SaveManager.load_game(SLOT)
+	_check("损坏存档被拒绝", not bool(r.get("ok", false)))
+	_check("损坏存档字节未变", _read_raw(SaveManager.slot_path(SLOT)) == before)
+	_check("损坏存档仍占着槽位", FileAccess.file_exists(SaveManager.slot_path(SLOT)))
+
+
+# ---------------------------------------------------------------- 7. 备份
+func _test_backup_created() -> void:
+	print("[M7] 覆盖保存时生成上一版备份")
+	_cleanup()
+	_fresh()
+	EconomyManager.money = 111
+	SaveManager.save_game(SLOT, true)
+	EconomyManager.money = 222
+	SaveManager.save_game(SLOT, true)
+	_check("第二次保存生成 .bak", FileAccess.file_exists(SaveManager.backup_path(SLOT)))
+	var bak := _read_dict(SaveManager.backup_path(SLOT))
+	_check("备份是上一版内容", int(bak.get("economy", {}).get("money", 0)) == 111,
+		str(bak.get("economy", {}).get("money", -1)))
+	var cur := _read_dict(SaveManager.slot_path(SLOT))
+	_check("正式档是最新内容", int(cur.get("economy", {}).get("money", 0)) == 222)
+
+
+# ---------------------------------------------------------------- 8. 写入失败
+func _test_write_failure_keeps_old() -> void:
+	print("[M8] 写入失败不覆盖原档")
+	var before := _read_raw(SaveManager.slot_path(SLOT))
+	SaveManager.fail_next_write = true
+	EconomyManager.money = 333
+	var r := SaveManager.save_game(SLOT, true)
+	_check("注入写入失败时保存报错", not bool(r.get("ok", false)), str(r))
+	_check("写入失败原档字节未变", _read_raw(SaveManager.slot_path(SLOT)) == before)
+	_check("写入失败不留临时文件", not FileAccess.file_exists(SaveManager.slot_path(SLOT) + ".tmp"))
+	_check("故障注入只生效一次", bool(SaveManager.fail_next_write) == false)
+
+
+# ---------------------------------------------------------------- 9. 迁移写回失败
+func _test_migration_write_failure_keeps_v1() -> void:
+	print("[M9] 迁移写回失败时磁盘仍是 v1，但游戏可继续")
+	_make_v1_on_disk()
+	var before := _read_raw(SaveManager.slot_path(SLOT))
+	_fresh()
+	SaveManager.fail_next_write = true
+	var r := SaveManager.load_game(SLOT)
+	_check("迁移写回失败仍能读入", bool(r.get("ok", false)), str(r))
+	_check("内存已应用迁移后的时间", TimeManager.world_minutes_total == 3 * 1440 + 420,
+		str(TimeManager.world_minutes_total))
+	_check("迁移写回失败时磁盘仍是 v1", _read_raw(SaveManager.slot_path(SLOT)) == before)
+	var disk := _read_dict(SaveManager.slot_path(SLOT))
+	_check("磁盘上仍缺累计分钟字段", not disk.get("calendar", {}).has("world_minutes_total"))
