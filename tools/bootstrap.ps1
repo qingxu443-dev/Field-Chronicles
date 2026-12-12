@@ -62,6 +62,8 @@ if ($Test) {
     & $exe --headless --path $root res://tests/test_interaction.tscn
     Write-Host "[bootstrap] 运行室内生活状态测试 ..."
     & $exe --headless --path $root res://tests/test_room_state.tscn
+    Write-Host "[bootstrap] 运行存档安全加固测试 ..."
+    & $exe --headless --path $root res://tests/test_save_safety.tscn
     Write-Host "[bootstrap] 运行室内场景集成冒烟 ..."
     & $exe --headless --path $root res://tests/test_d6_integration.tscn
     Write-Host "[bootstrap] 运行 UI 冒烟测试 ..."
