@@ -13,10 +13,11 @@ signal market_changed
 signal orders_changed
 
 const DATA_PATH := "res://data/market.json"
-const SAVE_BLOCK_VERSION := 3
+const SAVE_BLOCK_VERSION := 4
 const LOG_CAP := 200
 const TX_CACHE_CAP := 64
 const DEFAULT_COOLDOWN_DAYS := 2
+const DEFAULT_SHOP_FUNDS := 50000
 const STATUS_NAMES := {
 	"AVAILABLE": "可接",
 	"ACCEPTED": "进行中",
@@ -32,6 +33,7 @@ var shop_kind: String = "seller"
 var stock: Dictionary = {}        # 当前商户 item_id -> {qty, max, restock}
 var _shops: Array = []             # 商户配置（只读）
 var _stocks: Dictionary = {}       # shop_id -> 库存账本
+var _funds: Dictionary = {}        # shop_id -> 商户资金（ALF），交易守恒的另一侧
 var orders: Dictionary = {}       # order_id -> {status, accepted_day, deadline_day, completed_day, delivered, tx}
 var log: Array = []               # 交易日志（审计 / 日记摘要用，不作为真实状态）
 var templates: Array = []         # 订单模板（只读配置）
@@ -89,6 +91,7 @@ func reset() -> void:
 	if _config.is_empty():
 		_load_config()
 	_stocks.clear()
+	_funds.clear()
 	for raw in _shops:
 		var shop: Dictionary = raw
 		var sid := String(shop.get("shop_id", ""))
@@ -109,6 +112,7 @@ func reset() -> void:
 				"restock": maxi(0, int(e.get("restock", mx))),
 			}
 		_stocks[sid] = ledger
+		_funds[sid] = maxi(0, int(shop.get("funds_alf", DEFAULT_SHOP_FUNDS)))
 	var default_sid := String((_shops[0] as Dictionary).get("shop_id", shop_id))
 	_apply_shop_config(default_sid)
 	orders.clear()
@@ -157,6 +161,17 @@ func shop_ids() -> Array:
 	for raw in _shops:
 		out.append(String((raw as Dictionary).get("shop_id", "")))
 	return out
+
+
+## 商户可用资金：玩家买入时流入，玩家卖出/订单结算时流出。
+func shop_funds(sid: String = "") -> int:
+	var key := sid if sid != "" else shop_id
+	return int(_funds.get(key, 0))
+
+
+func _add_shop_funds(delta: int, sid: String = "") -> void:
+	var key := sid if sid != "" else shop_id
+	_funds[key] = int(_funds.get(key, 0)) + delta
 
 
 func shop_label(sid: String = "") -> String:
@@ -321,6 +336,7 @@ func _do_buy(item_id: String, qty: int, tx: String = "") -> Dictionary:
 		return _fail("背包放不下 %s x%d" % [nm, qty])
 	if not e.is_empty():
 		e["qty"] = maxi(0, int(e.get("qty", 0)) - qty)
+	_add_shop_funds(total)
 	var msg := "买入 %s x%d，花费 %s" % [nm, qty, EconomyManager.format_money(total)]
 	GameManager.notify(msg)
 	_log_trade("shop", item_id, qty, q, -total, "买入")
@@ -356,6 +372,8 @@ func _do_sell(item_id: String, qty: int, tx: String = "") -> Dictionary:
 	var n := qty
 	var q := quote(item_id, n, "sell")
 	var gained := int(q.get("total", 0))
+	if gained > 0 and shop_funds() < gained:
+		return _fail("%s 资金周转不足，暂时收不了这么多" % shop_name)
 	var removed := InventoryManager.remove_from("bag", item_id, n)
 	if removed < n:
 		if removed > 0:
@@ -363,6 +381,7 @@ func _do_sell(item_id: String, qty: int, tx: String = "") -> Dictionary:
 		return _fail("扣除失败，交易已取消")
 	if gained > 0:
 		EconomyManager.earn(gained, "market_sell", tx)
+		_add_shop_funds(-gained)
 	var e := stock_entry(item_id)
 	if not e.is_empty():
 		e["qty"] = mini(int(e.get("max", 1)), int(e.get("qty", 0)) + n)
@@ -604,6 +623,7 @@ func _do_deliver(order_id: String, tx: String, qty: int = 0) -> Dictionary:
 	var reward := maxi(0, target_paid - paid_before)
 	if reward > 0:
 		EconomyManager.earn(reward, "market_order", tx)
+		_add_shop_funds(-reward)
 	var complete := delivered_after >= need
 	rec["status"] = "COMPLETED" if complete else "IN_PROGRESS"
 	rec["completed_day"] = int(TimeManager.day_index) if complete else -1
@@ -732,6 +752,7 @@ func serialize() -> Dictionary:
 		"shop_kind": shop_kind,
 		"stock": stock.duplicate(true),
 		"stocks": _stocks.duplicate(true),
+		"funds": _funds.duplicate(true),
 		"orders": orders.duplicate(true),
 		"log": log.duplicate(true),
 		"tx_seq": _tx_seq,
@@ -776,6 +797,11 @@ func deserialize(d: Dictionary) -> void:
 		else:
 			stock = _stocks.get(shop_id, {})
 		# 旧 v2 块没有 stocks：回退到单商户 stock
+	var saved_funds: Variant = d.get("funds", {})
+	if saved_funds is Dictionary:
+		for sid in (saved_funds as Dictionary).keys():
+			if _funds.has(String(sid)):
+				_funds[String(sid)] = maxi(0, int((saved_funds as Dictionary)[sid]))
 	var st: Dictionary = d.get("stock", {}) if typeof(d.get("stock", {})) == TYPE_DICTIONARY else {}
 	for iid in st.keys():
 		var e: Dictionary = st[iid]

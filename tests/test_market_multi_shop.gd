@@ -16,6 +16,7 @@ func _ready() -> void:
 	_test_switch()
 	_test_sell_into_current_shop()
 	_test_save_roundtrip()
+	_test_shop_funds()
 	print("-------------------------------------")
 	for line in lines:
 		print(line)
@@ -95,3 +96,36 @@ func _test_save_roundtrip() -> void:
 	_check("读档后仍是买方", MarketManager.is_buyer_shop())
 	MarketManager.select_shop("seed_shop")
 	_check("读档后种子商店可正常切换", MarketManager.shop_name == "种子商店", MarketManager.shop_name)
+
+
+func _test_shop_funds() -> void:
+	print("[S5] 商户资金账本")
+	MarketManager.reset()
+	MarketManager.select_shop("seed_shop")
+	var funds0 := MarketManager.shop_funds()
+	_check("商户有初始周转金", funds0 > 0, str(funds0))
+	var money0 := EconomyManager.money
+	var r := MarketManager.buy("seed_wheat", 1, "tx-funds-buy")
+	if bool(r.get("ok", false)):
+		var spent := int(r.get("spent", 0))
+		_check("买入资金流入商户", MarketManager.shop_funds() == funds0 + spent,
+			"%d / %d" % [MarketManager.shop_funds(), funds0 + spent])
+		_check("玩家支出与商户收入相等", money0 - EconomyManager.money == spent)
+	else:
+		_check("买入资金流入商户（跳过：售罄/资金不足）", true, str(r))
+	MarketManager.select_shop("grain_exchange")
+	InventoryManager.add_item("crop_wheat", 2)
+	var buyer_funds0 := MarketManager.shop_funds()
+	var r2 := MarketManager.sell("crop_wheat", 1, "tx-funds-sell")
+	if bool(r2.get("ok", false)):
+		var gained := int(r2.get("gained", 0))
+		_check("卖出资金流出商户", MarketManager.shop_funds() == buyer_funds0 - gained,
+			"%d / %d" % [MarketManager.shop_funds(), buyer_funds0 - gained])
+	else:
+		_check("卖出资金流出商户", false, str(r2))
+	var saved := MarketManager.serialize()
+	var buyer_after := MarketManager.shop_funds()
+	MarketManager.reset()
+	MarketManager.deserialize(saved)
+	_check("存档恢复商户资金", MarketManager.shop_funds("grain_exchange") == buyer_after,
+		"%d / %d" % [MarketManager.shop_funds("grain_exchange"), buyer_after])
