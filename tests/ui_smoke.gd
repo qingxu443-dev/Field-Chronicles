@@ -23,7 +23,7 @@ func _ready() -> void:
 	_check("工具栏有槽位", toolbar.get_child_count() >= 4, "children=%d" % toolbar.get_child_count())
 
 	var panels: Control = hud.get("panels")
-	for mode in ["inventory", "warehouse", "shop", "codex", "pause", "save"]:
+	for mode in ["inventory", "warehouse", "shop", "codex", "kitchen", "pause", "save"]:
 		hud.call("open_panel", mode)
 		await get_tree().process_frame
 		_check("面板可打开: %s" % mode, panels.visible)
@@ -35,6 +35,21 @@ func _ready() -> void:
 	await get_tree().process_frame
 	var codex_body: Node = panels.get("body")
 	_check("农事手册有内容", codex_body.get_child_count() > 0)
+	panels.call("close")
+	await get_tree().process_frame
+
+	# 厨房面板：能列出该设施的菜、能真正扣料开锅
+	KitchenManager.reset_new_game()
+	InventoryManager.add_item("crop_lettuce", 4)
+	KitchenManager.set_facility("counter")
+	hud.call("open_panel", "kitchen")
+	await get_tree().process_frame
+	var k_body: Node = panels.get("body")
+	_check("厨房面板有内容", k_body.get_child_count() > 1)
+	_check("厨房标题带设施名", String(panels.get("title").text).contains("料理台"), String(panels.get("title").text))
+	var cr: Dictionary = KitchenManager.craft("recipe_lettuce_salad", 1)
+	_check("从面板发起制作成功", bool(cr.get("ok", false)))
+	_check("制作占住唯一制作槽", KitchenManager.is_busy())
 	panels.call("close")
 	await get_tree().process_frame
 

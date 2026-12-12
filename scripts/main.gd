@@ -199,6 +199,18 @@ func _setup_demo() -> void:
 		hud.call("open_panel", "inventory")
 	if _has_arg("--ui-codex"):
 		hud.call("open_panel", "codex")
+	if _has_arg("--ui-kitchen"):
+		# 调试机位：给点原料并解锁几道菜，直接站在农舍厨房打开面板
+		for c in ["lettuce", "tomato", "corn", "potato"]:
+			InventoryManager.add_item("crop_%s" % String(c), 6)
+			KitchenManager.note_harvest(String(c), 3)
+		if not GameManager.is_inside():
+			_enter_building("house")
+		if _has_arg("--dish"):
+			InventoryManager.add_item("food_roasted_corn", 2)
+			InventoryManager.add_item("food_pumpkin_mash", 1)
+		KitchenManager.set_facility("stove" if _has_arg("--stove") else "counter")
+		hud.call("open_panel", "kitchen")
 	if OS.get_cmdline_user_args().has("--shot") or OS.get_cmdline_args().has("--shot"):
 		_capture_and_quit()
 	if OS.get_cmdline_user_args().has("--fps") or OS.get_cmdline_args().has("--fps"):
