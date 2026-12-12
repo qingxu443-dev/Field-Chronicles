@@ -1,0 +1,112 @@
+{
+  "_note": "家庭厨房首批 8 道料理（厨房冻结包 K4）。recipe_id 与 item_id 分离；原料一律用已注册的农产品 crop_{crop_id}，不引用未实现的糖/盐/油/面粉。",
+  "recipes": [
+    {
+      "id": "recipe_lettuce_salad",
+      "item": "food_lettuce_salad",
+      "name": "生菜沙拉",
+      "facility": "counter",
+      "minutes": 5,
+      "inputs": [{"item": "crop_lettuce", "count": 2}],
+      "unlock": "initial",
+      "shelf_hours": 12,
+      "price": 16,
+      "desc": "生菜洗净撕碎，拌一点油醋，清口的小菜。"
+    },
+    {
+      "id": "recipe_tomato_lettuce_salad",
+      "item": "food_tomato_lettuce_salad",
+      "name": "番茄生菜沙拉",
+      "facility": "counter",
+      "minutes": 6,
+      "inputs": [{"item": "crop_tomato", "count": 1}, {"item": "crop_lettuce", "count": 1}],
+      "unlock": "harvest",
+      "harvest": ["tomato", "lettuce"],
+      "shelf_hours": 12,
+      "price": 22,
+      "desc": "番茄的酸甜压住生菜的青气，夏天最合适。"
+    },
+    {
+      "id": "recipe_roasted_corn",
+      "item": "food_roasted_corn",
+      "name": "烤玉米",
+      "facility": "stove",
+      "minutes": 8,
+      "inputs": [{"item": "crop_corn", "count": 2}],
+      "unlock": "harvest",
+      "harvest": ["corn"],
+      "shelf_hours": 24,
+      "price": 20,
+      "desc": "炉火把玉米粒烤得微焦，甜味全逼出来了。"
+    },
+    {
+      "id": "recipe_roasted_potato",
+      "item": "food_roasted_potato",
+      "name": "烤马铃薯",
+      "facility": "stove",
+      "minutes": 8,
+      "inputs": [{"item": "crop_potato", "count": 2}],
+      "unlock": "harvest",
+      "harvest": ["potato"],
+      "shelf_hours": 24,
+      "price": 19,
+      "desc": "带皮埋进炉灰里，剥开时冒白气。"
+    },
+    {
+      "id": "recipe_carrot_potato_pan",
+      "item": "food_carrot_potato_pan",
+      "name": "胡萝卜马铃薯煎锅",
+      "facility": "stove",
+      "minutes": 10,
+      "inputs": [{"item": "crop_carrot", "count": 1}, {"item": "crop_potato", "count": 1}],
+      "unlock": "harvest",
+      "harvest": ["carrot", "potato"],
+      "shelf_hours": 24,
+      "price": 26,
+      "desc": "切块下锅煎到边角焦黄，撒一撮盐就是一顿。"
+    },
+    {
+      "id": "recipe_farm_vegetable_stew",
+      "item": "food_farm_vegetable_stew",
+      "name": "农家蔬菜炖锅",
+      "facility": "stove",
+      "minutes": 15,
+      "inputs": [
+        {"item": "crop_tomato", "count": 1},
+        {"item": "crop_carrot", "count": 1},
+        {"item": "crop_potato", "count": 1}
+      ],
+      "unlock": "harvest",
+      "harvest": ["tomato", "carrot", "potato"],
+      "shelf_hours": 24,
+      "price": 34,
+      "desc": "三样菜一起炖到软烂，是冬天最省事的一锅。"
+    },
+    {
+      "id": "recipe_pumpkin_mash",
+      "item": "food_pumpkin_mash",
+      "name": "南瓜泥",
+      "facility": "stove",
+      "minutes": 12,
+      "inputs": [{"item": "crop_pumpkin", "count": 1}, {"item": "crop_potato", "count": 1}],
+      "unlock": "harvest",
+      "harvest": ["pumpkin", "potato"],
+      "shelf_hours": 24,
+      "price": 28,
+      "desc": "南瓜压成泥，甜得不用再加东西。"
+    },
+    {
+      "id": "recipe_strawberry_bowl",
+      "item": "food_strawberry_bowl",
+      "name": "草莓碗",
+      "facility": "counter",
+      "minutes": 5,
+      "inputs": [{"item": "crop_strawberry", "count": 2}],
+      "unlock": "harvest",
+      "harvest": ["strawberry"],
+      "shelf_hours": 12,
+      "price": 24,
+      "desc": "草莓对半切，摆满一小碗，红得很实在。"
+    }
+  ]
+}
