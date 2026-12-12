@@ -23,7 +23,7 @@ func _ready() -> void:
 	_check("工具栏有槽位", toolbar.get_child_count() >= 4, "children=%d" % toolbar.get_child_count())
 
 	var panels: Control = hud.get("panels")
-	for mode in ["inventory", "warehouse", "shop", "codex", "kitchen", "pause", "save"]:
+	for mode in ["inventory", "warehouse", "shop", "codex", "journal", "research", "kitchen", "pause", "save"]:
 		hud.call("open_panel", mode)
 		await get_tree().process_frame
 		_check("面板可打开: %s" % mode, panels.visible)
