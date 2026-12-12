@@ -174,12 +174,17 @@ func _tool_sickle(cell: Vector2i) -> void:
 		var def := CropManager.get_def(c.crop_id)
 		GameManager.notify("%s还处在「%s」阶段" % [def.get("name", c.crop_id), CropManager.stage_name(c.growth, def)])
 		return
-	var def := CropManager.get_def(c.crop_id)
+	# 先记住作物 id：CropManager.harvest() 里会 clear_crop 把同一个 SoilCell 的 crop_id 清空
+	var crop_id := c.crop_id
+	var def := CropManager.get_def(crop_id)
 	var result := CropManager.harvest(c)
 	if result.is_empty():
 		return
 	var added := InventoryManager.add_item(String(result["item"]), int(result["amount"]))
-	KitchenManager.note_harvest(c.crop_id, added)
+	KitchenManager.note_harvest(crop_id, added)
+	# D8：真实收获 → 日记 + 图鉴（只有真的收进背包了才记）
+	if added > 0:
+		JournalManager.note_harvested(crop_id, added)
 	GameManager.notify("收获 %s x%d" % [def.get("name", c.crop_id), added])
 
 
@@ -208,6 +213,11 @@ func _tool_seed(cell: Vector2i) -> void:
 		return
 	InventoryManager.remove_item(seed_item, 1)
 	SoilManager.set_crop(cell, crop_id, TimeManager.day_index)
+	# D8：真实播种 → 日记；在这块地上动过土，就算认识了这层土壤
+	JournalManager.note_planted(crop_id)
+	var planted := SoilManager.get_cell(cell)
+	if planted != null:
+		CodexManager.discover("soil", String(planted.soil_type), "耕作")
 	GameManager.notify("播下了%s" % CropManager.get_def(crop_id).get("name", crop_id))
 
 
