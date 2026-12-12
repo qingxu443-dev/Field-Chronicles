@@ -209,6 +209,16 @@ func describe(e: Dictionary) -> String:
 			text = "和%s有了一次重要的交谈" % a
 		"quest_done":
 			text = "完成委托「%s」" % a
+		"pet_met":
+			text = "第一次和%s打了招呼" % a
+		"pet_fed_first":
+			text = "第一次喂%s吃东西" % a
+		"pet_fed":
+			text = "喂了%s" % a
+		"pet_pet":
+			text = "陪%s待了一会儿" % a
+		"pet_played":
+			text = "陪%s玩了一阵" % a
 		"build_done":
 			text = "建成或升级了%s" % a
 		_:
