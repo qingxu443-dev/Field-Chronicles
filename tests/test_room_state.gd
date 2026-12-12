@@ -10,7 +10,7 @@ var room_signals: Array = []
 
 
 func _ready() -> void:
-	print("======== 沃野纪事 室内生活状态测试（D6）========")
+	print("======== 沃野纪事 室内生活状态测试（D6）=======")
 	TimeManager.running = false
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(SaveManager.SAVE_DIR))
 	RoomStateManager.outfit_changed.connect(func(id: String) -> void: outfit_signals.append(id))
@@ -269,7 +269,7 @@ func _test_bad_data() -> void:
 	RoomStateManager.deserialize({"rooms": {"house": {"fireplace": false, "furniture": [{"item": "", "cell": ["x", "y"]}]}}})
 	_check("坏家具条目被丢弃", RoomStateManager.furniture_in("house").is_empty(),
 		str(RoomStateManager.furniture_in("house")))
-	_check("存档版本是 v3", SaveManager.SAVE_VERSION == 3)
+	_check("存档版本是当前版本", SaveManager.SAVE_VERSION == 4)
 
 
 # ---------------------------------------------------------------- R11
