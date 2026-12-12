@@ -413,6 +413,14 @@ func _interact() -> void:
 			GameManager.notify("树太大了，去扩建面板里请人清理工地")
 			return
 	var target := BuildingManager.get_nearest_interactable(global_position)
+	if not target.is_empty() and String(target.get("interact", "")) == "toggle_valve":
+		var iid := String(target.get("instance_id", ""))
+		var res := WaterNetwork.command_device(iid, "toggle_valve")
+		if bool(res.get("ok", false)):
+			GameManager.notify("水阀已%s" % ("打开" if bool(res.get("open", false)) else "关闭"))
+		else:
+			GameManager.notify(String(res.get("message", "水阀操作失败")))
+		return
 	if target.is_empty():
 		GameManager.notify("附近没有可以互动的东西")
 		return
@@ -468,6 +476,10 @@ func _update_prompt() -> void:
 			GameManager.hud.call("set_prompt", String(obj.get("prompt", "")))
 			return
 	var target := BuildingManager.get_nearest_interactable(global_position)
+	if not target.is_empty() and String(target.get("interact", "")) == "toggle_valve":
+		var open := WaterNetwork.valve_open(String(target.get("instance_id", "")))
+		GameManager.hud.call("set_prompt", "水阀已开（按 E 关闭）" if open else "水阀已关（按 E 打开）")
+		return
 	GameManager.hud.call("set_prompt", String(target.get("prompt", "")) if not target.is_empty() else "")
 
 

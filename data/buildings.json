@@ -384,5 +384,88 @@
     },
     "save_policy": "instance",
     "performance_class": "static"
+  },
+  {
+    "id": "water_valve",
+    "name": "水阀",
+    "category": "infrastructure",
+    "rotation_policy": "none",
+    "max_instances": 0,
+    "sprite": "res://art/water_placeholders/water_pipe_placeholder.png",
+    "size": [
+      1,
+      1
+    ],
+    "interact": "toggle_valve",
+    "prompt": "开关水阀",
+    "show_flow_state": true,
+    "default_enabled": false,
+    "capabilities": [],
+    "placement_rules": {
+      "allow_adjacent": true,
+      "allow_farm_edge": true
+    },
+    "build_cost": {
+      "timber": 1,
+      "stone": 1
+    },
+    "ports": [
+      {
+        "port_id": "water_n",
+        "resource_type": "water",
+        "direction": "bidirectional",
+        "local_anchor": [
+          0,
+          0
+        ],
+        "facing": 0
+      },
+      {
+        "port_id": "water_e",
+        "resource_type": "water",
+        "direction": "bidirectional",
+        "local_anchor": [
+          0,
+          0
+        ],
+        "facing": 1
+      },
+      {
+        "port_id": "water_s",
+        "resource_type": "water",
+        "direction": "bidirectional",
+        "local_anchor": [
+          0,
+          0
+        ],
+        "facing": 2
+      },
+      {
+        "port_id": "water_w",
+        "resource_type": "water",
+        "direction": "bidirectional",
+        "local_anchor": [
+          0,
+          0
+        ],
+        "facing": 3
+      }
+    ],
+    "simulation_profile": {
+      "module": "none",
+      "update": "event",
+      "interval_minutes": 10,
+      "priority": 9,
+      "sleepable": true,
+      "batch": true
+    },
+    "water": {
+      "role": "valve"
+    },
+    "save_policy": "instance",
+    "performance_class": "static",
+    "default_configuration": {
+      "flow_enabled": true
+    }
   }
 ]

@@ -24,6 +24,7 @@ const ROLE_PIPE := "pipe"
 const ROLE_PUMP := "pump"
 const ROLE_TANK := "tank"
 const ROLE_SPRINKLER := "sprinkler"
+const ROLE_VALVE := "valve"
 const DEFAULT_PUMP_MWU_PER_TICK := 9000
 const DEFAULT_TANK_CAPACITY_MWU := 45000
 const DEFAULT_TANK_RATE_MWU_PER_TICK := 9000
@@ -188,6 +189,13 @@ func pump_active(instance_id: String) -> bool:
 	return bool((pump_states.get(instance_id, {}) as Dictionary).get("active", false))
 
 
+func valve_open(instance_id: String) -> bool:
+	var inst := _instance(instance_id)
+	if inst == null or device_role(inst) != ROLE_VALVE:
+		return false
+	return bool(inst.configuration.get("flow_enabled", true))
+
+
 # ---------------------------------------------------------------- 设备命令（P5 业务 API；P6 再暴露给 UI）
 func command_device(instance_id: String, command: String, args: Dictionary = {}) -> Dictionary:
 	var inst := _instance(instance_id)
@@ -236,6 +244,18 @@ func command_device(instance_id: String, command: String, args: Dictionary = {})
 			_mark_dirty(instance_id)
 			return {"ok": true, "instance_id": instance_id, "stored_mwu": clamped,
 				"clamped": clamped != requested}
+		"set_valve_open":
+			if role != ROLE_VALVE:
+				return {"ok": false, "error": "not_valve", "message": "不是水阀"}
+			var open := bool(args.get("open", true))
+			if not BuildingManager.set_instance_configuration(instance_id, "flow_enabled", open):
+				return {"ok": false, "error": "config_failed", "message": "水阀开关失败"}
+			_mark_dirty(instance_id)
+			return {"ok": true, "instance_id": instance_id, "open": open}
+		"toggle_valve":
+			if role != ROLE_VALVE:
+				return {"ok": false, "error": "not_valve", "message": "不是水阀"}
+			return command_device(instance_id, "set_valve_open", {"open": not valve_open(instance_id)})
 		"rotate_sprinkler":
 			if role != ROLE_SPRINKLER:
 				return {"ok": false, "error": "not_sprinkler", "message": "不是洒水器"}
@@ -288,6 +308,7 @@ func _build_cache() -> void:
 			"tanks": [],
 			"sprinklers": [],
 			"pipes": [],
+			"valves": [],
 		}
 		for raw_iid in (comps[nid] as Array):
 			var iid := String(raw_iid)
@@ -304,7 +325,9 @@ func _build_cache() -> void:
 					(view["sprinklers"] as Array).append(iid)
 				ROLE_PIPE:
 					(view["pipes"] as Array).append(iid)
-		for key in ["members", "pumps", "tanks", "sprinklers", "pipes"]:
+				ROLE_VALVE:
+					(view["valves"] as Array).append(iid)
+		for key in ["members", "pumps", "tanks", "sprinklers", "pipes", "valves"]:
 			(view[key] as Array).sort()
 		_cache[nid] = view
 
@@ -508,6 +531,7 @@ func _settle_network(network_id: String, tick_minutes: int, now: int) -> Diction
 		"active_pump_count": active_pumps,
 		"tank_count": tanks.size(),
 		"sprinkler_count": (view["sprinklers"] as Array).size(),
+		"valve_count": (view["valves"] as Array).size(),
 		"pipe_count": (view["pipes"] as Array).size(),
 		"pump_mwu": produced,
 		"pump_output_mwu": produced,
@@ -698,6 +722,9 @@ func get_device_connection_state(instance_id: String) -> Dictionary:
 		out["outlet_open"] = bool(st.get("outlet_open", true))
 	elif role == ROLE_SPRINKLER:
 		out["coverage_cells"] = coverage_cells(inst)
+	elif role == ROLE_VALVE:
+		out["open"] = valve_open(instance_id)
+		out["flow_enabled"] = bool(inst.configuration.get("flow_enabled", true))
 	return out
 
 
@@ -719,6 +746,7 @@ func get_network_snapshot(network_id: String) -> Dictionary:
 		"pump_count": (view["pumps"] as Array).size(),
 		"tank_count": (view["tanks"] as Array).size(),
 		"sprinkler_count": (view["sprinklers"] as Array).size(),
+		"valve_count": (view["valves"] as Array).size(),
 		"pipe_count": (view["pipes"] as Array).size(),
 		"tank_stored_mwu": stored,
 		"tank_capacity_mwu": capacity,

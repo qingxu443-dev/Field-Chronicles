@@ -95,9 +95,11 @@ func _bootstrap() -> void:
 	if _has_arg("--facility-ui"):
 		# 调试机位：摆一组水利设施并打开设施面板，用于 UI 截图验收
 		BuildingManager.force_place_facility("water_pump", Vector2i(2, 8), 0)
+		BuildingManager.force_place_facility("water_valve", Vector2i(3, 8), 0)
 		BuildingManager.force_place_facility("water_tank", Vector2i(8, 7), 0)
 		BuildingManager.force_place_facility("water_sprinkler", Vector2i(11, 10), 2)
-		for c in [Vector2i(3, 8), Vector2i(4, 8), Vector2i(7, 7), Vector2i(8, 9)]:
+		for c in [Vector2i(4, 8), Vector2i(5, 8), Vector2i(6, 8), Vector2i(7, 8),
+				Vector2i(7, 7), Vector2i(8, 9)]:
 			BuildingManager.force_place_facility("water_pipe", c, 0)
 		WaterNetwork.sync_all()
 		FacilityNetwork.sync_all()

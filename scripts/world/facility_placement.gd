@@ -12,7 +12,7 @@ extends Node2D
 ## - Esc / B：取消放置（由 Main 路由）。
 
 const TILE := 32
-const WATER_BUILD_IDS := ["water_pump", "water_tank", "water_sprinkler", "water_pipe"]
+const WATER_BUILD_IDS := ["water_pump", "water_tank", "water_sprinkler", "water_pipe", "water_valve"]
 
 var active: bool = false
 var definition_id: String = ""
@@ -51,7 +51,8 @@ func begin(def_id: String) -> Dictionary:
 	visible = true
 	set_process(true)
 	_ensure_ghost()
-	GameManager.notify("放置%s：左键落位 · 右键/R 旋转 · Esc 取消" % _name_of(def_id))
+	var can_rotate := _can_rotate(definition_id)
+	GameManager.notify("放置%s：左键落位 · %sEsc 取消" % [_name_of(def_id), "右键/R 旋转 · " if can_rotate else ""])
 	_update_preview()
 	return {"ok": true, "definition_id": def_id}
 
@@ -69,6 +70,8 @@ func cancel(notify: bool = true) -> void:
 
 func rotate_preview(delta: int = 1) -> void:
 	if not active:
+		return
+	if not _can_rotate(definition_id):
 		return
 	orientation = FacilityInstance.normalize_orientation(orientation + delta)
 	_update_preview()
@@ -203,6 +206,11 @@ func _on_paused_changed(is_paused: bool) -> void:
 func _def_size(def: Dictionary) -> Vector2i:
 	var raw: Array = def.get("size", [1, 1])
 	return FacilityInstance.rotated_size(Vector2i(int(raw[0]), int(raw[1])), orientation)
+
+
+func _can_rotate(def_id: String) -> bool:
+	var def: Dictionary = BuildingManager.defs.get(def_id, {})
+	return (def.get("capabilities", []) as Array).has("can_rotate")
 
 
 func _name_of(def_id: String) -> String:

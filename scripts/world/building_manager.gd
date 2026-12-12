@@ -86,7 +86,7 @@ func _spawn_instance(inst: FacilityInstance) -> void:
 		return
 	var node: StaticBody2D = BUILDING_SCENE.new()
 	node.name = "Building_%s" % inst.instance_id
-	node.setup(defs[inst.definition_id], inst.cell, inst.instance_id, inst.orientation)
+	node.setup(defs[inst.definition_id], inst.cell, inst.instance_id, inst.orientation, inst.configuration)
 	container.add_child(node)
 	nodes.append(node)
 
@@ -395,6 +395,22 @@ func rotate_facility(instance_id: String, delta: int = 1) -> Dictionary:
 	_rebuild()
 	facility_changed.emit(instance_id)
 	return {"ok": true, "message": "已旋转", "orientation": new_o}
+
+
+func set_instance_configuration(instance_id: String, key: String, value: Variant) -> bool:
+	if key == "":
+		return false
+	var inst := get_instance(instance_id)
+	if inst == null:
+		return false
+	inst.configuration[key] = value
+	inst.last_changed_world_minutes = _world_minutes()
+	for n in nodes:
+		if is_instance_valid(n) and String(n.instance_id) == instance_id and n.has_method("set_flow_state"):
+			n.call("set_flow_state", bool(inst.configuration.get("flow_enabled", true)))
+	buildings_changed.emit()
+	facility_changed.emit(instance_id)
+	return true
 
 
 func set_instance_state(instance_id: String, state: String) -> bool:

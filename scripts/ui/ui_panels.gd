@@ -16,7 +16,7 @@ var pending_delete_slot: int = -1    # 存档删除二次确认
 var pending_import: Dictionary = {}  # 导入预览/确认
 var pending_export_slot: int = -1
 var pending_demolish: String = ""   # 设施拆除二次确认
-const WATER_DEF_IDS := ["water_pump", "water_tank", "water_sprinkler", "water_pipe"]
+const WATER_DEF_IDS := ["water_pump", "water_tank", "water_sprinkler", "water_pipe", "water_valve"]
 var bag_selected: String = ""      # 背包当前选中的物品（网格点选）
 var export_dialog: FileDialog
 var import_dialog: FileDialog
@@ -1101,7 +1101,7 @@ func _food_row(item_id: String, count: int) -> HBoxContainer:
 func _build_facility() -> void:
 	title.text = "设施管理 · 水利"
 	var v := _make_scroll()
-	v.add_child(_hint("按住 E 操作水泵；松手停止。右键/R 旋转预览，Esc 取消放置。"))
+	v.add_child(_hint("按住 E 操作水泵；松手停止。阀门可按 E 开关；右键/R 旋转预览，Esc 取消放置。"))
 	v.add_child(_section("建造水利设施"))
 	for def_id in WATER_DEF_IDS:
 		if BuildingManager.defs.has(def_id):
@@ -1220,6 +1220,15 @@ func _facility_instance_row(inst: FacilityInstance) -> Control:
 			row.add_child(rot)
 		"pipe":
 			info.add_child(_hint("管道不储水，只负责连通。"))
+		"valve":
+			var open := WaterNetwork.valve_open(iid)
+			info.add_child(_hint("水阀：%s · %s" % [
+				"开启" if open else "关闭",
+				"已接入水网" if nid != "" else "已隔断（开关仍可用）",
+			]))
+			var toggle := _btn("关闭" if open else "打开")
+			toggle.pressed.connect(func(): _set_valve_open(iid, not open))
+			row.add_child(toggle)
 	var del := _btn("确认拆除" if pending_demolish == inst.instance_id else "拆除")
 	del.pressed.connect(func(): _request_demolish(iid))
 	row.add_child(del)
@@ -1233,10 +1242,10 @@ func _network_card(snap: Dictionary) -> Control:
 	box.add_theme_constant_override("separation", 2)
 	card.add_child(box)
 	box.add_child(_label("网络 %s" % _short_network(String(snap.get("network_id", ""))), 16))
-	box.add_child(_hint("泵 %d · 箱 %d · 喷 %d · 管 %d · 成员 %d" % [
+	box.add_child(_hint("泵 %d · 箱 %d · 喷 %d · 阀 %d · 管 %d · 成员 %d" % [
 		int(snap.get("pump_count", 0)), int(snap.get("tank_count", 0)),
-		int(snap.get("sprinkler_count", 0)), int(snap.get("pipe_count", 0)),
-		int(snap.get("member_count", 0)),
+		int(snap.get("sprinkler_count", 0)), int(snap.get("valve_count", 0)),
+		int(snap.get("pipe_count", 0)), int(snap.get("member_count", 0)),
 	]))
 	var delta := int(snap.get("conservation_delta_mwu", 0))
 	box.add_child(_hint("储水 %.2f/%.2f WU · 需求 %.1f · 实灌 %.1f · 溢流 %.1f · 守恒Δ %d mWU" % [
@@ -1255,6 +1264,14 @@ func _set_tank_switch(instance_id: String, which: String, value: bool) -> void:
 	var res: Dictionary = WaterNetwork.command_device(instance_id, cmd, {"open": value})
 	if not bool(res.get("ok", false)):
 		GameManager.notify(String(res.get("message", "水箱开关失败")))
+		return
+	_rebuild()
+
+
+func _set_valve_open(instance_id: String, value: bool) -> void:
+	var res: Dictionary = WaterNetwork.command_device(instance_id, "set_valve_open", {"open": value})
+	if not bool(res.get("ok", false)):
+		GameManager.notify(String(res.get("message", "水阀开关失败")))
 		return
 	_rebuild()
 

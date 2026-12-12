@@ -149,6 +149,10 @@ func edge_count(resource_type: String) -> int:
 
 # ---------------------------------------------------------------- 内部：注册与拆解
 func _add_instance(inst: FacilityInstance) -> void:
+	# 关断设施（当前为水阀）不注册端口：拓扑上等价于“这段管被拔掉”，
+	# 两侧分量必须真正拆开；打开后由 sync_instance 重新接回。
+	if not bool(inst.configuration.get("flow_enabled", true)):
+		return
 	var def: Dictionary = BuildingManager.defs.get(inst.definition_id, {})
 	var by_res: Dictionary = {}
 	for p in FacilityPort.list_for(inst, def):
