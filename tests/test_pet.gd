@@ -271,7 +271,7 @@ func _test_low_frequency() -> void:
 # ---------------------------------------------------------------- P7
 func _test_migration() -> void:
 	print("[P7] 存档 v6 与 v5 → v6 迁移")
-	_check("当前存档版本是 6", SaveManager.SAVE_VERSION == 6, str(SaveManager.SAVE_VERSION))
+	_check("当前存档版本是最新的", SaveManager.SAVE_VERSION >= 6, str(SaveManager.SAVE_VERSION))
 	var v5 := {
 		"version": 5,
 		"calendar": {"day_index": 2, "total_minutes": 480, "day": 3, "season": 0, "year": 1},
@@ -282,7 +282,7 @@ func _test_migration() -> void:
 	var dec := SaveManager.decode_save_text(JSON.stringify(v5))
 	_check("v5 能 decode", bool(dec.get("ok", false)), str(dec))
 	var data: Dictionary = dec.get("details", {}).get("data", {})
-	_check("迁移到 v6", int(data.get("version", 0)) == 6, str(data.get("version", 0)))
+	_check("迁移到最新版本", int(data.get("version", 0)) == SaveManager.SAVE_VERSION, str(data.get("version", 0)))
 	_check("补出 pets 块", (data.get("pets", {}) as Dictionary).has("pets"), str(data.get("pets", {})))
 	_check("老档没有互动记录", ((data.get("pets", {}) as Dictionary).get("pets", {}) as Dictionary).is_empty(),
 		str((data.get("pets", {}) as Dictionary).get("pets", {})))

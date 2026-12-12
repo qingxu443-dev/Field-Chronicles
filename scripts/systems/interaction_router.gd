@@ -150,10 +150,10 @@ const TYPE_DEFS := {
 		"fail": "没什么可说的",
 	},
 	"market_board": {
-		"category": "narrative",
-		"business": "看行情板（D10 接订单）",
-		"save": "none",
-		"ok": "",
+		"category": "functional",
+		"business": "看行情板：今日报价、商店库存与收购订单（D10）",
+		"save": "market",
+		"ok": "翻开了价目册，行情和收购单都在上面",
 		"fail": "行情板被收起来了",
 	},
 	"variety_showcase": {
@@ -166,7 +166,7 @@ const TYPE_DEFS := {
 }
 
 ## 存档字段 → 允许的映射（"none" 表示不依赖存档块）
-const SAVE_FIELDS := ["calendar", "economy", "inventory", "kitchen", "soil", "buildings", "containers", "room_state", "player", "npcs", "pets", "none"]
+const SAVE_FIELDS := ["calendar", "economy", "inventory", "kitchen", "soil", "buildings", "containers", "room_state", "player", "npcs", "pets", "market", "none"]
 
 ## 门在房间里自动生成，一共 3 个房间 → 3 个出口目标
 const ROOM_IDS := ["house", "warehouse", "shop"]
@@ -453,6 +453,8 @@ func _service_of(action_type: String) -> String:
 			return "PetManager（状态 / 亲密 / 冷却）"
 		"dialogue":
 			return "NpcManager（日程 / 关系 / 委托）"
+		"market_board":
+			return "EconomyManager（统一报价）+ MarketManager（库存 / 订单）"
 		"journal":
 			return "日记（D8）"
 		_:
@@ -476,6 +478,8 @@ func _prerequisite_text(d: Dictionary) -> String:
 			return "NPC 此刻必须在这一间房（按日程）"
 		"pet":
 			return "宠物必须在当前房间且已经认识"
+		"market_board":
+			return "行情每天刷新；订单过期作废且不扣物品"
 		_:
 			return "无"
 
@@ -697,6 +701,9 @@ func _dispatch(d: Dictionary, ctx: Dictionary) -> Dictionary:
 			return _ok(d)
 		"knowledge":
 			_open_panel("codex")
+			return _ok(d)
+		"market_board":
+			_open_panel("market")
 			return _ok(d)
 		"pet":
 			var pid := _pet_of(d, ctx)

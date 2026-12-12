@@ -9,7 +9,7 @@ var modes: Array = []
 var exit_hits := 0
 
 const ROOMS := ["house", "warehouse", "shop"]
-const NARRATIVE_ONLY := ["say", "wardrobe", "fireplace", "music", "dialogue", "deed_archive", "market_board", "variety_showcase"]
+const NARRATIVE_ONLY := ["say", "wardrobe", "fireplace", "music", "dialogue", "deed_archive", "variety_showcase"]
 
 
 func _ready() -> void:
@@ -121,7 +121,7 @@ func _test_types() -> void:
 			narrative += 1
 	_check("所有 action_type 都在白名单", bad_type == 0, "越界 %d" % bad_type)
 	_check("所有目标都有合法分类", bad_cat == 0, "非法 %d" % bad_cat)
-	_check("功能类 22 个 / 叙事类 5 个（D6 衣柜/壁炉、D7 两条 NPC 对话、D8 书桌日记、D9 三只宠物都转功能）", functional == 22 and narrative == 5, "%d/%d" % [functional, narrative])
+	_check("功能类 23 个 / 叙事类 4 个（D6 衣柜/壁炉、D7 NPC 对话、D8 日记、D9 宠物、D10 行情板都转功能）", functional == 23 and narrative == 4, "%d/%d" % [functional, narrative])
 	var exit_cat := true
 	for r in ROOMS:
 		var d := InteractionRouter.definition("%s_door" % String(r))
@@ -335,6 +335,9 @@ func _test_panel_routing() -> void:
 	modes.clear()
 	InteractionRouter.request("shop_seed_bin")
 	_check("种子柜复用 shop 面板", modes == ["shop"], str(modes))
+	modes.clear()
+	InteractionRouter.request("shop_price_board")
+	_check("价目册 → market 面板（D10 订单入口）", modes == ["market"], str(modes))
 	modes.clear()
 	InteractionRouter.request("warehouse_ledger")
 	_check("台账复用 warehouse 面板", modes == ["warehouse"], str(modes))

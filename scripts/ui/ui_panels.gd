@@ -114,6 +114,7 @@ func _build() -> void:
 		"warehouse": _build_warehouse()
 		"container": _build_container()
 		"shop": _build_shop()
+		"market": _build_market()
 		"codex": _build_codex()
 		"journal": _build_journal()
 		"research": _build_research()
@@ -278,11 +279,17 @@ func _build_shop() -> void:
 		if not can:
 			name_l.modulate = Color(1, 1, 1, 0.55)
 		row.add_child(name_l)
-		row.add_child(_label("%d 天 · %.1f 金" % [int(float(def.get("grow_days", 5.0))), float(EconomyManager.seed_price(crop_id))]))
-		var b1 := _btn("买 1")
+		var seed_id := CropManager.get_seed_item(crop_id)
+		var sq := EconomyManager.quote(seed_id, 1, "buy")
+		row.add_child(_label("%d 天 · %d 金 · %s" % [int(float(def.get("grow_days", 5.0))),
+			int(sq.get("unit", EconomyManager.seed_price(crop_id))), MarketManager.stock_text(seed_id)]))
+		var sold_out := MarketManager.is_sold_out(seed_id)
+		var b1 := _btn("售罄" if sold_out else "买 1")
+		b1.disabled = sold_out
 		b1.pressed.connect(_on_buy.bind(crop_id, 1))
 		row.add_child(b1)
 		var b5 := _btn("买 5")
+		b5.disabled = sold_out
 		b5.pressed.connect(_on_buy.bind(crop_id, 5))
 		row.add_child(b5)
 		v.add_child(row)
@@ -301,7 +308,8 @@ func _build_shop() -> void:
 		var fname := _label(String(idef.get("name", item_id)))
 		fname.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		frow.add_child(fname)
-		frow.add_child(_label("%d 金" % int(idef.get("price", 0))))
+		var fq := EconomyManager.quote(String(item_id), 1, "buy")
+		frow.add_child(_label("%d 金 · %s" % [int(fq.get("unit", idef.get("price", 0))), MarketManager.stock_text(String(item_id))]))
 		var fb := _btn("买 1")
 		fb.pressed.connect(_on_buy_item.bind(String(item_id), 1))
 		frow.add_child(fb)
@@ -323,8 +331,10 @@ func _build_shop() -> void:
 		var pn := _label(String(fd.get("name", fid)))
 		pn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		prow.add_child(pn)
-		prow.add_child(_label("%d 金" % int(fd.get("price", 8))))
-		var pb := _btn("买 1")
+		var pq := EconomyManager.quote(fid, 1, "buy")
+		prow.add_child(_label("%d 金 · %s" % [int(pq.get("unit", fd.get("price", 8))), MarketManager.stock_text(fid)]))
+		var pb := _btn("售罄" if MarketManager.is_sold_out(fid) else "买 1")
+		pb.disabled = MarketManager.is_sold_out(fid)
 		pb.pressed.connect(_on_buy_item.bind(fid, 1))
 		prow.add_child(pb)
 		v.add_child(prow)
@@ -422,7 +432,7 @@ func _build_journal() -> void:
 	var bar := HBoxContainer.new()
 	body.add_child(bar)
 	var filters := [["", "全部"], ["plant", "播种"], ["harvest", "收获"], ["season", "季节"],
-		["research", "研究"], ["dialogue", "对话"], ["quest", "委托"], ["pet", "宠物"]]
+		["research", "研究"], ["dialogue", "对话"], ["quest", "委托"], ["pet", "宠物"], ["order", "订单"]]
 	for f in filters:
 		var val := String(f[0])
 		var b := _btn(String(f[1]))
@@ -768,29 +778,114 @@ func _on_take(item_id: String, count: int) -> void:
 
 
 func _on_sell(item_id: String, count: int) -> void:
-	EconomyManager.sell_item(item_id, count)
+	MarketManager.sell(item_id, count)
 	host.call("update_hud")
 	_rebuild()
 
 
 func _on_buy(crop_id: String, count: int) -> void:
-	EconomyManager.buy_seed(crop_id, count)
+	MarketManager.buy(CropManager.get_seed_item(crop_id), count)
 	host.call("update_hud")
 	_rebuild()
 
 
 func _on_buy_item(item_id: String, count: int) -> void:
-	var price := int(InventoryManager.get_def(item_id).get("price", 0)) * count
-	if price <= 0 or not EconomyManager.can_afford(price):
-		GameManager.notify("金币不够")
-		_rebuild()
-		return
-	if not EconomyManager.spend(price):
-		GameManager.notify("金币不够")
-		_rebuild()
-		return
-	InventoryManager.add_item(item_id, count)
-	GameManager.notify("买下 %s x%d" % [InventoryManager.item_name(item_id), count])
+	MarketManager.buy(item_id, count)
+	host.call("update_hud")
+	_rebuild()
+
+
+## 行情板：今日报价、库存与收购订单（订单交付只在这里和面板按钮走同一条事务）
+func _build_market() -> void:
+	title.text = "行情与收购 · 资金 %d 金币" % EconomyManager.money
+	var v := _make_scroll()
+	v.add_child(_section("今日行情 · %s（%s）" % [MarketManager.shop_name, TimeManager.get_date_string()]))
+	for item_id in MarketManager.shop_items():
+		var iid := String(item_id)
+		var q := MarketManager.quote(iid, 1, "buy")
+		var row := HBoxContainer.new()
+		var icon := TextureRect.new()
+		icon.texture = host.call("icon_for_item", iid)
+		icon.custom_minimum_size = Vector2(32, 32)
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		row.add_child(icon)
+		var nm := _label(InventoryManager.item_name(iid))
+		nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(nm)
+		row.add_child(_label("%d 金 · %s" % [int(q.get("unit", 0)), MarketManager.stock_text(iid)]))
+		var sold_out := MarketManager.is_sold_out(iid)
+		var b := _btn("售罄" if sold_out else "买 1")
+		b.disabled = sold_out
+		b.pressed.connect(_on_buy_item.bind(iid, 1))
+		row.add_child(b)
+		v.add_child(row)
+	v.add_child(_hint("报价 = 基准价 × 季节 × 供需 × 当日浮动，%d 分钟一档；库存每天清晨补货，售罄要等明天。" % EconomyManager.QUOTE_TTL_MINUTES))
+	v.add_child(_hint("想卖农产品去柜台（价格同这份报价）。"))
+
+	v.add_child(HSeparator.new())
+	var view := MarketManager.orders_view()
+	v.add_child(_section("进行中的收购订单"))
+	var act: Array = view["active"]
+	if act.is_empty():
+		v.add_child(_hint("现在没有接下的订单。"))
+	for o in act:
+		var od: Dictionary = o
+		var r1 := HBoxContainer.new()
+		var t1 := _label("%s · %s x%d" % [String(od["title"]), String(od["item_name"]), int(od["need"])])
+		t1.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		r1.add_child(t1)
+		r1.add_child(_label("进度 %d/%d · 剩 %d 天" % [int(od["have"]), int(od["need"]), int(od["days_left"])]))
+		var db := _btn("交付")
+		db.disabled = not bool(od["ready"])
+		db.pressed.connect(_on_deliver_order.bind(String(od["id"])))
+		r1.add_child(db)
+		v.add_child(r1)
+
+	v.add_child(_section("可接的收购订单"))
+	var av: Array = view["available"]
+	if av.is_empty():
+		v.add_child(_hint("今天的收购单都接完了，明天再来看看。"))
+	for o in av:
+		var od2: Dictionary = o
+		var r2 := HBoxContainer.new()
+		var t2 := _label("%s · %s x%d" % [String(od2["title"]), String(od2["item_name"]), int(od2["need"])])
+		t2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		r2.add_child(t2)
+		r2.add_child(_label("报酬 %d 金 · %d 天内" % [int(od2["reward"]), int(od2["days"])]))
+		var ab := _btn("接下")
+		ab.pressed.connect(_on_accept_order.bind(String(od2["id"])))
+		r2.add_child(ab)
+		v.add_child(r2)
+
+	var done: Array = view["done"]
+	if not done.is_empty():
+		v.add_child(_section("已完成 / 已过期"))
+		for o in done:
+			var od3: Dictionary = o
+			v.add_child(_hint("· %s — %s" % [String(od3["title"]), String(od3["status_name"])]))
+
+	v.add_child(HSeparator.new())
+	v.add_child(_section("最近交易"))
+	var trs := MarketManager.trade_log(5)
+	if trs.is_empty():
+		v.add_child(_hint("还没有交易记录。"))
+	for t in trs:
+		var tr: Dictionary = t
+		v.add_child(_hint("· %s %s x%d · %+d 金（第 %d 天）" % [String(tr.get("result", "")),
+			InventoryManager.item_name(String(tr.get("item", ""))), int(tr.get("count", 0)),
+			int(tr.get("money_delta", 0)), int(tr.get("day_index", 0))]))
+	v.add_child(_hint("交易日志只用于核对与日记摘要，真实状态以背包、库存和资金为准。"))
+
+
+func _on_accept_order(order_id: String) -> void:
+	MarketManager.accept_order(order_id)
+	host.call("update_hud")
+	_rebuild()
+
+
+func _on_deliver_order(order_id: String) -> void:
+	MarketManager.deliver_order(order_id)
 	host.call("update_hud")
 	_rebuild()
 

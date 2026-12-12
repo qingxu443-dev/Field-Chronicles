@@ -23,7 +23,7 @@ func _ready() -> void:
 	_check("工具栏有槽位", toolbar.get_child_count() >= 4, "children=%d" % toolbar.get_child_count())
 
 	var panels: Control = hud.get("panels")
-	for mode in ["inventory", "warehouse", "shop", "codex", "journal", "research", "pet", "kitchen", "pause", "save"]:
+	for mode in ["inventory", "warehouse", "shop", "market", "codex", "journal", "research", "pet", "kitchen", "pause", "save"]:
 		hud.call("open_panel", mode)
 		await get_tree().process_frame
 		_check("面板可打开: %s" % mode, panels.visible)
@@ -61,9 +61,25 @@ func _ready() -> void:
 	panels.call("close")
 	await get_tree().process_frame
 
+	# 行情板：今日报价 + 收购订单
+	hud.call("open_panel", "market")
+	await get_tree().process_frame
+	_check("行情面板标题带收购", String(panels.get("title").text).contains("行情"), String(panels.get("title").text))
+	_check("行情面板有内容", (panels.get("body") as Node).get_child_count() > 0)
+	panels.call("close")
+	await get_tree().process_frame
+
 	hud.call("toggle_map")
 	await get_tree().process_frame
 	_check("地图可切换", hud.get("map_view").visible)
+	# 行情板：今日报价 + 收购订单
+	hud.call("open_panel", "market")
+	await get_tree().process_frame
+	_check("行情面板标题带收购", String(panels.get("title").text).contains("行情"), String(panels.get("title").text))
+	_check("行情面板有内容", (panels.get("body") as Node).get_child_count() > 0)
+	panels.call("close")
+	await get_tree().process_frame
+
 	hud.call("toggle_map")
 
 	# 玩家工具流程
