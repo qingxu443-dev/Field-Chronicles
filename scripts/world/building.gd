@@ -2,17 +2,22 @@ extends StaticBody2D
 ## 建筑实体：独立碰撞 + 位置数据 + 交互点
 
 var building_id: String = ""
+var instance_id: String = ""
 var cell: Vector2i = Vector2i.ZERO
+var orientation: int = 0
 var size_cells: Vector2i = Vector2i(1, 1)
 var interact: String = ""
 var prompt: String = ""
 var interact_point: Vector2 = Vector2.ZERO
 
 
-func setup(def: Dictionary, cell_pos: Vector2i) -> void:
+func setup(def: Dictionary, cell_pos: Vector2i, p_instance_id: String = "", p_orientation: int = 0) -> void:
 	building_id = String(def.get("id", "building"))
+	instance_id = p_instance_id if p_instance_id != "" else building_id
 	cell = cell_pos
-	size_cells = Vector2i(int(def["size"][0]), int(def["size"][1]))
+	orientation = FacilityInstance.normalize_orientation(p_orientation)
+	var base := Vector2i(int(def["size"][0]), int(def["size"][1]))
+	size_cells = FacilityInstance.rotated_size(base, orientation)
 	interact = String(def.get("interact", ""))
 	prompt = String(def.get("prompt", ""))
 

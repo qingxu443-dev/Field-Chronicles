@@ -2,6 +2,9 @@
   {
     "id": "house",
     "name": "农舍",
+    "category": "building",
+    "rotation_policy": "free",
+    "max_instances": 1,
     "sprite": "res://art/building_house.png",
     "size": [
       5,
@@ -17,6 +20,9 @@
   {
     "id": "warehouse",
     "name": "仓库",
+    "category": "building",
+    "rotation_policy": "free",
+    "max_instances": 1,
     "sprite": "res://art/building_warehouse.png",
     "size": [
       5,
@@ -32,6 +38,9 @@
   {
     "id": "shop",
     "name": "种子商店",
+    "category": "building",
+    "rotation_policy": "free",
+    "max_instances": 1,
     "sprite": "res://art/building_shop.png",
     "size": [
       4,
@@ -47,6 +56,9 @@
   {
     "id": "workshop",
     "name": "工坊",
+    "category": "building",
+    "rotation_policy": "free",
+    "max_instances": 1,
     "sprite": "res://art/building_workshop.png",
     "size": [
       5,
@@ -64,6 +76,9 @@
   {
     "id": "storage",
     "name": "储藏室",
+    "category": "building",
+    "rotation_policy": "free",
+    "max_instances": 1,
     "sprite": "res://art/building_storage.png",
     "size": [
       4,
@@ -81,6 +96,9 @@
   {
     "id": "workroom",
     "name": "工作间",
+    "category": "building",
+    "rotation_policy": "free",
+    "max_instances": 1,
     "sprite": "res://art/building_workroom.png",
     "size": [
       4,

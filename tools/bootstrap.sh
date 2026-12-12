@@ -75,6 +75,8 @@ if [ "$RUN_TESTS" = 1 ]; then
   "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_npc_identity.tscn
   "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_tools.tscn
   "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_simulation_batch_time.tscn
+  "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_facility_registry.tscn
+  "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_facility_placement.tscn
 fi
 
 echo "[bootstrap] 现在可以 F5 运行，或： \"$GODOT_BIN\" --path \"$ROOT\""

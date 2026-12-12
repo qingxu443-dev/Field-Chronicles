@@ -1,14 +1,14 @@
 extends Node
-## BuildingManager —— 数据驱动的建筑放置、碰撞与交互点
+## BuildingManager —— 数据驱动的设施实例放置、空间查询与表现节点
 ##
-## 放置策略：
-## - 只有 default_enabled 不为 false 的建筑会在开局按 default_cell 摆上地图；
-## - 工坊/储藏室/工作间这类「施工产物」默认不在图上，等施工订单完工后由
-##   place_building() 落位，落位前用 can_place_building() 做占用校验。
+## P2 改造：
+## - `instances` 是权威数据，`placements` 只是兼容旧存档/旧调用的投影；
+## - 每台设施有稳定 `instance_id`，同一定义可存在多个实例；
+## - 占用、旋转、交互点和端口位置都由 FacilityInstance 计算；
+## - 空间查询走 FacilitySpatialIndex，不再每次遍历全部设施。
 
 signal buildings_changed
 
-const BUILDINGS_PATH := "res://data/buildings.json"
 const BUILDING_SCENE := preload("res://scripts/world/building.gd")
 
 ## 与 FarmWorld 保持一致的私用判定（这里独立算一份，测试与无场景环境也能校验）
@@ -16,8 +16,11 @@ const FARM_MARGIN := 1
 const SPAWN_CLEAR := 3.0
 
 var defs: Dictionary = {}
-var placements: Array = []      # [{id: String, cell: [x, y]}]
+var instances: Array = []      # Array[FacilityInstance]
+var placements: Array = []     # 兼容投影：[{id, cell, instance_id, definition_id, orientation, state, ...}]
 var nodes: Array = []
+var spatial := FacilitySpatialIndex.new()
+var next_instance_seq: int = 0
 var container: Node2D = null
 
 
@@ -26,32 +29,37 @@ func _ready() -> void:
 
 
 func _load_defs() -> void:
-	var f := FileAccess.open(BUILDINGS_PATH, FileAccess.READ)
-	if f == null:
-		push_error("无法读取 buildings.json")
+	if FacilityRegistry == null:
+		push_error("FacilityRegistry 未加载")
 		return
-	var data: Variant = JSON.parse_string(f.get_as_text())
-	if typeof(data) != TYPE_ARRAY:
-		return
-	for d in data:
-		defs[String(d["id"])] = d
+	FacilityRegistry.ensure_loaded()
+	defs = FacilityRegistry.definitions
 
 
+func reload_defs() -> void:
+	_load_defs()
+
+
+# ---------------------------------------------------------------- 生成与重建
 func spawn_all(parent: Node2D) -> void:
 	container = parent
-	if placements.is_empty():
+	if instances.is_empty() and placements.is_empty():
 		_default_placements()
 	_rebuild()
 
 
 func _default_placements() -> void:
-	placements.clear()
+	clear_all(true)
 	for id in defs.keys():
 		var def: Dictionary = defs[id]
 		if not bool(def.get("default_enabled", true)):
 			continue
 		var c: Array = def.get("default_cell", [0, 0])
-		placements.append({"id": id, "cell": [int(c[0]), int(c[1])]})
+		var inst := FacilityInstance.new()
+		inst.setup("bldg_%s" % String(id), String(id),
+			Vector2i(int(c[0]), int(c[1])), 0, FacilityInstance.STATE_ACTIVE)
+		_append_instance(inst)
+	_sync_placements()
 
 
 func _rebuild() -> void:
@@ -59,23 +67,54 @@ func _rebuild() -> void:
 		if is_instance_valid(n):
 			n.queue_free()
 	nodes.clear()
-	if container == null:
-		return
-	for p in placements:
-		_spawn(String(p["id"]), Vector2i(int(p["cell"][0]), int(p["cell"][1])))
+	if container != null:
+		for inst in instances:
+			_spawn_instance(inst)
+	_sync_placements()
 	buildings_changed.emit()
 
 
-func _spawn(id: String, cell: Vector2i) -> void:
-	if not defs.has(id):
+func _spawn_instance(inst: FacilityInstance) -> void:
+	if container == null or not defs.has(inst.definition_id):
 		return
 	var node: StaticBody2D = BUILDING_SCENE.new()
-	node.name = "Building_%s" % id
-	node.setup(defs[id], cell)
+	node.name = "Building_%s" % inst.instance_id
+	node.setup(defs[inst.definition_id], inst.cell, inst.instance_id, inst.orientation)
 	container.add_child(node)
 	nodes.append(node)
 
 
+func _append_instance(inst: FacilityInstance) -> void:
+	instances.append(inst)
+	spatial.add(inst, _definition_size(inst.definition_id))
+	_bump_sequence(inst.instance_id)
+
+
+func _sync_placements() -> void:
+	placements.clear()
+	for inst in instances:
+		placements.append(inst.to_legacy_dict())
+
+
+func _free_node(instance_id: String) -> void:
+	var kept: Array = []
+	for n in nodes:
+		if not is_instance_valid(n):
+			continue
+		if String(n.instance_id) == instance_id:
+			n.queue_free()
+		else:
+			kept.append(n)
+	nodes = kept
+
+
+func _world_minutes() -> int:
+	if TimeManager != null and TimeManager.has_method("get_world_minutes_total"):
+		return TimeManager.get_world_minutes_total()
+	return 0
+
+
+# ---------------------------------------------------------------- 交互
 func get_nearest_interactable(pos: Vector2, max_dist: float = 64.0) -> Dictionary:
 	var best: Dictionary = {}
 	var best_d := max_dist
@@ -85,66 +124,107 @@ func get_nearest_interactable(pos: Vector2, max_dist: float = 64.0) -> Dictionar
 		var d: float = n.distance_to_point(pos)
 		if d < best_d:
 			best_d = d
-			best = {"id": n.building_id, "interact": n.interact, "prompt": n.prompt, "node": n}
+			best = {
+				"id": n.building_id,
+				"instance_id": n.instance_id,
+				"interact": n.interact,
+				"prompt": n.prompt,
+				"node": n,
+			}
 	return best
 
 
-# ---------------------------------------------------------------- 放置查询
+# ---------------------------------------------------------------- 兼容查询
 func has_def(id: String) -> bool:
 	return defs.has(id)
 
 
 func is_placed(id: String) -> bool:
-	for p in placements:
-		if String(p["id"]) == id:
+	for inst in instances:
+		if inst.definition_id == id:
 			return true
 	return false
 
 
 func placed_cell(id: String) -> Vector2i:
-	for p in placements:
-		if String(p["id"]) == id:
-			return Vector2i(int(p["cell"][0]), int(p["cell"][1]))
+	for inst in instances:
+		if inst.definition_id == id:
+			return inst.cell
 	return Vector2i(-1, -1)
 
 
 func size_of(id: String) -> Vector2i:
-	var s: Array = (defs.get(id, {}) as Dictionary).get("size", [1, 1])
-	return Vector2i(int(s[0]), int(s[1]))
+	return _definition_size(id)
 
 
-func footprint_at(id: String, cell: Vector2i) -> Rect2i:
-	return Rect2i(cell, size_of(id))
+func footprint_at(id: String, cell: Vector2i, orientation: int = 0) -> Rect2i:
+	return Rect2i(cell, FacilityInstance.rotated_size(_definition_size(id), orientation))
 
 
-## 未放置的建筑返回空矩形，避免原点矩形误伤其他系统
+## 未放置的定义返回空矩形，避免原点矩形误伤其他系统
 func footprint_of(id: String) -> Rect2i:
-	if not is_placed(id):
-		return Rect2i()
-	return footprint_at(id, placed_cell(id))
+	for inst in instances:
+		if inst.definition_id == id:
+			return inst.footprint(_definition_size(id))
+	return Rect2i()
 
 
 func all_footprints() -> Array:
 	var out: Array = []
-	for p in placements:
-		var id := String(p["id"])
-		out.append(footprint_at(id, Vector2i(int(p["cell"][0]), int(p["cell"][1]))))
+	for inst in instances:
+		out.append(inst.footprint(_definition_size(inst.definition_id)))
 	return out
 
 
 func placed_ids() -> Array:
 	var out: Array = []
-	for p in placements:
-		out.append(String(p["id"]))
+	for inst in instances:
+		out.append(inst.definition_id)
+	return out
+
+
+func get_instance(instance_id: String) -> FacilityInstance:
+	for inst in instances:
+		if inst.instance_id == instance_id:
+			return inst
+	return null
+
+
+func instances_at(cell: Vector2i) -> Array:
+	var out: Array = []
+	for id in spatial.at(cell):
+		var inst := get_instance(String(id))
+		if inst != null:
+			out.append(inst)
+	return out
+
+
+func instances_in(rect: Rect2i) -> Array:
+	var out: Array = []
+	for id in spatial.in_rect(rect):
+		var inst := get_instance(String(id))
+		if inst != null:
+			out.append(inst)
+	return out
+
+
+func instance_ids() -> Array:
+	var out: Array = []
+	for inst in instances:
+		out.append(inst.instance_id)
 	return out
 
 
 # ---------------------------------------------------------------- 放置校验
 ## 返回 {ok, reason, cells}：cells 是被占住的格子（调试/画提示用）
-func can_place_building(id: String, cell: Vector2i) -> Dictionary:
+func can_place_building(id: String, cell: Vector2i, orientation: int = 0,
+		ignore_instance_id: String = "") -> Dictionary:
 	if not defs.has(id):
 		return {"ok": false, "reason": "没有这种建筑：%s" % id}
-	var fp := footprint_at(id, cell)
+	var o := FacilityInstance.normalize_orientation(orientation)
+	if o != 0 and not bool((defs[id] as Dictionary).get("capabilities", []).has("can_rotate")):
+		return {"ok": false, "reason": "这种设施不能旋转"}
+	var fp := footprint_at(id, cell, o)
 	# 地图边界
 	if fp.position.x < 0 or fp.position.y < 0 \
 			or fp.end.x > WorldManager.MAP_W or fp.end.y > WorldManager.MAP_H:
@@ -171,52 +251,149 @@ func can_place_building(id: String, cell: Vector2i) -> Dictionary:
 				return {"ok": false, "reason": "不能压在道路上"}
 			if _is_forest(c):
 				return {"ok": false, "reason": "林子太密，先清一片地"}
-	# 已有建筑（留一格间距）
-	for p in placements:
-		if String(p["id"]) == id:
+	# 已有设施（留一格间距）
+	for inst in instances:
+		if inst.instance_id == ignore_instance_id:
 			continue
-		var other := footprint_at(String(p["id"]), Vector2i(int(p["cell"][0]), int(p["cell"][1])))
+		var other: Rect2i = inst.footprint(_definition_size(inst.definition_id))
 		if fp.grow(1).intersects(other):
-			return {"ok": false, "reason": "和%s挨得太近" % String((defs.get(String(p["id"]), {}) as Dictionary).get("name", p["id"]))}
+			return {"ok": false, "reason": "和%s挨得太近" % String((defs.get(inst.definition_id, {}) as Dictionary).get("name", inst.definition_id))}
 	# 树木/石头等世界物件（留一格缓冲）
-	for o in _world_objects():
-		var oc := Vector2i(int((o as Dictionary).get("cell", Vector2i.ZERO).x), int((o as Dictionary).get("cell", Vector2i.ZERO).y))
+	for obj in _world_objects():
+		var oc := Vector2i(int((obj as Dictionary).get("cell", Vector2i.ZERO).x), int((obj as Dictionary).get("cell", Vector2i.ZERO).y))
 		if fp.grow(1).has_point(oc):
 			return {"ok": false, "reason": "得先清掉这里的树石"}
 	return {"ok": true, "reason": "", "cells": _cells_of(fp)}
 
 
-## 落位：成功返回 ok，失败不改任何状态
+## 通用放置：同一定义可放多个实例，是否限量由定义的 max_instances 决定。
+func place_facility(definition_id: String, cell: Vector2i, orientation: int = 0,
+		options: Dictionary = {}) -> Dictionary:
+	if not defs.has(definition_id):
+		return {"ok": false, "message": "没有这种设施：%s" % definition_id}
+	var def: Dictionary = defs[definition_id]
+	var o := FacilityInstance.normalize_orientation(orientation)
+	if o != 0 and not (def.get("capabilities", []) as Array).has("can_rotate"):
+		return {"ok": false, "message": "这种设施不能旋转"}
+	var limit := maxi(int(def.get("max_instances", 0)), 0)
+	if limit > 0:
+		var count := 0
+		for inst in instances:
+			if inst.definition_id == definition_id:
+				count += 1
+		if count >= limit:
+			return {"ok": false, "message": "%s最多只能建 %d 个" % [String(def.get("name", definition_id)), limit]}
+	var chk := can_place_building(definition_id, cell, o)
+	if not bool(chk.get("ok", false)):
+		return {"ok": false, "message": String(chk.get("reason", "放不下"))}
+
+	var iid := String(options.get("instance_id", ""))
+	if iid == "":
+		iid = _new_instance_id()
+	if get_instance(iid) != null:
+		return {"ok": false, "message": "实例 ID 已存在：%s" % iid}
+	var inst := FacilityInstance.new()
+	inst.setup(iid, definition_id, cell, o,
+		String(options.get("state", FacilityInstance.STATE_ACTIVE)))
+	inst.created_world_minutes = _world_minutes()
+	inst.last_changed_world_minutes = inst.created_world_minutes
+	var cfg: Variant = options.get("configuration", {})
+	inst.configuration = cfg.duplicate(true) if cfg is Dictionary else {}
+	_append_instance(inst)
+	_spawn_instance(inst)
+	_sync_placements()
+	buildings_changed.emit()
+	return {"ok": true, "message": "已放置%s" % String(def.get("name", definition_id)), "instance_id": iid}
+
+
+## 旧 API：保持“每个定义只放一个”的语义，供现有施工/开局调用。
 func place_building(id: String, cell: Vector2i) -> Dictionary:
 	if is_placed(id):
 		return {"ok": false, "message": "%s已经建好了" % String((defs[id] as Dictionary).get("name", id))}
-	var chk := can_place_building(id, cell)
-	if not bool(chk.get("ok", false)):
-		return {"ok": false, "message": String(chk.get("reason", "放不下"))}
-	placements.append({"id": id, "cell": [cell.x, cell.y]})
-	if container != null:
-		_spawn(id, cell)
-	buildings_changed.emit()
-	return {"ok": true, "message": "已放置%s" % String((defs[id] as Dictionary).get("name", id))}
+	var res := place_facility(id, cell, 0)
+	if not bool(res.get("ok", false)):
+		return {"ok": false, "message": String(res.get("message", "放不下"))}
+	return {"ok": true, "message": String(res.get("message", "已放置"))}
 
 
-## 供测试/迁移使用：直接落位不做校验
+## 供测试/迁移使用：直接落位不做校验，仍保持旧 API 的“单实例”语义。
 func force_place(id: String, cell: Vector2i) -> void:
 	if is_placed(id):
 		return
-	placements.append({"id": id, "cell": [cell.x, cell.y]})
-	if container != null:
-		_spawn(id, cell)
+	var inst := FacilityInstance.new()
+	inst.setup(_new_instance_id(), id, cell, 0, FacilityInstance.STATE_ACTIVE)
+	inst.created_world_minutes = _world_minutes()
+	inst.last_changed_world_minutes = inst.created_world_minutes
+	_append_instance(inst)
+	_spawn_instance(inst)
+	_sync_placements()
 	buildings_changed.emit()
 
 
+func remove_facility(instance_id: String) -> bool:
+	var idx := -1
+	for i in instances.size():
+		if instances[i].instance_id == instance_id:
+			idx = i
+			break
+	if idx < 0:
+		return false
+	spatial.remove(instance_id)
+	_free_node(instance_id)
+	instances.remove_at(idx)
+	_sync_placements()
+	buildings_changed.emit()
+	return true
+
+
+## 旧 API：删除该定义的第一个实例。
 func remove_building(id: String) -> bool:
-	for i in placements.size():
-		if String(placements[i]["id"]) == id:
-			placements.remove_at(i)
-			_rebuild()
-			return true
+	for inst in instances:
+		if inst.definition_id == id:
+			return remove_facility(inst.instance_id)
 	return false
+
+
+func rotate_facility(instance_id: String, delta: int = 1) -> Dictionary:
+	var inst := get_instance(instance_id)
+	if inst == null:
+		return {"ok": false, "message": "没有这个设施实例"}
+	var def: Dictionary = defs.get(inst.definition_id, {})
+	if not (def.get("capabilities", []) as Array).has("can_rotate"):
+		return {"ok": false, "message": "这种设施不能旋转"}
+	var new_o := FacilityInstance.normalize_orientation(inst.orientation + delta)
+	var chk := can_place_building(inst.definition_id, inst.cell, new_o, inst.instance_id)
+	if not bool(chk.get("ok", false)):
+		return {"ok": false, "message": String(chk.get("reason", "旋转后放不下"))}
+	inst.orientation = new_o
+	inst.last_changed_world_minutes = _world_minutes()
+	spatial.add(inst, _definition_size(inst.definition_id))
+	_rebuild()
+	return {"ok": true, "message": "已旋转", "orientation": new_o}
+
+
+func set_instance_state(instance_id: String, state: String) -> bool:
+	if not FacilityInstance.STATES.has(state):
+		return false
+	var inst := get_instance(instance_id)
+	if inst == null:
+		return false
+	inst.state = state
+	inst.last_changed_world_minutes = _world_minutes()
+	buildings_changed.emit()
+	return true
+
+
+func clear_all(reset_sequence: bool = true) -> void:
+	for n in nodes:
+		if is_instance_valid(n):
+			n.queue_free()
+	nodes.clear()
+	instances.clear()
+	placements.clear()
+	spatial.clear()
+	if reset_sequence:
+		next_instance_seq = 0
 
 
 # ---------------------------------------------------------------- 地形判定（与 FarmWorld 同公式）
@@ -305,14 +482,82 @@ func _cells_of(fp: Rect2i) -> Array:
 	return out
 
 
+# ---------------------------------------------------------------- 内部
+func _definition_size(id: String) -> Vector2i:
+	var d: Dictionary = defs.get(id, {})
+	var fp: Array = d.get("footprint", d.get("size", [1, 1]))
+	return Vector2i(maxi(int(fp[0]), 1), maxi(int(fp[1]), 1))
+
+
+func _new_instance_id() -> String:
+	while true:
+		next_instance_seq += 1
+		var candidate := "fi_%06d" % next_instance_seq
+		if get_instance(candidate) == null:
+			return candidate
+	return "fi_000001"
+
+
+func _bump_sequence(instance_id: String) -> void:
+	if not instance_id.begins_with("fi_"):
+		return
+	var n := int(instance_id.substr(3))
+	if n > next_instance_seq:
+		next_instance_seq = n
+
+
+# ---------------------------------------------------------------- 存档
 func serialize() -> Dictionary:
-	return {"placements": placements.duplicate(true)}
+	return {
+		"schema_version": 2,
+		"next_instance_seq": next_instance_seq,
+		"instances": _serialize_instances(),
+		# 兼容投影：旧代码/旧工具仍可读 placements
+		"placements": placements.duplicate(true),
+	}
+
+
+func _serialize_instances() -> Array:
+	var out: Array = []
+	for inst in instances:
+		out.append(inst.to_dict())
+	return out
 
 
 func deserialize(d: Dictionary) -> void:
+	var raw_instances: Variant = d.get("instances", null)
+	if raw_instances is Array:
+		clear_all(false)
+		next_instance_seq = maxi(int(d.get("next_instance_seq", 0)), 0)
+		for raw in raw_instances:
+			if typeof(raw) != TYPE_DICTIONARY:
+				continue
+			var inst := FacilityInstance.from_dict(raw)
+			if inst.instance_id == "":
+				inst.instance_id = _new_instance_id()
+			if inst.definition_id == "":
+				continue
+			if get_instance(inst.instance_id) != null:
+				inst.instance_id = _new_instance_id()
+			_append_instance(inst)
+		_rebuild()
+		return
+
 	var p: Array = d.get("placements", [])
 	if p.is_empty():
 		_default_placements()
-	else:
-		placements = p.duplicate(true)
+		_rebuild()
+		return
+	clear_all(false)
+	for raw in p:
+		if typeof(raw) != TYPE_DICTIONARY:
+			continue
+		var entry: Dictionary = raw
+		var inst := FacilityInstance.from_dict(entry)
+		if inst.instance_id == "":
+			inst.instance_id = "legacy_%s_%d_%d" % [
+				inst.definition_id, inst.cell.x, inst.cell.y]
+		if inst.definition_id == "":
+			continue
+		_append_instance(inst)
 	_rebuild()
