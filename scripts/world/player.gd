@@ -213,7 +213,7 @@ func _interact() -> void:
 		if room_target.is_empty():
 			GameManager.notify("这里没有可以互动的东西")
 			return
-		GameManager.interior.call("activate", String(room_target.get("action", "")), String(room_target.get("text", "")), String(room_target.get("facility", "")))
+		GameManager.interior.call("activate_target", room_target)
 		return
 	var target := BuildingManager.get_nearest_interactable(global_position)
 	if target.is_empty():
