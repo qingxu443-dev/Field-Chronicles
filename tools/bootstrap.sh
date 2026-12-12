@@ -39,6 +39,12 @@ echo "[bootstrap] 完成，art/ 下共 $(ls -1 art/*.png | wc -l | tr -d ' ') �
 
 if [ "${1:-}" = "--test" ]; then
   "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_runner.tscn
+  "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_migration.tscn
+  "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_containers.tscn
+  "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_batches.tscn
+  "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_interaction.tscn
+  "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_room_state.tscn
+  "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_d6_integration.tscn
   "$GODOT_BIN" --headless --path "$ROOT" res://tests/ui_smoke.tscn
 fi
 
