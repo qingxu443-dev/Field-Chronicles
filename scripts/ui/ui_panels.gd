@@ -1,5 +1,5 @@
 extends Control
-## 面板容器：背包 / 仓库 / 商店 / 暂停 / 存档读档
+## 面板容器：背包 / 仓库 / 商店 / 农事手册 / 暂停 / 存档读档
 ## 同一个面板按 mode 重建内容，避免多套界面重复代码
 
 var host: CanvasLayer
@@ -88,6 +88,7 @@ func _build() -> void:
 		"inventory": _build_inventory()
 		"warehouse": _build_warehouse()
 		"shop": _build_shop()
+		"codex": _build_codex()
 		"pause": _build_pause()
 		"save": _build_save()
 
@@ -210,6 +211,43 @@ func _build_shop() -> void:
 	if not any:
 		v.add_child(_hint("背包里还没有可以出售的农产品。"))
 	v.add_child(_hint("价格随季节与日期浮动：反季节农产品更值钱。"))
+
+
+## 农事手册：农舍书柜 / 商店书架共用同一份作物数据（只读，不改任何状态）
+func _build_codex() -> void:
+	title.text = "农事手册 · 作物图鉴"
+	var v := _make_scroll()
+	v.add_child(_section("本季：%s季 · 共记录 %d 个品种" % [TimeManager.get_season_name(), CropManager.order.size()]))
+	for crop_id in CropManager.order:
+		var def := CropManager.get_def(crop_id)
+		var seasons: Array = def.get("season", [])
+		var names: Array = []
+		for s in seasons:
+			names.append(TimeManager.SEASON_NAMES[clampi(int(s), 0, 3)])
+		var can := seasons.has(TimeManager.season)
+		var row := HBoxContainer.new()
+		var icon := TextureRect.new()
+		icon.texture = host.call("crop_icon", int(def.get("art", 0)))
+		icon.custom_minimum_size = Vector2(34, 34)
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		row.add_child(icon)
+		var name_l := _label("%s（%s）" % [def.get("name", crop_id), def.get("variety", "")])
+		name_l.custom_minimum_size = Vector2(190, 0)
+		if not can:
+			name_l.modulate = Color(1, 1, 1, 0.6)
+		row.add_child(name_l)
+		var info := _label("可种 %s季 · %d 天 · 需水%s · 售价 %d" % [
+			"".join(PackedStringArray(names)),
+			int(float(def.get("grow_days", 0.0))),
+			String(host.call("water_need_text", float(def.get("water_need", 0.5)))),
+			int(def.get("sell_price", 0))])
+		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(info)
+		if can:
+			row.add_child(_label("当季可种", 14))
+		v.add_child(row)
+	v.add_child(_hint("图鉴只记录已经认识的品种，数值与田里的实际数据同源；翻书不会改变任何状态。"))
 
 
 func _build_pause() -> void:
