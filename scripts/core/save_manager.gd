@@ -784,12 +784,7 @@ func _remove(path: String) -> void:
 
 ## 新游戏时清空运行态（不删除磁盘存档）
 func start_new_game() -> void:
-	TimeManager.total_minutes = TimeManager.START_CLOCK
-	TimeManager.world_minutes_total = TimeManager.START_CLOCK
-	TimeManager.day_index = 0
-	TimeManager.day = 1
-	TimeManager.season = 0
-	TimeManager.year = 1
+	TimeManager.reset_to_new_game()
 	EconomyManager.reset()
 	InventoryManager.deserialize({"bag": {}, "warehouse": {}})
 	KitchenManager.reset_new_game()

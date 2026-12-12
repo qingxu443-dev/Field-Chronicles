@@ -67,7 +67,9 @@ func advance_minutes(count: int) -> void:
 		if total_minutes >= MINUTES_PER_DAY:
 			total_minutes -= MINUTES_PER_DAY
 			_roll_to_next_day()
-		clock_changed.emit()
+	# clock_changed 只表示 HUD 需要刷新；一次批量推进只刷新最终状态，
+	# 避免睡觉/调试快进时用上万次 UI 重绘拖慢主线程。
+	clock_changed.emit()
 
 
 func _roll_to_next_day() -> void:
@@ -88,6 +90,33 @@ func _roll_to_next_day() -> void:
 func sleep_until_morning() -> void:
 	var remain := MINUTES_PER_DAY - total_minutes + START_CLOCK
 	advance_minutes(remain)
+
+
+## 新游戏/测试复位：唯一允许把日历直接写回初始值的公开入口。
+## 只重置状态，不触发 minute_advanced；调用方负责刷新界面与天气。
+func reset_to_new_game() -> void:
+	total_minutes = START_CLOCK
+	world_minutes_total = START_CLOCK
+	day_index = 0
+	day = 1
+	season = 0
+	year = 1
+	_accum = 0.0
+	_sim_accum = 0
+	clock_changed.emit()
+
+
+## 截图/调试取景：只改显示用的时刻或季节，不触发时间事件。
+## 会同步 world_minutes_total，避免调试后“经过时间”与日历脱节。
+func apply_preview(minute_of_day: int = -1, season_index: int = -1) -> void:
+	if minute_of_day >= 0:
+		total_minutes = clampi(minute_of_day, 0, MINUTES_PER_DAY - 1)
+	if season_index >= 0:
+		season = clampi(season_index, 0, 3)
+	world_minutes_total = _derive_world_minutes()
+	_accum = 0.0
+	_sim_accum = world_minutes_total % SIM_STEP
+	clock_changed.emit()
 
 
 func set_speed(index: int) -> void:
@@ -162,5 +191,9 @@ func deserialize(d: Dictionary) -> void:
 	world_minutes_total = int(d.get("world_minutes_total", -1))
 	if world_minutes_total < 0:
 		world_minutes_total = _derive_world_minutes()
+	# 读档恢复 10 分钟步进的余量，保证“存档前 7 分钟、读档后 3 分钟”仍会触发一次 tick；
+	# 不把 _sim_accum 写进存档，避免旧档缺字段时被迫升版本。
+	_accum = 0.0
+	_sim_accum = world_minutes_total % SIM_STEP
 	# 读档只刷新显示，不发 minute_advanced，避免制作/保鲜时间被读档扣掉
 	clock_changed.emit()

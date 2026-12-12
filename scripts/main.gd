@@ -242,13 +242,13 @@ func _setup_demo() -> void:
 	TimeManager.set_speed(0)
 	# 截图取景用的时间：--noon 正午、--dusk 黄昏，便于检查美术与光照
 	if OS.get_cmdline_user_args().has("--noon") or OS.get_cmdline_args().has("--noon"):
-		TimeManager.total_minutes = 12 * 60
+		TimeManager.apply_preview(12 * 60)
 	elif OS.get_cmdline_user_args().has("--dusk") or OS.get_cmdline_args().has("--dusk"):
-		TimeManager.total_minutes = 18 * 60 + 30
+		TimeManager.apply_preview(18 * 60 + 30)
 	# 季节机位：--spring / --summer / --autumn / --winter 取四季地表
 	for pair in [["--spring", 0], ["--summer", 1], ["--autumn", 2], ["--winter", 3]]:
 		if _has_arg(String(pair[0])):
-			TimeManager.season = int(pair[1])
+			TimeManager.apply_preview(-1, int(pair[1]))
 			world.call("_on_season_started", int(pair[1]))
 	# 室内机位：--in-house / --in-warehouse / --in-shop 直接进屋取景
 	if _has_arg("--house-l2"):

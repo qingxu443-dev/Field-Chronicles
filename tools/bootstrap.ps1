@@ -95,6 +95,8 @@ if ($Test) {
     & $exe --headless --path $root res://tests/test_npc_identity.tscn
     Write-Host "[bootstrap] 运行工具耐久与水壶测试 ..."
     & $exe --headless --path $root res://tests/test_tools.tscn
+    Write-Host "[bootstrap] 运行批量时间统一测试 ..."
+    & $exe --headless --path $root res://tests/test_simulation_batch_time.tscn
 }
 
 Write-Host "[bootstrap] 现在可以用编辑器打开 project.godot 按 F5，或执行："

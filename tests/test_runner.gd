@@ -639,6 +639,12 @@ func _test_time_semantics() -> void:
 func _test_stress() -> void:
 	print("[T9] 规模压力（300 株）")
 	_fresh()
+	# 统一时间入口会真实发出分钟/日界事件；压测只测农业模拟本身，
+	# 先清掉前面用例残留的施工单、制作队列和 NPC 日程，避免把别的系统开销算进来。
+	ConstructionManager.reset()
+	KitchenManager.reset_new_game()
+	CraftingManager.reset()
+	NpcManager.reset_new_game()
 	var rect := WorldManager.FARM_RECT
 	var planted := 0
 	for y in range(rect.position.y, rect.position.y + rect.size.y):

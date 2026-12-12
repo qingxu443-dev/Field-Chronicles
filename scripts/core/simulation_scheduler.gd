@@ -25,17 +25,9 @@ func simulate(minutes: int) -> void:
 	tick_done.emit()
 
 
-## 供无头测试与“睡觉”使用：直接推进若干整天（每 10 分钟一次 tick）
+## 批量模拟兼容入口：必须经过唯一真实时间推进入口，保持分钟/日历/每日事件语义一致。
+## 这也会触发正常的 minute_advanced、simulation_tick 与 day_started 订阅者。
 func simulate_days(days: int) -> void:
-	var ticks := int(days * 1440 / 10)
-	for i in ticks:
-		TimeManager.total_minutes += 10
-		simulate(10)
-		if TimeManager.total_minutes >= 1440:
-			TimeManager.total_minutes -= 1440
-			TimeManager.day_index += 1
-			TimeManager.day += 1
-			if TimeManager.day > TimeManager.DAYS_PER_SEASON:
-				TimeManager.day = 1
-				TimeManager.season = (TimeManager.season + 1) % 4
-			WeatherManager.roll_for_today()
+	if days <= 0:
+		return
+	TimeManager.advance_minutes(days * TimeManager.MINUTES_PER_DAY)
