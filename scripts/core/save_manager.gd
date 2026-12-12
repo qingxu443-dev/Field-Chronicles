@@ -18,7 +18,7 @@ extends Node
 signal saved(slot: int)
 signal loaded(slot: int)
 
-const SAVE_VERSION := 7
+const SAVE_VERSION := 8
 ## 支持从哪些旧版本迁移（低于此版本一律当 v1 处理）
 const MIN_MIGRATABLE_VERSION := 1
 const SAVE_DIR := "user://saves"
@@ -138,6 +138,8 @@ func _collect() -> Dictionary:
 		"pets": PetManager.serialize(),
 		# D10：商店库存 / 收购订单 / 交易日志（资金与报价仍只在 economy 块）
 		"market": MarketManager.serialize(),
+		# D11：室内环境（灯具开关 / 住宅扩建等级）；季节与天气仍只在 calendar / weather 块
+		"environment": InteriorEnvironment.serialize(),
 		# 容器数据块（D3）：数量与旧 inventory 块一致，额外记录来源/品质元信息、预留与产出批次
 		"containers": InventoryManager.serialize_containers(),
 		"batches": {},
@@ -212,6 +214,15 @@ func _migrate_6_to_7(data: Dictionary) -> Dictionary:
 	return out
 
 
+## v7 → v8：补 environment 块（灯具开关 / 扩建等级）。老档按「灯全亮、未扩建」初始化。
+func _migrate_7_to_8(data: Dictionary) -> Dictionary:
+	var out: Dictionary = data.duplicate(true)
+	if not out.has("environment"):
+		out["environment"] = {"version": 1, "lights": {}, "house_level": 0}
+	out["version"] = 8
+	return out
+
+
 func _migrate_step(data: Dictionary, from_version: int) -> Dictionary:
 	var out: Dictionary = data.duplicate(true)
 	match from_version:
@@ -227,6 +238,8 @@ func _migrate_step(data: Dictionary, from_version: int) -> Dictionary:
 			out = _migrate_5_to_6(out)
 		6:
 			out = _migrate_6_to_7(out)
+		7:
+			out = _migrate_7_to_8(out)
 	return out
 
 
@@ -505,7 +518,7 @@ func validate_save_data(data: Dictionary) -> Dictionary:
 			return _res(false, CODE_DATA_INVALID, "资金字段类型错误")
 		if float(eco["money"]) < 0.0 or float(eco["money"]) > 1000000000.0:
 			return _res(false, CODE_DATA_INVALID, "资金数值越界")
-	for optional in ["containers", "room_state", "weather", "kitchen", "batches", "npcs", "journal", "codex", "research", "pets", "market"]:
+	for optional in ["containers", "room_state", "weather", "kitchen", "batches", "npcs", "journal", "codex", "research", "pets", "market", "environment"]:
 		if data.has(optional) and typeof(data[optional]) != TYPE_DICTIONARY:
 			return _res(false, CODE_DATA_INVALID, "存档数据块类型错误：%s" % optional, {"key": optional})
 	return _res(true, CODE_OK, "")
@@ -557,6 +570,8 @@ func apply_save_data(data: Dictionary) -> Dictionary:
 	PetManager.deserialize(data.get("pets", {}))
 	# D10：商店库存 / 收购订单 / 交易日志（老档没有这块时按「今天刚补货、没有订单」处理）
 	MarketManager.deserialize(data.get("market", {}))
+	# D11：室内环境（老档没有这块时按「灯全亮、未扩建」处理）
+	InteriorEnvironment.deserialize(data.get("environment", {}))
 	GameManager.touch_mode = bool(data.get("touch_mode", false))
 	var p: Dictionary = data.get("player", {})
 	if GameManager.player != null:
@@ -712,6 +727,8 @@ func start_new_game() -> void:
 	PetManager.reset_new_game()
 	# D10：新游戏恢复商店满库存、清空订单与交易日志
 	MarketManager.reset()
+	# D11：新游戏灯全亮、农舍未扩建
+	InteriorEnvironment.reset()
 	InventoryManager.add_item("seed_wheat", 6)
 	InventoryManager.add_item("seed_carrot", 4)
 	InventoryManager.add_item("seed_lettuce", 4)

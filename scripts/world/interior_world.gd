@@ -5,6 +5,8 @@ extends Node2D
 signal exit_requested
 
 const DATA_PATH := "res://data/interiors.json"
+## D11：预设扩建布局（house_l2）单独一份，避免 InteractionRouter 把装饰房间也登记成交互目标
+const LAYOUT_PATH := "res://data/interiors_l2.json"
 const ATLAS_PATH := "res://art/interior.png"
 const MANIFEST_PATH := "res://art/interior.json"
 const T := 32
@@ -26,6 +28,8 @@ var _furniture_nodes: Array = []
 var _npc_nodes: Array = []
 ## D9：宠物节点（猫狗按低频行为换位置，不进常驻 AI）
 var _pet_nodes: Array = []
+## D11：随季节主题染色的装饰（窗 / 窗帘 / 地毯 / 床品），只在重建或换季时设一次 modulate
+var _theme_nodes: Array = []
 var _env_light: CanvasModulate = null
 
 
@@ -41,13 +45,19 @@ func _ensure_entities() -> void:
 func load_defs() -> Dictionary:
 	if not _defs.is_empty():
 		return _defs
-	var f := FileAccess.open(DATA_PATH, FileAccess.READ)
-	if f == null:
-		push_error("无法读取 data/interiors.json")
-		return _defs
-	var data: Variant = JSON.parse_string(f.get_as_text())
-	if typeof(data) == TYPE_DICTIONARY:
-		_defs = data
+	for path in [DATA_PATH, LAYOUT_PATH]:
+		var f := FileAccess.open(String(path), FileAccess.READ)
+		if f == null:
+			if String(path) == DATA_PATH:
+				push_error("无法读取 data/interiors.json")
+			continue
+		var data: Variant = JSON.parse_string(f.get_as_text())
+		if typeof(data) != TYPE_DICTIONARY:
+			continue
+		for rid in (data as Dictionary).keys():
+			var r: Variant = (data as Dictionary)[rid]
+			if typeof(r) == TYPE_DICTIONARY:
+				_defs[String(rid)] = (r as Dictionary).duplicate(true)
 	return _defs
 
 
@@ -56,18 +66,22 @@ func has_room(id: String) -> bool:
 
 
 func room_name(id: String) -> String:
-	var d: Dictionary = load_defs().get(id, {})
+	var d: Dictionary = load_defs().get(InteriorEnvironment.layout_for(id), {})
+	if d.is_empty():
+		d = load_defs().get(id, {})
 	return String(d.get("name", id))
 
 
 func build(id: String) -> bool:
 	clear()
 	load_defs()
-	if not _defs.has(id):
-		push_error("interiors.json 里没有房间：%s" % id)
+	## D11：房间 id 仍是 house，实际布局按扩建等级换成 house_l2
+	var layout_id := InteriorEnvironment.layout_for(id)
+	if not _defs.has(layout_id):
+		push_error("interiors.json 里没有房间：%s" % layout_id)
 		return false
 	building_id = id
-	room = _defs[id]
+	room = _defs[layout_id]
 
 	var sz: Array = room.get("size", [20, 11])
 	size_cells = Vector2i(int(sz[0]), int(sz[1]))
@@ -84,6 +98,8 @@ func build(id: String) -> bool:
 	_build_door()
 	_build_bounds()
 	_apply_room_state()
+	# D11：季节主题染色（只改视觉，一次性设好 modulate）
+	refresh_theme()
 	# D7：NPC 不在配置里静态摆放，而是按日程决定这一间房有没有人
 	refresh_npcs()
 	# D9：宠物不是静态贴图，位置由 PetManager 按行为算出来
@@ -106,6 +122,7 @@ func clear() -> void:
 	_furniture_nodes.clear()
 	_npc_nodes.clear()
 	_pet_nodes.clear()
+	_theme_nodes.clear()
 	_env_light = null
 	_interactables.clear()
 	room = {}
@@ -212,7 +229,12 @@ func _build_props() -> void:
 			# D9：宠物由 refresh_pets() 按行为动态摆放
 			continue
 		var pos := Vector2(cell.x * T + T * 0.5, cell.y * T + T * 0.5)
-		_spawn_sprite(name, pos)
+		var spr := _spawn_sprite(name, pos)
+		# D11：窗 / 窗帘 / 地毯 / 床品记下来，换季和变天时只改这几张图的 modulate
+		if spr != null:
+			var kind := _theme_kind(name)
+			if kind != "":
+				_theme_nodes.append({"node": spr, "kind": kind})
 		if bool(item.get("solid", true)):
 			_add_circle_body(pos + Vector2(0, 6), 11.0)
 		if item.has("action_type") or item.has("action"):
@@ -245,8 +267,8 @@ func _build_door() -> void:
 	})
 
 
-func _spawn_sprite(name: String, pos: Vector2) -> void:
-	_spawn_sprite_in(entities, name, pos)
+func _spawn_sprite(name: String, pos: Vector2) -> Node2D:
+	return _spawn_sprite_in(entities, name, pos)
 
 
 func _spawn_sprite_in(parent: Node2D, name: String, pos: Vector2) -> Node2D:
@@ -316,6 +338,11 @@ func _apply_room_state() -> void:
 	# D7：日程变化（NPC 进/出这间房）时只重建 NPC 层
 	if not NpcManager.npc_state_changed.is_connected(_on_npc_state_changed):
 		NpcManager.npc_state_changed.connect(_on_npc_state_changed)
+	# D11：换季 / 变天 / 开关灯 → 只刷新光效与装饰染色；扩建 → 整间重建
+	if not InteriorEnvironment.environment_changed.is_connected(_on_environment_changed):
+		InteriorEnvironment.environment_changed.connect(_on_environment_changed)
+	if not InteriorEnvironment.layout_changed.is_connected(_on_layout_changed):
+		InteriorEnvironment.layout_changed.connect(_on_layout_changed)
 
 
 func _on_room_state_changed(room_id: String) -> void:
@@ -346,7 +373,63 @@ func _ensure_env_light() -> void:
 
 func refresh_ambient() -> void:
 	_ensure_env_light()
-	_env_light.color = RoomStateManager.ambient(building_id)
+	_env_light.color = InteriorEnvironment.ambient(building_id)
+	# 窗景：天气与季节都只作用在窗户上，不复制室外天气节点
+	for it in _theme_nodes:
+		var d: Dictionary = it
+		if String(d.get("kind", "")) != "window":
+			continue
+		var n = d.get("node")
+		if is_instance_valid(n):
+			(n as CanvasItem).modulate = InteriorEnvironment.window_tint()
+
+
+## D11：季节主题染色（地毯 / 床品 / 窗帘 / 窗）；只改视觉，不动任何数值
+func refresh_theme() -> void:
+	for it in _theme_nodes:
+		var d: Dictionary = it
+		var n = d.get("node")
+		if not is_instance_valid(n):
+			continue
+		var kind := String(d.get("kind", ""))
+		var tint := InteriorEnvironment.window_tint() if kind == "window" else InteriorEnvironment.prop_tint(kind)
+		(n as CanvasItem).modulate = tint
+
+
+func _theme_kind(prop_name: String) -> String:
+	if prop_name.contains("window"):
+		return "window"
+	if prop_name.contains("curtain"):
+		return "curtain"
+	if prop_name.contains("rug"):
+		return "rug"
+	if prop_name.contains("bed"):
+		return "bed"
+	return ""
+
+
+func _on_environment_changed(room_id: String) -> void:
+	if building_id == "" or (room_id != "" and room_id != building_id):
+		return
+	refresh_ambient()
+	refresh_theme()
+
+
+## D11：扩建完成时如果人正站在农舍里，就地重建布局，并把玩家放回新的门内一格
+func _on_layout_changed(room_id: String) -> void:
+	if building_id == "" or room_id != building_id:
+		return
+	var p := GameManager.player
+	var detached := false
+	if p != null and is_instance_valid(p) and p.get_parent() != null:
+		p.get_parent().remove_child(p)
+		detached = true
+	if not build(building_id):
+		return
+	if detached and p != null and is_instance_valid(p):
+		entities.add_child(p)
+		p.position = spawn_position()
+	GameManager.camera_refresh_requested.emit()
 
 
 func refresh_furniture() -> void:

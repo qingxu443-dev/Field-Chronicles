@@ -80,11 +80,18 @@ const TYPE_DEFS := {
 		"fail": "粮桶打不开",
 	},
 	"deed_archive": {
-		"category": "narrative",
-		"business": "查看地契箱里的旧文书",
-		"save": "none",
-		"ok": "箱底压着几张发黄的地契。",
-		"fail": "箱子锁着。",
+		"category": "functional",
+		"business": "看地契箱里的扩建图纸，确认住宅扩建（D11，预设升级）",
+		"save": "environment",
+		"ok": "翻开了扩建图纸",
+		"fail": "图纸现在翻不开",
+	},
+	"lamp": {
+		"category": "functional",
+		"business": "开关室内灯具：只改局部光效，不耗燃料也不推进时间（D11）",
+		"save": "environment",
+		"ok": "",
+		"fail": "这盏灯现在点不着",
 	},
 	"knowledge": {
 		"category": "functional",
@@ -166,7 +173,7 @@ const TYPE_DEFS := {
 }
 
 ## 存档字段 → 允许的映射（"none" 表示不依赖存档块）
-const SAVE_FIELDS := ["calendar", "economy", "inventory", "kitchen", "soil", "buildings", "containers", "room_state", "player", "npcs", "pets", "market", "none"]
+const SAVE_FIELDS := ["calendar", "economy", "inventory", "kitchen", "soil", "buildings", "containers", "room_state", "player", "npcs", "pets", "market", "environment", "none"]
 
 ## 门在房间里自动生成，一共 3 个房间 → 3 个出口目标
 const ROOM_IDS := ["house", "warehouse", "shop"]
@@ -455,6 +462,10 @@ func _service_of(action_type: String) -> String:
 			return "NpcManager（日程 / 关系 / 委托）"
 		"market_board":
 			return "EconomyManager（统一报价）+ MarketManager（库存 / 订单）"
+		"lamp":
+			return "InteriorEnvironment（灯具光效，不耗燃料）"
+		"deed_archive":
+			return "InteriorEnvironment（扩建评估 / 原子扣除）"
 		"journal":
 			return "日记（D8）"
 		_:
@@ -480,6 +491,10 @@ func _prerequisite_text(d: Dictionary) -> String:
 			return "宠物必须在当前房间且已经认识"
 		"market_board":
 			return "行情每天刷新；订单过期作废且不扣物品"
+		"lamp":
+			return "这一间房必须真的装着这盏灯"
+		"deed_archive":
+			return "住宅还没到最大规模；扩建前会先展示新边界、费用与材料"
 		_:
 			return "无"
 
@@ -543,6 +558,10 @@ func _validate_def(d: Dictionary, ctx: Dictionary) -> Dictionary:
 			var proom := String(ctx.get("room", d.get("room", "")))
 			if proom != "" and PetManager.current_room(pid) != proom:
 				return {"ok": false, "reason": "%s这会儿不在这一间房" % PetManager.display_name(pid)}
+		"lamp":
+			var lroom := String(ctx.get("room", d.get("room", "")))
+			if not InteriorEnvironment.has_light(lroom, String(d.get("action_id", ""))):
+				return {"ok": false, "reason": String(d.get("fail_text", "这里没有这盏灯"))}
 		"container", "grain_storage":
 			var cid := String(ctx.get("container", d.get("container", "")))
 			if cid != "":
@@ -705,6 +724,17 @@ func _dispatch(d: Dictionary, ctx: Dictionary) -> Dictionary:
 		"market_board":
 			_open_panel("market")
 			return _ok(d)
+		"deed_archive":
+			_open_panel("expand")
+			return _ok(d)
+		"lamp":
+			var lamp_room := String(ctx.get("room", d.get("room", "")))
+			var lit := InteriorEnvironment.toggle_light(lamp_room, String(d.get("action_id", "")))
+			if not bool(lit.get("ok", false)):
+				GameManager.notify(String(lit.get("message", "这盏灯现在点不着")))
+				return {"ok": false, "action_id": String(d.get("action_id", "")), "message": String(lit.get("message", "")),
+					"category": String(d.get("category", "")), "handled": false}
+			return _ok(d, String(lit.get("message", "")))
 		"pet":
 			var pid := _pet_of(d, ctx)
 			_open_pet(pid)
@@ -756,13 +786,9 @@ func _container_name(cid: String) -> String:
 ## 出口保护 + 基本结构：门必须在底行、门两格不能被实心家具占用、每间房恰好一个出口目标
 func check_room(room_id: String) -> Dictionary:
 	ensure_loaded()
-	var f := FileAccess.open(DATA_PATH, FileAccess.READ)
-	if f == null:
-		return {"ok": false, "problems": ["读不到 interiors.json"]}
-	var data: Variant = JSON.parse_string(f.get_as_text())
-	if typeof(data) != TYPE_DICTIONARY or not (data as Dictionary).has(room_id):
+	var room: Dictionary = InteriorEnvironment.layout_room(room_id)
+	if room.is_empty():
 		return {"ok": false, "problems": ["没有房间 %s" % room_id]}
-	var room: Dictionary = (data as Dictionary)[room_id]
 	var problems: Array = []
 	var sz: Array = room.get("size", [20, 11])
 	var w := int(sz[0])
@@ -808,13 +834,9 @@ func check_all_rooms() -> Dictionary:
 ## 家具占位：不能放在门口两格、不能和已有家具同格、不能出界
 func can_place_furniture(room_id: String, cell: Vector2i) -> Dictionary:
 	ensure_loaded()
-	var f := FileAccess.open(DATA_PATH, FileAccess.READ)
-	if f == null:
-		return {"ok": false, "reason": "读不到 interiors.json"}
-	var data: Variant = JSON.parse_string(f.get_as_text())
-	if typeof(data) != TYPE_DICTIONARY or not (data as Dictionary).has(room_id):
+	var room: Dictionary = InteriorEnvironment.layout_room(room_id)
+	if room.is_empty():
 		return {"ok": false, "reason": "没有房间 %s" % room_id}
-	var room: Dictionary = (data as Dictionary)[room_id]
 	var sz: Array = room.get("size", [20, 11])
 	if cell.x < 0 or cell.y < 0 or cell.x >= int(sz[0]) or cell.y >= int(sz[1]):
 		return {"ok": false, "reason": "超出房间范围"}

@@ -70,6 +70,7 @@ if ($Test) {
     & $exe --headless --path $root res://tests/test_journal.tscn
     & $exe --headless --path $root res://tests/test_pet.tscn
     & $exe --headless --path $root res://tests/test_market.tscn
+    & $exe --headless --path $root res://tests/test_environment.tscn
     Write-Host "[bootstrap] 运行室内场景集成冒烟 ..."
     & $exe --headless --path $root res://tests/test_d6_integration.tscn
     Write-Host "[bootstrap] 运行 UI 冒烟测试 ..."

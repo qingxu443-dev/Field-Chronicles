@@ -21,6 +21,7 @@ func _ready() -> void:
 	InputManager.action_pressed.connect(_on_action)
 	InputManager.slot_selected.connect(_on_slot_selected)
 	GameManager.enter_building_requested.connect(_enter_building)
+	GameManager.camera_refresh_requested.connect(_refresh_camera)
 	TimeManager.season_started.connect(_on_season_started)
 	TimeManager.running = true
 	if OS.get_cmdline_user_args().has("--demo") or OS.get_cmdline_args().has("--demo"):
@@ -281,6 +282,11 @@ func _leave_building() -> void:
 		interior.call("clear")
 	_apply_camera(false)
 	GameManager.notify("回到农场")
+
+
+## D11：室内扩建后房间变大，相机边界要跟着重设
+func _refresh_camera() -> void:
+	_apply_camera(GameManager.is_inside())
 
 
 func _apply_camera(inside: bool) -> void:

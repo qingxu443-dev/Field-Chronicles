@@ -1,0 +1,435 @@
+{
+  "house_l2": {
+    "name": "农舍（东厢）",
+    "size": [
+      24,
+      11
+    ],
+    "floor": "floor_oak",
+    "wall_top": "wall_top_light",
+    "wall_face": "wall_face_cream",
+    "door": [
+      11,
+      10
+    ],
+    "door_sprite": "door_wood",
+    "props": [
+      {
+        "name": "painting_landscape",
+        "cell": [
+          3,
+          1
+        ],
+        "solid": false
+      },
+      {
+        "name": "wall_clock",
+        "cell": [
+          5,
+          1
+        ],
+        "solid": false
+      },
+      {
+        "name": "wall_sconce",
+        "cell": [
+          8,
+          1
+        ],
+        "solid": false
+      },
+      {
+        "name": "window_curtains",
+        "cell": [
+          11,
+          1
+        ],
+        "solid": false
+      },
+      {
+        "name": "window",
+        "cell": [
+          12,
+          1
+        ],
+        "solid": false
+      },
+      {
+        "name": "bed_red",
+        "cell": [
+          1,
+          2
+        ],
+        "action_type": "sleep",
+        "action_id": "house_bed",
+        "prompt": "睡一觉（推进到次日 6:00）"
+      },
+      {
+        "name": "bed_red",
+        "cell": [
+          2,
+          2
+        ]
+      },
+      {
+        "name": "nightstand_lamp",
+        "cell": [
+          3,
+          2
+        ]
+      },
+      {
+        "name": "wardrobe",
+        "cell": [
+          4,
+          2
+        ],
+        "action_type": "wardrobe",
+        "action_id": "house_wardrobe",
+        "prompt": "打开衣柜",
+        "text": "柜子里是过冬的厚衣服，还有一件没穿过的粗布外套。"
+      },
+      {
+        "name": "rug_red",
+        "cell": [
+          1,
+          3
+        ],
+        "solid": false
+      },
+      {
+        "name": "rug_red",
+        "cell": [
+          2,
+          3
+        ],
+        "solid": false
+      },
+      {
+        "name": "fireplace",
+        "cell": [
+          6,
+          2
+        ],
+        "action_type": "fireplace",
+        "action_id": "house_fireplace",
+        "prompt": "烤烤火",
+        "text": "炉火噼啪作响，屋里很暖。"
+      },
+      {
+        "name": "bookshelf",
+        "cell": [
+          8,
+          2
+        ],
+        "action_type": "knowledge",
+        "action_id": "house_bookshelf",
+        "prompt": "翻看农书与图鉴"
+      },
+      {
+        "name": "piano",
+        "cell": [
+          16,
+          2
+        ],
+        "action_type": "music",
+        "action_id": "house_piano",
+        "prompt": "弹一段曲子",
+        "text": "弹了一段走调的小曲，屋外的猫叫了一声。"
+      },
+      {
+        "name": "dresser",
+        "cell": [
+          18,
+          2
+        ],
+        "action_type": "container",
+        "action_id": "house_pantry",
+        "prompt": "打开橱柜",
+        "text": "橱柜里是腌菜坛子和半袋面粉。"
+      },
+      {
+        "name": "potted_plant",
+        "cell": [
+          14,
+          3
+        ],
+        "solid": false
+      },
+      {
+        "name": "sofa_red",
+        "cell": [
+          11,
+          3
+        ]
+      },
+      {
+        "name": "sofa_red",
+        "cell": [
+          12,
+          3
+        ]
+      },
+      {
+        "name": "table_wood",
+        "cell": [
+          11,
+          4
+        ],
+        "action_type": "journal",
+        "action_id": "house_desk",
+        "prompt": "看看桌上摊着的东西",
+        "text": "桌上摊着一张旧地图，画着河对岸的荒地。"
+      },
+      {
+        "name": "table_wood",
+        "cell": [
+          12,
+          4
+        ]
+      },
+      {
+        "name": "armchair_brown",
+        "cell": [
+          13,
+          4
+        ]
+      },
+      {
+        "name": "kitchen_counter",
+        "cell": [
+          15,
+          4
+        ],
+        "action_type": "kitchen",
+        "action_id": "house_kitchen_counter",
+        "facility": "counter",
+        "prompt": "在料理台上做菜"
+      },
+      {
+        "name": "kitchen_counter",
+        "cell": [
+          16,
+          4
+        ]
+      },
+      {
+        "name": "kitchen_sink",
+        "cell": [
+          17,
+          4
+        ]
+      },
+      {
+        "name": "stove",
+        "cell": [
+          18,
+          4
+        ],
+        "action_type": "kitchen",
+        "action_id": "house_kitchen_stove",
+        "facility": "stove",
+        "prompt": "在炉灶上做菜"
+      },
+      {
+        "name": "fridge",
+        "cell": [
+          18,
+          5
+        ],
+        "action_type": "container",
+        "action_id": "house_fridge",
+        "prompt": "打开冰箱",
+        "text": "冰箱里塞满了腌菜和鸡蛋。"
+      },
+      {
+        "name": "chair_wood",
+        "cell": [
+          3,
+          6
+        ]
+      },
+      {
+        "name": "dining_table_set",
+        "cell": [
+          4,
+          6
+        ],
+        "action_type": "say",
+        "action_id": "house_dining",
+        "prompt": "看看餐桌",
+        "text": "桌上摆着三副碗筷。"
+      },
+      {
+        "name": "dining_table_set",
+        "cell": [
+          5,
+          6
+        ]
+      },
+      {
+        "name": "chair_wood",
+        "cell": [
+          6,
+          6
+        ]
+      },
+      {
+        "name": "rug_round_purple",
+        "cell": [
+          9,
+          7
+        ],
+        "solid": false
+      },
+      {
+        "name": "cat_orange",
+        "cell": [
+          2,
+          8
+        ],
+        "solid": false,
+        "action_type": "pet",
+        "action_id": "house_cat",
+        "prompt": "摸摸猫",
+        "text": "猫打了个哈欠，尾巴拍了拍地板。"
+      },
+      {
+        "name": "pet_bowl",
+        "cell": [
+          3,
+          8
+        ],
+        "solid": false
+      },
+      {
+        "name": "dog_brown",
+        "cell": [
+          5,
+          8
+        ],
+        "solid": false,
+        "action_type": "pet",
+        "action_id": "house_dog",
+        "prompt": "摸摸狗",
+        "text": "狗摇着尾巴，把脑袋凑过来。"
+      },
+      {
+        "name": "potted_plant_dark",
+        "cell": [
+          17,
+          8
+        ],
+        "solid": false
+      },
+      {
+        "name": "doormat",
+        "cell": [
+          9,
+          9
+        ],
+        "solid": false
+      },
+      {
+        "name": "doormat",
+        "cell": [
+          10,
+          9
+        ],
+        "solid": false
+      },
+      {
+        "name": "window",
+        "cell": [
+          20,
+          1
+        ],
+        "solid": false
+      },
+      {
+        "name": "window_curtains",
+        "cell": [
+          21,
+          1
+        ],
+        "solid": false
+      },
+      {
+        "name": "wall_sconce",
+        "cell": [
+          22,
+          1
+        ],
+        "solid": false
+      },
+      {
+        "name": "rug_blue",
+        "cell": [
+          20,
+          3
+        ],
+        "solid": false
+      },
+      {
+        "name": "rug_blue",
+        "cell": [
+          21,
+          3
+        ],
+        "solid": false
+      },
+      {
+        "name": "rug_blue",
+        "cell": [
+          22,
+          3
+        ],
+        "solid": false
+      },
+      {
+        "name": "bookshelf",
+        "cell": [
+          22,
+          2
+        ]
+      },
+      {
+        "name": "table_wood",
+        "cell": [
+          20,
+          4
+        ]
+      },
+      {
+        "name": "chair_wood",
+        "cell": [
+          21,
+          4
+        ]
+      },
+      {
+        "name": "potted_plant",
+        "cell": [
+          23,
+          5
+        ],
+        "solid": false
+      },
+      {
+        "name": "potted_plant_dark",
+        "cell": [
+          20,
+          6
+        ],
+        "solid": false
+      },
+      {
+        "name": "armchair_brown",
+        "cell": [
+          22,
+          6
+        ]
+      }
+    ]
+  }
+}

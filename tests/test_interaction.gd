@@ -1,5 +1,5 @@
 extends Node
-## D5 统一交互路由测试：27 个目标矩阵（D7 两条 NPC 对话、D8 书桌日记改为真实功能入口） / 唯一性 / 分类 / 条件校验 / 反馈 / 出口保护 / 家具占位
+## D5 统一交互路由测试：29 个目标矩阵（D7 两条 NPC 对话、D8 书桌日记改为真实功能入口） / 唯一性 / 分类 / 条件校验 / 反馈 / 出口保护 / 家具占位
 ## 运行：godot --headless --path <project> res://tests/test_interaction.tscn
 
 var passed := 0
@@ -9,7 +9,7 @@ var modes: Array = []
 var exit_hits := 0
 
 const ROOMS := ["house", "warehouse", "shop"]
-const NARRATIVE_ONLY := ["say", "wardrobe", "fireplace", "music", "dialogue", "deed_archive", "variety_showcase"]
+const NARRATIVE_ONLY := ["say", "wardrobe", "fireplace", "music", "dialogue", "variety_showcase"]
 
 
 func _ready() -> void:
@@ -73,7 +73,7 @@ func _money() -> int:
 
 # ---------------------------------------------------------------- I1
 func _test_registry() -> void:
-	print("[I1] 27 个交互目标注册表")
+	print("[I1] 29 个交互目标注册表")
 	var rows := InteractionRouter.matrix()
 	var ids := InteractionRouter.action_ids()
 	var configs := 0
@@ -83,7 +83,7 @@ func _test_registry() -> void:
 			doors += 1
 		else:
 			configs += 1
-	_check("目标总数 = 27（24 配置 + 3 自动出口）", rows.size() == 27 and configs == 24 and doors == 3, "实际 %d（%d+%d）" % [rows.size(), configs, doors])
+	_check("目标总数 = 29（26 配置 + 3 自动出口）", rows.size() == 29 and configs == 26 and doors == 3, "实际 %d（%d+%d）" % [rows.size(), configs, doors])
 	_check("action_id 无重复", InteractionRouter.duplicate_ids().is_empty(), str(InteractionRouter.duplicate_ids()))
 	_check("action_id 列表与矩阵等长", ids.size() == rows.size())
 	_check("三间房出口 ID 齐全", InteractionRouter.has("house_door") and InteractionRouter.has("warehouse_door") and InteractionRouter.has("shop_door"))
@@ -93,7 +93,7 @@ func _test_registry() -> void:
 	var per_room := {"house": 0, "warehouse": 0, "shop": 0}
 	for r in ROOMS:
 		per_room[r] = InteractionRouter.for_room(String(r)).size()
-	_check("house 目标数 = 13 配置 + 门", int(per_room["house"]) == 14, str(per_room["house"]))
+	_check("house 目标数 = 15 配置 + 门（D11 两盏灯）", int(per_room["house"]) == 16, str(per_room["house"]))
 	_check("warehouse 目标数 = 4 配置 + 门", int(per_room["warehouse"]) == 5, str(per_room["warehouse"]))
 	_check("shop 目标数 = 7 配置 + 门", int(per_room["shop"]) == 8, str(per_room["shop"]))
 
@@ -121,7 +121,7 @@ func _test_types() -> void:
 			narrative += 1
 	_check("所有 action_type 都在白名单", bad_type == 0, "越界 %d" % bad_type)
 	_check("所有目标都有合法分类", bad_cat == 0, "非法 %d" % bad_cat)
-	_check("功能类 23 个 / 叙事类 4 个（D6 衣柜/壁炉、D7 NPC 对话、D8 日记、D9 宠物、D10 行情板都转功能）", functional == 23 and narrative == 4, "%d/%d" % [functional, narrative])
+	_check("功能类 26 个 / 叙事类 3 个（D11 灯具与地契箱扩建转功能）", functional == 26 and narrative == 3, "%d/%d" % [functional, narrative])
 	var exit_cat := true
 	for r in ROOMS:
 		var d := InteractionRouter.definition("%s_door" % String(r))

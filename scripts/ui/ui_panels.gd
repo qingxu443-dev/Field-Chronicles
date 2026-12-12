@@ -115,6 +115,7 @@ func _build() -> void:
 		"container": _build_container()
 		"shop": _build_shop()
 		"market": _build_market()
+		"expand": _build_expand()
 		"codex": _build_codex()
 		"journal": _build_journal()
 		"research": _build_research()
@@ -316,6 +317,37 @@ func _build_shop() -> void:
 		v.add_child(frow)
 	v.add_child(_hint("家具买下后在背包里，进室内点“摆到房间”就能摆放。"))
 
+	var mats: Array = []
+	for iid in InventoryManager.item_defs.keys():
+		var ed: Dictionary = InventoryManager.item_defs[iid]
+		if String(ed.get("type", "")) != "special":
+			continue
+		if int(ed.get("price", 0)) <= 0:
+			continue
+		mats.append(String(iid))
+	if not mats.is_empty():
+		v.add_child(HSeparator.new())
+		v.add_child(_section("建材"))
+		for mid in mats:
+			var mq := EconomyManager.quote(String(mid), 1, "buy")
+			var mrow := HBoxContainer.new()
+			var micon := TextureRect.new()
+			micon.texture = host.call("icon_for_item", String(mid))
+			micon.custom_minimum_size = Vector2(34, 34)
+			micon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			micon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			mrow.add_child(micon)
+			var mn := _label(InventoryManager.item_name(String(mid)))
+			mn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			mrow.add_child(mn)
+			mrow.add_child(_label("%d 金 · %s" % [int(mq.get("unit", 0)), MarketManager.stock_text(String(mid))]))
+			var mb := _btn("售罄" if MarketManager.is_sold_out(String(mid)) else "买 1")
+			mb.disabled = MarketManager.is_sold_out(String(mid))
+			mb.pressed.connect(_on_buy_item.bind(String(mid), 1))
+			mrow.add_child(mb)
+			v.add_child(mrow)
+		v.add_child(_hint("木料用来扩建农舍：地契箱里的图纸会写明要多少。"))
+
 	v.add_child(HSeparator.new())
 	v.add_child(_section("宠物用品"))
 	for f in PetManager.food_items():
@@ -370,6 +402,45 @@ func _build_shop() -> void:
 	if not any:
 		v.add_child(_hint("背包里还没有可以出售的农产品。"))
 	v.add_child(_hint("价格随季节与日期浮动：反季节农产品更值钱。"))
+
+
+## D11：扩建与室内环境（地契箱打开）——先展示新边界 / 费用 / 材料，再原子扣除
+func _build_expand() -> void:
+	var st := InteriorEnvironment.expansion_status()
+	title.text = "扩建与室内环境 · 资金 %d 金币" % EconomyManager.money
+	var v := _make_scroll()
+	v.add_child(_section("农舍现状"))
+	var cur: Array = st.get("current_size", [20, 11])
+	v.add_child(_hint("布局：%s · %d×%d 格 · 扩建等级 %d/%d" % [
+		"农舍（东厢）" if int(st.get("level", 0)) >= 1 else "农舍",
+		int(cur[0]), int(cur[1]), int(st.get("level", 0)), int(st.get("max_level", 1))]))
+	v.add_child(_hint("季节主题：%s（只改窗景、地毯与床品的配色，不加数值）" % InteriorEnvironment.theme_name()))
+	v.add_child(_hint("灯具：%s（开关只改局部光效，不耗燃料也不推进时间）" % InteriorEnvironment.lights_summary("house")))
+
+	v.add_child(HSeparator.new())
+	v.add_child(_section("扩建方案：%s" % String(st.get("name", ""))))
+	v.add_child(_hint(String(st.get("description", ""))))
+	var size: Array = st.get("size", [24, 11])
+	v.add_child(_hint("新边界：%d×%d 格（原 %d×%d）· 出口仍在底行同一位置 · 通道不变" % [
+		int(size[0]), int(size[1]), int(cur[0]), int(cur[1])]))
+	v.add_child(_hint("费用：%d 金币" % int(st.get("cost", 0))))
+	for m in st.get("materials", []):
+		var md: Dictionary = m
+		v.add_child(_hint("材料：%s %d/%d%s" % [String(md.get("name", "")), int(md.get("have", 0)),
+			int(md.get("need", 0)), "" if bool(md.get("ok", false)) else "（不够）"]))
+	var reasons: Array = st.get("reasons", [])
+	if not reasons.is_empty():
+		v.add_child(_hint("暂时不能扩建：%s" % "；".join(PackedStringArray(reasons))))
+	var b := _btn_wide("确认扩建（先扣材料，再扣金币，失败全部退回）" if bool(st.get("ok", false)) else "还不能扩建", _on_upgrade_house)
+	b.disabled = not bool(st.get("ok", false))
+	v.add_child(b)
+	v.add_child(_hint("扩建只换预设布局，暂不开放任意拆墙 / 改门（规格 §4：首期做预设房间升级）。"))
+
+
+func _on_upgrade_house() -> void:
+	var r := InteriorEnvironment.upgrade_house()
+	GameManager.notify(String(r.get("message", "")))
+	_rebuild()
 
 
 ## 农事手册：农舍书柜 / 商店书架共用同一份作物数据（只读，不改任何状态）

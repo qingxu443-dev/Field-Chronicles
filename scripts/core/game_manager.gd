@@ -5,6 +5,8 @@ signal toast_requested(text: String)
 signal paused_changed(is_paused: bool)
 signal ui_blocking_changed(blocking: bool)
 signal enter_building_requested(building_id: String)
+## D11：室内布局原地重建（扩建）后让 Main 重新设相机边界
+signal camera_refresh_requested
 
 var paused: bool = false
 var ui_open_count: int = 0        # 打开的界面数量 > 0 时玩家不响应操作

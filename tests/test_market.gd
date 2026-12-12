@@ -298,7 +298,7 @@ func _test_save_and_migration() -> void:
 	_check("存档块版本 = 1", int(s.get("version", 0)) == 1)
 	_check("存档块含库存/订单/日志", s.has("stock") and s.has("orders") and s.has("log"))
 	var data: Dictionary = SaveManager._collect()
-	_check("总存档版本 = 7", int(data.get("version", 0)) == 7)
+	_check("总存档版本 = 当前版本", int(data.get("version", 0)) == SaveManager.SAVE_VERSION)
 	_check("总存档含 market 块", data.has("market"))
 	var stock_before := MarketManager.stock_of("seed_lettuce")
 	var status_before := MarketManager.status_of("order_strawberry_cafe")
@@ -319,9 +319,10 @@ func _test_save_and_migration() -> void:
 		"pets": {"version": 1, "pets": {}},
 	}
 	var mig: Dictionary = SaveManager.migrate(old)
-	_check("v6 迁移到 v7", int(mig.get("version", 0)) == 7)
+	_check("v6 迁移到当前版本", int(mig.get("version", 0)) == SaveManager.SAVE_VERSION)
 	_check("迁移补出 market 块", mig.has("market") and (mig["market"] as Dictionary).has("stock"))
-	_check("迁移幂等", int((SaveManager.migrate(mig) as Dictionary).get("version", 0)) == 7)
+	_check("迁移补出 environment 块", mig.has("environment") and (mig["environment"] as Dictionary).has("house_level"))
+	_check("迁移幂等", int((SaveManager.migrate(mig) as Dictionary).get("version", 0)) == SaveManager.SAVE_VERSION)
 	_check("迁移空市场块可被接受", bool((SaveManager.validate_save_data(mig) as Dictionary).get("ok", false)))
 	MarketManager.deserialize(mig.get("market", {}))
 	_check("旧档读入后库存回到满额", MarketManager.stock_of("seed_wheat") == 60, str(MarketManager.stock_of("seed_wheat")))

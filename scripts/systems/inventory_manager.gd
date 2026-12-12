@@ -88,7 +88,7 @@ func _build_item_defs() -> void:
 					"name": String(s.get("name", s["id"])),
 					"type": "special",
 					"icon": int(s.get("icon", 0)),
-					"price": 0,
+					"price": int(s.get("price", 0)),
 					"desc": String(s.get("desc", "")),
 				}
 			# D6：室内可摆放家具（背包物品，摆进房间后转为房间状态）

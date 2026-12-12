@@ -17,7 +17,8 @@
       {"item": "seed_wheat_durum", "max": 20, "restock": 10},
       {"item": "seed_tomato_cherry", "max": 20, "restock": 10},
       {"item": "seed_lettuce_ice", "max": 20, "restock": 10},
-      {"item": "pet_food_kibble", "max": 20, "restock": 10}
+      {"item": "pet_food_kibble", "max": 20, "restock": 10},
+      {"item": "timber", "max": 40, "restock": 20}
     ]
   },
   "price": {
