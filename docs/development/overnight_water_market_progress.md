@@ -89,7 +89,8 @@
 
 ## 尚未完成 / 下一步
 
-- 全量 `bootstrap.sh --test --skip-art` 正在重跑；首次全量暴露出 `test_environment` / `test_construction` 的旧版本断言（11），已改为“不低于 11 / 等于当前版本”，定向复跑 75/0 与 83/0。
+- 全量 `bootstrap.sh --test --skip-art` 已在提交 `121ea3e` 上通过：**33 套逻辑套件，0 失败**。`test_art_assets` 按 `--skip-art` 跳过；该套件需要本地授权素材包，不计入本轮逻辑回归。
+- 全量过程中修正的旧版本断言：`test_environment`（75/0）、`test_construction`（83/0）、`test_tools`（81/0）、`test_water_save`（28/0）；统一改为“当前版本”或不低于 11，避免存档升级后脆断。
 - 多商户独立账户、库存、预算、营业时间。
 - 家庭消费、合同/摊位、生产链联动。
 - 完整市场 UI（分类筛选、商户切换、订单筛选、批量买卖）。
@@ -105,5 +106,6 @@
 | 水网长期灌溉 | `test_water_network` 68/0 | 自动化通过 |
 | 货币/目录/迁移 | `test_economy_currency` 38/0 | 自动化通过 |
 | 市场订单/交易幂等 | `test_market` 103/0 | 自动化通过 |
+| 全量逻辑回归 | 33 套 / 0 失败 | 自动化通过 |
 | Windows 实机 | 无 | 待实机验收 |
 | Android 实机 | 无 | 待实机验收 |
