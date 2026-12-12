@@ -62,8 +62,7 @@
     "name": "仓库",
     "size": [20, 11],
     "floor": "floor_stone",
-    "wall_top": "wall_top_dark",
-    "wall_face": "wall_face_wood_panel",
+    "wall_top": "wall_face_wood_panel",
     "door": [9, 10],
     "door_sprite": "door_wood",
     "props": [
