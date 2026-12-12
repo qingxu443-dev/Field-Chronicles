@@ -20,7 +20,14 @@ const DIALOGUES_PATH := "res://data/dialogues.json"
 const QUESTS_PATH := "res://data/quests.json"
 
 const STAGE_NAMES := ["陌生", "眼熟", "熟络", "亲近", "家人"]
-const STAGE_MIN := [0, 10, 25, 50, 80]
+## 关系阶段按 0–100 分五段：0–19 / 20–39 / 40–59 / 60–79 / 80–100
+const STAGE_MIN := [0, 20, 40, 60, 80]
+const FAMILY_TYPE := "family_parent"
+## 家庭身份不随分值消失：低分只表达「关系紧张」，不回到陌生人
+const FAMILY_STAGE_TEXT := ["关系紧张", "有些疏远", "相处平常", "亲近的家人", "非常亲近的家人"]
+const OTHER_STAGE_TEXT := ["刚认识", "眼熟", "熟络", "亲近", "信赖"]
+const FAMILY_STAGE_ID := ["strained", "distant", "familiar", "close_family", "deeply_close"]
+const OTHER_STAGE_ID := ["new_acquaintance", "acquaintance", "familiar", "close", "trusted"]
 const ROOM_NAMES := {"house": "农舍", "warehouse": "仓库", "shop": "种子商店", "workshop": "工坊", "storage": "储藏室", "workroom": "工作间"}
 
 const QUEST_AVAILABLE := "AVAILABLE"
@@ -30,7 +37,7 @@ const QUEST_COMPLETED := "COMPLETED"
 const QUEST_EXPIRED := "EXPIRED"
 const QUEST_CANCELLED := "CANCELLED"
 
-const STATE_VERSION := 1
+const STATE_VERSION := 2
 const SCHEDULE_STEP := 30
 
 var npc_defs: Dictionary = {}
@@ -188,20 +195,67 @@ func _on_day_started(_day_index: int) -> void:
 
 
 # ---------------------------------------------------------------- 状态
+func _npc_def(npc_id: String) -> Dictionary:
+	return npc_defs.get(npc_id, {}) if typeof(npc_defs.get(npc_id, {})) == TYPE_DICTIONARY else {}
+
+
+## 新状态只从「静态定义」取初值：父母 70/亲近家人，许禾 10/初识。
+## 已有状态一律不覆盖，保证读档不重置关系。
 func _ensure_state(npc_id: String) -> Dictionary:
 	if not npc_state.has(npc_id):
+		var def := _npc_def(npc_id)
 		npc_state[npc_id] = {
-			"rel": 0,
+			"rel": clampi(int(def.get("initial_relationship", 0)), 0, 100),
+			"type": String(def.get("relationship_type", "acquaintance")),
+			"family_role": String(def.get("family_role", "")),
 			"completed": [],
-			"flags": [],
+			"flags": (def.get("initial_flags", []) as Array).duplicate(),
+			"events": {},
 			"last_talk": -100000,
 			"cooldowns": {},
 		}
 	return npc_state[npc_id]
 
 
+## 旧档/外部状态补齐：只补缺失的身份字段与家庭初始标记，不改已有分值
+func _normalize_state(npc_id: String, st: Dictionary) -> void:
+	var def := _npc_def(npc_id)
+	if not st.has("type") or String(st.get("type", "")) == "":
+		st["type"] = String(def.get("relationship_type", "acquaintance"))
+	if not st.has("family_role") or String(st.get("family_role", "")) == "":
+		st["family_role"] = String(def.get("family_role", ""))
+	if not st.has("events") or typeof(st["events"]) != TYPE_DICTIONARY:
+		st["events"] = {}
+	if String(st.get("type", "")) == FAMILY_TYPE:
+		var flags: Array = st.get("flags", [])
+		for f in def.get("initial_flags", []):
+			if not flags.has(String(f)):
+				flags.append(String(f))
+		st["flags"] = flags
+	st["rel"] = clampi(int(st.get("rel", 0)), 0, 100)
+
+
 func relationship_score(npc_id: String) -> int:
 	return int(_ensure_state(npc_id).get("rel", 0))
+
+
+func relationship_type(npc_id: String) -> String:
+	return String(_ensure_state(npc_id).get("type", "acquaintance"))
+
+
+func is_family(npc_id: String) -> bool:
+	return relationship_type(npc_id) == FAMILY_TYPE
+
+
+func family_role(npc_id: String) -> String:
+	return String(_ensure_state(npc_id).get("family_role", ""))
+
+
+## 稳定的关系阶段 ID（存档/条件判断用），不因显示文案变化
+func relationship_stage_id(npc_id: String) -> String:
+	var i := relationship_stage(npc_id)
+	var table: Array = FAMILY_STAGE_ID if is_family(npc_id) else OTHER_STAGE_ID
+	return String(table[clampi(i, 0, table.size() - 1)])
 
 
 func relationship_stage(npc_id: String) -> int:
@@ -214,7 +268,10 @@ func relationship_stage(npc_id: String) -> int:
 
 
 func relationship_text(npc_id: String) -> String:
-	return String(STAGE_NAMES[relationship_stage(npc_id)])
+	var i := relationship_stage(npc_id)
+	if is_family(npc_id):
+		return String(FAMILY_STAGE_TEXT[clampi(i, 0, FAMILY_STAGE_TEXT.size() - 1)])
+	return String(OTHER_STAGE_TEXT[clampi(i, 0, OTHER_STAGE_TEXT.size() - 1)])
 
 
 func has_flag(npc_id: String, flag: String) -> bool:
@@ -231,16 +288,38 @@ func _add_relationship(npc_id: String, amount: int) -> void:
 		return
 	var st := _ensure_state(npc_id)
 	var before := relationship_stage(npc_id)
-	st["rel"] = int(st.get("rel", 0)) + amount
+	st["rel"] = clampi(int(st.get("rel", 0)) + amount, 0, 100)
 	var after := relationship_stage(npc_id)
 	if after != before:
-		GameManager.notify("%s对你的态度：%s" % [display_name(npc_id), String(STAGE_NAMES[after])])
+		GameManager.notify("%s对你的态度：%s" % [display_name(npc_id), relationship_text(npc_id)])
 	npc_state_changed.emit(npc_id)
+
+
+## 关系事件：必须带唯一 event_id，幂等；同一事件只结算一次
+func has_event_been_applied(npc_id: String, event_id: String) -> bool:
+	var ev: Dictionary = _ensure_state(npc_id).get("events", {})
+	return bool(ev.get(event_id, false))
+
+
+func apply_relationship_event(npc_id: String, event_id: String, delta: int, _reason: String = "") -> Dictionary:
+	if event_id == "":
+		return {"ok": false, "code": "INVALID_EVENT", "message": "未定义的关系事件"}
+	if has_event_been_applied(npc_id, event_id):
+		return {"ok": false, "code": "DUPLICATE_EVENT", "message": "这件事已经结算过了"}
+	if not has_npc(npc_id):
+		return {"ok": false, "code": "INVALID_NPC", "message": "没有这个人物"}
+	var st := _ensure_state(npc_id)
+	if is_family(npc_id) and delta > 0:
+		delta = int(float(delta) * 1.0)  # 家庭关系同样走 0–100，不额外加成
+	_add_relationship(npc_id, delta)
+	(st["events"] as Dictionary)[event_id] = true
+	npc_state_changed.emit(npc_id)
+	return {"ok": true, "code": "OK", "score": relationship_score(npc_id), "message": ""}
 
 
 # ---------------------------------------------------------------- 对话
 ## 条件：日期/时段/季节/天气/标记/物品/委托状态
-func _conditions_met(cond: Dictionary) -> bool:
+func _conditions_met(cond: Dictionary, npc_id: String = "") -> bool:
 	if cond.is_empty():
 		return true
 	if cond.has("season"):
@@ -270,6 +349,10 @@ func _conditions_met(cond: Dictionary) -> bool:
 	if cond.has("has_item"):
 		var hi: Dictionary = cond["has_item"]
 		if InventoryManager.get_count(String(hi.get("item", ""))) < int(hi.get("count", 1)):
+			return false
+	if cond.has("dialogue_done") and npc_id != "":
+		var dd := String(cond["dialogue_done"])
+		if not dialogue_done(npc_id, dd):
 			return false
 	if cond.has("quest_available"):
 		var qid := String(cond["quest_available"])
@@ -305,7 +388,7 @@ func pick_dialogue(npc_id: String) -> Dictionary:
 		var once := String(item.get("repeat", "always")) == "once"
 		if once and dialogue_done(npc_id, did):
 			continue
-		if not _conditions_met(item.get("conditions", {})):
+		if not _conditions_met(item.get("conditions", {}), npc_id):
 			continue
 		if not _cooldown_ready(npc_id, item, now):
 			continue
@@ -401,7 +484,10 @@ func _apply_effect(npc_id: String, e: Dictionary) -> Dictionary:
 			return {"ok": true, "text": ""}
 		"relationship":
 			_add_relationship(npc_id, int(e.get("amount", 0)))
-			return {"ok": true, "text": ""}
+			return {"ok": true, "code": "OK", "text": ""}
+		"open_shop":
+			InteractionRouter.open_panel("shop")
+			return {"ok": true, "code": "OK", "text": "打开了商店"}
 		"accept_quest":
 			var q := accept_quest(String(e.get("quest", "")))
 			return {"ok": bool(q.get("ok", false)), "code": String(q.get("code", "")),
@@ -505,7 +591,10 @@ func profile(npc_id: String) -> Dictionary:
 	return {
 		"npc_id": npc_id,
 		"display_name": display_name(npc_id),
+		"type": relationship_type(npc_id),
+		"family_role": family_role(npc_id),
 		"stage": relationship_stage(npc_id),
+		"stage_id": relationship_stage_id(npc_id),
 		"stage_name": relationship_text(npc_id),
 		"score": relationship_score(npc_id),
 		"room": current_room(npc_id),
@@ -534,12 +623,21 @@ func deserialize(d: Dictionary) -> void:
 		var e: Dictionary = raw_npcs[id]
 		npc_state[String(id)] = {
 			"rel": int(e.get("rel", 0)),
+			"type": String(e.get("type", "")),
+			"family_role": String(e.get("family_role", "")),
 			"completed": _to_string_array(e.get("completed", [])),
 			"flags": _to_string_array(e.get("flags", [])),
+			"events": (e.get("events", {}) as Dictionary) if typeof(e.get("events", {})) == TYPE_DICTIONARY else {},
 			"last_talk": int(e.get("last_talk", -100000)),
 			"cooldowns": (e.get("cooldowns", {}) as Dictionary) if typeof(e.get("cooldowns", {})) == TYPE_DICTIONARY else {},
 		}
 	var raw_quests: Dictionary = d.get("quests", {}) if typeof(d.get("quests", {})) == TYPE_DICTIONARY else {}
+	# 旧档缺失的家庭 NPC：按家庭身份初始化（70/亲近家人），不创建陌生人状态
+	for id in npc_defs.keys():
+		var nid := String(id)
+		if not npc_state.has(nid):
+			_ensure_state(nid)
+		_normalize_state(nid, npc_state[nid])
 	for qid in raw_quests.keys():
 		var q: Dictionary = raw_quests[qid]
 		quest_state[String(qid)] = {
@@ -559,8 +657,12 @@ func _to_string_array(v: Variant) -> Array:
 
 
 func reset_new_game() -> void:
+	ensure_loaded()
 	npc_state.clear()
 	quest_state.clear()
 	pending = {}
 	_room_cache.clear()
+	# 新游戏：为每个定义好的 NPC 建立状态（父母 70 亲近家人，许禾 10 初识），重复调用幂等
+	for id in npc_defs.keys():
+		_ensure_state(String(id))
 	refresh_schedule(true)

@@ -89,7 +89,8 @@ func _test_schedule() -> void:
 		[1140, "dad", ROOM_H, "19:00 父亲在家"],
 		[1380, "dad", ROOM_H, "23:00 父亲在家睡觉"],
 		[420, "mom", ROOM_H, "07:00 母亲在家"],
-		[600, "mom", ROOM_S, "10:00 母亲看店"],
+		[600, "mom", ROOM_H, "10:00 母亲在家"],
+		[600, "npc_shop_clerk", ROOM_S, "10:00 许禾看店"],
 		[1200, "mom", ROOM_H, "20:00 母亲在家"],
 	]
 	for c in cases:
@@ -163,7 +164,7 @@ func _test_choice_and_relationship() -> void:
 	print("[N6] 选项效果与关系")
 	_fresh()
 	_at(540)
-	_check("初始关系是陌生", NpcManager.relationship_text("dad") == "陌生", NpcManager.relationship_text("dad"))
+	_check("父母初始就是亲近的家人", NpcManager.relationship_text("dad") == "亲近的家人" and NpcManager.relationship_score("dad") == 70, NpcManager.relationship_text("dad"))
 	NpcManager.talk("dad", ROOM_W)
 	NpcManager.choose("dad", 0)  # 接委托
 	var one := NpcManager.choose("dad", 0)
@@ -178,7 +179,7 @@ func _test_choice_and_relationship() -> void:
 	_check("第二段是春播建议", String((t.get("payload", {}) as Dictionary).get("dialogue_id", "")) == "dad_seed_advice",
 		String((t.get("payload", {}) as Dictionary).get("dialogue_id", "")))
 	NpcManager.choose("dad", 0)
-	_check("关系加 5", NpcManager.relationship_score("dad") == 5, str(NpcManager.relationship_score("dad")))
+	_check("关系加 5（70 → 75）", NpcManager.relationship_score("dad") == 75, str(NpcManager.relationship_score("dad")))
 	_check("事件标记写入", NpcManager.has_flag("dad", "heard_seed_advice"))
 	var again := NpcManager.talk("dad", ROOM_W)
 	_check("一次性对话不再出现", String((again.get("payload", {}) as Dictionary).get("dialogue_id", "")) != "dad_seed_advice",
@@ -219,7 +220,7 @@ func _test_quest_flow() -> void:
 	_check("交付成功", bool(done.get("ok", false)), str(done))
 	_check("交付扣掉 3 根", InventoryManager.get_count("crop_corn") == 0, str(InventoryManager.get_count("crop_corn")))
 	_check("报酬结算一次", EconomyManager.money == 620, str(EconomyManager.money))
-	_check("关系随委托提升", NpcManager.relationship_score("dad") == 10, str(NpcManager.relationship_score("dad")))
+	_check("关系随委托提升（70 → 80）", NpcManager.relationship_score("dad") == 80, str(NpcManager.relationship_score("dad")))
 	_check("状态 COMPLETED", NpcManager.quest_state_of("dad_corn_order") == "COMPLETED")
 	var dup := NpcManager.deliver_quest("dad_corn_order")
 	_check("重复交付被拒", not bool(dup.get("ok", true)) and String(dup.get("code", "")) == "QUEST_DONE", str(dup))
@@ -241,11 +242,11 @@ func _test_save_roundtrip() -> void:
 	InventoryManager.add_item("crop_corn", 3)
 	NpcManager.deliver_quest("dad_corn_order")
 	var snap := NpcManager.serialize()
-	_check("状态带版本", int(snap.get("version", 0)) == 1)
+	_check("状态带版本", int(snap.get("version", 0)) == 2, str(snap.get("version", 0)))
 	NpcManager.reset_new_game()
-	_check("重置后关系清零", NpcManager.relationship_score("dad") == 0)
+	_check("重置后家庭关系回到 70，不会变成陌生人", NpcManager.relationship_score("dad") == 70)
 	NpcManager.deserialize(snap)
-	_check("关系恢复", NpcManager.relationship_score("dad") == 10, str(NpcManager.relationship_score("dad")))
+	_check("关系恢复", NpcManager.relationship_score("dad") == 80, str(NpcManager.relationship_score("dad")))
 	_check("委托状态恢复", NpcManager.quest_state_of("dad_corn_order") == "COMPLETED")
 	_check("对话标记恢复", NpcManager.dialogue_done("dad", "dad_quest_offer"))
 
@@ -257,7 +258,7 @@ func _test_save_roundtrip() -> void:
 	var loaded := SaveManager.load_game(SLOT)
 	_check("读档成功", bool(loaded.get("ok", false)), str(loaded))
 	_check("读档后委托仍是完成", NpcManager.quest_state_of("dad_corn_order") == "COMPLETED")
-	_check("读档后关系保留", NpcManager.relationship_score("dad") == 10, str(NpcManager.relationship_score("dad")))
+	_check("读档后关系保留", NpcManager.relationship_score("dad") == 80, str(NpcManager.relationship_score("dad")))
 	_check("读档不打开发对话", NpcManager.pending.is_empty())
 	var disk: Variant = JSON.parse_string(_read_raw(SaveManager.slot_path(SLOT)))
 	_check("存档版本是当前版本", int((disk as Dictionary).get("version", 0)) == SaveManager.SAVE_VERSION,
@@ -286,7 +287,7 @@ func _test_migration_v3() -> void:
 	_check("老档没有委托记录", (npcs.get("quests", {}) as Dictionary).is_empty())
 	var applied := SaveManager.apply_save_data(data)
 	_check("迁移结果能应用", bool(applied.get("ok", false)), str(applied))
-	_check("应用后 NPC 状态干净", NpcManager.relationship_score("dad") == 0)
+	_check("应用后父母按家人初始化", NpcManager.relationship_score("dad") == 70 and NpcManager.relationship_type("dad") == "family_parent")
 	_check("迁移不改入参", int(v3.get("version", 0)) == 3 and not v3.has("npcs"))
 
 

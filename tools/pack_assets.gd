@@ -907,9 +907,80 @@ const INTERIOR_ITEMS := {
 	"npc_mom": "characters/mom.png",
 	"npc_grandma": "characters/grandma.png",
 	"npc_artisan": "characters/merchant.png",
+	"npc_shop_clerk_xuhe": "characters/villager_woman.png",
 	"cat_orange": "furniture/cat_orange.png",
 	"dog_brown": "furniture/dog_brown.png",
 }
+
+
+
+
+## 商店店员许禾：16×16 手工像素（深栗色低马尾 + 鼠尾草绿上衣 + 米白围裙 + 深棕长裤）
+func _draw_shop_clerk() -> Image:
+	var im := canvas(16, 16)
+	var hair := Color("#4a2f22")
+	var hair_hi := Color("#6b4630")
+	var skin := Color("#e8bd93")
+	var green := Color("#7d9464")
+	var green_dk := Color("#5f7349")
+	var apron := Color("#e6ddc4")
+	var pants := Color("#54402f")
+	var shoe := Color("#2f241b")
+	var ink := Color("#3a2a22")
+	# 后面的头发 + 低马尾（轮廓与母亲的短卷发区分）
+	for x in range(3, 13):
+		for y in range(2, 9):
+			im.set_pixel(x, y, hair)
+	for y in range(7, 14):
+		im.set_pixel(12, y, hair)
+		im.set_pixel(13, y, hair if y < 12 else hair_hi)
+	# 脸
+	for x in range(5, 11):
+		for y in range(4, 9):
+			im.set_pixel(x, y, skin)
+	# 刘海压住额头，两侧留出发丝
+	for x in range(4, 12):
+		im.set_pixel(x, 3, hair)
+	for x in range(4, 7):
+		im.set_pixel(x, 4, hair)
+	for x in range(9, 12):
+		im.set_pixel(x, 4, hair)
+	im.set_pixel(4, 5, hair)
+	im.set_pixel(11, 5, hair)
+	im.set_pixel(5, 2, hair_hi)
+	# 眉眼与嘴
+	im.set_pixel(6, 6, ink)
+	im.set_pixel(9, 6, ink)
+	im.set_pixel(7, 8, Color("#c98f6a"))
+	im.set_pixel(8, 8, Color("#c98f6a"))
+	# 上衣
+	for x in range(4, 12):
+		for y in range(9, 14):
+			im.set_pixel(x, y, green)
+	for x in [4, 5, 10, 11]:
+		im.set_pixel(x, 13, green_dk)
+	# 手臂
+	for y in range(10, 13):
+		im.set_pixel(3, y, skin)
+		im.set_pixel(12, y, skin)
+	# 围裙（胸兜 + 裙摆 + 口袋）
+	for x in range(6, 10):
+		im.set_pixel(x, 9, apron)
+		for y in range(10, 15):
+			im.set_pixel(x, y, apron)
+	im.set_pixel(6, 9, green_dk)
+	im.set_pixel(9, 9, green_dk)
+	im.set_pixel(7, 12, apron.darkened(0.18))
+	im.set_pixel(8, 12, apron.darkened(0.18))
+	im.set_pixel(6, 14, Color("#cfc3a3"))
+	im.set_pixel(9, 14, Color("#cfc3a3"))
+	# 长裤与鞋
+	for x in range(5, 11):
+		im.set_pixel(x, 14, pants)
+		im.set_pixel(x, 15, pants)
+	im.set_pixel(5, 15, shoe)
+	im.set_pixel(10, 15, shoe)
+	return im
 
 
 func _pack_interior() -> void:
@@ -922,10 +993,15 @@ func _pack_interior() -> void:
 		var item_name := String(names[i])
 		var rel := String(INTERIOR_ITEMS[item_name])
 		# 工匠用森林包的行商贴图：围裙 + 工具袋，比父亲更像手艺人
-		var src := load_png("forest/native/" + rel) if item_name == "npc_artisan" else load_png(INTERIOR_DIR + rel)
-		if src == null:
-			continue
-		var big := up(src)
+		var big: Image = null
+		if item_name == "npc_shop_clerk_xuhe":
+			# 许禾：独立立绘，不复用母亲/路人换色（深栗色低马尾、鼠尾草绿上衣、米白围裙）
+			big = up(_draw_shop_clerk())
+		else:
+			var src := load_png("forest/native/" + rel) if item_name == "npc_artisan" else load_png(INTERIOR_DIR + rel)
+			if src == null:
+				continue
+			big = up(src)
 		var px: int = (i % INTERIOR_COLS) * T
 		var py: int = int(floor(float(i) / float(INTERIOR_COLS))) * T
 		# 家具底部给一点接触阴影，避免整屋东西像贴纸一样浮在地板上

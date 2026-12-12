@@ -271,6 +271,15 @@ func _setup_demo() -> void:
 		if not BuildingManager.is_placed("workroom"):
 			BuildingManager.force_place("workroom", Vector2i(35, 13))
 		_enter_building("workroom")
+	if _has_arg("--talk-mom"):
+		if not GameManager.is_inside():
+			_enter_building("house")
+		InteractionRouter.request("mom_talk", {"room": "house"})
+	if _has_arg("--talk-clerk"):
+		# 调试机位：进商店后直接走到许禾面前开对话，用于验收店员文案
+		if not GameManager.is_inside():
+			_enter_building("shop")
+		InteractionRouter.request("npc_shop_clerk_talk", {"room": "shop"})
 	if _has_arg("--inout"):
 		_check_in_out()
 	if _has_arg("--ui-hotbar"):

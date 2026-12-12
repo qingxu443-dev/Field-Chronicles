@@ -99,11 +99,11 @@
     "repeat": "always",
     "cooldown": 180,
     "lines": [
-      "母亲：「欢迎光临，今天的种子都是新到的。」"
+      "母亲：「回来啦。早饭吃了吗？地里的事别急着一口气做完。」"
     ],
     "choices": [
       {
-        "label": "我随便看看。"
+        "label": "吃过了，我去忙了。"
       }
     ]
   },
@@ -139,7 +139,7 @@
       "quest_available": "mom_flower_seeds"
     },
     "lines": [
-      "母亲：「柜台里的生菜种不够了，你要是有多的，匀我两包。」"
+      "母亲：「厨房想腌点菜，你要是手头有生菜种，匀我两包。」"
     ],
     "choices": [
       {
@@ -184,5 +184,46 @@
         "label": "记下了。"
       }
     ]
+  },
+  {
+    "id": "clerk_greeting",
+    "npc": "npc_shop_clerk",
+    "priority": 10,
+    "repeat": "always",
+    "cooldown": 180,
+    "lines": [
+      "许禾：「你好，我叫许禾。以后店里的事，大多都可以来问我。」",
+      "许禾：「今天的货都整理好了。想看看有什么，就慢慢挑吧。」"
+    ],
+    "choices": [
+      {
+        "label": "我想看看货。",
+        "effects": [
+          {
+            "type": "open_shop"
+          }
+        ]
+      },
+      {
+        "label": "先随便聊聊。"
+      }
+    ]
+  },
+  {
+    "id": "clerk_stock_talk",
+    "npc": "npc_shop_clerk",
+    "priority": 20,
+    "repeat": "once",
+    "lines": [
+      "许禾：「常用的种子我都记在进货单上了。缺什么跟我说一声，到了货我留着。」"
+    ],
+    "choices": [
+      {
+        "label": "好，麻烦你了。"
+      }
+    ],
+    "conditions": {
+      "dialogue_done": "clerk_greeting"
+    }
   }
 ]

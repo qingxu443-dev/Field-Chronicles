@@ -872,17 +872,17 @@
         "solid": false
       },
       {
-        "name": "npc_mom",
+        "name": "npc_shop_clerk_xuhe",
         "cell": [
           7,
           3
         ],
         "solid": false,
-        "npc": "mom",
+        "npc": "npc_shop_clerk",
         "action_type": "dialogue",
-        "action_id": "shop_mom",
-        "prompt": "和母亲说话",
-        "text": "母亲：「欢迎光临，今天的种子都是新到的。」"
+        "action_id": "shop_clerk",
+        "prompt": "和许禾说话",
+        "text": "许禾：「你好，我叫许禾。以后店里的事，大多都可以来问我。」"
       },
       {
         "name": "barrel",

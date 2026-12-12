@@ -666,6 +666,11 @@ func _open_container(cid: String) -> bool:
 	return false
 
 
+## 其他系统（对话效果等）打开面板也走这里，保证测试与真实 UI 同一入口
+func open_panel(mode: String) -> void:
+	_open_panel(mode)
+
+
 ## UI 只发这个：打开面板一律通过这里，避免 UI 直接改业务数据
 func _open_panel(mode: String) -> void:
 	if panel_spy.is_valid():

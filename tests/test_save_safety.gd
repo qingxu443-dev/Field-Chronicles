@@ -55,7 +55,9 @@ func _fresh() -> void:
 
 
 func _cleanup() -> void:
+	# 空槽位断言依赖 3 号槽干净；测试自己产生的残留要一并清掉
 	for p in [SaveManager.slot_path(SLOT), SaveManager.backup_path(SLOT),
+			SaveManager.slot_path(3), SaveManager.backup_path(3),
 			SaveManager.slot_path(SLOT) + ".tmp", SaveManager.slot_path(SLOT) + ".rollback"]:
 		if p != "" and FileAccess.file_exists(p):
 			DirAccess.remove_absolute(ProjectSettings.globalize_path(p))

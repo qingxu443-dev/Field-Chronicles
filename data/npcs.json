@@ -12,10 +12,6 @@
       "house": [
         13,
         6
-      ],
-      "shop": [
-        11,
-        5
       ]
     },
     "schedule": [
@@ -55,18 +51,23 @@
         "room": "house",
         "activity": "睡觉"
       }
+    ],
+    "role_type": "family_parent",
+    "family_role": "father",
+    "relationship_type": "family_parent",
+    "initial_relationship": 70,
+    "initial_flags": [
+      "family_role_known",
+      "family_shared_history_known",
+      "family_intro_seen"
     ]
   },
   "mom": {
     "display_name": "母亲",
     "sprite": "npc_mom",
-    "home_room": "shop",
+    "home_room": "house",
     "dialogue_profile": "mom",
     "spots": {
-      "shop": [
-        7,
-        3
-      ],
       "house": [
         14,
         6
@@ -86,8 +87,8 @@
       {
         "from": 540,
         "to": 720,
-        "room": "shop",
-        "activity": "看店"
+        "room": "house",
+        "activity": "整理家务"
       },
       {
         "from": 720,
@@ -98,8 +99,8 @@
       {
         "from": 780,
         "to": 1080,
-        "room": "shop",
-        "activity": "看店"
+        "room": "warehouse",
+        "activity": "帮着清点"
       },
       {
         "from": 1080,
@@ -113,6 +114,15 @@
         "room": "house",
         "activity": "睡觉"
       }
+    ],
+    "role_type": "family_parent",
+    "family_role": "mother",
+    "relationship_type": "family_parent",
+    "initial_relationship": 70,
+    "initial_flags": [
+      "family_role_known",
+      "family_shared_history_known",
+      "family_intro_seen"
     ]
   },
   "artisan": {
@@ -138,6 +148,38 @@
         "to": 300,
         "room": "workshop",
         "activity": "收拾工具"
+      }
+    ]
+  },
+  "npc_shop_clerk": {
+    "display_name": "许禾",
+    "role_type": "shop_clerk",
+    "relationship_type": "acquaintance",
+    "initial_relationship": 10,
+    "initial_flags": [
+      "first_meeting"
+    ],
+    "portrait_id": "portrait_npc_shop_clerk_xuhe",
+    "sprite": "npc_shop_clerk_xuhe",
+    "dialogue_profile": "clerk",
+    "dialogue_profile_id": "dialogue_shop_clerk_xuhe",
+    "schedule_profile_id": "schedule_shop_hours",
+    "service_links": [
+      "shop_main"
+    ],
+    "home_room": "shop",
+    "spots": {
+      "shop": [
+        7,
+        3
+      ]
+    },
+    "schedule": [
+      {
+        "from": 0,
+        "to": 1440,
+        "room": "shop",
+        "activity": "看店"
       }
     ]
   }
