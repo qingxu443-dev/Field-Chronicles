@@ -18,7 +18,20 @@ var _was_moving := false
 func _ready() -> void:
 	_build_nodes()
 	GameManager.player = self
+	# D6：外观跟着衣柜状态走（染色而不是新增贴图，保持美术统一）
+	if not RoomStateManager.outfit_changed.is_connected(_on_outfit_changed):
+		RoomStateManager.outfit_changed.connect(_on_outfit_changed)
+	refresh_outfit()
 	InputManager.action_pressed.connect(_on_action)
+
+
+func _on_outfit_changed(_outfit_id: String) -> void:
+	refresh_outfit()
+
+
+func refresh_outfit() -> void:
+	if sprite != null:
+		sprite.modulate = RoomStateManager.outfit_tint()
 
 
 func _build_nodes() -> void:

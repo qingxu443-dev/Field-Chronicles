@@ -1,0 +1,318 @@
+extends Node
+## RoomStateManager —— D6 室内生活状态
+## 负责：壁炉明暗、玩家外观（衣柜）、摆设家具，以及室内环境光。
+## 独立存档块 room_state（存档版本 v3），老档迁移时补空块，不覆盖原字段。
+##
+## 交互入口仍然只有 InteractionRouter 一个：
+##   wardrobe  -> cycle_outfit()
+##   fireplace -> toggle_fireplace()
+##   furniture -> remove_furniture_action()
+
+signal room_state_changed(room_id: String)
+signal outfit_changed(outfit_id: String)
+
+## 可换的外观（纯数据，玩家贴图用 modulate 染色，不新增美术资源）
+const OUTFITS := [
+	{
+		"id": "work_clothes",
+		"name": "粗布工装",
+		"tint": Color(1.0, 1.0, 1.0),
+		"desc": "耐磨，下地干活穿它正好。",
+	},
+	{
+		"id": "winter_coat",
+		"name": "过冬厚外套",
+		"tint": Color(0.86, 0.92, 1.0),
+		"desc": "柜子里压了一整年，还带着樟木味。",
+	},
+	{
+		"id": "old_vest",
+		"name": "旧背心",
+		"tint": Color(1.0, 0.9, 0.82),
+		"desc": "洗得发白，夏天穿最凉快。",
+	},
+]
+
+## 可摆放的家具：物品 ID -> 室内图集里的贴图名
+const FURNITURE := {
+	"furniture_stool": {"sprite": "chair_wood", "name": "木凳"},
+	"furniture_lamp": {"sprite": "nightstand_lamp", "name": "落地灯"},
+}
+
+const ACTION_PREFIX := "furniture:"
+
+var rooms: Dictionary = {}
+var outfit_index: int = 0
+var _loaded := false
+
+
+func _ready() -> void:
+	reset_new_game()
+
+
+func reset_new_game() -> void:
+	rooms.clear()
+	outfit_index = 0
+	_loaded = true
+	outfit_changed.emit(current_outfit_id())
+
+
+# ---------------------------------------------------------------- 外观
+func current_outfit() -> Dictionary:
+	if outfit_index < 0 or outfit_index >= OUTFITS.size():
+		outfit_index = 0
+	return (OUTFITS[outfit_index] as Dictionary).duplicate(true)
+
+
+func current_outfit_id() -> String:
+	return String(current_outfit().get("id", "work_clothes"))
+
+
+func outfit_tint() -> Color:
+	return outfit_tint_of(outfit_index)
+
+
+func outfit_tint_of(index: int) -> Color:
+	if index < 0 or index >= OUTFITS.size():
+		index = 0
+	return (OUTFITS[index] as Dictionary).get("tint", Color(1, 1, 1))
+
+
+## 衣柜：按顺序换下一套，返回 {ok, index, outfit, name, desc}
+func cycle_outfit() -> Dictionary:
+	outfit_index = (outfit_index + 1) % OUTFITS.size()
+	var o := current_outfit()
+	outfit_changed.emit(current_outfit_id())
+	var msg := "%s：%s" % [String(o.get("name", "")), String(o.get("desc", ""))]
+	return {"ok": true, "index": outfit_index, "outfit": current_outfit_id(), "name": String(o.get("name", "")), "message": msg}
+
+
+func set_outfit(index: int) -> bool:
+	if index < 0 or index >= OUTFITS.size():
+		return false
+	outfit_index = index
+	outfit_changed.emit(current_outfit_id())
+	return true
+
+
+# ---------------------------------------------------------------- 房间状态
+func ensure_room(room_id: String) -> Dictionary:
+	if not rooms.has(room_id):
+		rooms[room_id] = {"fireplace": false, "furniture": []}
+	var st: Dictionary = rooms[room_id]
+	if not st.has("furniture"):
+		st["furniture"] = []
+	if not st.has("fireplace"):
+		st["fireplace"] = false
+	return st
+
+
+func room_state(room_id: String) -> Dictionary:
+	return ensure_room(room_id).duplicate(true)
+
+
+func is_fireplace_lit(room_id: String) -> bool:
+	return bool(ensure_room(room_id).get("fireplace", false))
+
+
+## 只有农舍有壁炉；其它房间返回失败原因，保持“设备决定能力”的口径
+func has_fireplace(room_id: String) -> bool:
+	return room_id == "house"
+
+
+func set_fireplace(room_id: String, on: bool) -> Dictionary:
+	if not has_fireplace(room_id):
+		return {"ok": false, "message": "这里没有壁炉"}
+	var st := ensure_room(room_id)
+	if bool(st.get("fireplace", false)) == on:
+		return {"ok": true, "lit": on, "message": "炉火已经很旺了" if on else "炉子早就熄了"}
+	st["fireplace"] = on
+	room_state_changed.emit(room_id)
+	return {"ok": true, "lit": on, "message": "炉火噼啪烧起来了" if on else "把炉火压灭了"}
+
+
+func toggle_fireplace(room_id: String) -> Dictionary:
+	return set_fireplace(room_id, not is_fireplace_lit(room_id))
+
+
+# ---------------------------------------------------------------- 环境光
+## 室内环境光：夜里更暗；壁炉点着时偏暖且提亮
+func ambient(room_id: String) -> Color:
+	var hour := int(float(TimeManager.total_minutes) / 60.0) % 24
+	var base := 1.0
+	var tint := Color(1, 1, 1)
+	if hour >= 20 or hour < 5:
+		base = 0.62
+		tint = Color(0.78, 0.84, 1.0)
+	elif hour >= 18 or hour < 6:
+		base = 0.8
+		tint = Color(0.9, 0.93, 1.0)
+	elif hour >= 17:
+		base = 0.92
+		tint = Color(1.0, 0.95, 0.88)
+	if is_fireplace_lit(room_id):
+		base = minf(1.0, base + 0.16)
+		tint = Color(minf(1.0, tint.r * 1.12), minf(1.0, tint.g * 1.02), minf(1.0, tint.b * 0.86))
+	return Color(base * tint.r, base * tint.g, base * tint.b, 1.0)
+
+
+# ---------------------------------------------------------------- 家具
+func is_furniture(item_id: String) -> bool:
+	return FURNITURE.has(item_id)
+
+
+func furniture_def(item_id: String) -> Dictionary:
+	return (FURNITURE.get(item_id, {}) as Dictionary).duplicate(true)
+
+
+func furniture_sprites() -> Array:
+	var out: Array = []
+	for k in FURNITURE.keys():
+		out.append(String(FURNITURE[k].get("sprite", "")))
+	return out
+
+
+func furniture_in(room_id: String) -> Array:
+	return (ensure_room(room_id).get("furniture", []) as Array).duplicate(true)
+
+
+func furniture_at(room_id: String, cell: Vector2i) -> Dictionary:
+	for f in furniture_in(room_id):
+		var c: Array = f.get("cell", [0, 0])
+		if Vector2i(int(c[0]), int(c[1])) == cell:
+			return f
+	return {}
+
+
+func action_id_for(room_id: String, cell: Vector2i) -> String:
+	return "%s%s:%d,%d" % [ACTION_PREFIX, room_id, cell.x, cell.y]
+
+
+func is_furniture_action(action_id: String) -> bool:
+	return action_id.begins_with(ACTION_PREFIX)
+
+
+## 解析 furniture:<room>:<x>,<y>
+func parse_furniture_action(action_id: String) -> Dictionary:
+	if not is_furniture_action(action_id):
+		return {}
+	var body := action_id.substr(ACTION_PREFIX.length())
+	var parts := body.split(":", false, 1)
+	if parts.size() != 2:
+		return {}
+	var coord := String(parts[1]).split(",")
+	if coord.size() != 2:
+		return {}
+	return {"room": String(parts[0]), "cell": Vector2i(int(coord[0]), int(coord[1]))}
+
+
+## 摆放：门口两格 / 已有家具 / 越界 / 重叠都拒绝；成功后扣背包、写房间状态
+func place_furniture(room_id: String, cell: Vector2i, item_id: String) -> Dictionary:
+	if not is_furniture(item_id):
+		return {"ok": false, "message": "这个不能摆"}
+	if InventoryManager.get_count(item_id) < 1:
+		return {"ok": false, "message": "背包里没有%s" % InventoryManager.item_name(item_id)}
+	var chk := InteractionRouter.can_place_furniture(room_id, cell)
+	if not bool(chk.get("ok", false)):
+		return {"ok": false, "message": String(chk.get("reason", "这里摆不下"))}
+	if not furniture_at(room_id, cell).is_empty():
+		return {"ok": false, "message": "这里已经摆了一件家具"}
+	var removed := InventoryManager.remove_item(item_id, 1)
+	if removed <= 0:
+		return {"ok": false, "message": "背包里没有%s" % InventoryManager.item_name(item_id)}
+	var st := ensure_room(room_id)
+	(st["furniture"] as Array).append({"item": item_id, "cell": [cell.x, cell.y]})
+	room_state_changed.emit(room_id)
+	return {"ok": true, "message": "把%s摆好了" % String(furniture_def(item_id).get("name", item_id)), "cell": cell}
+
+
+## 自动找最近的空格（玩家脚下排除，门口两格排除），给背包里的“摆到房间”按钮用
+func place_near_player(room_id: String, item_id: String) -> Dictionary:
+	if not is_furniture(item_id):
+		return {"ok": false, "message": "这个不能摆"}
+	var origin := Vector2(5.0, 5.0)
+	if GameManager.player != null:
+		origin = GameManager.player.position / 32.0
+	var best := Vector2i(-1, -1)
+	var best_d := 1e9
+	for y in range(2, 10):
+		for x in range(1, 19):
+			var cell := Vector2i(x, y)
+			if not furniture_at(room_id, cell).is_empty():
+				continue
+			if not bool(InteractionRouter.can_place_furniture(room_id, cell).get("ok", false)):
+				continue
+			var d := Vector2(x + 0.5, y + 0.5).distance_to(origin)
+			if d < best_d:
+				best_d = d
+				best = cell
+	if best.x < 0:
+		return {"ok": false, "message": "屋里已经没有空地了"}
+	return place_furniture(room_id, best, item_id)
+
+
+## 搬走：家具回背包，房间状态同步
+func remove_furniture(room_id: String, cell: Vector2i) -> Dictionary:
+	var st := ensure_room(room_id)
+	var list: Array = st.get("furniture", [])
+	for i in list.size():
+		var f: Dictionary = list[i]
+		var c: Array = f.get("cell", [0, 0])
+		if Vector2i(int(c[0]), int(c[1])) != cell:
+			continue
+		var item_id := String(f.get("item", ""))
+		if InventoryManager.add_item(item_id, 1) <= 0:
+			return {"ok": false, "message": "背包放不下，先腾点地方"}
+		list.remove_at(i)
+		st["furniture"] = list
+		room_state_changed.emit(room_id)
+		return {"ok": true, "message": "把%s收回背包" % InventoryManager.item_name(item_id), "item": item_id}
+	return {"ok": false, "message": "这里没有摆家具"}
+
+
+func remove_furniture_action(action_id: String) -> Dictionary:
+	var p := parse_furniture_action(action_id)
+	if p.is_empty():
+		return {"ok": false, "message": "这件家具找不到"}
+	return remove_furniture(String(p["room"]), p["cell"])
+
+
+# ---------------------------------------------------------------- 存档
+func serialize() -> Dictionary:
+	var out: Dictionary = {}
+	for room_id in rooms.keys():
+		var st: Dictionary = rooms[room_id]
+		var fs: Array = []
+		for f in st.get("furniture", []):
+			var item: Dictionary = f
+			var c: Array = item.get("cell", [0, 0])
+			fs.append({"item": String(item.get("item", "")), "cell": [int(c[0]), int(c[1])]})
+		out[String(room_id)] = {"fireplace": bool(st.get("fireplace", false)), "furniture": fs}
+	return {"outfit": current_outfit_id(), "outfit_index": outfit_index, "rooms": out}
+
+
+func deserialize(data: Dictionary) -> void:
+	rooms.clear()
+	var idx := int(data.get("outfit_index", -1))
+	if idx < 0:
+		idx = _index_of_outfit(String(data.get("outfit", "work_clothes")))
+	outfit_index = clampi(idx, 0, OUTFITS.size() - 1)
+	var rs: Dictionary = data.get("rooms", {})
+	for room_id in rs.keys():
+		var raw: Dictionary = rs[room_id]
+		var fs: Array = []
+		for f in raw.get("furniture", []):
+			var item: Dictionary = f
+			if not is_furniture(String(item.get("item", ""))):
+				continue
+			var c: Array = item.get("cell", [0, 0])
+			fs.append({"item": String(item.get("item", "")), "cell": [int(c[0]), int(c[1])]})
+		rooms[String(room_id)] = {"fireplace": bool(raw.get("fireplace", false)), "furniture": fs}
+	outfit_changed.emit(current_outfit_id())
+
+
+func _index_of_outfit(outfit_id: String) -> int:
+	for i in OUTFITS.size():
+		if String((OUTFITS[i] as Dictionary).get("id", "")) == outfit_id:
+			return i
+	return 0
