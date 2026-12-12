@@ -22,7 +22,7 @@ var harvested: Dictionary = {}  # crop_id -> 累计收获次数
 var codex: Dictionary = {}      # recipe_id -> {first_day, success, servings}
 var task: Dictionary = {}       # {recipe_id, batches, minutes_left, minutes_total}
 var pending: Dictionary = {}    # item_id -> 台面上待领取的成品（背包满时的安全暂存）
-var made_at: Dictionary = {}    # item_id -> 制作完成的绕对游戏分钟
+var made_at: Dictionary = {}    # item_id -> 制作完成的绝对游戏分钟
 var facility: String = "counter"
 
 var _by_id: Dictionary = {}
@@ -32,7 +32,8 @@ func _ready() -> void:
 	_load_recipes()
 	_register_item_defs()
 	_unlock_initial()
-	TimeManager.clock_changed.connect(_on_clock_changed)
+	# 只订阅真实推进事件：切倍速 / 刷新 HUD / 读档都不会减少制作时间
+	TimeManager.minute_advanced.connect(_on_minute_advanced)
 
 
 # ---------------------------------------------------------------- 数据装载
@@ -212,7 +213,7 @@ func craft(recipe_id: String, batches: int = 1) -> Dictionary:
 	return {"ok": true, "message": "已开始制作"}
 
 
-func _on_clock_changed() -> void:
+func _on_minute_advanced(_world_total: int) -> void:
 	if task.is_empty():
 		return
 	task["minutes_left"] = int(task.get("minutes_left", 0)) - 1
@@ -276,7 +277,8 @@ func pending_count() -> int:
 
 # ---------------------------------------------------------------- 保鲜
 func abs_minutes() -> int:
-	return TimeManager.day_index * TimeManager.MINUTES_PER_DAY + TimeManager.total_minutes
+	# 统一时间服务：保鲜时钟与制作时长都按累计世界分钟算，不再自己拼日历
+	return TimeManager.get_world_minutes_total()
 
 
 func state_of(item_id: String) -> String:

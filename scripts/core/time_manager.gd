@@ -3,7 +3,8 @@ extends Node
 ## 1 现实秒 ≈ 2.2 游戏分钟（1x），一天 24 小时，一季 14 天，四季循环
 ## 退出游戏后时间不推进（只有 running 为真时才走时）
 
-signal clock_changed
+signal clock_changed              # 仅表示「UI 需要刷新时钟」，不代表时间推进
+signal minute_advanced(total_minutes_total: int)  # 真实推进了 1 个游戏分钟（累计值随附）
 signal simulation_tick(minutes: int)
 signal day_started(day_index: int)
 signal season_started(season: int)
@@ -20,6 +21,9 @@ const SPEED_VALUES := [0.0, 1.0, 2.0, 4.0]
 const SPEED_NAMES := ["暂停", "1x", "2x", "4x"]
 
 var total_minutes: int = START_CLOCK
+## 累计世界分钟：只由 advance_minutes/sleep 真实推进，切换倍速、刷新 HUD、读档都不会改它。
+## 读档时按存档值恢复（允许回退到较早的存档），但不会因此触发 minute_advanced。
+var world_minutes_total: int = START_CLOCK
 var day_index: int = 0        # 累计天数（从 0 开始，存档保留）
 var day: int = 1              # 季节内第几天 1..14
 var season: int = 0           # 0 春 1 夏 2 秋 3 冬
@@ -47,10 +51,15 @@ func _process(delta: float) -> void:
 
 
 ## 推进指定游戏分钟（无头测试也直接调用它）
+## 这是**唯一**的真实时间推进入口：每推进 1 分钟发一次 minute_advanced，并让 world_minutes_total 单调 +1。
 func advance_minutes(count: int) -> void:
+	if count <= 0:
+		return
 	for _i in count:
 		total_minutes += 1
+		world_minutes_total += 1
 		_sim_accum += 1
+		minute_advanced.emit(world_minutes_total)
 		if _sim_accum >= SIM_STEP:
 			var step := _sim_accum
 			_sim_accum = 0
@@ -117,9 +126,25 @@ func is_night() -> bool:
 	return total_minutes >= 19 * 60 or total_minutes < 6 * 60
 
 
+## 只刷新 UI 时钟，不推进时间（切倍速、读档、手动刷新 HUD 用这个）
+func refresh_clock() -> void:
+	clock_changed.emit()
+
+
+## 统一累计世界分钟 API：所有「经过了多少时间」的计算都用它
+func get_world_minutes_total() -> int:
+	return world_minutes_total
+
+
+## 由日历推导累计分钟（老存档没有 world_minutes_total 时用）
+func _derive_world_minutes() -> int:
+	return day_index * MINUTES_PER_DAY + total_minutes
+
+
 func serialize() -> Dictionary:
 	return {
 		"total_minutes": total_minutes,
+		"world_minutes_total": world_minutes_total,
 		"day_index": day_index,
 		"day": day,
 		"season": season,
@@ -133,4 +158,9 @@ func deserialize(d: Dictionary) -> void:
 	day = int(d.get("day", 1))
 	season = int(d.get("season", 0))
 	year = int(d.get("year", 1))
+	# 老存档没有累计字段时按日历推导，保证「经过的时间」不吃亏也不凭空增加
+	world_minutes_total = int(d.get("world_minutes_total", -1))
+	if world_minutes_total < 0:
+		world_minutes_total = _derive_world_minutes()
+	# 读档只刷新显示，不发 minute_advanced，避免制作/保鲜时间被读档扣掉
 	clock_changed.emit()

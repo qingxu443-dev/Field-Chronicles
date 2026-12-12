@@ -156,6 +156,7 @@ func _slot_name(slot: int) -> String:
 ## 新游戏时清空运行态（不删除磁盘存档）
 func start_new_game() -> void:
 	TimeManager.total_minutes = TimeManager.START_CLOCK
+	TimeManager.world_minutes_total = TimeManager.START_CLOCK
 	TimeManager.day_index = 0
 	TimeManager.day = 1
 	TimeManager.season = 0
