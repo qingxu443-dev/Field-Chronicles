@@ -71,6 +71,12 @@ if ($Test) {
     & $exe --headless --path $root res://tests/test_pet.tscn
     & $exe --headless --path $root res://tests/test_market.tscn
     & $exe --headless --path $root res://tests/test_environment.tscn
+    Write-Host "[bootstrap] 运行设置中心测试 ..."
+    & $exe --headless --path $root res://tests/test_settings.tscn
+    Write-Host "[bootstrap] 运行音频系统测试 ..."
+    & $exe --headless --path $root res://tests/test_audio.tscn
+    Write-Host "[bootstrap] 运行存档迁移测试 ..."
+    & $exe --headless --path $root res://tests/test_save_transfer.tscn
     Write-Host "[bootstrap] 运行室内场景集成冒烟 ..."
     & $exe --headless --path $root res://tests/test_d6_integration.tscn
     Write-Host "[bootstrap] 运行 UI 冒烟测试 ..."

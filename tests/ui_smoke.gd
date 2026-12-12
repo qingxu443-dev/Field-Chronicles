@@ -23,12 +23,46 @@ func _ready() -> void:
 	_check("工具栏有槽位", toolbar.get_child_count() >= 4, "children=%d" % toolbar.get_child_count())
 
 	var panels: Control = hud.get("panels")
-	for mode in ["inventory", "warehouse", "shop", "market", "expand", "codex", "journal", "research", "pet", "kitchen", "pause", "save"]:
+	for mode in ["inventory", "warehouse", "shop", "market", "expand", "codex", "journal", "research", "pet", "kitchen", "pause", "settings", "save"]:
 		hud.call("open_panel", mode)
 		await get_tree().process_frame
 		_check("面板可打开: %s" % mode, panels.visible)
 		panels.call("close")
 		await get_tree().process_frame
+
+	# 设置中心：分类可切换、控件接真实设置、辅助设置即时生效
+	hud.call("open_panel", "settings")
+	await get_tree().process_frame
+	var set_title: String = String(panels.get("title").text)
+	_check("设置面板标题正确", set_title.contains("设置"), set_title)
+	var settings_body: Node = panels.get("body")
+	_check("设置面板有分类与内容", settings_body.get_child_count() >= 2)
+	var tabs: Node = settings_body.get_child(0)
+	_check("设置分类 ≥5", tabs.get_child_count() >= 5, "tabs=%d" % tabs.get_child_count())
+	panels.set("settings_tab", "画面")
+	panels.call("_rebuild")
+	await get_tree().process_frame
+	var found_full := false
+	for n in _all_labels(panels.get("body")):
+		if String(n.text).contains("全屏"):
+			found_full = true
+	_check("画面分类显示全屏项", found_full)
+	SettingsManager.set_value("accessibility.large_text", true, true)
+	_check("大字号即时生效", int(hud.get("theme_res").default_font_size) == 19)
+	SettingsManager.set_value("accessibility.large_text", false, true)
+	_check("关闭大字号恢复默认字号", int(hud.get("theme_res").default_font_size) == 16)
+	panels.call("close")
+	await get_tree().process_frame
+
+	# 存档管理：槽位卡片与导入入口
+	hud.call("open_panel", "save")
+	await get_tree().process_frame
+	var save_text := _all_text(panels.get("body"))
+	_check("存档页有导入入口", save_text.contains("导入存档文件"))
+	_check("存档页说明槽位 0 为自动存档", save_text.contains("槽位 0"))
+	_check("存档页有设置隔离说明", save_text.contains("不会") or save_text.contains("校验"))
+	panels.call("close")
+	await get_tree().process_frame
 
 	# 农事手册：书柜/书架共用，内容来自作物数据
 	hud.call("open_panel", "codex")
@@ -187,6 +221,37 @@ func _ready() -> void:
 
 	print("======== UI 通过 %d / 失败 %d ========" % [passed, failed])
 	get_tree().quit(0 if failed == 0 else 1)
+
+
+func _all_labels(node: Node) -> Array:
+	var out: Array = []
+	if node == null:
+		return out
+	for c in node.get_children():
+		if c is Label:
+			out.append(c)
+		out.append_array(_all_labels(c))
+	return out
+
+
+func _all_text(node: Node) -> String:
+	var parts: PackedStringArray = []
+	for l in _all_labels(node):
+		parts.append(String(l.text))
+	for c in _all_buttons(node):
+		parts.append(String(c.text))
+	return "\n".join(parts)
+
+
+func _all_buttons(node: Node) -> Array:
+	var out: Array = []
+	if node == null:
+		return out
+	for c in node.get_children():
+		if c is Button:
+			out.append(c)
+		out.append_array(_all_buttons(c))
+	return out
 
 
 func _toast_texts(box: Node) -> Array:

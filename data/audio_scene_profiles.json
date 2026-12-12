@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "menu": {
+    "music_track_id": "music.menu",
+    "ambience_layers": [],
+    "fade_in_seconds": 1.5,
+    "fade_out_seconds": 1.2
+  },
+  "farm_day": {
+    "music_track_id": "music.farm",
+    "ambience_layers": [
+      "amb.farm_day"
+    ],
+    "weather_overlay": {
+      "rain": "amb.rain"
+    },
+    "fade_in_seconds": 1.5,
+    "fade_out_seconds": 1.5
+  },
+  "farm_night": {
+    "music_track_id": "music.farm",
+    "ambience_layers": [
+      "amb.farm_night"
+    ],
+    "weather_overlay": {
+      "rain": "amb.rain"
+    },
+    "fade_in_seconds": 2.0,
+    "fade_out_seconds": 1.5
+  },
+  "interior": {
+    "music_track_id": "music.interior",
+    "ambience_layers": [
+      "amb.interior"
+    ],
+    "fade_in_seconds": 1.2,
+    "fade_out_seconds": 1.2
+  }
+}

@@ -218,6 +218,7 @@ func _tool_seed(cell: Vector2i) -> void:
 	var planted := SoilManager.get_cell(cell)
 	if planted != null:
 		CodexManager.discover("soil", String(planted.soil_type), "耕作")
+	AudioManager.play_sfx("sfx.farming.plant")
 	GameManager.notify("播下了%s" % CropManager.get_def(crop_id).get("name", crop_id))
 
 

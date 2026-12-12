@@ -50,6 +50,9 @@ if [ "${1:-}" = "--test" ]; then
   "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_pet.tscn
   "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_market.tscn
   "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_environment.tscn
+  "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_settings.tscn
+  "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_audio.tscn
+  "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_save_transfer.tscn
   "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_d6_integration.tscn
   "$GODOT_BIN" --headless --path "$ROOT" res://tests/ui_smoke.tscn
 fi

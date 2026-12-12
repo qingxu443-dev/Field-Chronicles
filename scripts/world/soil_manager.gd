@@ -90,6 +90,7 @@ func till(cell: Vector2i) -> bool:
 	c.tilled = true
 	c.moisture = clampf(c.moisture + 0.04, 0.0, 1.0)
 	cell_changed.emit(cell)
+	AudioManager.play_sfx("sfx.farming.hoe")
 	return true
 
 
@@ -103,6 +104,7 @@ func water(cell: Vector2i, amount: float = 0.45) -> bool:
 	var retention := float(get_soil_def(c).get("water_retention", 1.0))
 	c.moisture = clampf(c.moisture + amount * retention, 0.0, 1.0)
 	cell_changed.emit(cell)
+	AudioManager.play_sfx("sfx.farming.water")
 	return true
 
 

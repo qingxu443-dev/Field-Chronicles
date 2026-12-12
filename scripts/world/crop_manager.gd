@@ -155,6 +155,7 @@ func harvest(cell_obj) -> Dictionary:
 	var amount := maxi(1, int(round(randf_range(float(lo), float(hi)) * scale)))
 	var item := get_produce_item(cell_obj.crop_id)
 	SoilManager.clear_crop(cell_obj.cell)
+	AudioManager.play_sfx("sfx.farming.harvest")
 	return {"item": item, "amount": amount}
 
 

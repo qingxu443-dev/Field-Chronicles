@@ -24,6 +24,8 @@ func _ready() -> void:
 	GameManager.camera_refresh_requested.connect(_refresh_camera)
 	TimeManager.season_started.connect(_on_season_started)
 	TimeManager.running = true
+	AudioManager.play_music("music.menu", 1.0)
+	AudioManager.set_ambience("farm_day", 1.0)
 	if OS.get_cmdline_user_args().has("--demo") or OS.get_cmdline_args().has("--demo"):
 		_setup_demo()
 
@@ -263,6 +265,9 @@ func _enter_building(building_id: String) -> void:
 	world.visible = false
 	GameManager.inside_building = building_id
 	GameManager.interior = interior
+	AudioManager.play_sfx("sfx.world.door_open")
+	AudioManager.play_music("music.interior", 1.2)
+	AudioManager.set_ambience("interior", 1.2)
 	_apply_camera(true)
 	GameManager.notify("进入%s" % String(interior.call("room_name", building_id)))
 
@@ -280,6 +285,9 @@ func _leave_building() -> void:
 	GameManager.interior = null
 	if interior != null and is_instance_valid(interior):
 		interior.call("clear")
+	AudioManager.play_sfx("sfx.world.door_close")
+	AudioManager.play_music("music.farm", 1.2)
+	AudioManager.set_ambience(AudioManager.farm_profile(), 1.2)
 	_apply_camera(false)
 	GameManager.notify("回到农场")
 

@@ -54,6 +54,26 @@ func _ready() -> void:
 
 
 # ---------------------------------------------------------------- 全局主题
+## 视觉 token（《UI 视觉统一》色板与间距的唯一来源，面板不写散落色值）
+const TOKENS := {
+	"paper": Color("#f6efdd"),
+	"paper_deep": Color("#eaddc2"),
+	"ink": Color("#3a2c1c"),
+	"ink_soft": Color("#6f5d46"),
+	"line": Color("#cbb894"),
+	"green": Color("#5f7f4a"),
+	"green_dark": Color("#48633a"),
+	"wood": Color("#8a6642"),
+	"wheat": Color("#c9a24a"),
+	"danger": Color("#a4483c"),
+	"blue": Color("#4f7d86"),
+	"purple": Color("#7a6a8f"),
+	"space_s": 8,
+	"space_m": 12,
+	"space_l": 18,
+}
+
+
 func _build_theme() -> void:
 	theme_res = Theme.new()
 	var font := SystemFont.new()
@@ -65,38 +85,60 @@ func _build_theme() -> void:
 	var sb := StyleBoxTexture.new()
 	sb.texture = panel_tex
 	sb.set_texture_margin_all(12)
-	sb.content_margin_left = 16
-	sb.content_margin_right = 16
-	sb.content_margin_top = 12
-	sb.content_margin_bottom = 12
+	sb.modulate_color = TOKENS["paper"]
+	sb.content_margin_left = 20
+	sb.content_margin_right = 20
+	sb.content_margin_top = 14
+	sb.content_margin_bottom = 14
 	theme_res.set_stylebox("panel", "PanelContainer", sb)
 
 	var slot_tex := load("res://art/ui_slot.png") as Texture2D
 	var slot := StyleBoxTexture.new()
 	slot.texture = slot_tex
 	slot.set_texture_margin_all(8)
+	slot.modulate_color = TOKENS["paper_deep"]
 
 	var btn_tex := load("res://art/ui_button.png") as Texture2D
 	for state in ["normal", "hover", "pressed", "disabled"]:
 		var b := StyleBoxTexture.new()
 		b.texture = btn_tex
 		b.set_texture_margin_all(10)
-		b.content_margin_left = 14
-		b.content_margin_right = 14
-		b.content_margin_top = 8
-		b.content_margin_bottom = 8
+		b.content_margin_left = 16
+		b.content_margin_right = 16
+		b.content_margin_top = 9
+		b.content_margin_bottom = 9
 		if state == "hover":
-			b.modulate_color = Color(1.1, 1.08, 1.02)
+			b.modulate_color = Color(1.06, 1.04, 0.98)
 		elif state == "pressed":
-			b.modulate_color = Color(0.86, 0.84, 0.8)
+			b.modulate_color = Color(0.86, 0.84, 0.78)
 		elif state == "disabled":
-			b.modulate_color = Color(0.6, 0.6, 0.6)
+			b.modulate_color = Color(0.7, 0.68, 0.64)
 		theme_res.set_stylebox(state, "Button", b)
-	theme_res.set_color("font_color", "Button", Color("#3a2c1c"))
-	theme_res.set_color("font_color", "Label", Color("#2f2418"))
+	theme_res.set_color("font_color", "Button", TOKENS["ink"])
+	theme_res.set_color("font_hover_color", "Button", TOKENS["green_dark"])
+	theme_res.set_color("font_pressed_color", "Button", TOKENS["ink"])
+	theme_res.set_color("font_disabled_color", "Button", TOKENS["ink_soft"])
+	theme_res.set_color("font_color", "Label", TOKENS["ink"])
+	theme_res.set_color("font_color", "CheckButton", TOKENS["ink"])
 	theme_res.set_stylebox("normal", "LineEdit", slot)
 	theme_res.set_constant("separation", "HBoxContainer", 10)
 	theme_res.set_constant("separation", "VBoxContainer", 8)
+	theme_res.set_constant("outline_size", "Label", 0)
+
+
+## SET-3：辅助与缩放即时生效（不触碰存档）
+func apply_visual_prefs() -> void:
+	if theme_res == null:
+		_build_theme()
+	var large := SettingsManager != null and SettingsManager.get_bool("accessibility.large_text")
+	var contrast := SettingsManager != null and SettingsManager.get_bool("accessibility.high_contrast")
+	theme_res.default_font_size = 19 if large else 16
+	theme_res.set_color("font_color", "Label", Color("#1d1409") if contrast else TOKENS["ink"])
+	theme_res.set_color("font_color", "Button", Color("#1d1409") if contrast else TOKENS["ink"])
+	if root != null:
+		root.theme = theme_res
+	if toast_box != null:
+		toast_box.scale = Vector2(1.15, 1.15) if large else Vector2.ONE
 
 
 func _build_root() -> void:
@@ -306,6 +348,7 @@ func set_prompt(text: String) -> void:
 
 
 func open_panel(mode: String) -> void:
+	AudioManager.play_ui("ui.open")
 	panels.open(mode)
 
 

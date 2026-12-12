@@ -11,6 +11,12 @@ var mode: String = ""
 var kitchen_batch: int = 1
 var journal_filter: String = ""   # D8 日记筛选（空 = 全部）
 var pet_id: String = ""          # D9 当前打开的宠物
+var settings_tab: String = "音频"   # SET：当前设置分类
+var pending_delete_slot: int = -1    # 存档删除二次确认
+var pending_import: Dictionary = {}  # 导入预览/确认
+var pending_export_slot: int = -1
+var export_dialog: FileDialog
+var import_dialog: FileDialog
 
 
 func setup(host_ref: CanvasLayer) -> void:
@@ -88,12 +94,21 @@ func open(new_mode: String) -> void:
 	if not was_visible:
 		GameManager.push_ui()
 	GameManager.set_paused(true)
+	if new_mode == "codex":
+		AudioManager.play_sfx("sfx.interior.book_open")
+	elif new_mode == "container":
+		AudioManager.play_sfx("sfx.interior.storage_open")
 	_build()
 
 
 func close() -> void:
 	if not visible:
 		return
+	AudioManager.play_ui("ui.close")
+	if mode == "codex":
+		AudioManager.play_sfx("sfx.interior.book_close")
+	elif mode == "container":
+		AudioManager.play_sfx("sfx.interior.storage_close")
 	visible = false
 	mode = ""
 	if GameManager.ui_open_count > 0:
@@ -122,6 +137,7 @@ func _build() -> void:
 		"pet": _build_pet()
 		"kitchen": _build_kitchen()
 		"pause": _build_pause()
+		"settings": _build_settings()
 		"save": _build_save()
 		"dialogue": _build_dialogue()
 
@@ -131,7 +147,7 @@ func _build_inventory() -> void:
 	var v := _make_scroll()
 	var entries := InventoryManager.list_bag()
 	if entries.is_empty():
-		v.add_child(_label("背包是空的。去商店买些种子，或者去田里收点作物。"))
+		v.add_child(_empty_state("背包是空的", "去种子商店买些种子，或到田里收点作物。"))
 	for e in entries:
 		var item_id := String(e["id"])
 		var count := int(e["count"])
@@ -787,8 +803,8 @@ func _build_pause() -> void:
 	body.add_child(v)
 
 	v.add_child(_btn_wide("继续游戏", close))
-	v.add_child(_btn_wide("保存进度", func(): open("save")))
-	v.add_child(_btn_wide("读取进度", func(): open("save")))
+	v.add_child(_btn_wide("存档管理", func(): open("save")))
+	v.add_child(_btn_wide("设置", func(): open("settings")))
 	v.add_child(_btn_wide("触屏操作：%s" % ("开" if GameManager.touch_mode else "关"), func():
 		GameManager.touch_mode = not GameManager.touch_mode
 		if host.has_method("set_touch_mode"):
@@ -803,34 +819,285 @@ func _build_pause() -> void:
 	v.add_child(_hint("WASD 移动 · 左键使用工具 · E 互动 · 1-4 切换工具 · Tab 背包 · M 地图 · Esc 暂停 · F5 快速保存 / F9 快速读取"))
 
 
+func _ensure_file_dialogs() -> void:
+	if export_dialog == null:
+		export_dialog = FileDialog.new()
+		export_dialog.file_mode = FileDialog.FILE_MODE_SAVE_FILE
+		export_dialog.access = FileDialog.ACCESS_FILESYSTEM
+		export_dialog.use_native_dialog = true
+		export_dialog.add_filter("*.fcsave", "沃野纪事存档")
+		export_dialog.file_selected.connect(_on_export_path_selected)
+		add_child(export_dialog)
+	if import_dialog == null:
+		import_dialog = FileDialog.new()
+		import_dialog.file_mode = FileDialog.FILE_MODE_OPEN_FILE
+		import_dialog.access = FileDialog.ACCESS_FILESYSTEM
+		import_dialog.use_native_dialog = true
+		import_dialog.add_filter("*.fcsave", "沃野纪事存档")
+		import_dialog.file_selected.connect(_on_import_path_selected)
+		add_child(import_dialog)
+
+
 func _build_save() -> void:
-	title.text = "存档 / 读档"
+	title.text = "存档管理"
+	_ensure_file_dialogs()
 	var v := _make_scroll()
+	v.add_child(_hint("自动存档在槽位 0，每天清晨写入；槽位 1–3 为手动存档。读取前会校验版本、结构与完整性，失败不会覆盖原文件。"))
+
+	if not pending_import.is_empty():
+		v.add_child(_section("导入预览 · 待确认"))
+		var pv: Dictionary = pending_import.get("preview", {})
+		v.add_child(_label("来源：%s" % String(pending_import.get("file_name", "存档文件"))))
+		v.add_child(_label("存档内容：%s · %d 金币" % [String(pv.get("date", "?")), int(pv.get("money", 0))]))
+		var target := int(pending_import.get("target_slot", 1))
+		v.add_child(_label("将写入：%s" % ("自动存档（槽位 0）" if target == 0 else "存档 %d" % target)))
+		if bool(pv.get("will_migrate", false)):
+			v.add_child(_hint("该存档来自旧版本（v%d），导入时会自动迁移到当前 v%d。" % [int(pv.get("from_version", 0)), SaveManager.SAVE_VERSION]))
+		if bool(pv.get("preview_mismatch", false)):
+			v.add_child(_hint("注意：文件清单里的摘要与存档内容不一致，已按真实内容显示。"))
+		var exists := bool((SaveManager.slot_info(target)).get("exists", false))
+		if exists:
+			v.add_child(_hint("目标槽位已有存档：导入前会自动建立可验证备份，备份失败则中止。"))
+		var rowi := HBoxContainer.new()
+		var okb := _btn("确认导入")
+		okb.pressed.connect(func(): _do_import(true))
+		rowi.add_child(okb)
+		var nob := _btn("取消")
+		nob.pressed.connect(func():
+			pending_import = {}
+			_rebuild())
+		rowi.add_child(nob)
+		v.add_child(rowi)
+		v.add_child(HSeparator.new())
+
 	for slot in SaveManager.SLOT_COUNT:
 		var info := SaveManager.slot_info(slot)
-		var row := HBoxContainer.new()
-		var l := _label(String(info.get("name", "存档")))
-		l.custom_minimum_size = Vector2(110, 0)
-		row.add_child(l)
-		var desc := "空槽位"
+		var card := PanelContainer.new()
+		var cv := VBoxContainer.new()
+		card.add_child(cv)
+		var head := HBoxContainer.new()
+		var nm := _label(String(info.get("name", "存档")), 20)
+		nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		head.add_child(nm)
+		if info.get("exists", false) and not info.get("corrupt", false):
+			head.add_child(_label("%s" % String(info.get("saved_at", "")), 13))
+		cv.add_child(head)
+		var desc := "空槽位 · 可保存"
 		if info.get("exists", false):
 			if info.get("corrupt", false):
-				desc = "存档损坏"
+				desc = "存档损坏（%s），原文件已保留" % String(info.get("code", ""))
 			else:
-				desc = "%s · %d 金币 · %s" % [info.get("date", "?"), int(info.get("money", 0)), info.get("saved_at", "")]
-		var dl := _label(desc)
-		dl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row.add_child(dl)
-		if slot != 0:
-			var sb := _btn("保存")
-			sb.pressed.connect(_on_save_slot.bind(slot))
-			row.add_child(sb)
-		if info.get("exists", false) and not info.get("corrupt", false):
-			var lb := _btn("读取")
-			lb.pressed.connect(_on_load_slot.bind(slot))
-			row.add_child(lb)
-		v.add_child(row)
-	v.add_child(_hint("自动存档槽（槽位 0）每天清晨自动写入；手动存档可覆盖，读取前会校验版本与完整性。"))
+				desc = "%s · %d 金币 · 存档版本 v%d" % [String(info.get("date", "?")), int(info.get("money", 0)), int(info.get("version", 0))]
+		cv.add_child(_label(desc, 15))
+		if pending_delete_slot == slot:
+			cv.add_child(_hint("删除后该槽位存档与备份都会移除，无法恢复。"))
+			var cd := HBoxContainer.new()
+			var yes := _btn("确认删除")
+			yes.pressed.connect(func():
+				SaveManager.delete_slot(slot)
+				pending_delete_slot = -1
+				_rebuild())
+			cd.add_child(yes)
+			var no := _btn("取消")
+			no.pressed.connect(func():
+				pending_delete_slot = -1
+				_rebuild())
+			cd.add_child(no)
+			cv.add_child(cd)
+		else:
+			var btnrow := HBoxContainer.new()
+			if slot != 0:
+				var sb := _btn("保存到此槽")
+				sb.pressed.connect(_on_save_slot.bind(slot))
+				btnrow.add_child(sb)
+			if info.get("exists", false) and not info.get("corrupt", false):
+				var lb := _btn("读取")
+				lb.pressed.connect(_on_load_slot.bind(slot))
+				btnrow.add_child(lb)
+				var eb := _btn("导出 .fcsave")
+				eb.pressed.connect(func():
+					pending_export_slot = slot
+					export_dialog.current_file = "field_chronicles_%s_%s.fcsave" % ["auto" if slot == 0 else str(slot), TimeManager.get_date_string().replace(" ", "_")]
+					export_dialog.popup_centered_ratio(0.7))
+				btnrow.add_child(eb)
+				var db := _btn("删除")
+				db.pressed.connect(func():
+					if SettingsManager.get_bool("gameplay.confirm_destructive"):
+						pending_delete_slot = slot
+						_rebuild()
+					else:
+						SaveManager.delete_slot(slot)
+						AudioManager.play_ui("ui.error")
+						_rebuild())
+				btnrow.add_child(db)
+			cv.add_child(btnrow)
+		v.add_child(card)
+
+	v.add_child(HSeparator.new())
+	var imp := _btn_wide("导入存档文件（.fcsave）", func(): import_dialog.popup_centered_ratio(0.7))
+	v.add_child(imp)
+	v.add_child(_hint("导入只写入目标槽位，不会立刻改变当前世界；导入完成后请点该槽位的「读取」。槽位 0 为自动存档，导入需额外确认。"))
+
+
+func _on_export_path_selected(path: String) -> void:
+	if pending_export_slot < 0:
+		return
+	var r := SaveTransferService.export_slot_to_file(pending_export_slot, path, false)
+	pending_export_slot = -1
+	if r.get("ok", false):
+		GameManager.notify("已导出到 %s" % path)
+		AudioManager.play_ui("ui.confirm")
+	else:
+		GameManager.notify("导出失败：%s" % String(r.get("message", "")))
+		AudioManager.play_ui("ui.error")
+	_rebuild()
+
+
+func _on_import_path_selected(path: String) -> void:
+	var r := SaveTransferService.inspect_file(path)
+	if not r.get("ok", false):
+		GameManager.notify("无法导入：%s" % String(r.get("message", "")))
+		AudioManager.play_ui("ui.error")
+		return
+	var target := 1
+	pending_import = {"path": path, "file_name": path.get_file(), "preview": r.get("preview", {}), "target_slot": target}
+	AudioManager.play_ui("ui.confirm")
+	_rebuild()
+
+
+func _do_import(confirmed: bool) -> void:
+	if pending_import.is_empty():
+		return
+	var r := SaveTransferService.import_file(String(pending_import["path"]), int(pending_import["target_slot"]),
+		{"require_confirm": true, "confirm_overwrite": confirmed, "confirm_auto_slot": confirmed})
+	if r.get("ok", false):
+		GameManager.notify(String(r.get("message", "导入完成")))
+		AudioManager.play_ui("ui.confirm")
+		pending_import = {}
+	else:
+		if String(r.get("code", "")) == SaveTransferService.CODE_NEEDS_CONFIRM:
+			pending_import["needs_confirm"] = true
+			_rebuild()
+			return
+		GameManager.notify("导入失败：%s" % String(r.get("message", "")))
+		AudioManager.play_ui("ui.error")
+	_rebuild()
+
+
+# ---------------------------------------------------------------- 设置中心（SET-2）
+func _build_settings() -> void:
+	title.text = "游戏设置"
+	var tabs := HBoxContainer.new()
+	body.add_child(tabs)
+	for cat in SettingsManager.categories():
+		var cid := String(cat.get("id", ""))
+		var b := _btn(String(cat.get("label", cid)))
+		b.toggle_mode = true
+		b.button_pressed = cid == settings_tab
+		b.pressed.connect(func():
+			settings_tab = cid
+			_rebuild())
+		tabs.add_child(b)
+	var v := _make_scroll()
+	var any := false
+	for def in SettingsManager.entries_of(settings_tab):
+		any = true
+		v.add_child(_setting_row(def))
+	if not any:
+		v.add_child(_hint("这个分类暂时没有可调项。"))
+	v.add_child(HSeparator.new())
+	var foot := HBoxContainer.new()
+	var reset := _btn("恢复默认")
+	reset.pressed.connect(func():
+		var r := SettingsManager.reset_defaults()
+		GameManager.notify("已恢复默认设置" if r.get("ok", false) else "恢复默认失败：%s" % String(r.get("message", "")))
+		_rebuild())
+	foot.add_child(reset)
+	var saveb := _btn("保存设置")
+	saveb.pressed.connect(func():
+		var r := SettingsManager.save_settings()
+		GameManager.notify("设置已保存" if r.get("ok", false) else "设置保存失败：%s" % String(r.get("message", "")))
+		if r.get("ok", false):
+			AudioManager.play_ui("ui.confirm"))
+	foot.add_child(saveb)
+	v.add_child(foot)
+	v.add_child(_hint("设置保存在 user://settings.cfg，与任何存档槽位完全分离：导入、读取、删除存档都不会改动本机设置。滑杆拖动即时生效，松手才写盘。"))
+
+
+func _setting_row(def: Dictionary) -> Control:
+	var id := String(def.get("id", ""))
+	var row := VBoxContainer.new()
+	var head := HBoxContainer.new()
+	var nm := _label(String(def.get("label", id)), 17)
+	nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(nm)
+	var support := String(def.get("support", "supported"))
+	var kind := String(def.get("type", "bool"))
+	if support != "supported":
+		head.add_child(_label("当前平台不可用", 13))
+		row.add_child(head)
+		if String(def.get("note", "")) != "":
+			row.add_child(_hint(String(def.get("note", ""))))
+		return row
+	if kind == "float":
+		var val := _label(_fmt_setting(id), 15)
+		val.custom_minimum_size = Vector2(52, 0)
+		head.add_child(val)
+		row.add_child(head)
+		var slider := HSlider.new()
+		slider.min_value = float(def.get("min", 0.0))
+		slider.max_value = float(def.get("max", 1.0))
+		slider.step = float(def.get("step", 0.01))
+		slider.value = SettingsManager.get_float(id)
+		slider.custom_minimum_size = Vector2(0, 26)
+		slider.value_changed.connect(func(x: float):
+			SettingsManager.set_value(id, x, true)
+			val.text = _fmt_setting(id))
+		slider.drag_ended.connect(func(_changed: bool):
+			SettingsManager.save_settings())
+		row.add_child(slider)
+	else:
+		var cb := CheckButton.new()
+		cb.button_pressed = SettingsManager.get_bool(id)
+		cb.text = "开启" if cb.button_pressed else "关闭"
+		cb.toggled.connect(func(on: bool):
+			cb.text = "开启" if on else "关闭"
+			SettingsManager.set_value(id, on, true)
+			SettingsManager.save_settings()
+			AudioManager.play_ui("ui.click"))
+		head.add_child(cb)
+		row.add_child(head)
+	if String(def.get("note", "")) != "":
+		row.add_child(_hint(String(def.get("note", ""))))
+	return row
+
+
+## 空状态：缺图时用现有纸签纹理占位，说明文字始终可读
+func _empty_state(headline: String, detail: String) -> Control:
+	var panel := PanelContainer.new()
+	var v := VBoxContainer.new()
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	panel.add_child(v)
+	var art := TextureRect.new()
+	var tex := load("res://art/ui_slot.png") as Texture2D
+	if tex != null:
+		art.texture = tex
+	art.custom_minimum_size = Vector2(140, 96)
+	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	art.modulate = Color(1, 1, 1, 0.55)
+	v.add_child(art)
+	var h := _label(headline, 19)
+	h.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(h)
+	var d := _hint(detail)
+	d.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(d)
+	return panel
+
+
+func _fmt_setting(id: String) -> String:
+	return "%d%%" % int(round(SettingsManager.get_float(id) * 100.0))
 
 
 # ---------------------------------------------------------------- 回调

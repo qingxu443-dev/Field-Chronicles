@@ -221,6 +221,7 @@ func craft(recipe_id: String, batches: int = 1) -> Dictionary:
 	}
 	task_changed.emit()
 	var d := get_recipe(recipe_id)
+	AudioManager.play_sfx("sfx.kitchen.cook")
 	GameManager.notify("开始做%s x%d，大约 %d 分钟" % [String(d.get("name", recipe_id)), batches, mins])
 	return {"ok": true, "message": "已开始制作"}
 

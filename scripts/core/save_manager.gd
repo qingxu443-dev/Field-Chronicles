@@ -16,6 +16,7 @@ extends Node
 ## 所有面向调用方的结果统一为 {ok, code, message, details}；旧调用方只读 ok/message 仍然可用。
 
 signal saved(slot: int)
+signal deleted(slot: int)
 signal loaded(slot: int)
 
 const SAVE_VERSION := 8
@@ -267,10 +268,35 @@ func _migrate_1_to_2(data: Dictionary) -> Dictionary:
 
 
 # ---------------------------------------------------------------- 安全写入
+## 删除槽位：存档、备份与事务中间文件一起清理；不触碰设置文件
+func delete_slot(slot: int) -> Dictionary:
+	if not _is_valid_slot(slot):
+		return _res(false, CODE_INVALID_SLOT, "存档槽位不合法（%d）" % slot, {"slot": slot})
+	var path := slot_path(slot)
+	if not FileAccess.file_exists(path):
+		return _res(false, CODE_SLOT_EMPTY, "该槽位没有存档", {"slot": slot})
+	_remove(path)
+	_remove(backup_path(slot))
+	_remove(_temp_path(slot))
+	_remove(_rollback_path(slot))
+	deleted.emit(slot)
+	return _res(true, CODE_OK, "已删除存档 %s" % _slot_name(slot), {"slot": slot})
+
+
 func save_game(slot: int, silent: bool = false) -> Dictionary:
 	if not _is_valid_slot(slot):
 		return _res(false, CODE_INVALID_SLOT, "存档槽位不合法（%d）" % slot, {"slot": slot})
 	return _write_slot(slot, _collect(), silent)
+
+
+## 供导入/迁移使用：把已解码校验的数据写到指定槽位（保留事务备份与回滚）
+func write_save_data(slot: int, data: Dictionary, silent: bool = true) -> Dictionary:
+	var v := validate_save_data(data)
+	if not v.get("ok", false):
+		return v
+	var copy: Dictionary = data.duplicate(true)
+	copy["version"] = SAVE_VERSION
+	return _write_slot(slot, copy, silent)
 
 
 ## 校验后的安全写入；失败不会留下半截文件，也不会破坏原存档
