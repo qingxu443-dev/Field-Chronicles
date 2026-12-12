@@ -1,0 +1,44 @@
+{
+  "_note": "D9 宠物：实例配置、休息点与「允许当作宠物食物」的白名单。只有这里登记过的物品才能喂，不许拿任意作物凑。",
+  "foods": [
+    {
+      "item": "pet_food_kibble",
+      "name": "宠物干粮",
+      "for": ["cat", "dog"],
+      "affection": 3,
+      "desc": "猫狗都能吃的干粮，商店有卖。"
+    }
+  ],
+  "pets": [
+    {
+      "id": "house_cat",
+      "species": "cat",
+      "name": "橘猫",
+      "sprite": "cat_orange",
+      "home": "house",
+      "rest_cell": [2, 8],
+      "action_id": "house_cat",
+      "bio": "农舍里的橘猫，白天爱在阳光里摊成一张饼。"
+    },
+    {
+      "id": "house_dog",
+      "species": "dog",
+      "name": "阿黄",
+      "sprite": "dog_brown",
+      "home": "house",
+      "rest_cell": [5, 8],
+      "action_id": "house_dog",
+      "bio": "守着院门的土狗，见你回来就摇尾巴。"
+    },
+    {
+      "id": "shop_cat",
+      "species": "cat",
+      "name": "店猫",
+      "sprite": "cat_orange",
+      "home": "shop",
+      "rest_cell": [18, 7],
+      "action_id": "shop_cat",
+      "bio": "商店里常驻的店猫，谁来都懒得抬头。"
+    }
+  ]
+}
