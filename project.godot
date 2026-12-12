@@ -30,6 +30,7 @@ JournalManager="*res://scripts/systems/journal_manager.gd"
 CodexManager="*res://scripts/systems/codex_manager.gd"
 ResearchManager="*res://scripts/systems/research_manager.gd"
 PetManager="*res://scripts/systems/pet_manager.gd"
+MarketManager="*res://scripts/systems/market_manager.gd"
 InputManager="*res://scripts/core/input_manager.gd"
 WorldManager="*res://scripts/core/world_manager.gd"
 
