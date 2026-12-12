@@ -18,7 +18,7 @@ extends Node
 signal saved(slot: int)
 signal loaded(slot: int)
 
-const SAVE_VERSION := 3
+const SAVE_VERSION := 4
 ## 支持从哪些旧版本迁移（低于此版本一律当 v1 处理）
 const MIN_MIGRATABLE_VERSION := 1
 const SAVE_DIR := "user://saves"
@@ -128,6 +128,8 @@ func _collect() -> Dictionary:
 		"buildings": BuildingManager.serialize(),
 		# D6：房间生活状态（壁炉 / 摆设家具 / 外观）
 		"room_state": RoomStateManager.serialize(),
+		# D7：NPC 关系 / 已完成对话 / 事件标记 / 委托状态
+		"npcs": NpcManager.serialize(),
 		# 容器数据块（D3）：数量与旧 inventory 块一致，额外记录来源/品质元信息、预留与产出批次
 		"containers": InventoryManager.serialize_containers(),
 		"batches": {},
@@ -161,6 +163,15 @@ func _migrate_2_to_3(data: Dictionary) -> Dictionary:
 	return out
 
 
+## v3 → v4：补 npcs 块（关系 / 已完成对话 / 事件标记 / 委托）。老档一律从「刚认识、没做过任何事」开始。
+func _migrate_3_to_4(data: Dictionary) -> Dictionary:
+	var out: Dictionary = data.duplicate(true)
+	if not out.has("npcs"):
+		out["npcs"] = {"version": 1, "npcs": {}, "quests": {}}
+	out["version"] = 4
+	return out
+
+
 func _migrate_step(data: Dictionary, from_version: int) -> Dictionary:
 	var out: Dictionary = data.duplicate(true)
 	match from_version:
@@ -168,6 +179,8 @@ func _migrate_step(data: Dictionary, from_version: int) -> Dictionary:
 			out = _migrate_1_to_2(out)
 		2:
 			out = _migrate_2_to_3(out)
+		3:
+			out = _migrate_3_to_4(out)
 	return out
 
 
@@ -446,7 +459,7 @@ func validate_save_data(data: Dictionary) -> Dictionary:
 			return _res(false, CODE_DATA_INVALID, "资金字段类型错误")
 		if float(eco["money"]) < 0.0 or float(eco["money"]) > 1000000000.0:
 			return _res(false, CODE_DATA_INVALID, "资金数值越界")
-	for optional in ["containers", "room_state", "weather", "kitchen", "batches"]:
+	for optional in ["containers", "room_state", "weather", "kitchen", "batches", "npcs"]:
 		if data.has(optional) and typeof(data[optional]) != TYPE_DICTIONARY:
 			return _res(false, CODE_DATA_INVALID, "存档数据块类型错误：%s" % optional, {"key": optional})
 	return _res(true, CODE_OK, "")
@@ -488,6 +501,8 @@ func apply_save_data(data: Dictionary) -> Dictionary:
 	BuildingManager.deserialize(data.get("buildings", {}))
 	# D6：房间状态（老档没有这块时给空状态，不猜任何家具/壁炉）
 	RoomStateManager.deserialize(data.get("room_state", {}))
+	# D7：NPC 状态（老档没有这块时按「全都刚认识」处理）
+	NpcManager.deserialize(data.get("npcs", {}))
 	GameManager.touch_mode = bool(data.get("touch_mode", false))
 	var p: Dictionary = data.get("player", {})
 	if GameManager.player != null:
@@ -633,6 +648,8 @@ func start_new_game() -> void:
 	WeatherManager.roll_for_today()
 	# D6：新游戏清空房间状态（炉子熄着、没摆家具、穿工装）
 	RoomStateManager.reset_new_game()
+	# D7：新游戏清空 NPC 关系、对话标记与委托
+	NpcManager.reset_new_game()
 	InventoryManager.add_item("seed_wheat", 6)
 	InventoryManager.add_item("seed_carrot", 4)
 	InventoryManager.add_item("seed_lettuce", 4)
