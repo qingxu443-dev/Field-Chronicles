@@ -22,6 +22,8 @@ var _tile_set: TileSet = null
 var _interactables: Array = []
 ## D6：房间状态（家具 / 环境光）
 var _furniture_nodes: Array = []
+## D7：按日程动态摆放的 NPC 节点（贴图 + 碰撞）
+var _npc_nodes: Array = []
 var _env_light: CanvasModulate = null
 
 
@@ -80,6 +82,8 @@ func build(id: String) -> bool:
 	_build_door()
 	_build_bounds()
 	_apply_room_state()
+	# D7：NPC 不在配置里静态摆放，而是按日程决定这一间房有没有人
+	refresh_npcs()
 	# D5：出口保护 / 家具占位一旦有问题，构建阶段就报出来（不静默）
 	var chk: Dictionary = InteractionRouter.check_room(id)
 	if not bool(chk.get("ok", true)):
@@ -96,6 +100,7 @@ func clear() -> void:
 		c.queue_free()
 	entities = null
 	_furniture_nodes.clear()
+	_npc_nodes.clear()
 	_env_light = null
 	_interactables.clear()
 	room = {}
@@ -195,6 +200,9 @@ func _build_props() -> void:
 		var name := String(item.get("name", ""))
 		var cell_arr: Array = item.get("cell", [0, 0])
 		var cell := Vector2i(int(cell_arr[0]), int(cell_arr[1]))
+		if item.has("npc"):
+			# D7：NPC 由 refresh_npcs() 按日程动态摆放，不静态贴图，也不在这里注册交互
+			continue
 		var pos := Vector2(cell.x * T + T * 0.5, cell.y * T + T * 0.5)
 		_spawn_sprite(name, pos)
 		if bool(item.get("solid", true)):
@@ -297,6 +305,9 @@ func _apply_room_state() -> void:
 		RoomStateManager.room_state_changed.connect(_on_room_state_changed)
 	if not TimeManager.minute_advanced.is_connected(_on_minute_advanced):
 		TimeManager.minute_advanced.connect(_on_minute_advanced)
+	# D7：日程变化（NPC 进/出这间房）时只重建 NPC 层
+	if not NpcManager.npc_state_changed.is_connected(_on_npc_state_changed):
+		NpcManager.npc_state_changed.connect(_on_npc_state_changed)
 
 
 func _on_room_state_changed(room_id: String) -> void:
@@ -355,6 +366,49 @@ func refresh_furniture() -> void:
 			"action_id": RoomStateManager.action_id_for(building_id, cell),
 			"name": sprite_name,
 			"prompt": "搬走%s" % InventoryManager.item_name(item_id),
+			"text": "",
+		})
+
+
+# ---------------------------------------------------------------- NPC（D7）
+func _on_npc_state_changed(_npc_id: String) -> void:
+	if building_id != "" and entities != null:
+		refresh_npcs()
+
+
+## 只按 NpcManager 给出的「当前房间」摆人：在就出现并可对话，不在就完全不出现
+func refresh_npcs() -> void:
+	_ensure_entities()
+	for n in _npc_nodes:
+		if is_instance_valid(n):
+			n.queue_free()
+	_npc_nodes.clear()
+	var kept: Array = []
+	for it in _interactables:
+		if String((it as Dictionary).get("action_type", "")) != "dialogue_npc":
+			kept.append(it)
+	_interactables = kept
+	for npc_id in NpcManager.present_in(building_id):
+		var id := String(npc_id)
+		var spot := NpcManager.spot_in(id, building_id)
+		if spot.x < 0:
+			continue
+		var pos := Vector2(spot.x * T + T * 0.5, spot.y * T + T * 0.5)
+		var spr := _spawn_sprite_in(entities, NpcManager.sprite_of(id), pos)
+		if spr != null:
+			_npc_nodes.append(spr)
+		var body := _add_circle_body(pos + Vector2(0, 6), 10.0)
+		if body != null:
+			_npc_nodes.append(body)
+		_interactables.append({
+			"cell": spot,
+			"action": "dialogue",
+			"action_type": "dialogue_npc",
+			"action_id": "%s_talk" % id,
+			"npc": id,
+			"facility": "",
+			"name": NpcManager.sprite_of(id),
+			"prompt": "和%s说话" % NpcManager.display_name(id),
 			"text": "",
 		})
 
