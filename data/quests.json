@@ -1,0 +1,18 @@
+{
+	"dad_corn_order": {
+		"npc": "dad",
+		"title": "给父亲留三根玉米",
+		"desc": "交付 3 根玉米，父亲晚上煮粥。",
+		"deliver": {"crop_corn": 3},
+		"reward_money": 120,
+		"reward_rel": 10
+	},
+	"mom_flower_seeds": {
+		"npc": "mom",
+		"title": "替母亲收一包生菜种",
+		"desc": "交付 2 包生菜种子，店里补货要用。",
+		"deliver": {"seed_lettuce": 2},
+		"reward_money": 60,
+		"reward_rel": 8
+	}
+}
