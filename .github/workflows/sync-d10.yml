@@ -1,0 +1,46 @@
+name: sync-d10
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/sync-d10.yml
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: dev
+          fetch-depth: 1
+      - name: download files
+        run: |
+          set -e
+          while read -r p u; do
+            [ -z "$p" ] && continue
+            mkdir -p "$(dirname "$p")"
+            curl -fsSL "$u" -o "$p"
+            echo "$p $(wc -c < "$p") bytes"
+          done <<'MANIFEST'
+          scripts/systems/interaction_router.gd https://aka.doubaocdn.com/s/R9UBdMb1DD
+          scripts/ui/ui_panels.gd https://aka.doubaocdn.com/s/G0WZ871B7L
+          tests/test_market.gd https://aka.doubaocdn.com/s/ob9H2bFtVJ
+          tests/test_interaction.gd https://aka.doubaocdn.com/s/7rpV8dRjIG
+          tests/ui_smoke.gd https://aka.doubaocdn.com/s/UJ7CD13IWg
+          tests/test_pet.gd https://aka.doubaocdn.com/s/9oeuz3H1lA
+          tools/bootstrap.sh https://aka.doubaocdn.com/s/t9Tzq0PNNg
+          tools/bootstrap.ps1 https://aka.doubaocdn.com/s/5g4JfuyUzO
+          docs/D10_商业订单阶段报告.md https://aka.doubaocdn.com/s/U00wWepP3a
+          MANIFEST
+      - name: commit
+        run: |
+          git config user.name "d10-sync"
+          git config user.email "d10-sync@local"
+          git add scripts/systems/interaction_router.gd scripts/ui/ui_panels.gd tests/test_market.gd tests/test_interaction.gd tests/ui_smoke.gd tests/test_pet.gd tools/bootstrap.sh tools/bootstrap.ps1 "docs/D10_商业订单阶段报告.md"
+          if git diff --cached --quiet; then
+            echo "no changes"
+          else
+            git commit -m "feat(D10): 行情面板、交互路由、测试与阶段报告"
+            git push origin HEAD:dev
+          fi
