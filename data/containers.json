@@ -1,11 +1,11 @@
 {
-	"_note": "D3 容器定义：slots=按物品类型计的槽位上限；allow=允许的物品 type，空数组表示不限；open=false 的容器在 D4 完成保鲜结算前不对玩法开放",
+	"_note": "D3/D4 容器定义：slots=按物品类型计的格位上限（每格最多 99 个）；allow=允许的物品 type，空数组表示不限；fresh_factor=保鲜环境倍率（1.0 常温，越小越耐放）；open=false 的容器不对玩法开放",
 	"containers": [
-		{ "id": "bag", "name": "背包", "slots": 24, "allow": [], "open": true },
-		{ "id": "warehouse", "name": "农场仓库", "slots": 60, "allow": [], "open": true },
-		{ "id": "fridge", "name": "冰箱", "slots": 20, "allow": ["food", "produce"], "open": false },
-		{ "id": "grain_bin", "name": "粮桶", "slots": 12, "allow": ["produce", "seed"], "open": false },
-		{ "id": "counter", "name": "商店柜台", "slots": 24, "allow": ["seed", "produce", "food"], "open": false },
-		{ "id": "shop_stock", "name": "商店库存", "slots": 40, "allow": ["seed", "produce"], "open": false }
+		{ "id": "bag", "name": "背包", "slots": 24, "allow": [], "open": true, "fresh_factor": 1.0 },
+		{ "id": "warehouse", "name": "农场仓库", "slots": 60, "allow": [], "open": true, "fresh_factor": 1.0 },
+		{ "id": "fridge", "name": "冰箱", "slots": 20, "allow": ["food", "produce"], "open": true, "fresh_factor": 0.25 },
+		{ "id": "grain_bin", "name": "粮桶", "slots": 12, "allow": ["produce", "seed"], "open": true, "fresh_factor": 0.5 },
+		{ "id": "counter", "name": "商店柜台", "slots": 24, "allow": ["seed", "produce", "food"], "open": false, "fresh_factor": 1.0 },
+		{ "id": "shop_stock", "name": "商店库存", "slots": 40, "allow": ["seed", "produce"], "open": false, "fresh_factor": 1.0 }
 	]
 }

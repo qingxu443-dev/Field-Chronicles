@@ -56,6 +56,8 @@ if ($Test) {
     & $exe --headless --path $root res://tests/test_migration.tscn
     Write-Host "[bootstrap] 运行库存容器测试 ..."
     & $exe --headless --path $root res://tests/test_containers.tscn
+    Write-Host "[bootstrap] 运行批次与保鲜测试 ..."
+    & $exe --headless --path $root res://tests/test_batches.tscn
     Write-Host "[bootstrap] 运行 UI 冒烟测试 ..."
     & $exe --headless --path $root res://tests/ui_smoke.tscn
 }
