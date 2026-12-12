@@ -110,6 +110,18 @@ func is_unlocked(recipe_id: String) -> bool:
 	return unlocked.has(recipe_id)
 
 
+## D8：研究奖励发放食谱。已会做时返回 ALREADY，不重复解锁、不重复通知
+func grant_recipe(recipe_id: String, source: String = "研究") -> Dictionary:
+	if not _by_id.has(recipe_id):
+		return {"ok": false, "code": "NO_RECIPE", "message": "没有这道料理"}
+	if unlocked.has(recipe_id):
+		return {"ok": false, "code": "ALREADY", "message": "已经会做了"}
+	unlocked[recipe_id] = {"source": source}
+	recipe_unlocked.emit(recipe_id)
+	CodexManager.discover("recipe", recipe_id, source)
+	return {"ok": true, "code": "OK", "message": "学会了新食谱：%s" % String(get_recipe(recipe_id).get("name", recipe_id))}
+
+
 func set_facility(facility_id: String) -> void:
 	facility = facility_id if FACILITY_NAMES.has(facility_id) else "counter"
 
