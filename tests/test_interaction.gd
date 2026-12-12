@@ -9,7 +9,7 @@ var modes: Array = []
 var exit_hits := 0
 
 const ROOMS := ["house", "warehouse", "shop"]
-const NARRATIVE_ONLY := ["say", "wardrobe", "fireplace", "music", "pet", "dialogue", "deed_archive", "market_board", "variety_showcase"]
+const NARRATIVE_ONLY := ["say", "wardrobe", "fireplace", "music", "dialogue", "deed_archive", "market_board", "variety_showcase"]
 
 
 func _ready() -> void:
@@ -121,7 +121,7 @@ func _test_types() -> void:
 			narrative += 1
 	_check("所有 action_type 都在白名单", bad_type == 0, "越界 %d" % bad_type)
 	_check("所有目标都有合法分类", bad_cat == 0, "非法 %d" % bad_cat)
-	_check("功能类 19 个 / 叙事类 8 个（D6 衣柜/壁炉、D7 两条 NPC 对话、D8 书桌日记都转功能）", functional == 19 and narrative == 8, "%d/%d" % [functional, narrative])
+	_check("功能类 22 个 / 叙事类 5 个（D6 衣柜/壁炉、D7 两条 NPC 对话、D8 书桌日记、D9 三只宠物都转功能）", functional == 22 and narrative == 5, "%d/%d" % [functional, narrative])
 	var exit_cat := true
 	for r in ROOMS:
 		var d := InteractionRouter.definition("%s_door" % String(r))
