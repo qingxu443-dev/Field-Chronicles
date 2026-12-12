@@ -23,6 +23,7 @@ BuildingManager="*res://scripts/world/building_manager.gd"
 GameManager="*res://scripts/core/game_manager.gd"
 SimulationScheduler="*res://scripts/core/simulation_scheduler.gd"
 SaveManager="*res://scripts/core/save_manager.gd"
+InteractionRouter="*res://scripts/systems/interaction_router.gd"
 InputManager="*res://scripts/core/input_manager.gd"
 WorldManager="*res://scripts/core/world_manager.gd"
 
