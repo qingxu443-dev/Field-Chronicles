@@ -1,5 +1,5 @@
 extends Control
-## 面板容器：背包 / 仓库 / 商店 / 农事手册 / 暂停 / 存档读档
+## 面板容器：背包 / 仓库 / 商店 / 农事手册 / 厨房 / 暂停 / 存档读档
 ## 同一个面板按 mode 重建内容，避免多套界面重复代码
 
 var host: CanvasLayer
@@ -8,6 +8,7 @@ var frame: PanelContainer
 var title: Label
 var body: VBoxContainer
 var mode: String = ""
+var kitchen_batch: int = 1
 
 
 func setup(host_ref: CanvasLayer) -> void:
@@ -17,6 +18,13 @@ func setup(host_ref: CanvasLayer) -> void:
 	size = Vector2(1280, 720)
 	visible = false
 	_build_shell()
+	if not KitchenManager.task_changed.is_connected(_on_kitchen_changed):
+		KitchenManager.task_changed.connect(_on_kitchen_changed)
+
+
+func _on_kitchen_changed() -> void:
+	if visible and mode == "kitchen":
+		call_deferred("_rebuild")
 
 
 func _build_shell() -> void:
@@ -89,6 +97,7 @@ func _build() -> void:
 		"warehouse": _build_warehouse()
 		"shop": _build_shop()
 		"codex": _build_codex()
+		"kitchen": _build_kitchen()
 		"pause": _build_pause()
 		"save": _build_save()
 
@@ -248,6 +257,127 @@ func _build_codex() -> void:
 			row.add_child(_label("当季可种", 14))
 		v.add_child(row)
 	v.add_child(_hint("图鉴只记录已经认识的品种，数值与田里的实际数据同源；翻书不会改变任何状态。"))
+
+
+func _build_kitchen() -> void:
+	var fac := KitchenManager.facility
+	title.text = "厨房 · %s" % KitchenManager.facility_name(fac)
+	var top := HBoxContainer.new()
+	top.add_theme_constant_override("separation", 10)
+	body.add_child(top)
+	top.add_child(_label("份数"))
+	var opt := OptionButton.new()
+	opt.focus_mode = Control.FOCUS_NONE
+	for i in KitchenManager.MAX_BATCH:
+		opt.add_item("%d 份" % (i + 1), i + 1)
+	opt.selected = clampi(kitchen_batch - 1, 0, KitchenManager.MAX_BATCH - 1)
+	opt.item_selected.connect(func(idx: int) -> void:
+		kitchen_batch = idx + 1
+		_rebuild())
+	top.add_child(opt)
+	var status := _label("")
+	status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	if KitchenManager.is_busy():
+		var t := KitchenManager.task
+		var rd := KitchenManager.get_recipe(String(t.get("recipe_id", "")))
+		status.text = "正在做 %s x%d · 还需 %d 分钟" % [
+			String(rd.get("name", "")), int(t.get("batches", 1)), int(t.get("minutes_left", 0))]
+		status.add_theme_color_override("font_color", Color("#8a5a1e"))
+	else:
+		status.text = "灶上现在空着"
+		status.add_theme_color_override("font_color", Color("#7a6a55"))
+	top.add_child(status)
+	if KitchenManager.pending_count() > 0:
+		var cb := _btn("收取台面成品 x%d" % KitchenManager.pending_count())
+		cb.pressed.connect(func() -> void:
+			KitchenManager.collect_pending()
+			_rebuild())
+		top.add_child(cb)
+
+	var v := _make_scroll()
+	v.add_child(_section("这里能做的菜"))
+	var list := KitchenManager.recipes_at(fac)
+	if list.is_empty():
+		v.add_child(_hint("这个设施做不了菜。"))
+	for d in list:
+		v.add_child(_recipe_row(d))
+	v.add_child(_section("背包里的料理"))
+	var foods := 0
+	for e in InventoryManager.list_bag():
+		if String(e["def"].get("type", "")) != "food":
+			continue
+		foods += 1
+		v.add_child(_food_row(String(e["id"]), int(e["count"])))
+	if foods == 0:
+		v.add_child(_hint("还没有做好的料理。"))
+	v.add_child(_hint("能做什么由设施决定：料理台只做凉拌与鲜果，炉灶做要动火的热菜。一次最多 5 份，份数与耗时同比例增加，同时只能做一锅。成品会随游戏时间变陈，坏了只能丢。"))
+
+
+func _recipe_row(d: Dictionary) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	var rid := String(d.get("id", ""))
+	var item := String(d.get("item", ""))
+	var icon := TextureRect.new()
+	icon.texture = host.call("icon_for_item", item)
+	icon.custom_minimum_size = Vector2(36, 36)
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	row.add_child(icon)
+	var info := VBoxContainer.new()
+	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(info)
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 8)
+	info.add_child(head)
+	head.add_child(_label(String(d.get("name", rid)), 18))
+	if not KitchenManager.is_unlocked(rid):
+		var lock := _label("未解锁", 13)
+		lock.add_theme_color_override("font_color", Color("#a4504a"))
+		head.add_child(lock)
+	var parts: Array = []
+	for i in d.get("inputs", []):
+		var iid := String(i.get("item", ""))
+		parts.append("%s %d/%d" % [
+			InventoryManager.item_name(iid),
+			InventoryManager.get_count(iid),
+			int(i.get("count", 0)) * kitchen_batch])
+	info.add_child(_label("原料 " + " · ".join(PackedStringArray(parts)) + "　%d 分钟/份" % int(d.get("minutes", 0)), 14))
+	if not KitchenManager.is_unlocked(rid):
+		var crops: Array = []
+		for c in d.get("harvest", []):
+			crops.append(String(CropManager.get_def(String(c)).get("name", c)))
+		info.add_child(_hint("解锁：先收一次 %s" % "、".join(PackedStringArray(crops))))
+	else:
+		info.add_child(_hint(String(d.get("desc", ""))))
+	var go := _btn("做 %d 份" % kitchen_batch)
+	go.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	go.pressed.connect(func() -> void:
+		KitchenManager.craft(rid, kitchen_batch)
+		_rebuild())
+	row.add_child(go)
+	return row
+
+
+func _food_row(item_id: String, count: int) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	var icon := TextureRect.new()
+	icon.texture = host.call("icon_for_item", item_id)
+	icon.custom_minimum_size = Vector2(34, 34)
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	row.add_child(icon)
+	var nm := _label(InventoryManager.item_name(item_id))
+	nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(nm)
+	row.add_child(_label("x%d" % count))
+	row.add_child(_label("%s · 约剩 %.0f 小时" % [KitchenManager.state_name(item_id), KitchenManager.hours_left(item_id)], 14))
+	if KitchenManager.state_of(item_id) == "spoiled":
+		var b := _btn("丢弃")
+		b.pressed.connect(func() -> void:
+			KitchenManager.discard(item_id)
+			_rebuild())
+		row.add_child(b)
+	return row
 
 
 func _build_pause() -> void:
