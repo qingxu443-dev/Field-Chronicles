@@ -148,18 +148,41 @@ func _use_tool() -> void:
 		return
 	use_cooldown = 0.22
 	var cell := _target_cell()
-	match selected_tool:
-		0:
+	var tool_id := ToolStateService.tool_id_for_index(selected_tool)
+	match tool_id:
+		"tool_hoe":
 			_tool_hoe(cell)
-		1:
+		"tool_watering_can":
 			_tool_water(cell)
-		2:
+		"tool_sickle":
 			_tool_sickle(cell)
-		3:
+		"tool_seed_bag":
 			_tool_seed(cell)
+		_:
+			GameManager.notify("当前工具不可用")
+
+
+## 耐久/资源预检。失败只给提示，不改世界也不扣成本。
+func _tool_ready(tool_id: String) -> bool:
+	if tool_id == "":
+		return false
+	var r := ToolStateService.can_use(tool_id)
+	if not bool(r.get("ok", false)):
+		GameManager.notify(String(r.get("text", "当前工具不可用")))
+		return false
+	return true
+
+
+func _after_success(tool_id: String) -> void:
+	var spent := ToolStateService.apply_success(tool_id)
+	if int(spent.get("durability", 0)) > 0 and ToolStateService.is_broken(tool_id):
+		GameManager.notify("%s用坏了，去工坊修一下" % ToolStateService.display_name(tool_id))
+	GameManager.hud.call("refresh_toolbar")
 
 
 func _tool_hoe(cell: Vector2i) -> void:
+	if not _tool_ready("tool_hoe"):
+		return
 	if not SoilManager.is_farmland(cell):
 		GameManager.notify("这里不是可开垦的农田")
 		return
@@ -172,21 +195,30 @@ func _tool_hoe(cell: Vector2i) -> void:
 	if c.crop_id != "":
 		return
 	SoilManager.till(cell)
+	_after_success("tool_hoe")
 	GameManager.notify("开垦了一块%s" % SoilManager.get_soil_def(c).get("name", "土地"))
 
 
 func _tool_water(cell: Vector2i) -> void:
+	if not _tool_ready("tool_watering_can"):
+		return
 	var c := SoilManager.get_cell(cell)
 	if c == null or not c.tilled:
 		GameManager.notify("只能给开垦过的田垄浇水")
 		return
 	if SoilManager.water(cell):
-		GameManager.notify("浇水完成，土壤湿度 %d%%" % int(c.moisture * 100.0))
+		_after_success("tool_watering_can")
+		GameManager.notify("浇水完成，土壤湿度 %d%%（水壶 %d/%d）" % [
+			int(c.moisture * 100.0),
+			ToolStateService.resource_current("tool_watering_can"),
+			ToolStateService.resource_max("tool_watering_can")])
 	else:
 		GameManager.notify("水分已经足够了")
 
 
 func _tool_sickle(cell: Vector2i) -> void:
+	if not _tool_ready("tool_sickle"):
+		return
 	var c := SoilManager.get_cell(cell)
 	if c == null or c.crop_id == "":
 		GameManager.notify("这里没有可以收割的作物")
@@ -198,6 +230,13 @@ func _tool_sickle(cell: Vector2i) -> void:
 	# 先记住作物 id：CropManager.harvest() 里会 clear_crop 把同一个 SoilCell 的 crop_id 清空
 	var crop_id := c.crop_id
 	var def := CropManager.get_def(crop_id)
+	# 背包放不下就不收割：作物保持成熟、镰刀不扣耐久，绝不产生隐形掉落
+	var bag = InventoryManager.get_container("bag")
+	var y: Array = def.get("yield", [1, 1])
+	var produce := CropManager.get_produce_item(crop_id)
+	if bag != null and not bag.can_accept(produce, "produce", int(y[int(y.size()) - 1])):
+		GameManager.notify("背包空间不足，先清理一下再来收割")
+		return
 	var result := CropManager.harvest(c)
 	if result.is_empty():
 		return
@@ -206,6 +245,7 @@ func _tool_sickle(cell: Vector2i) -> void:
 	# D8：真实收获 → 日记 + 图鉴（只有真的收进背包了才记）
 	if added > 0:
 		JournalManager.note_harvested(crop_id, added)
+		_after_success("tool_sickle")
 	GameManager.notify("收获 %s x%d" % [def.get("name", c.crop_id), added])
 
 
@@ -220,6 +260,12 @@ func _tool_seed(cell: Vector2i) -> void:
 	var crop_id := selected_seed
 	if crop_id == "":
 		crop_id = _first_seed_in_bag()
+		# 兼容老习惯：种子袋未指定种子时沿用背包第一种，但补上明确的选中状态，便于 UI 高亮
+		if crop_id != "":
+			selected_seed = crop_id
+			var sid := HotbarService.seed_of_crop(crop_id)
+			if sid != "" and HotbarService.has_seed(sid):
+				HotbarService.select("seed", sid)
 	if crop_id == "":
 		GameManager.notify("背包里没有种子，去商店买一些吧")
 		return
@@ -260,6 +306,16 @@ func _interact() -> void:
 			return
 		GameManager.interior.call("activate_target", room_target)
 		return
+	# 野外：手里的水壶 + 附近有登记过的水源 → 一次补满（水源由 data/water_sources.json 显式标记）
+	if selected_tool == ToolStateService.index_for_tool("tool_watering_can"):
+		var src := WaterSourceProvider.nearest_source(global_position)
+		if not src.is_empty():
+			var c := WaterSourceProvider.can_refill("tool_watering_can", src)
+			if bool(c.get("ok", false)):
+				var r := WaterSourceProvider.refill("tool_watering_can", src)
+				GameManager.notify(String(r.get("text", "")))
+				GameManager.hud.call("refresh_toolbar")
+				return
 	# 野外：先看脚下的树石（捡碎石、收树桩），再看建筑门
 	if GameManager.world != null and GameManager.world.has_method("nearest_object"):
 		var obj: Dictionary = GameManager.world.call("nearest_object", global_position)
@@ -303,6 +359,13 @@ func _update_prompt() -> void:
 		var room_target: Dictionary = GameManager.interior.call("get_nearest_interactable", global_position)
 		GameManager.hud.call("set_prompt", String(room_target.get("prompt", "")) if not room_target.is_empty() else "")
 		return
+	if selected_tool == ToolStateService.index_for_tool("tool_watering_can"):
+		var src := WaterSourceProvider.nearest_source(global_position)
+		if not src.is_empty():
+			var c := WaterSourceProvider.can_refill("tool_watering_can", src)
+			if bool(c.get("ok", false)):
+				GameManager.hud.call("set_prompt", "给水壶装满水")
+				return
 	if GameManager.world != null and GameManager.world.has_method("nearest_object"):
 		var obj: Dictionary = GameManager.world.call("nearest_object", global_position)
 		if not obj.is_empty() and bool(obj.get("harvestable", false)):
@@ -313,9 +376,10 @@ func _update_prompt() -> void:
 
 
 func set_tool(index: int) -> void:
-	selected_tool = clampi(index, 0, 3)
+	selected_tool = clampi(index, 0, ToolStateService.order.size() - 1)
 	# 切回工具时清掉指定的种子，避免“锄头 + 小麦种子”这种混合状态
 	selected_seed = ""
+	HotbarService.select("tool", ToolStateService.tool_id_for_index(selected_tool))
 	GameManager.hud.call("refresh_toolbar")
 
 
@@ -325,5 +389,8 @@ func get_camera() -> Camera2D:
 
 func set_seed(crop_id: String) -> void:
 	selected_seed = crop_id
-	selected_tool = 3
+	selected_tool = maxi(0, ToolStateService.index_for_tool("tool_seed_bag"))
+	var sid := HotbarService.seed_of_crop(crop_id)
+	if sid != "":
+		HotbarService.select("seed", sid)
 	GameManager.hud.call("refresh_toolbar")

@@ -147,8 +147,27 @@ func _stream_of(entry: Dictionary) -> AudioStream:
 	var s: Resource = load(path)
 	if s == null:
 		return null
+	# 背景音乐与环境层要循环播放：导出的 ogg/mp3 默认 loop=false，
+	# 放完一遍就静音了（这就是「背景音乐只放一轮」的原因）
+	var kind := String(entry.get("type", ""))
+	if kind == "music" or kind == "ambience":
+		s = _loop_stream(s)
 	_cache[path] = s
 	return s
+
+
+## 复制一份流并打开循环，避免改动全局缓存的资源
+func _loop_stream(src: Resource) -> Resource:
+	if src is AudioStreamOggVorbis or src is AudioStreamMP3:
+		var dup: AudioStream = (src as AudioStream).duplicate()
+		dup.set("loop", true)
+		return dup
+	if src is AudioStreamWAV:
+		var wav: AudioStreamWAV = (src as AudioStreamWAV).duplicate()
+		wav.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		wav.loop_end = wav.data.size() / (2 if wav.format == AudioStreamWAV.FORMAT_16_BITS else 1)
+		return wav
+	return src
 
 
 func _can_play(entry: Dictionary) -> bool:

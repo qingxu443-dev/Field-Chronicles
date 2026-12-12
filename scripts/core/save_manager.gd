@@ -19,7 +19,7 @@ signal saved(slot: int)
 signal deleted(slot: int)
 signal loaded(slot: int)
 
-const SAVE_VERSION := 10
+const SAVE_VERSION := 11
 ## 支持从哪些旧版本迁移（低于此版本一律当 v1 处理）
 const MIN_MIGRATABLE_VERSION := 1
 const SAVE_DIR := "user://saves"
@@ -146,6 +146,9 @@ func _collect() -> Dictionary:
 		"crafting": CraftingManager.serialize(),
 		# D16：野外树石的已清理格子（捡走的石头、清掉的树不会重新长出来）
 		"world_objects": WorldObjectManager.serialize(),
+		# D18：工具耐久 / 水壶水量 / 快捷栏种子引用与当前选择（唯一权威状态在各自服务里）
+		"tool_states": ToolStateService.serialize(),
+		"hotbar": HotbarService.serialize(),
 		# 容器数据块（D3）：数量与旧 inventory 块一致，额外记录来源/品质元信息、预留与产出批次
 		"containers": InventoryManager.serialize_containers(),
 		"batches": {},
@@ -220,6 +223,17 @@ func _migrate_6_to_7(data: Dictionary) -> Dictionary:
 	return out
 
 
+## v10 → v11：补工具状态与快捷栏块。真正数值由 ToolStateService / HotbarService 的
+## deserialize 给默认值（核心工具满耐久、水壶满水、背包种子生成默认快捷栏），此处只保证块存在。
+func _migrate_10_to_11(data: Dictionary) -> Dictionary:
+	var out: Dictionary = data.duplicate(true)
+	if not out.has("tool_states"):
+		out["tool_states"] = {}
+	if not out.has("hotbar"):
+		out["hotbar"] = {}
+	return out
+
+
 ## v9 → v10：补 world_objects 块（已清理的树石格子）。老档按「地图还是原样」初始化。
 func _migrate_9_to_10(data: Dictionary) -> Dictionary:
 	var out: Dictionary = data.duplicate(true)
@@ -271,6 +285,8 @@ func _migrate_step(data: Dictionary, from_version: int) -> Dictionary:
 			out = _migrate_8_to_9(out)
 		9:
 			out = _migrate_9_to_10(out)
+		10:
+			out = _migrate_10_to_11(out)
 	return out
 
 
@@ -574,7 +590,7 @@ func validate_save_data(data: Dictionary) -> Dictionary:
 			return _res(false, CODE_DATA_INVALID, "资金字段类型错误")
 		if float(eco["money"]) < 0.0 or float(eco["money"]) > 1000000000.0:
 			return _res(false, CODE_DATA_INVALID, "资金数值越界")
-	for optional in ["containers", "room_state", "weather", "kitchen", "batches", "npcs", "journal", "codex", "research", "pets", "market", "environment", "construction", "crafting", "world_objects"]:
+	for optional in ["containers", "room_state", "weather", "kitchen", "batches", "npcs", "journal", "codex", "research", "pets", "market", "environment", "construction", "crafting", "world_objects", "tool_states", "hotbar"]:
 		if data.has(optional) and typeof(data[optional]) != TYPE_DICTIONARY:
 			return _res(false, CODE_DATA_INVALID, "存档数据块类型错误：%s" % optional, {"key": optional})
 	return _res(true, CODE_OK, "")
@@ -633,6 +649,9 @@ func apply_save_data(data: Dictionary) -> Dictionary:
 	ConstructionManager.deserialize(data.get("construction", {}))
 	ConstructionManager.reconcile()
 	CraftingManager.deserialize(data.get("crafting", {}))
+	# D18：工具状态与快捷栏（必须在 InventoryManager 之后，种子引用要按真实背包校验）
+	ToolStateService.deserialize(data.get("tool_states", {}))
+	HotbarService.deserialize(data.get("hotbar", {}))
 	GameManager.touch_mode = bool(data.get("touch_mode", false))
 	var p: Dictionary = data.get("player", {})
 	if GameManager.player != null:

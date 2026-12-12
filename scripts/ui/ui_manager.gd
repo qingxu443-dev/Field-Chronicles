@@ -434,29 +434,40 @@ func refresh_toolbar() -> void:
 		selected_tool = int(player.get("selected_tool"))
 		selected_seed = String(player.get("selected_seed"))
 
-	# 4 个工具
-	var tool_names := ["锄头", "水壶", "镰刀", "种子袋"]
-	for i in 4:
-		var b := _tool_slot(tool_icon(i), tool_names[i], str(i + 1), i == selected_tool and selected_seed == "")
-		b.pressed.connect(func(): select_hotbar(i))
+	# 1–4 固定工具：顺序与 ID 来自 ToolStateService / data/tools.json
+	for i in ToolStateService.order.size():
+		var tid := String(ToolStateService.order[i])
+		var dur := ToolStateService.durability(tid)
+		var mx := ToolStateService.max_durability(tid)
+		var water_cur := -1
+		var water_max := -1
+		if ToolStateService.has_resource(tid, ToolStateService.WATER):
+			water_cur = ToolStateService.resource_current(tid, ToolStateService.WATER)
+			water_max = ToolStateService.resource_max(tid, ToolStateService.WATER)
+		var selected := (i == selected_tool and selected_seed == "")
+		var b := _tool_slot(tool_icon(int(ToolStateService.icon_index(tid))), ToolStateService.display_name(tid),
+			str(i + 1), selected, -1, dur, mx, water_cur, water_max)
+		var idx := i
+		b.pressed.connect(func(): select_hotbar(idx))
 		toolbar.add_child(b)
 
 	var sep := VSeparator.new()
 	sep.custom_minimum_size = Vector2(12, 0)
 	toolbar.add_child(sep)
 
-	# 种子槽
+	# 5–9 种子槽：引用来自 HotbarService，数量实时读背包
+	HotbarService.sync_with_inventory()
 	var count := 0
-	for entry in InventoryManager.list_bag():
-		if String(entry["def"].get("type", "")) != "seed":
+	for entry in HotbarService.entries():
+		if String(entry["kind"]) != "seed":
 			continue
-		if count >= 5:
-			break
-		var crop_id := String(entry["def"].get("crop", ""))
-		var art := int(entry["def"].get("art", 0))
-		var is_sel := (selected_tool == 3 and selected_seed == crop_id)
-		var b2 := _tool_slot(crop_icon(art), String(entry["def"].get("name", "")), "", is_sel, int(entry["count"]))
-		var slot_index := InventoryManager.tools.size() + count
+		var sid := String(entry["id"])
+		var def := InventoryManager.get_def(sid)
+		var crop_id := String(def.get("crop", ""))
+		var art := int(def.get("art", 0))
+		var is_sel := (selected_tool == ToolStateService.index_for_tool("tool_seed_bag") and selected_seed == crop_id)
+		var b2 := _tool_slot(crop_icon(art), String(def.get("name", sid)), "", is_sel, InventoryManager.get_count(sid))
+		var slot_index := ToolStateService.order.size() + count
 		b2.pressed.connect(func(): select_hotbar(slot_index))
 		toolbar.add_child(b2)
 		count += 1
@@ -466,25 +477,40 @@ func refresh_toolbar() -> void:
 ## 工具栏条目：4 件工具 + 背包里的种子。滚轮（hotbar_prev/next）与点击都走 select_hotbar
 func hotbar_entries() -> Array:
 	var out: Array = []
-	for i in InventoryManager.tools.size():
-		var t: Dictionary = InventoryManager.tools[i]
+	for i in ToolStateService.order.size():
+		var tid := String(ToolStateService.order[i])
+		var desc_parts: Array = []
+		var mx := ToolStateService.max_durability(tid)
+		if mx > 0:
+			desc_parts.append("耐久 %d/%d" % [ToolStateService.durability(tid), mx])
+			if ToolStateService.is_broken(tid):
+				desc_parts.append("已损坏，去工坊维修")
+		if ToolStateService.has_resource(tid, ToolStateService.WATER):
+			desc_parts.append("水量 %d/%d" % [
+				ToolStateService.resource_current(tid, ToolStateService.WATER),
+				ToolStateService.resource_max(tid, ToolStateService.WATER)])
+		var base_desc := String(InventoryManager.get_def(ToolStateService.item_id_for_tool(tid)).get("desc", ""))
 		out.append({
 			"kind": "tool",
 			"index": i,
-			"name": String(t.get("name", "工具")),
-			"desc": String(t.get("desc", "")),
-			"icon": tool_icon(int(t.get("icon", i))),
+			"id": tid,
+			"name": ToolStateService.display_name(tid),
+			"desc": base_desc if desc_parts.is_empty() else (" · ".join(PackedStringArray(desc_parts)) + "\n" + base_desc),
+			"icon": tool_icon(ToolStateService.icon_index(tid)),
 		})
-	for entry in InventoryManager.list_bag():
-		if String(entry["def"].get("type", "")) != "seed":
+	for entry in HotbarService.entries():
+		if String(entry["kind"]) != "seed":
 			continue
-		var crop_id := String(entry["def"].get("crop", ""))
+		var sid := String(entry["id"])
+		var def := InventoryManager.get_def(sid)
+		var crop_id := String(def.get("crop", ""))
 		out.append({
 			"kind": "seed",
+			"id": sid,
 			"crop": crop_id,
-			"name": String(entry["def"].get("name", "种子")),
+			"name": String(def.get("name", "种子")),
 			"desc": seed_desc(crop_id),
-			"icon": crop_icon(int(entry["def"].get("art", 0))),
+			"icon": crop_icon(int(def.get("art", 0))),
 		})
 	return out
 
@@ -533,7 +559,10 @@ func select_hotbar(index: int) -> void:
 	var entries := hotbar_entries()
 	if entries.is_empty():
 		return
-	var e: Dictionary = entries[clampi(index, 0, entries.size() - 1)]
+	# 数字键命中空槽/越界时不切换，也不回退到第一个工具
+	if index < 0 or index >= entries.size():
+		return
+	var e: Dictionary = entries[index]
 	if GameManager.player != null:
 		if String(e["kind"]) == "tool":
 			GameManager.player.call("set_tool", int(e["index"]))
@@ -570,13 +599,16 @@ func show_item_popup(e: Dictionary) -> void:
 	_popup_tween.tween_callback(func(): item_popup.visible = false)
 
 
-func _tool_slot(icon: Texture2D, tooltip: String, hotkey: String, selected: bool, count: int = -1) -> Button:
+func _tool_slot(icon: Texture2D, tooltip: String, hotkey: String, selected: bool, count: int = -1,
+		durability: int = -1, max_durability: int = -1, water_cur: int = -1, water_max: int = -1) -> Button:
 	var b := Button.new()
 	b.custom_minimum_size = Vector2(58, 58)
 	b.icon = icon
 	b.expand_icon = true
 	b.focus_mode = Control.FOCUS_NONE
 	b.tooltip_text = tooltip
+	if max_durability > 0 and durability <= 0:
+		b.modulate = Color(0.62, 0.58, 0.58)
 	var slot := StyleBoxTexture.new()
 	slot.texture = load("res://art/ui_slot.png")
 	slot.set_texture_margin_all(8)
@@ -603,6 +635,53 @@ func _tool_slot(icon: Texture2D, tooltip: String, hotkey: String, selected: bool
 		c.position = Vector2(30, 42)
 		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		b.add_child(c)
+	# 耐久条：颜色 + 数值双重表达，不只靠颜色
+	if max_durability > 0:
+		var bg := ColorRect.new()
+		bg.color = Color(0, 0, 0, 0.62)
+		bg.position = Vector2(5, 50)
+		bg.size = Vector2(48, 5)
+		bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b.add_child(bg)
+		var ratio := clampf(float(durability) / float(max_durability), 0.0, 1.0)
+		var bar := ColorRect.new()
+		if ratio > 0.6:
+			bar.color = Color("#7fd06a")
+		elif ratio > 0.3:
+			bar.color = Color("#e8c65a")
+		elif ratio > 0.0:
+			bar.color = Color("#e08a4a")
+		else:
+			bar.color = Color("#b04a4a")
+		bar.position = Vector2(5, 50)
+		bar.size = Vector2(maxf(2.0, 48.0 * ratio), 5)
+		bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b.add_child(bar)
+		if durability <= 0:
+			var strip := ColorRect.new()
+			strip.color = Color(0.28, 0.06, 0.06, 0.82)
+			strip.position = Vector2(0, 22)
+			strip.size = Vector2(58, 16)
+			strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			b.add_child(strip)
+			var bad := Label.new()
+			bad.text = "已损坏"
+			bad.add_theme_font_size_override("font_size", 11)
+			bad.add_theme_color_override("font_color", Color("#ffc3b6"))
+			bad.position = Vector2(10, 22)
+			bad.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			b.add_child(bad)
+	# 水壶水量：与耐久分开显示（右下角 12/20）
+	if water_max > 0:
+		var w := Label.new()
+		w.text = "%d/%d" % [water_cur, water_max]
+		w.add_theme_font_size_override("font_size", 11)
+		w.add_theme_color_override("font_color", Color("#9fd8ff") if water_cur > 0 else Color("#ff9b8a"))
+		w.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
+		w.add_theme_constant_override("outline_size", 3)
+		w.position = Vector2(26, 38)
+		w.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b.add_child(w)
 	return b
 
 

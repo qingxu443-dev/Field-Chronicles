@@ -1,0 +1,255 @@
+extends Node
+## D18：工具耐久 / 水壶水量 / 快捷栏 / 存档迁移 / BGM 循环
+## 运行：godot --headless --path <project> res://tests/test_tools.tscn
+
+var passed := 0
+var failed := 0
+
+
+func _ready() -> void:
+	print("======== 工具与快捷栏测试 ========")
+	await get_tree().process_frame
+
+	_registry()
+	_durability()
+	_repair()
+	_water()
+	_hotbar()
+	_save()
+	await _player_integration()
+	_bgm()
+
+	print("======== 工具与快捷栏通过 %d / 失败 %d ========" % [passed, failed])
+	get_tree().quit(0 if failed == 0 else 1)
+
+
+func _registry() -> void:
+	print("[I-1] 工具注册表")
+	_check("注册 4 件核心工具", ToolStateService.order.size() == 4, str(ToolStateService.order))
+	_check("锄头 ID 稳定", ToolStateService.tool_id_for_index(0) == "tool_hoe")
+	_check("水壶 ID 稳定", ToolStateService.tool_id_for_index(1) == "tool_watering_can")
+	_check("镰刀 ID 稳定", ToolStateService.tool_id_for_index(2) == "tool_sickle")
+	_check("种子袋 ID 稳定", ToolStateService.tool_id_for_index(3) == "tool_seed_bag")
+	_check("物品 ID 映射回工具 ID", ToolStateService.tool_id_for_item("watering_can") == "tool_watering_can")
+	_check("水壶有耐久定义", ToolStateService.max_durability("tool_watering_can") == 100)
+	_check("种子袋无耐久", ToolStateService.max_durability("tool_seed_bag") == 0)
+	_check("未知工具被拒绝", not bool(ToolStateService.can_use("tool_nope").get("ok", true)))
+	_check("工具索引越界返回空", ToolStateService.tool_id_for_index(9) == "")
+
+
+func _durability() -> void:
+	print("[I-2] 耐久")
+	ToolStateService.reset_to_defaults()
+	_check("新档锄头满耐久", ToolStateService.durability("tool_hoe") == 100)
+	ToolStateService.apply_success("tool_hoe")
+	_check("成功开垦扣 1 耐久", ToolStateService.durability("tool_hoe") == 99)
+	for i in 99:
+		ToolStateService.apply_success("tool_hoe")
+	_check("耐久降到 0", ToolStateService.durability("tool_hoe") == 0)
+	_check("耐久 0 进入损坏", ToolStateService.is_broken("tool_hoe"))
+	var blocked := ToolStateService.can_use("tool_hoe")
+	_check("损坏工具被拦截", not bool(blocked.get("ok", true)))
+	_check("损坏 reason 为 TOOL_BROKEN", String(blocked.get("reason", "")) == "TOOL_BROKEN")
+	ToolStateService.set_durability("tool_hoe", 150)
+	_check("耐久不得超过上限", ToolStateService.durability("tool_hoe") == 100)
+	ToolStateService.set_durability("tool_hoe", -5)
+	_check("耐久不得为负", ToolStateService.durability("tool_hoe") == 0)
+	_check("已损坏仍保留拥有与槽位", ToolStateService.index_for_tool("tool_hoe") == 0)
+	_check("种子袋不扣耐久", int(ToolStateService.apply_success("tool_seed_bag").get("durability", -1)) == 0)
+
+
+func _repair() -> void:
+	print("[I-7] 维修")
+	EconomyManager.money = 500
+	ToolStateService.set_durability("tool_hoe", 60)
+	var q := ToolStateService.repair_quote("tool_hoe")
+	_check("维修有报价", bool(q.get("ok", false)))
+	_check("维修报价按缺失耐久计价", int(q.get("cost", 0)) == 80, str(q))
+	var r := ToolStateService.repair("tool_hoe")
+	_check("维修成功", bool(r.get("ok", false)))
+	_check("维修恢复满耐久", ToolStateService.durability("tool_hoe") == 100)
+	_check("维修扣金币", EconomyManager.money == 420, str(EconomyManager.money))
+	var q2 := ToolStateService.repair_quote("tool_hoe")
+	_check("满耐久不重复报价", not bool(q2.get("ok", true)))
+	EconomyManager.money = 10
+	ToolStateService.set_durability("tool_hoe", 0)
+	var r2 := ToolStateService.repair("tool_hoe")
+	_check("金币不足维修失败", not bool(r2.get("ok", true)))
+	_check("失败不扣钱", EconomyManager.money == 10)
+	_check("失败不恢复耐久", ToolStateService.durability("tool_hoe") == 0)
+
+
+func _water() -> void:
+	print("[I-5] 水壶与水源")
+	ToolStateService.reset_to_defaults()
+	_check("新档水壶满水", ToolStateService.resource_current("tool_watering_can") == 20)
+	var spent := ToolStateService.apply_success("tool_watering_can")
+	_check("浇水扣 1 水", ToolStateService.resource_current("tool_watering_can") == 19)
+	_check("浇水扣 1 耐久", ToolStateService.durability("tool_watering_can") == 99)
+	_check("结算结构返回水量消耗", int((spent.get("resources", {}) as Dictionary).get("resource_water", 0)) == 1)
+	ToolStateService.set_resource("tool_watering_can", "resource_water", 0)
+	var r := ToolStateService.can_use("tool_watering_can")
+	_check("无水不能浇", not bool(r.get("ok", true)))
+	_check("无水 reason 为 INSUFFICIENT_RESOURCE", String(r.get("reason", "")) == "INSUFFICIENT_RESOURCE")
+	var src := WaterSourceProvider.get_source("source_farm_well")
+	_check("水源有稳定 source_id", not src.is_empty())
+	var before_dur := ToolStateService.durability("tool_watering_can")
+	var refill := WaterSourceProvider.refill("tool_watering_can", src)
+	_check("水井一次补满", bool(refill.get("ok", false)) and ToolStateService.resource_current("tool_watering_can") == 20)
+	_check("补水不修耐久", ToolStateService.durability("tool_watering_can") == before_dur)
+	_check("满水不再补", String(WaterSourceProvider.refill("tool_watering_can", src).get("reason", "")) == "RESOURCE_ALREADY_FULL")
+	var far := WaterSourceProvider.nearest_source(Vector2(2000, 2000))
+	_check("远处找不到水源", far.is_empty())
+	var near := WaterSourceProvider.nearest_source(WorldManager.cell_to_world(Vector2i(2, 9)))
+	_check("水井旁能找到水源", not near.is_empty())
+	ToolStateService.set_resource("tool_watering_can", "resource_water", 999)
+	_check("水量不得超过容量", ToolStateService.resource_current("tool_watering_can") == 20)
+
+
+func _hotbar() -> void:
+	print("[I-3] 快捷栏")
+	InventoryManager.bag.clear()
+	HotbarService.seed_slots.clear()
+	var crop_a := String(CropManager.order[0])
+	var crop_b := String(CropManager.order[1]) if CropManager.order.size() > 1 else crop_a
+	var seed_a := CropManager.get_seed_item(crop_a)
+	var seed_b := CropManager.get_seed_item(crop_b)
+	InventoryManager.add_item(seed_a, 5)
+	InventoryManager.add_item(seed_b, 3)
+	InventoryManager.add_item("timber", 2)
+	HotbarService.ensure_default_layout()
+	_check("默认快捷栏按背包种子生成", HotbarService.seed_slots.size() >= 1, str(HotbarService.seed_slots))
+	var before := InventoryManager.get_count(seed_a)
+	var r := HotbarService.remove_seed(seed_a)
+	_check("取消快捷成功", r)
+	_check("取消快捷不改背包数量", InventoryManager.get_count(seed_a) == before)
+	var a := HotbarService.assign_seed(seed_a)
+	_check("重新加入快捷", bool(a.get("ok", false)))
+	_check("重复加入被拒绝", String(HotbarService.assign_seed(seed_a).get("reason", "")) == "SEED_ALREADY_ASSIGNED")
+	_check("非种子不能进快捷栏", String(HotbarService.assign_seed("timber").get("reason", "")) == "ITEM_NOT_SEED")
+	_check("背包没有的种子不能进快捷栏", String(HotbarService.assign_seed("seed_nope").get("reason", "")) == "SEED_NOT_IN_INVENTORY")
+	HotbarService.seed_slots.clear()
+	for i in 5:
+		var extra := "seed_fake_%d" % i
+		HotbarService.seed_slots.append(seed_a if i == 0 else extra)
+	var full := HotbarService.assign_seed(seed_b)
+	_check("满 5 个后拒绝新增", String(full.get("reason", "")) == "HOTBAR_FULL", str(full))
+	HotbarService.seed_slots.clear()
+	HotbarService.assign_seed(seed_a)
+	HotbarService.assign_seed(seed_b)
+	HotbarService.select("seed", seed_b)
+	InventoryManager.remove_item(seed_b, 3)
+	HotbarService.prune_invalid()
+	_check("种子归零后快捷入口消失", not HotbarService.has_seed(seed_b))
+	_check("归零后清空选中，不自动换种子", HotbarService.selected_kind == "tool" and HotbarService.selected_id == "tool_seed_bag")
+	var data := HotbarService.serialize()
+	HotbarService.seed_slots.clear()
+	HotbarService.deserialize(data)
+	_check("快捷栏存档往返一致", HotbarService.seed_slots == data.get("seed_slots", []))
+	var entries := HotbarService.entries()
+	_check("快捷栏条目先工具后种子", String(entries[0]["kind"]) == "tool" and String(entries[3]["kind"]) == "tool")
+
+
+func _save() -> void:
+	print("[I-9] 存档迁移")
+	ToolStateService.set_durability("tool_sickle", 42)
+	ToolStateService.set_resource("tool_watering_can", "resource_water", 7)
+	var snap := ToolStateService.serialize()
+	ToolStateService.reset_to_defaults()
+	ToolStateService.deserialize(snap)
+	_check("工具状态往返保留耐久", ToolStateService.durability("tool_sickle") == 42)
+	_check("工具状态往返保留水量", ToolStateService.resource_current("tool_watering_can") == 7)
+	var v10 := SaveManager._collect()
+	v10["version"] = 10
+	v10.erase("tool_states")
+	v10.erase("hotbar")
+	var migrated := SaveManager.migrate(v10)
+	_check("旧档迁移到 v11", int(migrated.get("version", 0)) == 11)
+	_check("迁移补出工具状态块", migrated.has("tool_states"))
+	_check("迁移补出快捷栏块", migrated.has("hotbar"))
+	var again := SaveManager.migrate(migrated)
+	_check("迁移幂等", int(again.get("version", 0)) == 11 and again.get("tool_states", null) != null)
+	ToolStateService.deserialize({})
+	_check("缺工具状态按满耐久初始化", ToolStateService.durability("tool_hoe") == 100)
+	ToolStateService.deserialize({"states": {"tool_hoe": {"durability_current": 999}}})
+	_check("读档越界耐久被裁剪", ToolStateService.durability("tool_hoe") == 100)
+	ToolStateService.deserialize({"states": {"tool_hoe": {"durability_current": -3}}})
+	_check("读档负耐久被裁剪为 0", ToolStateService.durability("tool_hoe") == 0)
+	ToolStateService.deserialize({"states": {"tool_unknown": {"durability_current": 5}}})
+	_check("未知工具不会映射到现有工具", ToolStateService.durability("tool_hoe") == 100)
+
+
+## 真实玩家链路：只有成功动作才扣耐久/水量，失败动作零消耗
+func _player_integration() -> void:
+	print("[I-4] 玩家动作结算")
+	var main = load("res://main.tscn").instantiate()
+	add_child(main)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var player = main.get("player")
+	_check("主场景生成玩家", player != null)
+	if player == null:
+		return
+	ToolStateService.reset_to_defaults()
+	var cell := Vector2i(12, 14)
+	if SoilManager.get_cell(cell) != null:
+		SoilManager.get_cell(cell).tilled = false
+	player.call("set_tool", 0)
+	player.call("_tool_hoe", cell)
+	_check("真实开垦扣耐久", ToolStateService.durability("tool_hoe") == 99, str(ToolStateService.durability("tool_hoe")))
+	player.call("_tool_hoe", cell)
+	_check("重复开垦不扣耐久", ToolStateService.durability("tool_hoe") == 99)
+	player.call("_tool_hoe", Vector2i(0, 0))
+	_check("非农田不扣耐久", ToolStateService.durability("tool_hoe") == 99)
+	player.call("set_tool", 1)
+	player.call("_tool_water", cell)
+	_check("真实浇水扣水", ToolStateService.resource_current("tool_watering_can") == 19)
+	_check("真实浇水扣耐久", ToolStateService.durability("tool_watering_can") == 99)
+	player.call("_tool_water", Vector2i(0, 0))
+	_check("无效目标不扣水", ToolStateService.resource_current("tool_watering_can") == 19)
+	_check("无效目标不扣耐久", ToolStateService.durability("tool_watering_can") == 99)
+	ToolStateService.set_resource("tool_watering_can", "resource_water", 0)
+	player.call("_tool_water", cell)
+	_check("没水时不扣耐久", ToolStateService.durability("tool_watering_can") == 99)
+	_check("没水时不出现负水量", ToolStateService.resource_current("tool_watering_can") == 0)
+	# 镰刀：成熟作物成功收获扣 1；未成熟不扣
+	var c2 := Vector2i(13, 14)
+	SoilManager.till(c2)
+	SoilManager.set_crop(c2, "wheat", TimeManager.day_index)
+	var obj := SoilManager.get_cell(c2)
+	obj.growth = 0.3
+	player.call("set_tool", 2)
+	player.call("_tool_sickle", c2)
+	_check("未成熟不扣耐久", ToolStateService.durability("tool_sickle") == 100)
+	obj.growth = 1.0
+	player.call("_tool_sickle", c2)
+	_check("成功收获扣耐久", ToolStateService.durability("tool_sickle") == 99)
+	main.queue_free()
+	await get_tree().process_frame
+
+
+func _bgm() -> void:
+	print("[音频] BGM 循环")
+	var all: Dictionary = AudioManager.call("load_manifest")
+	var music: Dictionary = all.get("music.farm", {})
+	_check("清单里有农场 BGM", not music.is_empty())
+	if music.is_empty():
+		return
+	_check("BGM 资源存在", ResourceLoader.exists(String(music.get("path", ""))), String(music.get("path", "")))
+	var s: AudioStream = AudioManager.call("_stream_of", music)
+	_check("BGM 流加载成功", s != null)
+	if s != null:
+		_check("BGM 流开启循环", bool(s.get("loop")) == true, str(s.get("loop")))
+	var amb: Dictionary = all.get("amb.spring_day", {})
+	if not amb.is_empty() and ResourceLoader.exists(String(amb.get("path", ""))):
+		var a: AudioStream = AudioManager.call("_stream_of", amb)
+		_check("环境音流开启循环", a != null and bool(a.get("loop")) == true)
+
+
+func _check(name: String, cond: bool, extra: String = "") -> void:
+	if cond:
+		passed += 1
+		print("  [PASS] ", name)
+	else:
+		failed += 1
+		print("  [FAIL] ", name, " ", extra)

@@ -1,0 +1,54 @@
+{
+  "schema_version": 1,
+  "tools": [
+    {
+      "tool_id": "tool_hoe",
+      "name": "锄头",
+      "icon": 0,
+      "category": "hoeing",
+      "action_id": "farm.hoe",
+      "enabled": true,
+      "durability": {"mode": "per_successful_action", "max": 100, "cost": 1},
+      "hotbar": {"pinned": true, "order": 1}
+    },
+    {
+      "tool_id": "tool_watering_can",
+      "name": "水壶",
+      "icon": 1,
+      "category": "watering",
+      "action_id": "farm.water",
+      "enabled": true,
+      "durability": {"mode": "per_successful_action", "max": 100, "cost": 1},
+      "resources": [
+        {
+          "resource_id": "resource_water",
+          "max": 20,
+          "initial": 20,
+          "cost_per_success": 1,
+          "refill_mode": "fill_to_max"
+        }
+      ],
+      "hotbar": {"pinned": true, "order": 2}
+    },
+    {
+      "tool_id": "tool_sickle",
+      "name": "镰刀",
+      "icon": 2,
+      "category": "harvesting",
+      "action_id": "farm.harvest",
+      "enabled": true,
+      "durability": {"mode": "per_successful_action", "max": 100, "cost": 1},
+      "hotbar": {"pinned": true, "order": 3}
+    },
+    {
+      "tool_id": "tool_seed_bag",
+      "name": "种子袋",
+      "icon": 3,
+      "category": "sowing",
+      "action_id": "farm.sow",
+      "enabled": true,
+      "durability": {"mode": "none"},
+      "hotbar": {"pinned": true, "order": 4}
+    }
+  ]
+}

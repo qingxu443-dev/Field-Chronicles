@@ -58,6 +58,18 @@ func _bootstrap() -> void:
 	else:
 		SaveManager.start_new_game()
 	world.call("refresh_all_visuals")
+	# 调试机位：工具耐久 / 水壶水量 / 种子快捷栏（D18 验收用）
+	if _has_arg("--tools-demo"):
+		for cid in ["wheat", "carrot", "tomato"]:
+			InventoryManager.add_item(CropManager.get_seed_item(String(cid)), 12)
+		ToolStateService.set_durability("tool_hoe", 62)
+		ToolStateService.set_durability("tool_sickle", 0)
+		ToolStateService.set_resource("tool_watering_can", "resource_water", 7)
+		HotbarService.ensure_default_layout()
+	# 调试机位：站在农场水井旁，检查补水提示
+	if _has_arg("--well"):
+		player.position = WorldManager.cell_to_world(Vector2i(3, 10))
+		player.set("selected_tool", ToolStateService.index_for_tool("tool_watering_can"))
 	# 调试机位：站到一块碎石旁边，检查 [E] 提示与采集
 	if _has_arg("--stone"):
 		var objs: Array = world.call("live_objects")
@@ -196,6 +208,18 @@ func _setup_demo() -> void:
 		var e: Dictionary = ConstructionManager.create_order("house_east_wing")
 		ConstructionManager.deliver(String(e.get("order_id", "")), "timber")
 		ConstructionManager.start(String(e.get("order_id", "")))
+	# 调试机位：工具耐久 / 水壶水量 / 种子快捷栏（D18 验收用）
+	if _has_arg("--tools-demo"):
+		for cid in ["wheat", "carrot", "tomato"]:
+			InventoryManager.add_item(CropManager.get_seed_item(String(cid)), 12)
+		ToolStateService.set_durability("tool_hoe", 62)
+		ToolStateService.set_durability("tool_sickle", 0)
+		ToolStateService.set_resource("tool_watering_can", "resource_water", 7)
+		HotbarService.ensure_default_layout()
+	# 调试机位：站在农场水井旁，检查补水提示
+	if _has_arg("--well"):
+		player.position = WorldManager.cell_to_world(Vector2i(3, 10))
+		player.set("selected_tool", ToolStateService.index_for_tool("tool_watering_can"))
 	# 调试机位：站到一块碎石旁边，检查 [E] 提示与采集
 	if _has_arg("--stone"):
 		var objs: Array = world.call("live_objects")

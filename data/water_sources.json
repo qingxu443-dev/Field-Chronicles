@@ -1,0 +1,18 @@
+{
+  "_comment": "水源点：坐标必须在场景里有对应设施（农场水井 PROP_PLACEMENTS [2,9]）。source_id 稳定，不靠贴图判断。",
+  "schema_version": 1,
+  "sources": [
+    {
+      "source_id": "source_farm_well",
+      "name": "农场水井",
+      "cell": [2, 9],
+      "interaction_range": 2,
+      "provider_type": "well",
+      "accepted_resource_ids": ["resource_water"],
+      "refill_mode": "fill_to_max",
+      "money_cost": 0,
+      "time_cost_minutes": 0,
+      "enabled": true
+    }
+  ]
+}

@@ -203,7 +203,7 @@ func _test_crafting() -> void:
 # ---------------------------------------------------------------- C6
 func _test_save() -> void:
 	print("[C6] 存档 v10 与读档恢复")
-	_check("存档版本为 10", SaveManager.SAVE_VERSION == 10, str(SaveManager.SAVE_VERSION))
+	_check("存档版本为 11", SaveManager.SAVE_VERSION == 11, str(SaveManager.SAVE_VERSION))
 	InventoryManager.add_item("timber", 20)
 	var o: Dictionary = ConstructionManager.create_order("workshop_build")
 	var oid := String(o.get("order_id", ""))
@@ -226,7 +226,7 @@ func _test_save() -> void:
 	_check("v8 → v9 迁移补 construction", migrated.has("construction"))
 	_check("v8 → v9 迁移补 crafting", migrated.has("crafting"))
 	_check("v9 → v10 迁移补 world_objects", migrated.has("world_objects"))
-	_check("迁移后版本为 10", int(migrated.get("version", 0)) == 10)
+	_check("迁移后版本为 11", int(migrated.get("version", 0)) == 11)
 	var v9 := {"version": 9, "calendar": {}, "economy": {}, "inventory": {}, "soil": {}, "buildings": {}, "construction": {}, "crafting": {}}
 	_check("v9 老档已清理清单为空", (SaveManager.migrate(v9).get("world_objects", {}) as Dictionary).get("cleared", []) == [])
 

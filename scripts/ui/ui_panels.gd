@@ -192,6 +192,19 @@ func _bag_detail(item_id: String) -> Control:
 	h.add_child(info)
 	info.add_child(_label("%s ×%d" % [InventoryManager.item_name(item_id), count], 19))
 	info.add_child(_hint(String(def.get("desc", ""))))
+	# 工具：显示权威耐久/水量（来自 ToolStateService，UI 只读）
+	if String(def.get("type", "")) == "tool":
+		var tid := ToolStateService.tool_id_for_item(item_id)
+		var mx := ToolStateService.max_durability(tid)
+		if mx > 0:
+			var line := "耐久 %d/%d" % [ToolStateService.durability(tid), mx]
+			if ToolStateService.is_broken(tid):
+				line += " · 已损坏，去工坊「工具维修」修理"
+			info.add_child(_hint(line))
+		if ToolStateService.has_resource(tid, ToolStateService.WATER):
+			info.add_child(_hint("水量 %d/%d · 到农场水井旁按 E 装满" % [
+				ToolStateService.resource_current(tid, ToolStateService.WATER),
+				ToolStateService.resource_max(tid, ToolStateService.WATER)]))
 	var acts := VBoxContainer.new()
 	acts.add_theme_constant_override("separation", 6)
 	h.add_child(acts)
@@ -206,7 +219,49 @@ func _bag_detail(item_id: String) -> Control:
 		var put_btn := _btn("摆到房间")
 		put_btn.pressed.connect(_on_place_furniture.bind(item_id))
 		acts.add_child(put_btn)
+	# 种子：只改快捷引用，不复制、不移动背包数量
+	if String(def.get("type", "")) == "seed":
+		if HotbarService.has_seed(item_id):
+			var off := _btn("取消快捷")
+			off.pressed.connect(_on_unquick_seed.bind(item_id))
+			acts.add_child(off)
+		else:
+			var add := _btn("设为快捷种子")
+			add.pressed.connect(_on_quick_seed.bind(item_id))
+			acts.add_child(add)
+		var cur := _btn("设为当前种子")
+		cur.pressed.connect(_on_select_seed.bind(item_id))
+		acts.add_child(cur)
 	return card
+
+
+func _on_quick_seed(item_id: String) -> void:
+	var r := HotbarService.assign_seed(item_id)
+	GameManager.notify(String(r.get("text", "")))
+	GameManager.hud.call("refresh_toolbar")
+	_rebuild()
+
+
+func _on_unquick_seed(item_id: String) -> void:
+	if HotbarService.remove_seed(item_id):
+		GameManager.notify("已从快捷栏移除：%s（背包数量不变）" % InventoryManager.item_name(item_id))
+	GameManager.hud.call("refresh_toolbar")
+	_rebuild()
+
+
+func _on_select_seed(item_id: String) -> void:
+	var crop := String(InventoryManager.get_def(item_id).get("crop", ""))
+	if crop == "":
+		return
+	if not HotbarService.has_seed(item_id):
+		var r := HotbarService.assign_seed(item_id)
+		if not bool(r.get("ok", false)):
+			GameManager.notify(String(r.get("text", "")))
+			return
+	if GameManager.player != null:
+		GameManager.player.call("set_seed", crop)
+		GameManager.hud.call("refresh_toolbar")
+	GameManager.notify("当前种子：%s" % InventoryManager.item_name(item_id))
 
 
 func _on_bag_slot(event: InputEvent, item_id: String) -> void:
@@ -348,6 +403,8 @@ func _build_shop() -> void:
 		var meta := "%d 天 · %d 金 · %s" % [int(float(def.get("grow_days", 5.0))),
 			int(sq.get("unit", EconomyManager.seed_price(crop_id))), MarketManager.stock_text(seed_id)]
 		v.add_child(_shop_row(host.call("icon_for_item", seed_id), title, meta, btns, not can))
+
+	_append_repair_section(v, "工坊建好前，种子商店先提供临时维修：按缺失耐久计价，最低 40 金币；恢复满耐久，不补壶里的水。")
 
 	v.add_child(HSeparator.new())
 	v.add_child(_section("室内家具"))
@@ -623,6 +680,7 @@ func _build_craft() -> void:
 		hb.add_child(gb)
 		v.add_child(hb)
 
+	_append_repair_section(v, "工坊负责修理农具：按缺失耐久计价，最低 40 金币；维修恢复满耐久，不补壶里的水。")
 	v.add_child(HSeparator.new())
 	v.add_child(_section("配方"))
 	for r in CraftingManager.recipe_list():
@@ -664,6 +722,47 @@ func _on_craft_start(rid: String) -> void:
 func _on_craft_collect() -> void:
 	var r := CraftingManager.collect()
 	GameManager.notify(String(r.get("message", "")))
+	_rebuild()
+
+
+
+## 工具维修区块：工坊与种子商店共用（RepairProvider 两个实现点，报价都来自 ToolStateService）
+func _append_repair_section(v: Node, intro: String) -> void:
+	v.add_child(HSeparator.new())
+	v.add_child(_section("工具维修"))
+	v.add_child(_hint(intro))
+	var any_repair := false
+	for tid in ToolStateService.order:
+		var id := String(tid)
+		var mx := ToolStateService.max_durability(id)
+		if mx <= 0:
+			continue
+		var q := ToolStateService.repair_quote(id)
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 8)
+		row.custom_minimum_size = Vector2(0, 30)
+		row.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		row.add_child(_label("%s %d/%d" % [ToolStateService.display_name(id), ToolStateService.durability(id), mx], 16))
+		var sp := Control.new()
+		sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(sp)
+		if not bool(q.get("ok", false)):
+			row.add_child(_label("耐久已满", 15))
+		else:
+			any_repair = true
+			row.add_child(_label("%d 金币" % int(q.get("cost", 0)), 15))
+			var rb := _btn("维修")
+			rb.custom_minimum_size = Vector2(64, 28)
+			rb.pressed.connect(_on_repair.bind(id))
+			row.add_child(rb)
+		v.add_child(row)
+	if not any_repair:
+		v.add_child(_hint("所有工具状态良好。"))
+
+func _on_repair(tool_id: String) -> void:
+	var r := ToolStateService.repair(tool_id)
+	GameManager.notify(String(r.get("text", "")))
+	GameManager.hud.call("refresh_toolbar")
 	_rebuild()
 
 
