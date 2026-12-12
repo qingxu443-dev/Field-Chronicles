@@ -9,17 +9,17 @@ extends Node
 ##   4. 删除旧档 → rename 临时文件为正式文件
 ##   5. 第 4 步失败时从 .bak 还原
 ##
-## 读档顺序：解析 → 版本闸门（过新拒绝）→ 关键字段校验 → 纯函数迁移 → 应用到各系统 → 迁移结果写回
+## 读档顺序：解析 → 版本闸门（过新拒绕）→ 关键字段校验 → 纯函数迁移 → 应用到各系统 → 迁移结果写回
 
 signal saved(slot: int)
 signal loaded(slot: int)
 
-const SAVE_VERSION := 2
+const SAVE_VERSION := 3
 ## 支持从哪些旧版本迁移（低于此版本一律当 v1 处理）
 const MIN_MIGRATABLE_VERSION := 1
 const SAVE_DIR := "user://saves"
 const SLOT_COUNT := 4
-## 迁移后必须存在的数据块；缺任意一个都拒绝读取，不覆盖原文件
+## 迁移后必须存在的数据块；缺任意一个都拒绕读取，不覆盖原文件
 const REQUIRED_KEYS := ["calendar", "economy", "inventory", "soil", "buildings"]
 
 ## 上一次 load_game 实际迁移自哪个版本（0 表示没有发生迁移），给 UI/日志用
@@ -69,6 +69,8 @@ func _collect() -> Dictionary:
 		"kitchen": KitchenManager.serialize(),
 		"soil": SoilManager.serialize(),
 		"buildings": BuildingManager.serialize(),
+		# D6：房间生活状态（壁炉 / 摆设家具 / 外观）
+		"room_state": RoomStateManager.serialize(),
 		# 容器数据块（D3）：数量与旧 inventory 块一致，额外记录来源/品质元信息、预留与产出批次
 		"containers": InventoryManager.serialize_containers(),
 		"batches": {},
@@ -93,11 +95,22 @@ func migrate(data: Dictionary) -> Dictionary:
 	return out
 
 
+## v2 → v3：补 room_state 块（壁炉/家具/外观）。老档一律从“炉子熄着、屋里没有摆放家具、穿工装”开始。
+func _migrate_2_to_3(data: Dictionary) -> Dictionary:
+	var out: Dictionary = data.duplicate(true)
+	if not out.has("room_state"):
+		out["room_state"] = {"outfit": "work_clothes", "outfit_index": 0, "rooms": {}}
+	out["version"] = 3
+	return out
+
+
 func _migrate_step(data: Dictionary, from_version: int) -> Dictionary:
 	var out: Dictionary = data.duplicate(true)
 	match from_version:
 		1:
 			out = _migrate_1_to_2(out)
+		2:
+			out = _migrate_2_to_3(out)
 	return out
 
 
@@ -208,7 +221,7 @@ func load_game(slot: int) -> Dictionary:
 		if not data.has(key):
 			return {"ok": false, "message": "存档缺少关键数据：%s" % key}
 
-	# 纯函数迁移：迁移失败绝不写盘，原档保持原样
+	# 纯函数迁移：迁移失败绕不写盘，原档保持原样
 	var migrated := migrate(data)
 	var old_version := maxi(raw_version, MIN_MIGRATABLE_VERSION)
 
@@ -223,6 +236,8 @@ func load_game(slot: int) -> Dictionary:
 	InventoryManager.apply_legacy_made_at(KitchenManager.made_at)
 	EconomyManager.deserialize(migrated.get("economy", {}))
 	BuildingManager.deserialize(migrated.get("buildings", {}))
+	# D6：房间状态（老档没有这块时给空状态，不猜任何家具/壁炉）
+	RoomStateManager.deserialize(migrated.get("room_state", {}))
 	GameManager.touch_mode = bool(migrated.get("touch_mode", false))
 	var p: Dictionary = migrated.get("player", {})
 	if GameManager.player != null:
@@ -291,6 +306,8 @@ func start_new_game() -> void:
 	KitchenManager.reset_new_game()
 	SoilManager.build_farm(WorldManager.FARM_RECT)
 	WeatherManager.roll_for_today()
+	# D6：新游戏清空房间状态（炉子熄着、没摆家具、穿工装）
+	RoomStateManager.reset_new_game()
 	InventoryManager.add_item("seed_wheat", 6)
 	InventoryManager.add_item("seed_carrot", 4)
 	InventoryManager.add_item("seed_lettuce", 4)

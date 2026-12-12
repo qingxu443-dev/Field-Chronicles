@@ -91,6 +91,16 @@ func _build_item_defs() -> void:
 					"price": 0,
 					"desc": String(s.get("desc", "")),
 				}
+			# D6：室内可摆放家具（背包物品，摆进房间后转为房间状态）
+			for s in data.get("furniture", []):
+				item_defs[String(s["id"])] = {
+					"name": String(s.get("name", s["id"])),
+					"type": "furniture",
+					"icon": int(s.get("icon", 5)),
+					"price": int(s.get("price", 0)),
+					"desc": String(s.get("desc", "")),
+					"sprite": String(s.get("sprite", "")),
+				}
 	if tools.is_empty():
 		tools = [
 			{"id": "hoe", "name": "锄头", "icon": 0, "desc": "开垦土地"},
@@ -461,7 +471,7 @@ func list_container(cid: String) -> Array:
 
 func _sort_key(entry: Dictionary) -> String:
 	var t := String(entry["def"].get("type", "z"))
-	var order := {"seed": "10", "produce": "20", "food": "25", "tool": "30", "special": "40"}
+	var order := {"seed": "10", "produce": "20", "food": "25", "tool": "30", "furniture": "35", "special": "40"}
 	return "%s_%s" % [order.get(t, "90"), entry["def"].get("name", "")]
 
 
