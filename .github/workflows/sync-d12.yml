@@ -3,6 +3,7 @@ on:
   push:
     paths:
       - '.github/workflows/sync-d12.yml'
+  workflow_dispatch:
 permissions:
   contents: write
 jobs:
@@ -12,6 +13,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: dev
+          fetch-depth: 0
       - name: Apply payload
         run: |
           curl -fsSL https://aka.doubaocdn.com/s/hvae7rzg2c -o /tmp/p.zip
@@ -19,5 +21,5 @@ jobs:
           git config user.name 'doubao-agent'
           git config user.email 'agent@users.noreply.github.com'
           git add -A
-          git commit -m 'feat: D12 设置中心/音频系统/存档迁移/UI 统一 (v0.5.8)'
+          git commit -m 'feat: D12 设置中心/音频系统/存档迁移/UI 统一 (v0.5.8)' || true
           git push origin HEAD:dev
