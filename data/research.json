@@ -1,0 +1,77 @@
+{
+  "_note": "D8 研究项目表。证据一律读真实系统状态：harvest=某作物的真实累计收获，codex=图鉴已发现，event=日记里真实发生过的事件；cost_items 是玩家主动提交的实物样本，走库存事务、失败不扣。unlock_effects 幂等，只发一次。",
+  "projects": [
+    {
+      "id": "research_soil_care",
+      "title": "土壤与地力",
+      "category": "soil",
+      "prerequisites": [],
+      "required_evidence": [
+        {"type": "harvest", "crop_id": "wheat", "count": 2}
+      ],
+      "cost_items": [],
+      "duration": 0,
+      "unlock_effects": [
+        {"type": "knowledge", "id": "knowledge_soil_care"}
+      ],
+      "repeat_policy": "once",
+      "version": 1
+    },
+    {
+      "id": "research_seed_selection",
+      "title": "选种与谱系",
+      "category": "crop",
+      "prerequisites": ["research_soil_care"],
+      "required_evidence": [
+        {"type": "codex", "kind": "crop", "id": "potato"},
+        {"type": "harvest", "crop_id": "potato", "count": 3}
+      ],
+      "cost_items": [
+        {"item": "crop_potato", "count": 2}
+      ],
+      "duration": 0,
+      "unlock_effects": [
+        {"type": "knowledge", "id": "knowledge_seed_selection"}
+      ],
+      "repeat_policy": "once",
+      "version": 1
+    },
+    {
+      "id": "research_kitchen_basics",
+      "title": "厨房与食材搭配",
+      "category": "knowledge",
+      "prerequisites": [],
+      "required_evidence": [
+        {"type": "codex", "kind": "crop", "id": "corn"},
+        {"type": "harvest", "crop_id": "corn", "count": 1}
+      ],
+      "cost_items": [
+        {"item": "crop_corn", "count": 1}
+      ],
+      "duration": 0,
+      "unlock_effects": [
+        {"type": "knowledge", "id": "knowledge_kitchen_basics"},
+        {"type": "recipe", "id": "recipe_roasted_corn"}
+      ],
+      "repeat_policy": "once",
+      "version": 1
+    },
+    {
+      "id": "research_season_plan",
+      "title": "农时与季节规划",
+      "category": "knowledge",
+      "prerequisites": ["research_seed_selection"],
+      "required_evidence": [
+        {"type": "event", "event_type": "season", "count": 1},
+        {"type": "harvest_any", "count": 4}
+      ],
+      "cost_items": [],
+      "duration": 0,
+      "unlock_effects": [
+        {"type": "knowledge", "id": "knowledge_season_plan"}
+      ],
+      "repeat_policy": "once",
+      "version": 1
+    }
+  ]
+}
