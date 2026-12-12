@@ -14,6 +14,8 @@ signal container_changed(container_id: String)
 
 const ITEMS_PATH := "res://data/items.json"
 const CONTAINERS_PATH := "res://data/containers.json"
+## 用 preload 常量实例化容器，避免依赖全局类缓存（干净克隆首次启动也能解析）
+const CONTAINER_SCRIPT := preload("res://scripts/systems/inventory_container.gd")
 const BAG_SLOTS := 24
 const UNKNOWN := "UNKNOWN"
 const LEGACY_SOURCE := "legacy_untracked"
@@ -140,7 +142,7 @@ func _build_containers() -> void:
 		var cid := String(d.get("id", ""))
 		if cid == "" or containers.has(cid):
 			continue
-		containers[cid] = InventoryContainer.new(
+		containers[cid] = CONTAINER_SCRIPT.new(
 			cid,
 			String(d.get("name", cid)),
 			int(d.get("slots", 24)),
@@ -149,9 +151,9 @@ func _build_containers() -> void:
 			_store_for(cid)
 		)
 	if not containers.has("bag"):
-		containers["bag"] = InventoryContainer.new("bag", "背包", BAG_SLOTS, [], true, bag)
+		containers["bag"] = CONTAINER_SCRIPT.new("bag", "背包", BAG_SLOTS, [], true, bag)
 	if not containers.has("warehouse"):
-		containers["warehouse"] = InventoryContainer.new("warehouse", "农场仓库", 60, [], true, warehouse)
+		containers["warehouse"] = CONTAINER_SCRIPT.new("warehouse", "农场仓库", 60, [], true, warehouse)
 
 
 ## 背包/仓库沿用旧字典（同一个引用），其余容器各自持有独立字典
@@ -165,7 +167,7 @@ func _store_for(cid: String) -> Dictionary:
 	return _extra_stores[cid]
 
 
-func get_container(cid: String) -> InventoryContainer:
+func get_container(cid: String):
 	_ensure_ready()
 	return containers.get(cid)
 
@@ -181,12 +183,12 @@ func container_ids() -> Array:
 
 
 func is_container_open(cid: String) -> bool:
-	var c := get_container(cid)
+	var c = get_container(cid)
 	return c != null and c.is_open
 
 
 func container_def(cid: String) -> Dictionary:
-	var c := get_container(cid)
+	var c = get_container(cid)
 	if c == null:
 		return {}
 	return {
@@ -200,7 +202,7 @@ func container_def(cid: String) -> Dictionary:
 
 
 func bag_slots() -> int:
-	var c := get_container("bag")
+	var c = get_container("bag")
 	return c.slots if c != null else BAG_SLOTS
 
 
@@ -257,7 +259,7 @@ func add_to(cid: String, item_id: String, n: int, source: String = UNKNOWN) -> i
 	if not item_defs.has(item_id):
 		push_warning("未知物品: %s" % item_id)
 		return 0
-	var c := get_container(cid)
+	var c = get_container(cid)
 	if c == null:
 		push_warning("未知容器: %s" % cid)
 		return 0
@@ -272,10 +274,10 @@ func add_to(cid: String, item_id: String, n: int, source: String = UNKNOWN) -> i
 
 func remove_from(cid: String, item_id: String, n: int) -> int:
 	_ensure_ready()
-	var c := get_container(cid)
+	var c = get_container(cid)
 	if c == null:
 		return 0
-	var take := c.remove_raw(item_id, n)
+	var take = c.remove_raw(item_id, n)
 	if take > 0:
 		_emit_changed(cid)
 	return take
@@ -286,23 +288,23 @@ func transfer(from_id: String, to_id: String, item_id: String, n: int, source: S
 	_ensure_ready()
 	if n <= 0 or from_id == to_id:
 		return 0
-	var src := get_container(from_id)
-	var dst := get_container(to_id)
+	var src = get_container(from_id)
+	var dst = get_container(to_id)
 	if src == null or dst == null:
 		return 0
 	if not item_defs.has(item_id):
 		push_warning("未知物品: %s" % item_id)
 		return 0
-	var take := mini(n, src.available(item_id))
+	var take = mini(n, src.available(item_id))
 	if take <= 0:
 		return 0
 	if not dst.can_accept(item_id, _type_of(item_id), take):
 		GameManager.notify("%s放不下 %s x%d（容量或分类限制）" % [dst.display_name, item_name(item_id), take])
 		return 0
-	var moved := src.take_available(item_id, take)
+	var moved = src.take_available(item_id, take)
 	if moved <= 0:
 		return 0
-	var added := dst.add_raw(item_id, moved)
+	var added = dst.add_raw(item_id, moved)
 	if added < moved:
 		# 防御性回滚：理论上不可达（add_raw 不设上限），保证失败时源容器数量复原
 		src.add_raw(item_id, moved - added)
@@ -316,22 +318,22 @@ func transfer(from_id: String, to_id: String, item_id: String, n: int, source: S
 
 
 func count_in(cid: String, item_id: String) -> int:
-	var c := get_container(cid)
+	var c = get_container(cid)
 	return c.count(item_id) if c != null else 0
 
 
 func available_in(cid: String, item_id: String) -> int:
-	var c := get_container(cid)
+	var c = get_container(cid)
 	return c.available(item_id) if c != null else 0
 
 
 # ---------------------------------------------------------------- 预留（D4 批次结算用）
 func reserve(cid: String, item_id: String, n: int) -> String:
 	_ensure_ready()
-	var c := get_container(cid)
+	var c = get_container(cid)
 	if c == null or n <= 0:
 		return ""
-	var take := c.reserve(item_id, n)
+	var take = c.reserve(item_id, n)
 	if take <= 0:
 		return ""
 	_reservation_seq += 1
@@ -345,7 +347,7 @@ func release_reservation(token: String) -> bool:
 	var r: Dictionary = _reservations.get(token, {})
 	if r.is_empty():
 		return false
-	var c := get_container(String(r["container"]))
+	var c = get_container(String(r["container"]))
 	if c != null:
 		c.release(String(r["item"]), int(r["count"]))
 	_reservations.erase(token)
@@ -359,21 +361,21 @@ func consume_reservation(token: String) -> int:
 	var r: Dictionary = _reservations.get(token, {})
 	if r.is_empty():
 		return 0
-	var c := get_container(String(r["container"]))
+	var c = get_container(String(r["container"]))
 	_reservations.erase(token)
 	if c == null:
 		return 0
 	var item := String(r["item"])
 	var want := int(r["count"])
 	c.release(item, want)
-	var taken := c.remove_raw(item, want)
+	var taken = c.remove_raw(item, want)
 	if taken > 0:
 		_emit_changed(c.id)
 	return taken
 
 
 func reserved_count_in(cid: String, item_id: String) -> int:
-	var c := get_container(cid)
+	var c = get_container(cid)
 	return c.reserved_count(item_id) if c != null else 0
 
 
@@ -392,7 +394,7 @@ func list_warehouse() -> Array:
 
 
 func list_container(cid: String) -> Array:
-	var c := get_container(cid)
+	var c = get_container(cid)
 	if c == null:
 		return []
 	var out: Array = []
@@ -456,7 +458,7 @@ func deserialize_containers(d: Dictionary) -> void:
 		return
 	for key in d.keys():
 		var cid := String(key)
-		var c := get_container(cid)
+		var c = get_container(cid)
 		if c == null:
 			push_warning("存档里有未知容器，已跳过: %s" % cid)
 			continue

@@ -195,7 +195,7 @@ func _test_v1_conservation() -> void:
 		for k in c.data.keys():
 			total += int(c.data[k])
 	_check("容器总量守恒（背包 10 + 仓库 1）", total == 11, str(total))
-	var meta := InventoryManager.get_container("bag").describe("crop_potato")
+	var meta: Dictionary = InventoryManager.get_container("bag").describe("crop_potato")
 	_check("旧数量来源标记为 legacy_untracked", String(meta.get("source", "")) == "legacy_untracked", str(meta))
 	_check("旧数量品质保持 UNKNOWN", String(meta.get("quality", "")) == "UNKNOWN", str(meta))
 	_check("旧数量没有伪造收获时间", String(meta.get("created", "")) == "UNKNOWN", str(meta))
