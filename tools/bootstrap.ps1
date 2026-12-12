@@ -52,6 +52,8 @@ Write-Host "[bootstrap] 完成，art/ 下共 $count 张图集。"
 if ($Test) {
     Write-Host "[bootstrap] 运行系统测试 ..."
     & $exe --headless --path $root res://tests/test_runner.tscn
+    Write-Host "[bootstrap] 运行存档迁移测试 ..."
+    & $exe --headless --path $root res://tests/test_migration.tscn
     Write-Host "[bootstrap] 运行 UI 冒烟测试 ..."
     & $exe --headless --path $root res://tests/ui_smoke.tscn
 }
