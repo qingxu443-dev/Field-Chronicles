@@ -232,7 +232,8 @@ func _finish_task() -> void:
 		task_changed.emit()
 		return
 	var item := String(d.get("item", ""))
-	var added := InventoryManager.add_item(item, batches)
+	# D4：一份产出就是一个批次，带上真实世界分钟与来源，保鲜按批次各算各的
+	var added := InventoryManager.add_batch_to("bag", item, batches, abs_minutes(), "cook")
 	if added < batches:
 		pending[item] = int(pending.get(item, 0)) + (batches - added)
 		GameManager.notify("%s做好了，但背包放不下，先放在台面上（打开厨房可收取）" % String(d.get("name", item)))
@@ -255,7 +256,7 @@ func collect_pending() -> int:
 		if n <= 0:
 			pending.erase(item)
 			continue
-		var added := InventoryManager.add_item(String(item), n)
+		var added := InventoryManager.add_batch_to("bag", String(item), n, abs_minutes(), "cook")
 		if added > 0:
 			moved += added
 			if n - added <= 0:
@@ -281,7 +282,20 @@ func abs_minutes() -> int:
 	return TimeManager.get_world_minutes_total()
 
 
-func state_of(item_id: String) -> String:
+const FOOD_HOMES: Array = ["bag", "fridge", "warehouse", "counter"]
+
+
+## 该物品在哪些容器里有真实批次（冰箱、粮桶这类环境结算只对批次生效）
+func _homes_of(item_id: String) -> Array:
+	var out: Array = []
+	for cid in FOOD_HOMES:
+		if not InventoryManager.batches_in(String(cid), item_id).is_empty():
+			out.append(String(cid))
+	return out
+
+
+## 没有批次信息的旧库存：按老 made_at 保守判定，绝不凭空给新鲜度
+func _legacy_state(item_id: String) -> String:
 	if not made_at.has(item_id):
 		return "fresh"
 	var shelf := maxf(1.0, float(InventoryManager.get_def(item_id).get("shelf_hours", 24.0)))
@@ -296,21 +310,46 @@ func state_of(item_id: String) -> String:
 	return "fresh"
 
 
+## 最差批次决定显示状态：新旧批次各算各的，互不污染
+func state_of(item_id: String) -> String:
+	var homes := _homes_of(item_id)
+	if homes.is_empty():
+		return _legacy_state(item_id)
+	var rank := {"fresh": 0, "aging": 1, "stale": 2, "spoiled": 3}
+	var worst := "fresh"
+	for cid in homes:
+		var s := InventoryManager.item_state(String(cid), item_id)
+		if int(rank.get(s, 0)) > int(rank.get(worst, 0)):
+			worst = s
+	return worst
+
+
 func state_name(item_id: String) -> String:
 	return String(STATE_NAMES.get(state_of(item_id), ""))
 
 
 func hours_left(item_id: String) -> float:
 	var shelf := maxf(1.0, float(InventoryManager.get_def(item_id).get("shelf_hours", 24.0)))
-	var elapsed := float(abs_minutes() - int(made_at.get(item_id, abs_minutes()))) / 60.0
-	return maxf(0.0, shelf - elapsed)
+	var homes := _homes_of(item_id)
+	if homes.is_empty():
+		var elapsed := float(abs_minutes() - int(made_at.get(item_id, abs_minutes()))) / 60.0
+		return maxf(0.0, shelf - elapsed)
+	var left := shelf
+	for cid in homes:
+		left = minf(left, InventoryManager.hours_left_in(String(cid), item_id))
+	return maxf(0.0, left)
 
 
-## 腐坏的料理只能丢弃（首期不做堆肥）
+## 腐坏的料理只能丢弃（首期不做堆肥）；只丢腐坏批次，新鲜批次不动
 func discard(item_id: String, n: int = 999) -> int:
-	if state_of(item_id) != "spoiled":
-		return 0
-	var removed := InventoryManager.remove_item(item_id, n)
+	var homes := _homes_of(item_id)
+	var removed := 0
+	for cid in homes:
+		if removed >= n:
+			break
+		removed += InventoryManager.discard_spoiled(String(cid), item_id, -1, n - removed)
+	if homes.is_empty() and _legacy_state(item_id) == "spoiled":
+		removed = InventoryManager.remove_item(item_id, n)
 	if InventoryManager.get_count(item_id) <= 0:
 		made_at.erase(item_id)
 	return removed
