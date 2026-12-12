@@ -2,14 +2,18 @@ extends Node
 ## SaveManager —— 多槽位存档（版本迁移 / 安全写入 / 损坏检测 / 自动保存）
 ## 槽位：0 = 自动存档，1~3 = 手动存档
 ##
-## 写入顺序（任何一步失败都不会破坏原存档）：
-##   1. 写临时文件 slot_N.json.tmp → flush → 校验长度
-##   2. 读回并解析，确认是合法字典
-##   3. 旧档复制为 slot_N.json.bak
-##   4. 删除旧档 → rename 临时文件为正式文件
-##   5. 第 4 步失败时从 .bak 还原
+## S0 安全加固后的写入事务（任一阶段失败都不会破坏原存档）：
+##   PREPARE        写 slot_N.json.tmp → flush → 长度校验
+##   VALIDATE_TEMP  读回解析，确认是合法字典且带版本号
+##   BACKUP_OLD     旧档存在时复制为 .bak，并读回校验（长度 + 内容逐字一致）
+##   STAGE_OLD      旧档改名为 .rollback（同目录，避免跨卷 rename）
+##   PROMOTE_NEW    tmp 提升为正式文件
+##   VERIFY_FINAL   重新读取正式文件并解析校验
+##   COMMIT         删除 .rollback 与 tmp，保留 .bak
+##   ROLLBACK       任一阶段失败：删掉无效新档，按 .rollback → .bak 的顺序恢复旧档并读回校验
 ##
-## 读档顺序：解析 → 版本闸门（过新拒绕）→ 关键字段校验 → 纯函数迁移 → 应用到各系统 → 迁移结果写回
+## 读档顺序：读字节 → decode（解析/版本闸门/关键字段/纯函数迁移，零副作用）→ validate → apply → 迁移结果写回
+## 所有面向调用方的结果统一为 {ok, code, message, details}；旧调用方只读 ok/message 仍然可用。
 
 signal saved(slot: int)
 signal loaded(slot: int)
@@ -19,13 +23,40 @@ const SAVE_VERSION := 3
 const MIN_MIGRATABLE_VERSION := 1
 const SAVE_DIR := "user://saves"
 const SLOT_COUNT := 4
-## 迁移后必须存在的数据块；缺任意一个都拒绕读取，不覆盖原文件
+## 迁移后必须存在的数据块；缺任意一个都拒绝读取，不覆盖原文件
 const REQUIRED_KEYS := ["calendar", "economy", "inventory", "soil", "buildings"]
+## 单槽位允许的最大字节数（正常存档远小于此值，用于拒绝异常文件）
+const MAX_SLOT_BYTES := 64 * 1024 * 1024
+
+## 稳定错误码（UI 按 code 分支，不解析中文文案）
+const CODE_OK := "OK"
+const CODE_INVALID_SLOT := "INVALID_SLOT"
+const CODE_SLOT_EMPTY := "SLOT_EMPTY"
+const CODE_READ_FAILED := "READ_FAILED"
+const CODE_JSON_INVALID := "JSON_INVALID"
+const CODE_SCHEMA_TOO_NEW := "SCHEMA_TOO_NEW"
+const CODE_SCHEMA_TOO_OLD := "SCHEMA_TOO_OLD"
+const CODE_REQUIRED_FIELD_MISSING := "REQUIRED_FIELD_MISSING"
+const CODE_DATA_INVALID := "DATA_INVALID"
+const CODE_MIGRATION_FAILED := "MIGRATION_FAILED"
+const CODE_TEMP_WRITE_FAILED := "TEMP_WRITE_FAILED"
+const CODE_TEMP_VERIFY_FAILED := "TEMP_VERIFY_FAILED"
+const CODE_BACKUP_CREATE_FAILED := "BACKUP_CREATE_FAILED"
+const CODE_BACKUP_VERIFY_FAILED := "BACKUP_VERIFY_FAILED"
+const CODE_BACKUP_MISSING := "BACKUP_MISSING"
+const CODE_BACKUP_CORRUPT := "BACKUP_CORRUPT"
+const CODE_REPLACE_FAILED := "REPLACE_FAILED"
+const CODE_FINAL_VERIFY_FAILED := "FINAL_VERIFY_FAILED"
+const CODE_ROLLBACK_FAILED := "ROLLBACK_FAILED"
 
 ## 上一次 load_game 实际迁移自哪个版本（0 表示没有发生迁移），给 UI/日志用
 var migrated_from: int = 0
-## 故障注入开关：置真后下一次写入直接失败，用于验证「写入失败不覆盖原档」
+## 故障注入：下一次写入/替换整体失败（保留 D2 起的旧语义，测试 M8 依赖它）
 var fail_next_write: bool = false
+## 故障注入：下一次备份复制失败（验证“备份失败绝不替换正式档”）
+var fail_next_backup: bool = false
+## 故障注入：下一次最终读回校验失败（验证回滚路径）
+var fail_next_verify: bool = false
 
 
 func _ready() -> void:
@@ -39,15 +70,41 @@ func _on_day_started(_day_index: int) -> void:
 		save_game(0, true)
 
 
+# ---------------------------------------------------------------- 结果与槽位校验
+func _res(ok: bool, code: String, message: String, details: Dictionary = {}) -> Dictionary:
+	return {"ok": ok, "code": code, "message": message, "details": details}
+
+
+## 槽位范围唯一校验入口：0 <= slot < SLOT_COUNT
+func _is_valid_slot(slot: int) -> bool:
+	return slot >= 0 and slot < SLOT_COUNT
+
+
 func slot_path(slot: int) -> String:
+	# 非法槽位不拼接任何路径（调用方拿到空串，写入路径会先被 _is_valid_slot 拦住）
+	if not _is_valid_slot(slot):
+		return ""
 	return "%s/slot_%d.json" % [SAVE_DIR, slot]
 
 
 func backup_path(slot: int) -> String:
+	if not _is_valid_slot(slot):
+		return ""
 	return slot_path(slot) + ".bak"
 
 
+## 事务中间文件路径：与正式档同目录，避免跨卷 rename
+func _temp_path(slot: int) -> String:
+	return "%s.tmp" % slot_path(slot)
+
+
+func _rollback_path(slot: int) -> String:
+	return "%s.rollback" % slot_path(slot)
+
+
 func has_save(slot: int) -> bool:
+	if not _is_valid_slot(slot):
+		return false
 	return FileAccess.file_exists(slot_path(slot))
 
 
@@ -139,158 +196,426 @@ func _migrate_1_to_2(data: Dictionary) -> Dictionary:
 
 # ---------------------------------------------------------------- 安全写入
 func save_game(slot: int, silent: bool = false) -> Dictionary:
+	if not _is_valid_slot(slot):
+		return _res(false, CODE_INVALID_SLOT, "存档槽位不合法（%d）" % slot, {"slot": slot})
 	return _write_slot(slot, _collect(), silent)
 
 
 ## 校验后的安全写入；失败不会留下半截文件，也不会破坏原存档
-func _write_slot(slot: int, data: Dictionary, silent: bool) -> Dictionary:
+func _write_slot(slot: int, data: Dictionary, silent: bool, skip_backup: bool = false) -> Dictionary:
+	if not _is_valid_slot(slot):
+		return _res(false, CODE_INVALID_SLOT, "存档槽位不合法（%d）" % slot, {"slot": slot})
 	if fail_next_write:
 		fail_next_write = false
-		return {"ok": false, "message": "写入失败（故障注入），原存档未改动"}
+		return _res(false, CODE_TEMP_WRITE_FAILED, "写入失败（故障注入），原存档未改动")
+
 	var path := slot_path(slot)
-	var tmp := path + ".tmp"
+	var tmp := _temp_path(slot)
 	var text := JSON.stringify(data, "\t")
+
+	var pre := _stage_write_temp(tmp, text)
+	if not pre.get("ok", false):
+		return pre
+
+	var had_old := FileAccess.file_exists(path)
+	if had_old and not skip_backup:
+		var bak := backup_path(slot)
+		var b := _stage_backup(path, bak)
+		if not b.get("ok", false):
+			_remove(tmp)
+			return b
+
+	var promote := _promote(slot, had_old)
+	if not promote.get("ok", false):
+		return promote
+
+	# COMMIT：清理事务中间文件，.bak 保留
+	_remove(_rollback_path(slot))
+	_remove(tmp)
+	saved.emit(slot)
+	if not silent:
+		GameManager.notify("已保存到存档 %s" % _slot_name(slot))
+	return _res(true, CODE_OK, "保存成功", {"slot": slot})
+
+
+## PREPARE + VALIDATE_TEMP
+func _stage_write_temp(tmp: String, text: String) -> Dictionary:
 	var f := FileAccess.open(tmp, FileAccess.WRITE)
 	if f == null:
-		return {"ok": false, "message": "无法写入存档文件（磁盘或权限问题）"}
+		return _res(false, CODE_TEMP_WRITE_FAILED, "无法写入存档文件（磁盘或权限问题），原存档未改动")
 	f.store_string(text)
 	f.flush()
 	var written := f.get_length()
 	f.close()
+	if written <= 0:
+		_remove(tmp)
+		return _res(false, CODE_TEMP_WRITE_FAILED, "临时文件写入为空，原存档未改动")
 
-	# 读回校验：长度对得上 + 能解析回字典，否则删掉临时文件、保留原档
 	var check := FileAccess.open(tmp, FileAccess.READ)
 	if check == null or check.get_length() != written:
 		if check != null:
 			check.close()
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(tmp))
-		return {"ok": false, "message": "写入校验失败（长度不符），原存档未改动"}
+		_remove(tmp)
+		return _res(false, CODE_TEMP_VERIFY_FAILED, "写入校验失败（长度不符），原存档未改动")
 	var back := check.get_as_text()
 	check.close()
-	var json := JSON.new()
-	if json.parse(back) != OK or typeof(json.data) != TYPE_DICTIONARY:
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(tmp))
-		return {"ok": false, "message": "写入校验失败（内容损坏），原存档未改动"}
+	if not _parses_to_dict(back):
+		_remove(tmp)
+		return _res(false, CODE_TEMP_VERIFY_FAILED, "写入校验失败（内容损坏），原存档未改动")
+	return _res(true, CODE_OK, "")
 
-	# 备份旧档 → 删除旧档 → 原子替换
-	var bak := backup_path(slot)
-	var had_old := FileAccess.file_exists(path)
+
+## BACKUP_OLD：先复制到 .bak.new 并读回校验（长度 + 内容逐字一致），确认有效后才替换旧 .bak。
+## 任何一步失败都不会动到上一份有效备份，也绝不进入替换阶段。
+func _stage_backup(path: String, bak: String) -> Dictionary:
+	var bak_new := bak + ".new"
+	_remove(bak_new)
+	var err := DirAccess.copy_absolute(ProjectSettings.globalize_path(path), ProjectSettings.globalize_path(bak_new))
+	if err != OK or fail_next_backup:
+		fail_next_backup = false
+		_remove(bak_new)
+		return _res(false, CODE_BACKUP_CREATE_FAILED, "备份创建失败，已取消保存，原存档未改动")
+	if not _files_identical(path, bak_new):
+		_remove(bak_new)
+		return _res(false, CODE_BACKUP_VERIFY_FAILED, "备份校验失败，已取消保存，原存档未改动")
+	# 新备份已验证有效，才替换旧 .bak
+	if FileAccess.file_exists(bak):
+		var stale := DirAccess.remove_absolute(ProjectSettings.globalize_path(bak))
+		if stale != OK:
+			_remove(bak_new)
+			return _res(false, CODE_BACKUP_CREATE_FAILED, "旧备份无法清理，已取消保存，原存档未改动")
+	var mv := DirAccess.rename_absolute(ProjectSettings.globalize_path(bak_new), ProjectSettings.globalize_path(bak))
+	if mv != OK:
+		_remove(bak_new)
+		return _res(false, CODE_BACKUP_CREATE_FAILED, "备份无法落盘，已取消保存，原存档未改动")
+	if not _files_identical(path, bak):
+		return _res(false, CODE_BACKUP_VERIFY_FAILED, "备份校验失败，已取消保存，原存档未改动")
+	return _res(true, CODE_OK, "")
+
+
+## STAGE_OLD + PROMOTE_NEW + VERIFY_FINAL；失败自动回滚
+func _promote(slot: int, had_old: bool) -> Dictionary:
+	var path := slot_path(slot)
+	var tmp := _temp_path(slot)
+	var roll := _rollback_path(slot)
+	_remove(roll)
+
 	if had_old:
-		DirAccess.copy_absolute(ProjectSettings.globalize_path(path), ProjectSettings.globalize_path(bak))
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+		var mv := DirAccess.rename_absolute(ProjectSettings.globalize_path(path), ProjectSettings.globalize_path(roll))
+		if mv != OK:
+			# 有些平台 rename 到已存在目标会失败；兜底：先删正式档（此时 .bak 已校验通过）
+			var rm := DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+			if rm != OK:
+				_remove(tmp)
+				return _res(false, CODE_REPLACE_FAILED, "旧存档无法暂存，已取消保存，原存档未改动")
+
 	var err := DirAccess.rename_absolute(ProjectSettings.globalize_path(tmp), ProjectSettings.globalize_path(path))
 	if err != OK:
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(tmp))
-		var restored := restore_backup(slot)
-		var tail := "，已从备份恢复原档" if restored else "，原档已备份为 %s" % bak.get_file()
-		return {"ok": false, "message": "存档替换失败（错误码 %d）%s" % [err, tail]}
-	saved.emit(slot)
-	if not silent:
-		GameManager.notify("已保存到存档 %s" % _slot_name(slot))
-	return {"ok": true, "message": "保存成功"}
+		_remove(tmp)
+		return _rollback(slot, had_old, CODE_REPLACE_FAILED, "存档替换失败（错误码 %d）" % err)
+
+	if fail_next_verify:
+		fail_next_verify = false
+		return _rollback(slot, had_old, CODE_FINAL_VERIFY_FAILED, "写入后读回校验失败")
+
+	var ok_final := _verify_slot_file(path)
+	if not ok_final:
+		return _rollback(slot, had_old, CODE_FINAL_VERIFY_FAILED, "写入后读回校验失败")
+	return _res(true, CODE_OK, "")
 
 
-## 从 .bak 还原槽位；没有备份或还原失败返回 false
+## ROLLBACK：按 .rollback → .bak 的顺序恢复旧档，并读回校验
+func _rollback(slot: int, had_old: bool, code: String, message: String) -> Dictionary:
+	var path := slot_path(slot)
+	var roll := _rollback_path(slot)
+	var bak := backup_path(slot)
+	if not had_old:
+		# 原来没有正式档：删掉半成品，回到“空槽位”
+		_remove(path)
+		return _res(false, code, "%s，原槽位为空" % message)
+	var restored := false
+	if FileAccess.file_exists(roll):
+		var e1 := DirAccess.rename_absolute(ProjectSettings.globalize_path(roll), ProjectSettings.globalize_path(path))
+		restored = e1 == OK and _verify_slot_file(path)
+	if not restored and FileAccess.file_exists(bak):
+		var e2 := DirAccess.copy_absolute(ProjectSettings.globalize_path(bak), ProjectSettings.globalize_path(path))
+		restored = e2 == OK and _verify_slot_file(path)
+	if restored:
+		_remove(roll)
+		return _res(false, code, "%s，已恢复原存档" % message)
+	return _res(false, CODE_ROLLBACK_FAILED, "%s，且回滚失败，请从 .bak 手动恢复" % message)
+
+
+## 从 .bak 安全还原槽位（A4：校验 → 暂存 → 事务替换 → 读回验证）
 func restore_backup(slot: int) -> bool:
+	return bool(restore_backup_result(slot).get("ok", false))
+
+
+func restore_backup_result(slot: int) -> Dictionary:
+	if not _is_valid_slot(slot):
+		return _res(false, CODE_INVALID_SLOT, "存档槽位不合法（%d）" % slot)
 	var bak := backup_path(slot)
 	if not FileAccess.file_exists(bak):
-		return false
-	var err := DirAccess.copy_absolute(ProjectSettings.globalize_path(bak), ProjectSettings.globalize_path(slot_path(slot)))
-	return err == OK
+		return _res(false, CODE_BACKUP_MISSING, "该槽位没有可恢复的备份")
+	var text := _read_text(bak)
+	if text == "" or not _parses_to_dict(text):
+		return _res(false, CODE_BACKUP_CORRUPT, "备份文件已损坏，未执行恢复")
+	var parsed: Variant = JSON.parse_string(text)
+	if typeof(parsed) != TYPE_DICTIONARY:
+		return _res(false, CODE_BACKUP_CORRUPT, "备份文件已损坏，未执行恢复")
+	for key in REQUIRED_KEYS:
+		if not (parsed as Dictionary).has(key):
+			return _res(false, CODE_BACKUP_CORRUPT, "备份缺少关键数据：%s，未执行恢复" % key)
+
+	# 用同一套事务写回：先暂存，再走替换/校验；不覆盖 .bak（备份本身就是这次恢复的源）
+	return _write_slot(slot, parsed as Dictionary, true, true)
 
 
-# ---------------------------------------------------------------- 读取
-func load_game(slot: int) -> Dictionary:
-	migrated_from = 0
+# ---------------------------------------------------------------- 读取（B1：read / decode / validate / apply 分离）
+## 只读原始字节；不解析、不碰任何运行态
+func read_slot_bytes(slot: int) -> Dictionary:
+	if not _is_valid_slot(slot):
+		return _res(false, CODE_INVALID_SLOT, "存档槽位不合法（%d）" % slot)
 	var path := slot_path(slot)
 	if not FileAccess.file_exists(path):
-		return {"ok": false, "message": "该槽位没有存档"}
+		return _res(false, CODE_SLOT_EMPTY, "该槽位没有存档")
 	var f := FileAccess.open(path, FileAccess.READ)
 	if f == null:
-		return {"ok": false, "message": "存档无法读取"}
+		return _res(false, CODE_READ_FAILED, "存档无法读取")
+	var size := f.get_length()
+	if size <= 0 or size > MAX_SLOT_BYTES:
+		f.close()
+		return _res(false, CODE_READ_FAILED, "存档大小异常（%d 字节）" % size)
 	var text := f.get_as_text()
 	f.close()
+	return _res(true, CODE_OK, "", {"text": text, "size": size})
+
+
+## 纯解码：解析 → 版本闸门 → 关键字段 → validate → 在副本上迁移。
+## 不触碰任何 Autoload、不写盘、不改槽位字节。
+func decode_save_text(text: String) -> Dictionary:
 	var json := JSON.new()
 	if json.parse(text) != OK or typeof(json.data) != TYPE_DICTIONARY:
-		return {"ok": false, "message": "存档已损坏，无法解析，请更换槽位（原文件已保留）"}
+		return _res(false, CODE_JSON_INVALID, "存档已损坏，无法解析，请更换槽位（原文件已保留）")
 	var data: Dictionary = json.data
 	var raw_version := int(data.get("version", 0))
 	if raw_version > SAVE_VERSION:
-		return {"ok": false, "message": "存档版本过新（存档 v%d / 当前 v%d），已阻止读取" % [raw_version, SAVE_VERSION]}
+		return _res(false, CODE_SCHEMA_TOO_NEW,
+			"存档版本过新（存档 v%d / 当前 v%d），已阻止读取" % [raw_version, SAVE_VERSION],
+			{"version": raw_version})
+	# 没有版本号（或 v0）的老档一律按 v1 处理，与 migrate() 的兼容口径保持一致
+	if raw_version < MIN_MIGRATABLE_VERSION:
+		raw_version = MIN_MIGRATABLE_VERSION
 	for key in REQUIRED_KEYS:
 		if not data.has(key):
-			return {"ok": false, "message": "存档缺少关键数据：%s" % key}
-
-	# 纯函数迁移：迁移失败绕不写盘，原档保持原样
+			return _res(false, CODE_REQUIRED_FIELD_MISSING, "存档缺少关键数据：%s" % key, {"key": key})
+	var v := validate_save_data(data)
+	if not v.get("ok", false):
+		return v
 	var migrated := migrate(data)
-	var old_version := maxi(raw_version, MIN_MIGRATABLE_VERSION)
+	var m := validate_save_data(migrated)
+	if not m.get("ok", false):
+		return _res(false, CODE_MIGRATION_FAILED, "存档迁移后校验失败：%s" % String(m.get("message", "")))
+	return _res(true, CODE_OK, "", {
+		"data": migrated,
+		"raw_version": raw_version,
+		"from_version": maxi(raw_version, MIN_MIGRATABLE_VERSION),
+	})
 
-	# 依次恢复：时间 → 天气 → 土地 → 背包 → 厨房 → 资金 → 建筑 → 玩家
-	TimeManager.deserialize(migrated.get("calendar", {}))
-	WeatherManager.deserialize(migrated.get("weather", {}))
-	SoilManager.deserialize(migrated.get("soil", {}))
-	InventoryManager.deserialize(migrated.get("inventory", {}))
-	InventoryManager.deserialize_containers(migrated.get("containers", {}))
-	KitchenManager.deserialize(migrated.get("kitchen", {}))
+
+## 纯数据校验：类型、数量级与关键索引范围；不修改入参
+func validate_save_data(data: Dictionary) -> Dictionary:
+	for key in REQUIRED_KEYS:
+		if not data.has(key):
+			return _res(false, CODE_REQUIRED_FIELD_MISSING, "存档缺少关键数据：%s" % key, {"key": key})
+	for key in ["calendar", "economy", "inventory", "soil", "buildings"]:
+		if typeof(data[key]) != TYPE_DICTIONARY:
+			return _res(false, CODE_DATA_INVALID, "存档数据块类型错误：%s" % key, {"key": key})
+	var cal: Dictionary = data.get("calendar", {})
+	for field in ["total_minutes", "world_minutes_total", "day_index", "day", "season", "year"]:
+		if cal.has(field):
+			var t := typeof(cal[field])
+			if t != TYPE_INT and t != TYPE_FLOAT:
+				return _res(false, CODE_DATA_INVALID, "日历字段类型错误：%s" % field, {"key": field})
+			if float(cal[field]) < 0.0 or float(cal[field]) > 100000000.0:
+				return _res(false, CODE_DATA_INVALID, "日历字段越界：%s" % field, {"key": field})
+	var eco: Dictionary = data.get("economy", {})
+	if eco.has("money"):
+		var t2 := typeof(eco["money"])
+		if t2 != TYPE_INT and t2 != TYPE_FLOAT:
+			return _res(false, CODE_DATA_INVALID, "资金字段类型错误")
+		if float(eco["money"]) < 0.0 or float(eco["money"]) > 1000000000.0:
+			return _res(false, CODE_DATA_INVALID, "资金数值越界")
+	for optional in ["containers", "room_state", "weather", "kitchen", "batches"]:
+		if data.has(optional) and typeof(data[optional]) != TYPE_DICTIONARY:
+			return _res(false, CODE_DATA_INVALID, "存档数据块类型错误：%s" % optional, {"key": optional})
+	return _res(true, CODE_OK, "")
+
+
+## 只读预览：给 UI 展示，不迁移、不写盘、不改世界
+func build_save_preview(data: Dictionary, extra: Dictionary = {}) -> Dictionary:
+	var cal: Dictionary = data.get("calendar", {})
+	var eco: Dictionary = data.get("economy", {})
+	var seasons := ["春", "夏", "秋", "冬"]
+	return {
+		"exist": true,
+		"year": int(cal.get("year", 1)),
+		"season": clampi(int(cal.get("season", 0)), 0, 3),
+		"day": int(cal.get("day", 1)),
+		"date": "第 %d 年 %s季 第 %d 天" % [
+			int(cal.get("year", 1)), seasons[clampi(int(cal.get("season", 0)), 0, 3)], int(cal.get("day", 1))],
+		"money": int(eco.get("money", 0)),
+		"saved_at": String(data.get("saved_at", "")),
+		"version": int(data.get("version", 0)),
+		"extra": extra,
+	}
+
+
+## apply：唯一把存档写进运行世界的入口；先整体校验，再逐系统反序列化
+func apply_save_data(data: Dictionary) -> Dictionary:
+	var v := validate_save_data(data)
+	if not v.get("ok", false):
+		return v
+	TimeManager.deserialize(data.get("calendar", {}))
+	WeatherManager.deserialize(data.get("weather", {}))
+	SoilManager.deserialize(data.get("soil", {}))
+	InventoryManager.deserialize(data.get("inventory", {}))
+	InventoryManager.deserialize_containers(data.get("containers", {}))
+	KitchenManager.deserialize(data.get("kitchen", {}))
 	# D4：老档只有 kitchen.made_at（没有批次信息），迁移时补一条 legacy 批次，created 沿用旧记录、不伪造历史
 	InventoryManager.apply_legacy_made_at(KitchenManager.made_at)
-	EconomyManager.deserialize(migrated.get("economy", {}))
-	BuildingManager.deserialize(migrated.get("buildings", {}))
+	EconomyManager.deserialize(data.get("economy", {}))
+	BuildingManager.deserialize(data.get("buildings", {}))
 	# D6：房间状态（老档没有这块时给空状态，不猜任何家具/壁炉）
-	RoomStateManager.deserialize(migrated.get("room_state", {}))
-	GameManager.touch_mode = bool(migrated.get("touch_mode", false))
-	var p: Dictionary = migrated.get("player", {})
+	RoomStateManager.deserialize(data.get("room_state", {}))
+	GameManager.touch_mode = bool(data.get("touch_mode", false))
+	var p: Dictionary = data.get("player", {})
 	if GameManager.player != null:
 		GameManager.player.position = Vector2(float(p.get("x", 0.0)), float(p.get("y", 0.0)))
 	if GameManager.world != null:
 		GameManager.world.call_deferred("refresh_all_visuals")
+	return _res(true, CODE_OK, "")
+
+
+func load_game(slot: int) -> Dictionary:
+	migrated_from = 0
+	if not _is_valid_slot(slot):
+		return _res(false, CODE_INVALID_SLOT, "存档槽位不合法（%d）" % slot)
+	var read := read_slot_bytes(slot)
+	if not read.get("ok", false):
+		return _res(false, String(read.get("code", CODE_READ_FAILED)), String(read.get("message", "读取失败")))
+	var decoded := decode_save_text(String(read.get("details", {}).get("text", "")))
+	if not decoded.get("ok", false):
+		return _res(false, String(decoded.get("code", CODE_JSON_INVALID)), String(decoded.get("message", "读取失败")))
+	var det: Dictionary = decoded.get("details", {})
+	var applied := apply_save_data(det.get("data", {}))
+	if not applied.get("ok", false):
+		return _res(false, String(applied.get("code", CODE_DATA_INVALID)),
+			"存档数据校验未通过：%s" % String(applied.get("message", "")))
 	loaded.emit(slot)
 
+	var old_version := int(det.get("from_version", SAVE_VERSION))
 	var note := ""
 	if old_version < SAVE_VERSION:
 		migrated_from = old_version
-		var w := _write_slot(slot, migrated, true)
+		var w := _write_slot(slot, det.get("data", {}), true)
 		if bool(w.get("ok", false)):
 			note = "（已从 v%d 迁移到 v%d）" % [old_version, SAVE_VERSION]
 		else:
 			note = "（v%d 存档已按 v%d 读入，但迁移写回失败：%s）" % [old_version, SAVE_VERSION, String(w.get("message", ""))]
 	GameManager.notify("已读取存档 %s%s" % [_slot_name(slot), note])
-	return {"ok": true, "message": "读取成功%s" % note, "migrated_from": migrated_from}
+	# 兼容旧调用方：迁移来源既在 details 里，也挂在顶层
+	var result := _res(true, CODE_OK, "读取成功%s" % note, {"migrated_from": migrated_from, "slot": slot})
+	result["migrated_from"] = migrated_from
+	return result
 
 
-## 读取槽位摘要（不改变当前状态）
+## 读取槽位摘要（不改变当前状态；展示用不触发迁移写回）
 func slot_info(slot: int) -> Dictionary:
+	if not _is_valid_slot(slot):
+		return {"exists": false, "slot": slot, "name": "", "code": CODE_INVALID_SLOT}
 	if not has_save(slot):
 		return {"exists": false, "slot": slot, "name": _slot_name(slot)}
-	var f := FileAccess.open(slot_path(slot), FileAccess.READ)
-	if f == null:
-		return {"exists": false, "slot": slot, "name": _slot_name(slot)}
-	var json := JSON.new()
-	var text2 := f.get_as_text()
-	f.close()
-	if json.parse(text2) != OK or typeof(json.data) != TYPE_DICTIONARY:
-		return {"exists": true, "slot": slot, "name": _slot_name(slot), "corrupt": true}
-	var d: Dictionary = json.data
-	var cal: Dictionary = d.get("calendar", {})
-	var eco: Dictionary = d.get("economy", {})
-	return {
-		"exists": true,
-		"slot": slot,
-		"name": _slot_name(slot),
-		"date": "第 %d 年 %s季 第 %d 天" % [
-			int(cal.get("year", 1)),
-			["春", "夏", "秋", "冬"][clampi(int(cal.get("season", 0)), 0, 3)],
-			int(cal.get("day", 1)),
-		],
-		"money": int(eco.get("money", 0)),
-		"saved_at": String(d.get("saved_at", "")),
-		"version": int(d.get("version", 0)),
-		"migratable": int(d.get("version", 0)) <= SAVE_VERSION and int(d.get("version", 0)) >= MIN_MIGRATABLE_VERSION,
-	}
+	var read := read_slot_bytes(slot)
+	if not read.get("ok", false):
+		return {"exists": true, "slot": slot, "name": _slot_name(slot), "corrupt": true,
+			"code": String(read.get("code", CODE_READ_FAILED))}
+	var d: Variant = JSON.parse_string(String(read.get("details", {}).get("text", "")))
+	if typeof(d) != TYPE_DICTIONARY:
+		return {"exists": true, "slot": slot, "name": _slot_name(slot), "corrupt": true,
+			"code": CODE_JSON_INVALID}
+	var info: Dictionary = build_save_preview(d)
+	info["exists"] = true
+	info["slot"] = slot
+	info["name"] = _slot_name(slot)
+	info["migratable"] = info["version"] <= SAVE_VERSION and info["version"] >= MIN_MIGRATABLE_VERSION
+	return info
 
 
 func _slot_name(slot: int) -> String:
 	return "自动存档" if slot == 0 else "存档 %d" % slot
+
+
+# ---------------------------------------------------------------- 文件工具
+func _read_text(path: String) -> String:
+	if not FileAccess.file_exists(path):
+		return ""
+	var f := FileAccess.open(path, FileAccess.READ)
+	if f == null:
+		return ""
+	var t := f.get_as_text()
+	f.close()
+	return t
+
+
+func _parses_to_dict(text: String) -> bool:
+	var json := JSON.new()
+	if json.parse(text) != OK:
+		return false
+	return typeof(json.data) == TYPE_DICTIONARY
+
+
+## 逐字比对两个文件（长度 + 内容），任一侧读不出来即视为不一致
+func _files_identical(a: String, b: String) -> bool:
+	if not FileAccess.file_exists(a) or not FileAccess.file_exists(b):
+		return false
+	var fa := FileAccess.open(a, FileAccess.READ)
+	var fb := FileAccess.open(b, FileAccess.READ)
+	if fa == null or fb == null:
+		if fa != null:
+			fa.close()
+		if fb != null:
+			fb.close()
+		return false
+	var la := fa.get_length()
+	var lb := fb.get_length()
+	if la != lb:
+		fa.close()
+		fb.close()
+		return false
+	var ta := fa.get_as_text()
+	var tb := fb.get_as_text()
+	fa.close()
+	fb.close()
+	return ta == tb
+
+
+func _verify_slot_file(path: String) -> bool:
+	var text := _read_text(path)
+	if text == "":
+		return false
+	if not _parses_to_dict(text):
+		return false
+	var d: Variant = JSON.parse_string(text)
+	if typeof(d) != TYPE_DICTIONARY:
+		return false
+	return (d as Dictionary).has("version")
+
+
+func _remove(path: String) -> void:
+	if path == "" or not FileAccess.file_exists(path):
+		return
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 
 
 ## 新游戏时清空运行态（不删除磁盘存档）
