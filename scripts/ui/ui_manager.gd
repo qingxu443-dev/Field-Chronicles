@@ -308,6 +308,14 @@ func open_panel(mode: String) -> void:
 	panels.open(mode)
 
 
+## D6：独立容器面板（冰箱 / 粮桶 / 仓库），不复用仓库界面
+func open_container(cid: String) -> void:
+	if panels.has_method("open_container"):
+		panels.call("open_container", cid)
+	else:
+		panels.open("warehouse")
+
+
 func toggle_inventory() -> void:
 	if panels.visible:
 		panels.close()

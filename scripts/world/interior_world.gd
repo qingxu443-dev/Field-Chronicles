@@ -20,6 +20,9 @@ var _atlas: Texture2D = null
 var _rects: Dictionary = {}
 var _tile_set: TileSet = null
 var _interactables: Array = []
+## D6：房间状态（家具 / 环境光）
+var _furniture_nodes: Array = []
+var _env_light: CanvasModulate = null
 
 
 func _ensure_entities() -> void:
@@ -76,6 +79,7 @@ func build(id: String) -> bool:
 	_build_props()
 	_build_door()
 	_build_bounds()
+	_apply_room_state()
 	# D5：出口保护 / 家具占位一旦有问题，构建阶段就报出来（不静默）
 	var chk: Dictionary = InteractionRouter.check_room(id)
 	if not bool(chk.get("ok", true)):
@@ -91,6 +95,8 @@ func clear() -> void:
 		remove_child(c)
 		c.queue_free()
 	entities = null
+	_furniture_nodes.clear()
+	_env_light = null
 	_interactables.clear()
 	room = {}
 	building_id = ""
@@ -224,18 +230,23 @@ func _build_door() -> void:
 
 
 func _spawn_sprite(name: String, pos: Vector2) -> void:
-	if _atlas == null or not _rects.has(name):
-		return
+	_spawn_sprite_in(entities, name, pos)
+
+
+func _spawn_sprite_in(parent: Node2D, name: String, pos: Vector2) -> Node2D:
+	if _atlas == null or not _rects.has(name) or parent == null:
+		return null
 	var spr := Sprite2D.new()
 	spr.name = "Prop_%s" % name
 	spr.texture = _atlas
 	spr.region_enabled = true
 	spr.region_rect = _region(name)
 	spr.position = pos
-	entities.add_child(spr)
+	parent.add_child(spr)
+	return spr
 
 
-func _add_circle_body(pos: Vector2, radius: float) -> void:
+func _add_circle_body(pos: Vector2, radius: float) -> Node2D:
 	var b := StaticBody2D.new()
 	b.position = pos
 	b.collision_layer = 1
@@ -246,6 +257,7 @@ func _add_circle_body(pos: Vector2, radius: float) -> void:
 	cs.shape = circle
 	b.add_child(cs)
 	entities.add_child(b)
+	return b
 
 
 func _build_bounds() -> void:
@@ -275,13 +287,85 @@ func _add_rect_body(rect: Rect2) -> void:
 	add_child(b)
 
 
+# ---------------------------------------------------------------- 房间状态（D6）
+## 家具 + 环境光；状态变化直接增量刷新，不重建整间房
+func _apply_room_state() -> void:
+	_ensure_env_light()
+	refresh_ambient()
+	refresh_furniture()
+	if not RoomStateManager.room_state_changed.is_connected(_on_room_state_changed):
+		RoomStateManager.room_state_changed.connect(_on_room_state_changed)
+	if not TimeManager.minute_advanced.is_connected(_on_minute_advanced):
+		TimeManager.minute_advanced.connect(_on_minute_advanced)
+
+
+func _on_room_state_changed(room_id: String) -> void:
+	if room_id != building_id:
+		return
+	refresh_furniture()
+	refresh_ambient()
+
+
+func _on_minute_advanced(_total: int) -> void:
+	refresh_ambient()
+
+
+func _ensure_env_light() -> void:
+	if _env_light != null and is_instance_valid(_env_light):
+		return
+	_env_light = CanvasModulate.new()
+	_env_light.name = "EnvLight"
+	_env_light.color = Color(1, 1, 1)
+	add_child(_env_light)
+
+
+func refresh_ambient() -> void:
+	_ensure_env_light()
+	_env_light.color = RoomStateManager.ambient(building_id)
+
+
+func refresh_furniture() -> void:
+	_ensure_entities()
+	for n in _furniture_nodes:
+		if is_instance_valid(n):
+			n.queue_free()
+	_furniture_nodes.clear()
+	var kept: Array = []
+	for it in _interactables:
+		if String((it as Dictionary).get("action_type", "")) != "furniture":
+			kept.append(it)
+	_interactables = kept
+	for f in RoomStateManager.furniture_in(building_id):
+		var item: Dictionary = f
+		var cell_arr: Array = item.get("cell", [0, 0])
+		var cell := Vector2i(int(cell_arr[0]), int(cell_arr[1]))
+		var item_id := String(item.get("item", ""))
+		var sprite_name := String(RoomStateManager.furniture_def(item_id).get("sprite", ""))
+		var pos := Vector2(cell.x * T + T * 0.5, cell.y * T + T * 0.5)
+		var spr := _spawn_sprite_in(entities, sprite_name, pos)
+		if spr != null:
+			_furniture_nodes.append(spr)
+		var body := _add_circle_body(pos + Vector2(0, 6), 10.0)
+		if body != null:
+			_furniture_nodes.append(body)
+		_interactables.append({
+			"cell": cell,
+			"action": "furniture",
+			"action_type": "furniture",
+			"action_id": RoomStateManager.action_id_for(building_id, cell),
+			"name": sprite_name,
+			"prompt": "搬走%s" % InventoryManager.item_name(item_id),
+			"text": "",
+		})
+
+
 # ---------------------------------------------------------------- 交互
 ## 交互类型白名单：action_type 只负责指向业务，业务规则集中在 InteractionRouter
 const KNOWN_ACTION_TYPES := [
 	"say", "container", "sleep", "wardrobe", "fireplace", "knowledge", "music",
 	"journal", "kitchen", "pet", "dialogue", "ledger", "grain_storage",
 	"deed_archive", "shop", "seed_bin", "fertilizer_catalog", "market_board",
-	"variety_showcase", "exit",
+	"variety_showcase", "furniture", "exit",
 ]
 
 
