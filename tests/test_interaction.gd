@@ -121,7 +121,7 @@ func _test_types() -> void:
 			narrative += 1
 	_check("所有 action_type 都在白名单", bad_type == 0, "越界 %d" % bad_type)
 	_check("所有目标都有合法分类", bad_cat == 0, "非法 %d" % bad_cat)
-	_check("功能类 16 个 / 叙事类 13 个", functional == 16 and narrative == 13, "%d/%d" % [functional, narrative])
+	_check("功能类 18 个 / 叙事类 11 个（D6：衣柜/壁炉转功能类）", functional == 18 and narrative == 11, "%d/%d" % [functional, narrative])
 	var exit_cat := true
 	for r in ROOMS:
 		var d := InteractionRouter.definition("%s_door" % String(r))
@@ -268,7 +268,7 @@ func _test_conditions() -> void:
 	_check("炉灶设施校验通过", bool(good_fac.get("ok", false)))
 	_check("冰箱校验通过（已开放）", bool(InteractionRouter.validate("house_fridge").get("ok", false)))
 	var r := InteractionRouter.request("house_fridge")
-	_check("冰箱请求走容器面板", bool(r.get("ok", false)) and modes == ["warehouse"], str(modes))
+	_check("冰箱请求走独立容器面板", bool(r.get("ok", false)) and modes == ["container:fridge"], str(modes))
 
 	var wrong_room := InteractionRouter.validate("house_bed", {"room": "warehouse"})
 	_check("睡眠目标按房间校验失败", not bool(wrong_room.get("ok", true)))
@@ -305,8 +305,11 @@ func _test_narrative_pure() -> void:
 	_check("叙事交互不改库存", _bag_count() == inv0, "%d→%d" % [inv0, _bag_count()])
 	_check("叙事交互不改资金", _money() == money0, "%d→%d" % [money0, _money()])
 	_check("叙事交互不推进时间", int(TimeManager.world_minutes_total) == t0)
-	var wardrobe := InteractionRouter.request("house_wardrobe", {"text": "柜子里是过冬的厚衣服。"})
-	_check("叙事交互使用传入文案", String(wardrobe.get("message", "")) == "柜子里是过冬的厚衣服。", String(wardrobe.get("message", "")))
+	var outfit0 := RoomStateManager.current_outfit_id()
+	var wardrobe := InteractionRouter.request("house_wardrobe")
+	_check("衣柜换装成功", bool(wardrobe.get("ok", false)) and RoomStateManager.current_outfit_id() != outfit0,
+		"%s→%s" % [outfit0, RoomStateManager.current_outfit_id()])
+	_check("衣柜返回换装文案", String(wardrobe.get("message", "")).contains("外套"), String(wardrobe.get("message", "")))
 
 
 # ---------------------------------------------------------------- I9
@@ -365,7 +368,7 @@ func _test_legacy_call() -> void:
 	it.build("house")
 	_check("knowledge 仍走 codex", it.activate("knowledge") and modes == ["codex"], str(modes))
 	modes.clear()
-	_check("container 仍走仓库面板", it.activate("container", "") and modes == ["warehouse"], str(modes))
+	_check("container 仍打开容器面板", it.activate("container", "") and modes == ["container:warehouse"], str(modes))
 	modes.clear()
 	_check("衣柜旧调用仍成功", it.activate("wardrobe", "柜子里是过冬的厚衣服。"))
 	_check("衣柜旧调用不开面板", modes.is_empty())

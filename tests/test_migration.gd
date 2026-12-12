@@ -149,7 +149,7 @@ func _test_v1_load_migrates_and_persists() -> void:
 	_check("累计分钟按日历推导", TimeManager.world_minutes_total == 3 * 1440 + 420,
 		str(TimeManager.world_minutes_total))
 	var disk := _read_dict(SaveManager.slot_path(SLOT))
-	_check("磁盘存档升级为 v2", int(disk.get("version", 0)) == 2, str(disk.get("version", 0)))
+	_check("磁盘存档升级为 v3", int(disk.get("version", 0)) == 3, str(disk.get("version", 0)))
 	_check("磁盘存档带上累计分钟",
 		int(disk.get("calendar", {}).get("world_minutes_total", -1)) == 3 * 1440 + 420)
 	var again := SaveManager.load_game(SLOT)
