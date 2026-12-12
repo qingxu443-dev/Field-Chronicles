@@ -311,9 +311,10 @@ func _apply_camera(inside: bool) -> void:
 		cam.limit_top = 0
 		cam.limit_right = int(s.x)
 		cam.limit_bottom = int(s.y)
-		# 室内整间屋子进画面：1.5 倍时 20×11 的房间四周都留边，
-		# 顶部墙线不会被 HUD 挡住，家具也不会小到看不清
-		cam.zoom = Vector2(1.5, 1.5)
+		# 室内整间屋子进画面：20×11 的标准房间用 1.5 倍，四周都留边、顶墙不被 HUD 切掉；
+		# 扩建后的 house_l2 是 24×11，按宽度自动收一档，避免两边和顶墙被裁
+		var z := clampf(1.5 * 640.0 / maxf(s.x, 1.0), 1.0, 1.5)
+		cam.zoom = Vector2(z, z)
 	else:
 		cam.limit_left = 0
 		cam.limit_top = 0

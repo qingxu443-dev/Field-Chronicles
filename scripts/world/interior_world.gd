@@ -153,8 +153,11 @@ func _load_atlas() -> bool:
 		return false
 	_rects.clear()
 	for k in data.keys():
+		var key := String(k)
 		var p: Array = data[k]
-		_rects[String(k)] = Rect2(int(p[0]), int(p[1]), T, T)
+		# 宽版家具（键名带 #wide）是 64×32 的整块图，不是一块 32×32 瓦片
+		var w := T * 2 if key.ends_with("#wide") else T
+		_rects[key] = Rect2(int(p[0]), int(p[1]), w, T)
 	return true
 
 
@@ -177,6 +180,8 @@ func _make_tile_set() -> TileSet:
 	src.texture = _atlas
 	src.texture_region_size = Vector2i(T, T)
 	for name in _rects.keys():
+		if String(name).ends_with("#wide"):
+			continue
 		var c := _coords(String(name))
 		if not src.has_tile(c):
 			src.create_tile(c)
@@ -222,13 +227,43 @@ func _build_walls() -> void:
 	layer.add_child(ao)
 
 
+## 大件家具（床/沙发/桌椅/地毯/操作台）在数据里占两格：右格镜像左格，
+## 两格拼起来是一张完整的双人床/长沙发，而不是两张单人床并排。
+const WIDE_PREFIX := ["bed_", "sofa_", "table_wood", "dining_table_set", "rug_",
+	"kitchen_counter", "dresser", "wardrobe"]
+
+
+func _is_wide(name: String) -> bool:
+	for w in WIDE_PREFIX:
+		if name.begins_with(String(w)):
+			return true
+	return false
+
+
+## 同一排从 cell 开始连续多少格是同一件家具
+func _run_len(name_at: Dictionary, cell: Vector2i, name: String) -> int:
+	var n := 0
+	while String(name_at.get(cell + Vector2i(n, 0), "")) == name:
+		n += 1
+	return n
+
+
 func _build_props() -> void:
 	var props: Array = room.get("props", [])
+	var name_at := {}
+	for p in props:
+		if p.has("cell"):
+			var c: Array = p["cell"]
+			name_at[Vector2i(int(c[0]), int(c[1]))] = String(p.get("name", ""))
+	# 宽版家具的右格会被左格吃掉，记下来跳过
+	var consumed := {}
 	for p in props:
 		var item: Dictionary = p
 		var name := String(item.get("name", ""))
 		var cell_arr: Array = item.get("cell", [0, 0])
 		var cell := Vector2i(int(cell_arr[0]), int(cell_arr[1]))
+		if consumed.has(cell):
+			continue
 		if item.has("npc"):
 			# D7：NPC 由 refresh_npcs() 按日程动态摆放，不静态贴图，也不在这里注册交互
 			continue
@@ -236,14 +271,30 @@ func _build_props() -> void:
 			# D9：宠物由 refresh_pets() 按行为动态摆放
 			continue
 		var pos := Vector2(cell.x * T + T * 0.5, cell.y * T + T * 0.5)
-		var spr := _spawn_sprite(name, pos)
+		var wide_key := "%s#wide" % name
+		# 同一件家具占 N 格（床/沙发/tai桌/地毯/柜台）就整块出图，横向拉到 N 格宽，
+		# 而不是每格贴一张各自带边框的小图；2 格是原尺寸，3 格拉 1.5 倍，像素仍是硬边
+		var run := _run_len(name_at, cell, name)
+		var wide := _is_wide(name) and _rects.has(wide_key) and run >= 2 \
+			and String(name_at.get(cell + Vector2i(-1, 0), "")) != name
+		var spr: Node2D = null
+		if wide:
+			for i in range(1, run):
+				consumed[cell + Vector2i(i, 0)] = true
+			spr = _spawn_sprite_in(entities, wide_key,
+				Vector2(cell.x * T + run * T * 0.5, cell.y * T + T * 0.5))
+			if spr != null:
+				spr.scale = Vector2(float(run) / 2.0, 1.0)
+		else:
+			spr = _spawn_sprite(name, pos)
 		# D11：窗 / 窗帘 / 地毯 / 床品记下来，换季和变天时只改这几张图的 modulate
 		if spr != null:
 			var kind := _theme_kind(name)
 			if kind != "":
 				_theme_nodes.append({"node": spr, "kind": kind})
 		if bool(item.get("solid", true)):
-			_add_circle_body(pos + Vector2(0, 6), 11.0)
+			for i in maxi(run if wide else 1, 1):
+				_add_circle_body(Vector2((cell.x + i) * T + T * 0.5, cell.y * T + T * 0.5) + Vector2(0, 6), 11.0)
 		if item.has("action_type") or item.has("action"):
 			var atype := String(item.get("action_type", item.get("action", "")))
 			_interactables.append({

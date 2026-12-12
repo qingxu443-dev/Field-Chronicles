@@ -26,6 +26,8 @@ func _ready() -> void:
 	_test_item_icons()
 	_test_crop_stages()
 	_test_shadows()
+	_test_player_facing()
+	_test_wide_furniture()
 	print("-------------------------------------")
 	for l in lines:
 		print(l)
@@ -58,6 +60,7 @@ func _test_geometry() -> void:
 		["res://art/player.png", 4 * T, 4 * T],
 		["res://art/icons.png", 6 * T, T],
 		["res://art/item_icons.png", 8 * T, 5 * T],
+		["res://art/interior.png", 12 * T, 9 * T],
 	]
 	for c in cases:
 		var im := _img(String(c[0]))
@@ -216,3 +219,62 @@ func _test_crop_stages() -> void:
 func _test_shadows() -> void:
 	for f in ["res://art/shadow_building.png", "res://art/shadow_prop.png"]:
 		_check("阴影贴图存在 %s" % f.get_file(), FileAccess.file_exists(f))
+
+
+## 四向角色：正面/左侧/右侧/背面四行，背面不能露眼睛和肤色，侧面要压暗
+func _test_player_facing() -> void:
+	var im := _img("res://art/player.png")
+	if im == null:
+		_check("角色图集存在", false)
+		return
+	var skin := [0, 0, 0, 0]
+	for row in 4:
+		for y in range(row * T, (row + 1) * T):
+			for x in range(0, T):
+				if _close(im.get_pixel(x, y), Color8(240, 200, 160), 0.05):
+					skin[row] += 1
+	_check("背面行不露脸（肤色已换成头发）", skin[3] == 0, "肤色像素 %d" % skin[3])
+	_check("正面行有脸", skin[0] > 0, "肤色像素 0")
+	_check("侧面行只留半张脸", skin[1] > 0 and skin[1] < skin[0] and skin[2] > 0 and skin[2] < skin[0],
+		"肤色 %s" % str(skin))
+	_check("左右两行朝向不同",
+		im.get_region(Rect2i(T, T, T, T)).get_data() != im.get_region(Rect2i(2 * T, T, T, T)).get_data())
+
+
+func _close(a: Color, b: Color, tol: float) -> bool:
+	return a.a > 0.04 and absf(a.r - b.r) <= tol and absf(a.g - b.g) <= tol and absf(a.b - b.b) <= tol
+
+
+## 宽版家具：床/沙发/地毯/长桌/操作台/餐桌套装各有一块 2 格宽的整图
+func _test_wide_furniture() -> void:
+	var man: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://art/interior.json"))
+	var im := _img("res://art/interior.png")
+	if typeof(man) != TYPE_DICTIONARY or im == null:
+		_check("interior.json + interior.png 可用", false)
+		return
+	var need := ["bed_red", "bed_blue", "sofa_red", "sofa_blue", "rug_red", "rug_blue",
+		"table_wood", "kitchen_counter", "dining_table_set"]
+	var miss: Array = []
+	var seam: Array = []
+	for name in need:
+		var key: String = name + "#wide"
+		if not man.has(key):
+			miss.append(key)
+			continue
+		var p: Array = man[key]
+		var x := int(p[0])
+		var y := int(p[1])
+		if x + 2 * T > im.get_width() or y + T > im.get_height():
+			miss.append(key + "(越界)")
+			continue
+		# 左右两格都要有内容：宽图不能只有一半画了东西
+		for half in 2:
+			var opaque := 0
+			for yy in T:
+				for xx in T:
+					if im.get_pixel(x + half * T + xx, y + yy).a > 0.04:
+						opaque += 1
+			if opaque < T * T * 0.3:
+				seam.append("%s 第 %d 格太空" % [key, half])
+	_check("宽版家具清单齐全（%d 件）" % need.size(), miss.is_empty(), "缺: %s" % str(miss))
+	_check("宽版家具左右两格都有实体像素", seam.is_empty(), "问题: %s" % str(seam))

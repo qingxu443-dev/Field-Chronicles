@@ -418,7 +418,16 @@ func _pack_objects() -> void:
 
 
 # ---------------------------------------------------------------- 5 角色 4×4
-const BOB := [Vector2i(0, 0), Vector2i(0, -2), Vector2i(0, 0), Vector2i(1, -1)]
+## 行 = 朝向（0 下 / 1 左 / 2 右 / 3 上），列 = 4 帧行走循环（与 player.gd 的
+## `frame = facing * 4 + idx` 和 FRAME_SEQ [0,1,0,3] 对齐）。
+## 素材只有一张正面立绘，这里做三件事把它变成可用的四向：
+##   背面：把脸部肤色换成头发色、抹掉眼睛，帽子保留 → 看起来是背对镜头
+##   左右：镜像并用侧边暗部压出体积，避免三个方向一模一样
+##   行走：下半身 4 行按帧左右错 1px，走路有迈步感
+const SKIN := Color8(240, 200, 160)
+const HAIR := Color8(74, 48, 32)
+const EYE := Color8(25, 18, 47)
+const LEG_ROW := 12
 
 
 func _pack_player() -> void:
@@ -429,12 +438,79 @@ func _pack_player() -> void:
 	if src == null:
 		save(im, "player.png")
 		return
-	var big := up(src)
+
+	var down := src
+	var left := _side(src, false)
+	var right := _side(src, true)
+	var up := _back_view(src)
+
+	var dirs := [down, left, right, up]
 	for row in 4:
 		for col in 4:
-			var off: Vector2i = BOB[col]
-			place(im, big, col * T + off.x, row * T + off.y)
+			var f: Image = (dirs[row] as Image).duplicate()
+			match col:
+				1: f = _legs(f, -1)
+				3: f = _legs(f, 1)
+			place(im, up(f), col * T, row * T)
 	save(im, "player.png")
+
+
+## 侧面：只留朝向那一半脸颊（另一半换成头发），再把背侧两列压暗，
+## 读起来是"侧脸 + 体积"，而不是把正脸原样贴上去
+func _side(src: Image, face_right: bool) -> Image:
+	var o := src.duplicate() as Image
+	var cx := src.get_width() / 2
+	for y in o.get_height():
+		for x in o.get_width():
+			var p := o.get_pixel(x, y)
+			if p.a <= 0.01:
+				continue
+			if _near(p, SKIN, 26) and ((x < cx) if face_right else (x >= cx)):
+				o.set_pixel(x, y, Color(HAIR.r, HAIR.g, HAIR.b, p.a))
+	var shade_from := o.get_width() - 3 if face_right else 1
+	for y in o.get_height():
+		for x in range(shade_from, shade_from + 2):
+			var p := o.get_pixel(x, y)
+			if p.a <= 0.01:
+				continue
+			o.set_pixel(x, y, Color(p.r * 0.82, p.g * 0.82, p.b * 0.86, p.a))
+	return o
+
+
+## 背面：脸部肤色与眼睛换成头发色
+func _back_view(src: Image) -> Image:
+	var o := src.duplicate() as Image
+	for y in o.get_height():
+		for x in o.get_width():
+			var p := o.get_pixel(x, y)
+			if p.a <= 0.01:
+				continue
+			if _near(p, SKIN, 26) or _near(p, EYE, 30):
+				o.set_pixel(x, y, Color(HAIR.r, HAIR.g, HAIR.b, p.a))
+	return o
+
+
+func _near(a: Color, b: Color, tol: float) -> bool:
+	return absf(a.r * 255.0 - b.r * 255.0) <= tol and absf(a.g * 255.0 - b.g * 255.0) <= tol \
+		and absf(a.b * 255.0 - b.b * 255.0) <= tol
+
+
+## 把下半身整体横移 dx 像素，做出迈步
+func _legs(src: Image, dx: int) -> Image:
+	var o := src.duplicate() as Image
+	for y in range(LEG_ROW, src.get_height()):
+		for x in src.get_width():
+			o.set_pixel(x, y, Color(0, 0, 0, 0))
+	for y in range(LEG_ROW, src.get_height()):
+		for x in src.get_width():
+			var p := src.get_pixel(x, y)
+			if p.a <= 0.01:
+				continue
+			var nx := x + dx
+			if nx < 0 or nx >= src.get_width():
+				continue
+			o.set_pixel(nx, y, p)
+	return o
 
 
 # ---------------------------------------------------------------- 6 工具栏图标 6×1
@@ -762,6 +838,23 @@ func _pack_interior() -> void:
 			ellipse(im, float(px + T / 2), float(py + T - 4), 13.0, 3.0, Color(0.08, 0.06, 0.04), 0.3)
 		place(im, big, px, py)
 		manifest[item_name] = [px, py]
+	# 宽版大件家具：床/沙发/地毯/长桌/操作台做成 2 格宽的一整块，
+	# 左右两格各画这块图的一半，拼起来没有中缝（清单键名 "<name>#wide"）。
+	var wide_start_row := rows
+	var wide_i := 0
+	for item in WIDE_ITEMS:
+		var block := _wide_art(String(item[0]), String(item[1]), item[2], item[3])
+		if block == null:
+			continue
+		var col := (wide_i % 6) * 2
+		var row := wide_start_row + int(floor(float(wide_i) / 6.0))
+		if (row + 1) * T > im.get_height():
+			var grown := canvas(im.get_width(), (row + 1) * T)
+			grown.blit_rect(im, Rect2i(0, 0, im.get_width(), im.get_height()), Vector2i.ZERO)
+			im = grown
+		place(im, block, col * T, row * T)
+		manifest[String(item[0]) + "#wide"] = [col * T, row * T]
+		wide_i += 1
 	save(im, "interior.png")
 	var f := FileAccess.open(OUT + "interior.json", FileAccess.WRITE)
 	if f == null:
@@ -769,3 +862,150 @@ func _pack_interior() -> void:
 		return
 	f.store_string(JSON.stringify(manifest, " "))
 	f.close()
+
+
+# ---------------------------------------------------------------- 11 宽版家具
+## [名称, 类型, 主色, 暗色]。这些家具在数据里占横向两格，拼一块 32×16（16px 基准）的整图。
+const WIDE_ITEMS := [
+	["bed_red", "bed", Color8(192, 68, 60), Color8(95, 18, 41)],
+	["bed_blue", "bed", Color8(74, 104, 176), Color8(41, 52, 110)],
+	["sofa_red", "sofa", Color8(184, 64, 60), Color8(154, 48, 46)],
+	["sofa_blue", "sofa", Color8(74, 104, 176), Color8(56, 76, 138)],
+	["rug_red", "rug", Color8(184, 64, 60), Color8(232, 216, 176)],
+	["rug_blue", "rug", Color8(74, 104, 176), Color8(232, 216, 176)],
+	["table_wood", "table", Color8(168, 118, 74), Color8(117, 61, 42)],
+	["kitchen_counter", "counter", Color8(241, 237, 222), Color8(149, 124, 107)],
+	["dining_table_set", "dining", Color8(209, 177, 117), Color8(117, 61, 42)],
+]
+
+const INK := Color8(38, 20, 26)
+const PILLOW := Color8(252, 252, 252)
+const PILLOW_SH := Color8(214, 208, 198)
+const WOOD := Color8(179, 145, 86)
+
+
+func _wide_art(_name: String, kind: String, main: Color, dark: Color) -> Image:
+	var w := 32
+	var h := 16
+	var im := canvas(w, h)
+	if kind == "dining":
+		_draw_dining(im, main, dark)
+		return up(im)
+	match kind:
+		"bed": _draw_bed(im, main, dark)
+		"sofa": _draw_sofa(im, main, dark)
+		"rug": _draw_rug(im, main, dark)
+		"table": _draw_table(im, main, dark)
+		"counter": _draw_counter(im, main, dark)
+		"dining": _draw_dining(im, main, dark)
+		_:
+			return null
+	# 外描边：整块共用一圈，拼起来不会有中缝
+	for x in w:
+		_px(im, x, 0, INK)
+		_px(im, x, h - 1, INK)
+	for y in h:
+		_px(im, 0, y, INK)
+		_px(im, w - 1, y, INK)
+	return up(im)
+
+
+func _px(im: Image, x: int, y: int, c: Color) -> void:
+	if x >= 0 and y >= 0 and x < im.get_width() and y < im.get_height():
+		im.set_pixel(x, y, c)
+
+
+func _rect(im: Image, x0: int, y0: int, x1: int, y1: int, c: Color) -> void:
+	for y in range(y0, y1 + 1):
+		for x in range(x0, x1 + 1):
+			_px(im, x, y, c)
+
+
+func _draw_bed(im: Image, main: Color, dark: Color) -> void:
+	_rect(im, 1, 1, 30, 14, main)
+	# 床架两端
+	_rect(im, 1, 1, 2, 14, WOOD)
+	_rect(im, 29, 1, 30, 14, WOOD)
+	# 两只枕头
+	_rect(im, 3, 2, 14, 5, PILLOW)
+	_rect(im, 3, 5, 14, 5, PILLOW_SH)
+	_rect(im, 17, 2, 28, 5, PILLOW)
+	_rect(im, 17, 5, 28, 5, PILLOW_SH)
+	# 被子：上沿一条深色压边，底部两行收暗，再补一道斜褶
+	_rect(im, 3, 6, 28, 13, main)
+	_rect(im, 3, 6, 28, 6, dark.lightened(0.2))
+	_rect(im, 3, 12, 28, 13, main.darkened(0.12))
+	for t in 6:
+		_px(im, 7 + t, 11 - t, dark.lightened(0.12))
+		_px(im, 21 + t, 11 - t, dark.lightened(0.12))
+
+
+func _draw_sofa(im: Image, main: Color, dark: Color) -> void:
+	_rect(im, 1, 1, 30, 13, main)
+	# 靠背
+	_rect(im, 1, 1, 30, 4, dark)
+	_rect(im, 2, 1, 29, 1, dark.lightened(0.15))
+	# 扶手
+	_rect(im, 1, 1, 3, 12, dark.darkened(0.1))
+	_rect(im, 28, 1, 30, 12, dark.darkened(0.1))
+	# 坐垫（正中留一条缝，是「一张双人沙发」的沟，不是两张）
+	_rect(im, 4, 5, 27, 11, main)
+	_rect(im, 15, 5, 16, 11, dark)
+	_rect(im, 5, 5, 14, 5, main.lightened(0.12))
+	_rect(im, 17, 5, 26, 5, main.lightened(0.12))
+	_rect(im, 4, 12, 27, 12, dark)
+	_rect(im, 1, 13, 30, 14, dark.darkened(0.15))
+
+
+func _draw_rug(im: Image, main: Color, trim: Color) -> void:
+	_rect(im, 1, 1, 30, 14, main)
+	_rect(im, 1, 1, 30, 1, trim)
+	_rect(im, 1, 14, 30, 14, trim)
+	_rect(im, 1, 1, 1, 14, trim)
+	_rect(im, 30, 1, 30, 14, trim)
+	# 中央菱形纹样（描边菱形，不是十字）
+	for dy in range(-4, 5):
+		var span: int = 4 - absi(dy)
+		_px(im, 16 - span, 8 + dy, trim)
+		_px(im, 16 + span, 8 + dy, trim)
+	# 两端的短花饰
+	for dy in range(-2, 3):
+		_px(im, 6, 8 + dy, trim)
+		_px(im, 25, 8 - dy, trim)
+
+
+func _draw_table(im: Image, main: Color, dark: Color) -> void:
+	_rect(im, 1, 1, 30, 14, main)
+	for y in range(4, 15, 5):
+		_rect(im, 1, y, 30, y, dark)
+	_rect(im, 1, 1, 30, 1, main.lightened(0.18))
+	_rect(im, 1, 14, 30, 14, dark.darkened(0.15))
+	# 桌角
+	_rect(im, 1, 1, 2, 2, dark)
+	_rect(im, 29, 1, 30, 2, dark)
+	_rect(im, 1, 13, 2, 14, dark)
+	_rect(im, 29, 13, 30, 14, dark)
+
+
+func _draw_counter(im: Image, main: Color, dark: Color) -> void:
+	_rect(im, 1, 1, 30, 14, main)
+	for y in range(2, 12):
+		for x in range(2, 30):
+			if (x * 5 + y * 7) % 23 == 0:
+				_px(im, x, y, Color8(200, 184, 160))
+	_rect(im, 1, 12, 30, 14, dark)
+	_rect(im, 1, 12, 30, 12, dark.lightened(0.2))
+
+
+func _draw_dining(im: Image, main: Color, dark: Color) -> void:
+	# 两侧方凳：凳面 + 两条腿，比圆斑更清楚
+	for cx in [5, 26]:
+		_rect(im, cx - 3, 6, cx + 3, 9, main)
+		_rect(im, cx - 3, 6, cx + 3, 6, main.lightened(0.2))
+		_rect(im, cx - 3, 9, cx + 3, 9, dark)
+		_rect(im, cx - 3, 10, cx - 2, 12, dark)
+		_rect(im, cx + 2, 10, cx + 3, 12, dark)
+	# 中间长桌
+	_rect(im, 10, 3, 21, 13, main)
+	_rect(im, 10, 3, 21, 3, main.lightened(0.2))
+	_rect(im, 10, 12, 21, 13, dark)
