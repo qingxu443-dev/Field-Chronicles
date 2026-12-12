@@ -1,5 +1,5 @@
 extends Node
-## UI 冒烟测试：真实加载主场景，打开所有面板，走一遍玩家工具流程
+## UI 冒烟测试：真实加载主场景，打开所有面板，走一遂玩家工具流程
 ## 运行：godot --headless --path <project> res://tests/ui_smoke.tscn
 
 var passed := 0
@@ -23,7 +23,7 @@ func _ready() -> void:
 	_check("工具栏有槽位", toolbar.get_child_count() >= 4, "children=%d" % toolbar.get_child_count())
 
 	var panels: Control = hud.get("panels")
-	for mode in ["inventory", "warehouse", "shop", "codex", "journal", "research", "kitchen", "pause", "save"]:
+	for mode in ["inventory", "warehouse", "shop", "codex", "journal", "research", "pet", "kitchen", "pause", "save"]:
 		hud.call("open_panel", mode)
 		await get_tree().process_frame
 		_check("面板可打开: %s" % mode, panels.visible)
@@ -35,6 +35,14 @@ func _ready() -> void:
 	await get_tree().process_frame
 	var codex_body: Node = panels.get("body")
 	_check("农事手册有内容", codex_body.get_child_count() > 0)
+	panels.call("close")
+	await get_tree().process_frame
+
+	# 宠物面板：点开哪一只就显示哪一只
+	hud.call("open_pet", "house_cat")
+	await get_tree().process_frame
+	_check("宠物面板打开的是橘猫", String(panels.get("title").text).contains("橘猫"), String(panels.get("title").text))
+	_check("宠物面板有内容", (panels.get("body") as Node).get_child_count() > 0)
 	panels.call("close")
 	await get_tree().process_frame
 

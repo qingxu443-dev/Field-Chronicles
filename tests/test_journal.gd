@@ -248,7 +248,7 @@ func _test_save_roundtrip() -> void:
 	var saved := SaveManager.save_game(SLOT, true)
 	_check("存档写入成功", bool(saved.get("ok", false)), str(saved))
 	var raw := _read_dict(SaveManager.slot_path(SLOT))
-	_check("存档版本为 5", int(raw.get("version", 0)) == 5, str(raw.get("version", 0)))
+	_check("存档版本为当前版本", int(raw.get("version", 0)) == SaveManager.SAVE_VERSION, str(raw.get("version", 0)))
 	_check("存档带三块新数据", raw.has("journal") and raw.has("codex") and raw.has("research"))
 	# 打乱运行态
 	JournalManager.reset_new_game()
@@ -271,7 +271,7 @@ func _test_save_roundtrip() -> void:
 
 # ---------------------------------------------------------------- J8 迁移
 func _test_migration_v4() -> void:
-	print("[J8] v4 旧档迁移到 v5")
+	print("[J8] v4 旧档一路迁移到当前版本")
 	var v4 := {
 		"version": 4,
 		"calendar": {"year": 1, "season": 1, "day": 3, "day_index": 3, "total_minutes": 420, "world_minutes_total": 3 * 1440 + 420},
@@ -282,7 +282,7 @@ func _test_migration_v4() -> void:
 		"npcs": {"version": 1, "npcs": {}, "quests": {}},
 	}
 	var m := SaveManager.migrate(v4)
-	_check("迁移到 v5", int(m.get("version", 0)) == 5, str(m.get("version", 0)))
+	_check("迁移到当前版本", int(m.get("version", 0)) == SaveManager.SAVE_VERSION, str(m.get("version", 0)))
 	var mj: Dictionary = m.get("journal", {})
 	var mc: Dictionary = m.get("codex", {})
 	var mr: Dictionary = m.get("research", {})
