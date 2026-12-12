@@ -76,7 +76,7 @@ const TYPE_DEFS := {
 		"category": "functional",
 		"business": "打开粮桶（复用仓库面板）",
 		"save": "containers",
-		"ok": "掀开了粮桶",
+		"ok": "撩开了粮桶",
 		"fail": "粮桶打不开",
 	},
 	"deed_archive": {
@@ -122,10 +122,10 @@ const TYPE_DEFS := {
 		"fail": "琴键按不动",
 	},
 	"journal": {
-		"category": "narrative",
-		"business": "书桌日记入口（D8 接真实日记）",
+		"category": "functional",
+		"business": "打开农场日记（真实事件记录）",
 		"save": "none",
-		"ok": "",
+		"ok": "翻开了农场日记",
 		"fail": "桌面被占着",
 	},
 	"pet": {
@@ -669,6 +669,9 @@ func _dispatch(d: Dictionary, ctx: Dictionary) -> Dictionary:
 			return _ok(d)
 		"knowledge":
 			_open_panel("codex")
+			return _ok(d)
+		"journal":
+			_open_panel("journal")
 			return _ok(d)
 		"wardrobe":
 			var wear := RoomStateManager.cycle_outfit()
