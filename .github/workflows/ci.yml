@@ -57,9 +57,9 @@ jobs:
       - name: Version consistency
         run: python3 tools/check_version.py
 
-      # 22 套里 test_art_assets 依赖本地授权素材包；CI 无素材包时只跑其余 21 套。
-      # 本地有 assets/packs 时必须跑完整 22 套，结果记录在交付报告里。
-      - name: Run 21 logic suites
+      # 24 套里 test_art_assets 依赖本地授权素材包；CI 无素材包时只跑其余 23 套。
+      # 本地有 assets/packs 时必须跑完整 24 套，结果记录在交付报告里。
+      - name: Run 23 logic suites
         env:
           GODOT: ${{ github.workspace }}/.tools/godot
         run: |
