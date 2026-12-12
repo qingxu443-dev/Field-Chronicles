@@ -24,6 +24,8 @@ var _interactables: Array = []
 var _furniture_nodes: Array = []
 ## D7：按日程动态摆放的 NPC 节点（贴图 + 碰撞）
 var _npc_nodes: Array = []
+## D9：宠物节点（猫狗按低频行为换位置，不进常驻 AI）
+var _pet_nodes: Array = []
 var _env_light: CanvasModulate = null
 
 
@@ -84,6 +86,8 @@ func build(id: String) -> bool:
 	_apply_room_state()
 	# D7：NPC 不在配置里静态摆放，而是按日程决定这一间房有没有人
 	refresh_npcs()
+	# D9：宠物不是静态贴图，位置由 PetManager 按行为算出来
+	refresh_pets()
 	# D5：出口保护 / 家具占位一旦有问题，构建阶段就报出来（不静默）
 	var chk: Dictionary = InteractionRouter.check_room(id)
 	if not bool(chk.get("ok", true)):
@@ -101,6 +105,7 @@ func clear() -> void:
 	entities = null
 	_furniture_nodes.clear()
 	_npc_nodes.clear()
+	_pet_nodes.clear()
 	_env_light = null
 	_interactables.clear()
 	room = {}
@@ -202,6 +207,9 @@ func _build_props() -> void:
 		var cell := Vector2i(int(cell_arr[0]), int(cell_arr[1]))
 		if item.has("npc"):
 			# D7：NPC 由 refresh_npcs() 按日程动态摆放，不静态贴图，也不在这里注册交互
+			continue
+		if String(item.get("action_type", item.get("action", ""))) == "pet":
+			# D9：宠物由 refresh_pets() 按行为动态摆放
 			continue
 		var pos := Vector2(cell.x * T + T * 0.5, cell.y * T + T * 0.5)
 		_spawn_sprite(name, pos)
@@ -315,10 +323,16 @@ func _on_room_state_changed(room_id: String) -> void:
 		return
 	refresh_furniture()
 	refresh_ambient()
+	# D6 家具变动会让「哪些格子可站」变化，宠物的候选格缓存要跟着失效
+	PetManager.clear_cell_cache()
+	refresh_pets()
 
 
-func _on_minute_advanced(_total: int) -> void:
+func _on_minute_advanced(total: int) -> void:
 	refresh_ambient()
+	# D9：宠物位置每半小时抽样刷新一次，不逐帧跑逻辑
+	if total % 30 == 0 and building_id != "":
+		refresh_pets()
 
 
 func _ensure_env_light() -> void:
@@ -409,6 +423,52 @@ func refresh_npcs() -> void:
 			"facility": "",
 			"name": NpcManager.sprite_of(id),
 			"prompt": "和%s说话" % NpcManager.display_name(id),
+			"text": "",
+		})
+
+
+# ---------------------------------------------------------------- 宠物（D9）
+func _on_pet_state_changed(_pet_id: String) -> void:
+	if building_id != "" and entities != null:
+		refresh_pets()
+
+
+## 只摆「住在这一间房」的宠物；它们不生成碰撞体，不会挡路、卡位或堵门
+func refresh_pets() -> void:
+	_ensure_entities()
+	for n in _pet_nodes:
+		if is_instance_valid(n):
+			n.queue_free()
+	_pet_nodes.clear()
+	var kept: Array = []
+	for it in _interactables:
+		if String((it as Dictionary).get("action_type", "")) != "pet":
+			kept.append(it)
+	_interactables = kept
+	if building_id == "":
+		return
+	if not PetManager.pet_state_changed.is_connected(_on_pet_state_changed):
+		PetManager.pet_state_changed.connect(_on_pet_state_changed)
+	if PetManager.has_method("clear_cell_cache"):
+		PetManager.clear_cell_cache()
+	for pid in PetManager.present_in(building_id):
+		var id := String(pid)
+		var spot := PetManager.spot_in(id, building_id)
+		if spot.x < 0:
+			continue
+		var pos := Vector2(spot.x * T + T * 0.5, spot.y * T + T * 0.5)
+		var spr := _spawn_sprite_in(entities, PetManager.sprite_of(id), pos)
+		if spr != null:
+			_pet_nodes.append(spr)
+		_interactables.append({
+			"cell": spot,
+			"action": "pet",
+			"action_type": "pet",
+			"action_id": PetManager.action_id_of(id),
+			"pet": id,
+			"facility": "",
+			"name": PetManager.sprite_of(id),
+			"prompt": "看看%s" % PetManager.display_name(id),
 			"text": "",
 		})
 
