@@ -112,5 +112,276 @@
     "prompt": "进入工作间",
     "default_enabled": false,
     "build_via": "house_workroom"
+  },
+  {
+    "id": "water_pump",
+    "name": "手动水泵",
+    "category": "infrastructure",
+    "rotation_policy": "free",
+    "max_instances": 0,
+    "sprite": "res://art/water_placeholders/water_pump_placeholder.png",
+    "size": [
+      1,
+      1
+    ],
+    "interact": "operate_pump",
+    "prompt": "操作水泵（按住）",
+    "default_enabled": false,
+    "capabilities": [
+      "can_rotate"
+    ],
+    "placement_rules": {
+      "allow_adjacent": true,
+      "allow_farm_edge": true
+    },
+    "build_cost": {
+      "timber": 2,
+      "stone": 2
+    },
+    "ports": [
+      {
+        "port_id": "water_out",
+        "resource_type": "water",
+        "direction": "output",
+        "local_anchor": [
+          0,
+          0
+        ],
+        "facing": 1
+      }
+    ],
+    "simulation_profile": {
+      "module": "water",
+      "update": "tick",
+      "interval_minutes": 10,
+      "priority": 1,
+      "sleepable": false,
+      "batch": true
+    },
+    "water": {
+      "role": "pump",
+      "pump_mwu_per_tick": 9000,
+      "source_id": "source_farm_well",
+      "source_range": 2,
+      "manual": true
+    },
+    "save_policy": "instance",
+    "performance_class": "water"
+  },
+  {
+    "id": "water_tank",
+    "name": "水箱",
+    "category": "infrastructure",
+    "rotation_policy": "free",
+    "max_instances": 0,
+    "sprite": "res://art/water_placeholders/water_tank_placeholder.png",
+    "size": [
+      2,
+      2
+    ],
+    "interact": "open_tank",
+    "prompt": "查看水箱",
+    "default_enabled": false,
+    "capabilities": [
+      "can_rotate"
+    ],
+    "placement_rules": {
+      "allow_adjacent": true,
+      "allow_farm_edge": true
+    },
+    "build_cost": {
+      "timber": 3,
+      "stone": 2
+    },
+    "ports": [
+      {
+        "port_id": "water_w",
+        "resource_type": "water",
+        "direction": "bidirectional",
+        "local_anchor": [
+          0,
+          0
+        ],
+        "facing": 3
+      },
+      {
+        "port_id": "water_n",
+        "resource_type": "water",
+        "direction": "bidirectional",
+        "local_anchor": [
+          0,
+          0
+        ],
+        "facing": 0
+      },
+      {
+        "port_id": "water_e",
+        "resource_type": "water",
+        "direction": "bidirectional",
+        "local_anchor": [
+          1,
+          0
+        ],
+        "facing": 1
+      },
+      {
+        "port_id": "water_s",
+        "resource_type": "water",
+        "direction": "bidirectional",
+        "local_anchor": [
+          0,
+          1
+        ],
+        "facing": 2
+      }
+    ],
+    "simulation_profile": {
+      "module": "water",
+      "update": "tick",
+      "interval_minutes": 10,
+      "priority": 2,
+      "sleepable": false,
+      "batch": true
+    },
+    "water": {
+      "role": "tank",
+      "capacity_mwu": 45000,
+      "rate_in_mwu_per_tick": 9000,
+      "rate_out_mwu_per_tick": 9000
+    },
+    "save_policy": "instance",
+    "performance_class": "water"
+  },
+  {
+    "id": "water_sprinkler",
+    "name": "方向洒水器",
+    "category": "infrastructure",
+    "rotation_policy": "free",
+    "max_instances": 0,
+    "sprite": "res://art/water_placeholders/water_sprinkler_placeholder.png",
+    "size": [
+      1,
+      1
+    ],
+    "interact": "rotate_sprinkler",
+    "prompt": "旋转洒水器",
+    "default_enabled": false,
+    "capabilities": [
+      "can_rotate"
+    ],
+    "placement_rules": {
+      "allow_adjacent": true,
+      "allow_farm_edge": true
+    },
+    "build_cost": {
+      "timber": 1,
+      "stone": 1
+    },
+    "ports": [
+      {
+        "port_id": "water_in",
+        "resource_type": "water",
+        "direction": "input",
+        "local_anchor": [
+          0,
+          0
+        ],
+        "facing": 2
+      }
+    ],
+    "simulation_profile": {
+      "module": "water",
+      "update": "tick",
+      "interval_minutes": 10,
+      "priority": 3,
+      "sleepable": false,
+      "batch": true
+    },
+    "water": {
+      "role": "sprinkler",
+      "demand_mwu_per_cell": 1000,
+      "coverage_pattern": "front_3x2"
+    },
+    "save_policy": "instance",
+    "performance_class": "water"
+  },
+  {
+    "id": "water_pipe",
+    "name": "水管",
+    "category": "infrastructure",
+    "rotation_policy": "free",
+    "max_instances": 0,
+    "sprite": "res://art/water_placeholders/water_pipe_placeholder.png",
+    "size": [
+      1,
+      1
+    ],
+    "interact": "",
+    "prompt": "",
+    "default_enabled": false,
+    "capabilities": [
+      "can_rotate"
+    ],
+    "placement_rules": {
+      "allow_adjacent": true,
+      "allow_farm_edge": true
+    },
+    "build_cost": {
+      "stone": 1
+    },
+    "ports": [
+      {
+        "port_id": "water_n",
+        "resource_type": "water",
+        "direction": "bidirectional",
+        "local_anchor": [
+          0,
+          0
+        ],
+        "facing": 0
+      },
+      {
+        "port_id": "water_e",
+        "resource_type": "water",
+        "direction": "bidirectional",
+        "local_anchor": [
+          0,
+          0
+        ],
+        "facing": 1
+      },
+      {
+        "port_id": "water_s",
+        "resource_type": "water",
+        "direction": "bidirectional",
+        "local_anchor": [
+          0,
+          0
+        ],
+        "facing": 2
+      },
+      {
+        "port_id": "water_w",
+        "resource_type": "water",
+        "direction": "bidirectional",
+        "local_anchor": [
+          0,
+          0
+        ],
+        "facing": 3
+      }
+    ],
+    "simulation_profile": {
+      "module": "none",
+      "update": "event",
+      "priority": 9,
+      "sleepable": true,
+      "batch": true
+    },
+    "water": {
+      "role": "pipe"
+    },
+    "save_policy": "instance",
+    "performance_class": "static"
   }
 ]

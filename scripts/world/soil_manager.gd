@@ -6,6 +6,9 @@ signal cell_changed(cell: Vector2i)
 signal farm_built
 
 const SOILS_PATH := "res://data/soils.json"
+const MWU_PER_WU := 1000
+## 1 WU 对应一次标准水壶浇水输入量（与既有 water() 默认 0.45 湿度对齐）。
+const MOISTURE_PER_WU := 0.45
 
 var defs: Dictionary = {}          # id -> 定义
 var cells: Dictionary = {}         # Vector2i -> SoilCell
@@ -106,6 +109,50 @@ func water(cell: Vector2i, amount: float = 0.45) -> bool:
 	cell_changed.emit(cell)
 	AudioManager.play_sfx("sfx.farming.water")
 	return true
+
+
+## 灌溉设施的统一土壤入口（P5）。请求量以 mWU 计，1 WU = 1000 mWU。
+## 返回实际被土壤接纳的 mWU；被湿度上限/未开垦/无格挡掉的部分不计入网络耗水。
+## 自动灌溉不播放玩家手动浇水音效，表现层应由明确的水网事件触发。
+func apply_irrigation(cell: Vector2i, requested_mwu: int, tick_id: int = -1) -> Dictionary:
+	if requested_mwu <= 0:
+		return {"ok": false, "accepted_mwu": 0, "reason": "no_request", "cell": cell}
+	var c: SoilCell = get_cell(cell)
+	if c == null:
+		return {"ok": false, "accepted_mwu": 0, "reason": "no_cell", "cell": cell}
+	if not c.tilled:
+		return {"ok": false, "accepted_mwu": 0, "reason": "not_tilled", "cell": cell}
+	if c.moisture >= 0.98:
+		return {"ok": false, "accepted_mwu": 0, "reason": "saturated", "cell": cell}
+	var retention := float(get_soil_def(c).get("water_retention", 1.0))
+	if retention <= 0.0:
+		return {"ok": false, "accepted_mwu": 0, "reason": "invalid_retention", "cell": cell}
+	var before := c.moisture
+	# 湿度上限会截断请求；先算出真正可接纳的整数 mWU，避免“返回成功但多扣水”。
+	var room := maxf(1.0 - before, 0.0)
+	var max_mwu := int(floor(room / (MOISTURE_PER_WU * retention) * MWU_PER_WU))
+	var accepted := mini(requested_mwu, max_mwu)
+	if accepted <= 0:
+		return {"ok": false, "accepted_mwu": 0, "reason": "saturated", "cell": cell}
+	c.moisture = minf(before + float(accepted) / MWU_PER_WU * MOISTURE_PER_WU * retention, 1.0)
+	var actual_mwu := int(round((c.moisture - before) / (MOISTURE_PER_WU * retention) * MWU_PER_WU))
+	if actual_mwu < accepted:
+		accepted = maxi(actual_mwu, 0)
+		c.moisture = minf(before + float(accepted) / MWU_PER_WU * MOISTURE_PER_WU * retention, 1.0)
+	if accepted <= 0:
+		c.moisture = before
+		return {"ok": false, "accepted_mwu": 0, "reason": "saturated", "cell": cell}
+	cell_changed.emit(cell)
+	return {
+		"ok": true,
+		"accepted_mwu": accepted,
+		"requested_mwu": requested_mwu,
+		"before": before,
+		"after": c.moisture,
+		"tick_id": tick_id,
+		"reason": "ok",
+		"cell": cell,
+	}
 
 
 func set_crop(cell: Vector2i, crop_id: String, day: int) -> void:

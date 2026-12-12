@@ -62,6 +62,8 @@ func clear() -> void:
 	_adj.clear()
 	_network_of.clear()
 	_networks.clear()
+	if not _syncing:
+		networks_changed.emit("")
 
 
 ## 只在启动、读档、整批重建时使用。运行期放置/拆除必须走 sync_instance。
@@ -78,6 +80,8 @@ func sync_all() -> void:
 			if String(_network_of.get(res, {}).get(iid, "")) == "":
 				_assign_component(res, _bfs(res, String(iid)))
 	_syncing = false
+	for res in _ports_by_resource.keys():
+		networks_changed.emit(String(res))
 
 
 ## 同步单个实例：只重算它原先所在的分量和变更后的新分量。
@@ -100,6 +104,8 @@ func sync_instance(instance_id: String) -> void:
 					affected[res].append(instance_id)
 	for res in affected.keys():
 		_rebuild_components_around(res, affected[res])
+	for res in affected.keys():
+		networks_changed.emit(String(res))
 
 
 func network_id(resource_type: String, instance_id: String) -> String:

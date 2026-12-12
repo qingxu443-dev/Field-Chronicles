@@ -239,7 +239,11 @@ func can_place_building(id: String, cell: Vector2i, orientation: int = 0,
 	# 耕地（外扩一格，留出田埂）
 	var farm := Rect2i(WorldManager.FARM_RECT.position - Vector2i(FARM_MARGIN, FARM_MARGIN),
 		WorldManager.FARM_RECT.size + Vector2i(FARM_MARGIN * 2, FARM_MARGIN * 2))
-	if fp.intersects(farm):
+	var placement_rules: Dictionary = (defs[id] as Dictionary).get("placement_rules", {})
+	var allow_farm_edge := bool(placement_rules.get("allow_farm_edge", false))
+	# 管道/洒水器可贴田埂，但不能占实际耕地；普通建筑仍保留一格缓冲。
+	var farm_block := Rect2i(WorldManager.FARM_RECT.position, WorldManager.FARM_RECT.size) if allow_farm_edge else farm
+	if fp.intersects(farm_block):
 		return {"ok": false, "reason": "不能占耕地"}
 	# 出生点周围
 	var spawn := Vector2(WorldManager.SPAWN_CELL)
@@ -327,11 +331,18 @@ func place_building(id: String, cell: Vector2i) -> Dictionary:
 
 
 ## 供测试/迁移使用：直接落位不做校验，仍保持旧 API 的“单实例”语义。
-func force_place(id: String, cell: Vector2i) -> void:
+func force_place(id: String, cell: Vector2i) -> String:
 	if is_placed(id):
-		return
+		return ""
+	return force_place_facility(id, cell, 0)
+
+
+## 测试/迁移专用：允许同一定义多个实例与显式朝向，不做地形/材料校验。
+func force_place_facility(id: String, cell: Vector2i, orientation: int = 0) -> String:
+	if not defs.has(id):
+		return ""
 	var inst := FacilityInstance.new()
-	inst.setup(_new_instance_id(), id, cell, 0, FacilityInstance.STATE_ACTIVE)
+	inst.setup(_new_instance_id(), id, cell, orientation, FacilityInstance.STATE_ACTIVE)
 	inst.created_world_minutes = _world_minutes()
 	inst.last_changed_world_minutes = inst.created_world_minutes
 	_append_instance(inst)
@@ -339,6 +350,7 @@ func force_place(id: String, cell: Vector2i) -> void:
 	_sync_placements()
 	buildings_changed.emit()
 	facility_placed.emit(inst.instance_id)
+	return inst.instance_id
 
 
 func remove_facility(instance_id: String) -> bool:
