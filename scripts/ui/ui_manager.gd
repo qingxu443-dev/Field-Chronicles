@@ -577,7 +577,39 @@ func tool_icon(idx: int) -> AtlasTexture:
 	return at
 
 
+## 物品缩略图：优先用素材包合成的 art/item_icons.png（按 item_id 查表），
+## 查不到再回退到工具图标 / 作物成熟图，保证缺图也不会把面板打崩。
+var _item_icons: Dictionary = {}
+var _item_icons_loaded := false
+
+
+func _load_item_icons() -> void:
+	_item_icons_loaded = true
+	var f := FileAccess.open("res://art/item_icons.json", FileAccess.READ)
+	if f == null:
+		return
+	var data: Variant = JSON.parse_string(f.get_as_text())
+	if typeof(data) != TYPE_DICTIONARY:
+		return
+	_item_icons = data
+
+
+func item_icon(item_id: String) -> Texture2D:
+	if not _item_icons_loaded:
+		_load_item_icons()
+	if _item_icons.has(item_id):
+		var p: Array = _item_icons[item_id]
+		var at := AtlasTexture.new()
+		at.atlas = load("res://art/item_icons.png")
+		at.region = Rect2(int(p[0]), int(p[1]), 32, 32)
+		return at
+	return null
+
+
 func icon_for_item(item_id: String) -> Texture2D:
+	var icon := item_icon(item_id)
+	if icon != null:
+		return icon
 	var d := InventoryManager.get_def(item_id)
 	if String(d.get("type", "")) == "tool":
 		return tool_icon(int(d.get("icon", 0)))

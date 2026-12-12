@@ -15,14 +15,16 @@ Godot 4.7.2 / GDScript / 1280×720 基准 / PC + Android 同一套逻辑
 
 ## 〇、首次克隆：生成美术资源
 
-本仓库**不提交 `art/*.png`**。全部美术（地形、土壤、作物、角色、建筑、UI）由 `tools/gen_assets.gd` 程序化绘制生成，同一份脚本每次跑出的字节完全一致（已用 MD5 比对验证 13 张图集全部相同），因此把「生成器」当源码管理、把「产物」当构建输出。
+本仓库**不提交 `art/*.png`，也不提交像素素材原件**（素材授权禁止再分发原件，见 `docs/art/LICENSE_PACKS.md`）。
+美术由 `tools/pack_assets.gd` 从本地 `assets/packs/` 的 16×16 素材合成 12 类图集；没有素材包时 `tools/bootstrap.*` 会回退到
+`tools/gen_assets.gd` 的程序化占位美术，保证仓库任何状态下都能跑起来。
 
-首次克隆后先跑一次：
+首次克隆后：
 
 ```powershell
 # Windows
-pwsh -File tools/bootstrap.ps1          # 生成 + 导入
-pwsh -File tools/bootstrap.ps1 -Test    # 顺便跑 67 项测试
+pwsh -File tools/bootstrap.ps1                 # 有 assets/packs 走正式素材，否则生成占位美术 + 导入
+pwsh -File tools/bootstrap.ps1 -Test           # 顺便跑 18 套测试（含美术一致性）
 ```
 
 ```bash
@@ -30,7 +32,9 @@ pwsh -File tools/bootstrap.ps1 -Test    # 顺便跑 67 项测试
 bash tools/bootstrap.sh --test
 ```
 
-脚本会找 Godot（或读环境变量 `GODOT`）、执行 `gen_assets.gd` 写出 13 张图集、再做一次 `--import`。之后才用编辑器打开工程。
+素材包就位方式：把五个包含 `PNG/native/` 与 `LICENSE.txt` 的素材包解到
+`assets/packs/{core,seasons,orchard,forest,house}/native/`，再跑一次脚本。
+素材总览图与映射清单可用 `python3 tools/make_art_docs.py` 重新生成到 `docs/art/`。
 
 ## 一、如何运行
 
@@ -120,8 +124,10 @@ FieldChronicles/
 │   ├── soils.json              # 3 种土壤参数
 │   ├── items.json              # 工具与特殊物品
 │   └── buildings.json          # 建筑尺寸/贴图/交互/默认位置
-├── art/                        # 程序化生成的像素素材（可整体替换）
-├── tools/gen_assets.gd         # 素材生成器（可重复运行）
+├── art/                        # 由素材包合成的图集（构建产物，可整体重建）
+├── assets/packs/               # 像素素材原件（本地放置，不入库）
+├── tools/pack_assets.gd        # 正式素材合成器（优先使用）
+├── tools/gen_assets.gd         # 无素材时的程序化占位美术
 ├── tests/
 │   ├── test_runner.tscn/.gd    # 玩法与系统集成测试（51 项）
 │   └── ui_smoke.tscn/.gd       # UI 与工具链冒烟测试（16 项）
@@ -138,7 +144,7 @@ FieldChronicles/
 ## 六、已知问题
 
 1. 本机没有 Godot 导出模板与 Android SDK，**未实际产出 .exe / .apk**；工程内已配好两个导出预设，装好模板后可直接「项目 → 导出」。
-2. 美术为程序化生成的**临时原创素材**（统一风格、可运行），已记录生成脚本，后续可整体替换为正式素材包。
+2. 美术为 reodesuxz 像素素材包合成的正式图集；素材原件不入库、不随发布包分发，合成脚本与映射清单入库。
 3. 存档为 JSON 明文，未加密也未做校验和。
 4. 无音效与背景音乐。
 5. 触屏摇杆逻辑已实现但**未在真机验证**，只在 PC 上以鼠标模拟过。
@@ -147,7 +153,7 @@ FieldChronicles/
 
 ## 七、后续建议
 
-1. 接入正式素材包（见 `docs/网盘素材接入说明.md`），把 `art/` 替换为同尺寸图集即可，`farm_world.gd` 的图集坐标表集中在一处。
+1. 正式素材包已接入（`tools/pack_assets.gd`）。要加新素材，先在 `docs/art/asset_manifest.json` 里登记来源，再补进合成脚本。
 2. 加 `Fertilizer` 与轮作加成，把 `SoilManager.fertility` 的恢复逻辑做成可见的休耕机制。
 3. 作物生长改为按「有效积温」计算，让季节与昼夜温差真正影响成熟日期。
 4. 建筑扩展：温室（季节屏蔽）、加工厂（原料→成品）、种子库。

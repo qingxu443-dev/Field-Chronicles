@@ -311,7 +311,9 @@ func _apply_camera(inside: bool) -> void:
 		cam.limit_top = 0
 		cam.limit_right = int(s.x)
 		cam.limit_bottom = int(s.y)
-		cam.zoom = Vector2(2.0, 2.0)
+		# 室内整间屋子进画面：1.5 倍时 20×11 的房间四周都留边，
+		# 顶部墙线不会被 HUD 挡住，家具也不会小到看不清
+		cam.zoom = Vector2(1.5, 1.5)
 	else:
 		cam.limit_left = 0
 		cam.limit_top = 0

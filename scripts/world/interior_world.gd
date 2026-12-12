@@ -213,6 +213,13 @@ func _build_walls() -> void:
 		if x == door_cell.x or x == door_cell.x + 1:
 			continue
 		layer.set_cell(Vector2i(x, size_cells.y - 1), 0, face)
+	# 墙脚环境光遮蔽：一条半透明暗带，让墙和地板有交界，不是两张贴图硬拼
+	var ao := ColorRect.new()
+	ao.color = Color(0, 0, 0, 0.20)
+	ao.position = Vector2(0, 2.0 * T)
+	ao.size = Vector2(size_cells.x * T, 10)
+	ao.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(ao)
 
 
 func _build_props() -> void:

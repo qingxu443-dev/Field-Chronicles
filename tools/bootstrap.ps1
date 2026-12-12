@@ -81,6 +81,8 @@ if ($Test) {
     & $exe --headless --path $root res://tests/test_d6_integration.tscn
     Write-Host "[bootstrap] 运行 UI 冒烟测试 ..."
     & $exe --headless --path $root res://tests/ui_smoke.tscn
+    Write-Host "[bootstrap] 运行美术素材一致性测试 ..."
+    & $exe --headless --path $root res://tests/test_art_assets.tscn
 }
 
 Write-Host "[bootstrap] 现在可以用编辑器打开 project.godot 按 F5，或执行："

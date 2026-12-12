@@ -1,0 +1,218 @@
+extends Node
+## D13 美术素材一致性测试
+## 覆盖《UI 美术升级｜已下载素材包映射与开发实施规格》的验收底线：
+##   1. 图集尺寸/格数与代码常量一致（地形 8×4、土壤 6×3、作物 8×6、物件 6×4 大格…）
+##   2. 四季地形四张齐全，布局一致，没有空瓦片
+##   3. 室内清单覆盖 data/interiors*.json 里用到的每一个名称，坐标落在图集内且非空
+##   4. 物品缩略图覆盖全部道具/特产，以及每种作物的 crop_*/seed_* 图标
+##   5. 作物阶段数不超过图集行数（6），不会出现「成熟后空白」
+## 运行：godot --headless --path <project> res://tests/test_art_assets.tscn
+
+const T := 32
+const OBJ := 64
+
+var passed := 0
+var failed := 0
+var lines: Array = []
+
+
+func _ready() -> void:
+	print("======== 沃野纪事 美术素材一致性测试（D13）========")
+	_test_geometry()
+	_test_terrain_seasons()
+	_test_no_empty_cells()
+	_test_buildings()
+	_test_interior_manifest()
+	_test_item_icons()
+	_test_crop_stages()
+	_test_shadows()
+	print("-------------------------------------")
+	for l in lines:
+		print(l)
+	print("======== 美术素材通过 %d / 失败 %d ========" % [passed, failed])
+	get_tree().quit(0 if failed == 0 else 1)
+
+
+func _check(name: String, cond: bool, extra: String = "") -> void:
+	if cond:
+		passed += 1
+		lines.append("  [PASS] %s" % name)
+	else:
+		failed += 1
+		lines.append("  [FAIL] %s %s" % [name, extra])
+
+
+func _img(path: String) -> Image:
+	var im := Image.new()
+	if im.load(ProjectSettings.globalize_path(path)) != OK:
+		return null
+	return im
+
+
+func _test_geometry() -> void:
+	var cases := [
+		["res://art/terrain_spring.png", 8 * T, 4 * T],
+		["res://art/soil.png", 6 * T, 3 * T],
+		["res://art/crops.png", 8 * T, 6 * T],
+		["res://art/objects.png", 6 * OBJ, 4 * OBJ],
+		["res://art/player.png", 4 * T, 4 * T],
+		["res://art/icons.png", 6 * T, T],
+		["res://art/item_icons.png", 8 * T, 5 * T],
+	]
+	for c in cases:
+		var im := _img(String(c[0]))
+		if im == null:
+			_check("图集存在 %s" % c[0], false)
+			continue
+		_check("%s = %d×%d" % [String(c[0]).get_file(), int(c[1]), int(c[2])],
+			im.get_width() == int(c[1]) and im.get_height() == int(c[2]),
+			"实际 %d×%d" % [im.get_width(), im.get_height()])
+
+
+func _test_terrain_seasons() -> void:
+	var ref: Image = null
+	for season in ["spring", "summer", "autumn", "winter"]:
+		var im := _img("res://art/terrain_%s.png" % season)
+		_check("四季地形 %s 存在" % season, im != null)
+		if im == null:
+			continue
+		if ref == null:
+			ref = im
+		else:
+			_check("四季地形 %s 布局与春季一致" % season, im.get_size() == ref.get_size())
+
+
+## 已使用区域不能出现整格全透明（会让地面露出底色）
+func _test_no_empty_cells() -> void:
+	var checks := [
+		["res://art/terrain_spring.png", T, 8, 4],
+		["res://art/soil.png", T, 6, 3],
+		["res://art/crops.png", T, 8, 6],
+		["res://art/objects.png", OBJ, 6, 4],
+		["res://art/icons.png", T, 6, 1],
+	]
+	for c in checks:
+		var im := _img(String(c[0]))
+		if im == null:
+			continue
+		var cell: int = int(c[1])
+		var empty: Array = []
+		for row in int(c[3]):
+			for col in int(c[2]):
+				var opaque := 0
+				for y in cell:
+					for x in cell:
+						if im.get_pixel(col * cell + x, row * cell + y).a > 0.04:
+							opaque += 1
+				if opaque < cell * cell * 0.05:
+					empty.append(Vector2i(col, row))
+		_check("%s 无空瓦片" % String(c[0]).get_file(), empty.is_empty(), "空: %s" % str(empty))
+
+
+func _test_buildings() -> void:
+	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/buildings.json"))
+	if typeof(data) != TYPE_ARRAY:
+		_check("buildings.json 可解析", false)
+		return
+	for b in data:
+		var sprite := String(b.get("sprite", ""))
+		var size: Array = b.get("size", [0, 0])
+		var im := _img(sprite)
+		if im == null:
+			_check("建筑图存在 %s" % sprite, false)
+			continue
+		_check("%s 尺寸与占地一致 %d×%d" % [String(b.get("id")), int(size[0]) * T, int(size[1]) * T],
+			im.get_width() == int(size[0]) * T and im.get_height() == int(size[1]) * T,
+			"实际 %d×%d" % [im.get_width(), im.get_height()])
+
+
+func _room_names(path: String) -> Dictionary:
+	var names := {}
+	if not FileAccess.file_exists(path):
+		return names
+	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	if typeof(data) != TYPE_DICTIONARY:
+		return names
+	for room_id in data.keys():
+		var room: Dictionary = data[room_id]
+		for k in ["floor", "wall", "wall_face", "wall_top"]:
+			if room.has(k):
+				names[String(room[k])] = true
+		for p in room.get("props", []):
+			if p.has("name"):
+				names[String(p["name"])] = true
+	return names
+
+
+func _test_interior_manifest() -> void:
+	var im := _img("res://art/interior.png")
+	_check("室内图集存在", im != null)
+	if im == null:
+		return
+	var man: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://art/interior.json"))
+	if typeof(man) != TYPE_DICTIONARY:
+		_check("interior.json 可解析", false)
+		return
+	var used := _room_names("res://data/interiors.json")
+	for k in _room_names("res://data/interiors_l2.json").keys():
+		used[k] = true
+	var missing: Array = []
+	for name in used.keys():
+		if not man.has(name):
+			missing.append(name)
+			continue
+		var p: Array = man[name]
+		var x := int(p[0])
+		var y := int(p[1])
+		var opaque := 0
+		for yy in T:
+			for xx in T:
+				if im.get_pixel(x + xx, y + yy).a > 0.04:
+					opaque += 1
+		if opaque < T * T * 0.05:
+			missing.append(name + "(空块)")
+	_check("室内清单覆盖房间用到的全部 %d 个名称" % used.size(), missing.is_empty(), "缺: %s" % str(missing))
+
+
+func _test_item_icons() -> void:
+	var man: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://art/item_icons.json"))
+	if typeof(man) != TYPE_DICTIONARY:
+		_check("item_icons.json 可解析", false)
+		return
+	var need: Array = []
+	var items: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/items.json"))
+	if typeof(items) == TYPE_DICTIONARY:
+		for group in items.values():
+			for it in group:
+				need.append(String(it.get("id", "")))
+	var crops: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/crops.json"))
+	if typeof(crops) == TYPE_ARRAY:
+		for c in crops:
+			var cid := String(c.get("id", ""))
+			need.append("crop_" + cid)
+			need.append("seed_" + cid)
+	var miss: Array = []
+	for id in need:
+		if id == "":
+			continue
+		if not man.has(id):
+			miss.append(id)
+	_check("物品缩略图覆盖 %d 个物品 id" % need.size(), miss.is_empty(), "缺: %s" % str(miss))
+
+
+func _test_crop_stages() -> void:
+	var crops: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/crops.json"))
+	if typeof(crops) != TYPE_ARRAY:
+		_check("crops.json 可解析", false)
+		return
+	var bad: Array = []
+	for c in crops:
+		var n: int = (c.get("stages", []) as Array).size()
+		if n > 6:
+			bad.append("%s:%d 段" % [String(c.get("id")), n])
+	_check("作物阶段数不超过图集 6 行", bad.is_empty(), "超行: %s" % str(bad))
+
+
+func _test_shadows() -> void:
+	for f in ["res://art/shadow_building.png", "res://art/shadow_prop.png"]:
+		_check("阴影贴图存在 %s" % f.get_file(), FileAccess.file_exists(f))

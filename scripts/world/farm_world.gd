@@ -53,6 +53,9 @@ const OBJ_SEED := 20261211
 const DECOR_MIN_GAP := 2
 const OBJ_MIN_GAP := 3
 const DECOR_TARGET := 54
+const OBJ_CELL := 64      # objects.png 大格尺寸（2×2 瓦片）
+const OBJ_COLS := 6
+const CROP_ROWS := 6      # crops.png 阶段行数（0-5）
 
 var terrain: TileMapLayer
 var soil_layer: TileMapLayer
@@ -82,6 +85,7 @@ func _ready() -> void:
 	_build_decor()
 	BuildingManager.spawn_all(entities)
 	_build_objects()
+	_build_scene_props()
 	_build_crop_sprites()
 	_debug_map_dump()
 
@@ -337,9 +341,21 @@ func _is_forest(cell: Vector2i) -> bool:
 	return top_right or bottom_left or bottom_right
 
 
+## 花草装饰不再贴在地表瓦片上（那样像贴纸），改为 y-sort 的独立精灵
+const DECOR_VARIANTS := [18, 18, 19, 20, 18, 19, 21]
+
+
 func _build_decor() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = DECOR_SEED
 	for cell in plan_decor():
-		decor.set_cell(cell, 0, T_FLOWER)
+		var spr := Sprite2D.new()
+		spr.texture = _objs_tex
+		spr.region_enabled = true
+		spr.region_rect = obj_region(int(DECOR_VARIANTS[rng.randi() % DECOR_VARIANTS.size()]))
+		spr.centered = true
+		spr.position = WorldManager.cell_bottom_center(cell) + Vector2(0, -OBJ_CELL * 0.5)
+		entities.add_child(spr)
 
 
 ## 装饰布局：区域中心 + 距离衰减成簇 + 最小间距，避开农田/道路/水系/建筑与出生点
@@ -495,8 +511,8 @@ func _add_object(cell: Vector2i, kind: int, rng: RandomNumberGenerator) -> void:
 	var spr := Sprite2D.new()
 	spr.texture = _objs_tex
 	spr.region_enabled = true
-	spr.region_rect = Rect2(v * T, 0, T, T)
-	spr.position = Vector2(0, -16)
+	spr.region_rect = obj_region(v)
+	spr.position = Vector2(0, -OBJ_CELL * 0.5)
 	spr.flip_h = rng.randi() % 2 == 0
 	body.add_child(spr)
 
@@ -512,6 +528,41 @@ func _add_object(cell: Vector2i, kind: int, rng: RandomNumberGenerator) -> void:
 	else:
 		body.collision_layer = 0
 	entities.add_child(body)
+
+
+## objects.png 是 6×4 的 64px 大格：树/道具占两格宽，才不会像灌木
+func obj_region(variant: int) -> Rect2:
+	var col := variant % OBJ_COLS
+	var row := int(floor(float(variant) / float(OBJ_COLS)))
+	return Rect2(col * OBJ_CELL, row * OBJ_CELL, OBJ_CELL, OBJ_CELL)
+
+
+## 固定道具：水井、稻草人、木桶、木箱、干草堆、路牌。纯装饰，不参与碰撞与交互。
+const PROP_PLACEMENTS := [
+	[Vector2i(2, 9), 12],
+	[Vector2i(8, 12), 13],
+	[Vector2i(6, 23), 17],
+	[Vector2i(10, 26), 14],
+	[Vector2i(10, 27), 15],
+	[Vector2i(34, 10), 15],
+	[Vector2i(34, 11), 14],
+	[Vector2i(35, 7), 16],
+]
+
+
+func _build_scene_props() -> void:
+	for item in PROP_PLACEMENTS:
+		var cell: Vector2i = item[0]
+		var v := int(item[1])
+		if _is_water(cell) or _is_path(cell):
+			continue
+		var spr := Sprite2D.new()
+		spr.texture = _objs_tex
+		spr.region_enabled = true
+		spr.region_rect = obj_region(v)
+		spr.centered = true
+		spr.position = WorldManager.cell_bottom_center(cell) + Vector2(0, -OBJ_CELL * 0.5)
+		entities.add_child(spr)
 
 
 ## 各类物件的碰撞半径：大树/树桩按树干，大石按石体，小石/灌木/纯装饰不阻挡
@@ -615,7 +666,7 @@ func _update_crop_sprite(cell: Vector2i) -> void:
 	var def := CropManager.get_def(c.crop_id)
 	if def.is_empty():
 		return
-	var stage := CropManager.stage_index(c.growth, def)
+	var stage := clampi(CropManager.stage_index(c.growth, def), 0, CROP_ROWS - 1)
 	var art := int(def.get("art", 0))
 	var at := AtlasTexture.new()
 	at.atlas = _crops_tex

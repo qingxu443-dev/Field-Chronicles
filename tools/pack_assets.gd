@@ -1,23 +1,24 @@
 extends SceneTree
-## 正式素材打包器：把 assets/packs 下的 16×16 素材合成游戏使用的图集
-## 输出到 res://art/ 的布局与 tools/gen_assets.gd 完全一致（32px 网格），
-## 因此 farm_world.gd / ui_manager.gd / player.gd 的图集坐标无需改动。
+## 正式素材打包器 v2：把 assets/packs 下的 16×16 素材合成游戏使用的图集
+## 输出到 res://art/，布局与 tools/gen_assets.gd 保持一致（32px 网格），
+## farm_world.gd / ui_manager.gd / player.gd 的图集坐标无需改动。
 ##
 ## 素材来源（本地放置，不入库：授权禁止再分发素材文件本身）：
-##   assets/packs/core      农场核心素材
-##   assets/packs/seasons   农场季节（四季地形各出一张图集）
-##   assets/packs/orchard   农场果园扩展素材
-##   assets/packs/forest    森林乡村
-##   assets/packs/house     房屋室内素材（合成 interior.png + interior.json，房间数据见 data/interiors.json）
+##   assets/packs/core      农场核心（Farm Tileset）
+##   assets/packs/seasons   四季环境（Seasons Vol2，每个季节一份地形）
+##   assets/packs/orchard   果园与农场建筑（Orchard Vol2）
+##   assets/packs/forest    森林与村庄（Forest & Village）
+##   assets/packs/house     温馨住宅室内（Cozy House）
 ##
 ## 运行：godot --headless --path <project> -s tools/pack_assets.gd
 
 const PACK := "res://assets/packs/"
 const OUT := "res://art/"
 
-const S := 2      # 16px 素材放大倍数（TILE=32）
+const S := 2      # 16px 素材默认放大倍数（TILE=32）
 const U := 16     # 素材基础格
 const T := 32     # 输出格
+const OBJ := 64   # 场景物件大格：树/道具单独占 2×2 瓦片，才不会像灌木
 
 var _missing: Array = []
 
@@ -30,10 +31,12 @@ func _initialize() -> void:
 	_pack_objects()
 	_pack_player()
 	_pack_icons()
+	_pack_item_icons()
 	_pack_buildings()
+	_pack_shadows()
 	_pack_interior()
 	if _missing.is_empty():
-		print("[pack] 完成：四季地形 4 张 + 土壤/作物/物件/角色/图标 + 3 张建筑图 + 室内图集已写入 res://art")
+		print("[pack] 完成：四季地形 4 张 + 土壤/作物/物件/角色/图标/物品图标 + 3 张建筑图 + 室内图集已写入 res://art")
 	else:
 		printerr("[pack] 完成但有 %d 个素材缺失，跳过项已留空：" % _missing.size())
 		for m in _missing:
@@ -63,9 +66,12 @@ func canvas(w: int, h: int) -> Image:
 
 
 func up(im: Image, tint: Color = Color(1, 1, 1, 1)) -> Image:
+	return upn(im, S, tint)
+
+
+func upn(im: Image, f: int, tint: Color = Color(1, 1, 1, 1)) -> Image:
 	var o := im.duplicate() as Image
-	if o.get_width() != U * S:
-		o.resize(o.get_width() * S, o.get_height() * S, Image.INTERPOLATE_NEAREST)
+	o.resize(o.get_width() * f, o.get_height() * f, Image.INTERPOLATE_NEAREST)
 	if tint != Color(1, 1, 1, 1):
 		_tint(o, tint)
 	return o
@@ -86,26 +92,26 @@ func place(dst: Image, im: Image, x: int, y: int) -> void:
 	dst.blend_rect(im, Rect2i(Vector2i.ZERO, im.get_size()), Vector2i(x, y))
 
 
-## 按「素材单位」平铺填充一块区域：ux,uy,uw,uh 单位是 16px 素材格
-func fill(dst: Image, rel: String, ux: int, uy: int, uw: int, uh: int, tint: Color = Color(1, 1, 1, 1)) -> void:
+## 按「瓦片」平铺填充一块区域（tile = 32px，素材 16px 会放大 2 倍）
+func fill(dst: Image, rel: String, tx: int, ty: int, tw: int, th: int, tint: Color = Color(1, 1, 1, 1)) -> void:
 	var im := load_png(rel)
 	if im == null:
 		return
 	var big := up(im, tint)
-	for j in uh:
-		for i in uw:
-			place(dst, big, (ux + i) * U * S, (uy + j) * U * S)
+	for j in th:
+		for i in tw:
+			place(dst, big, (tx + i) * T, (ty + j) * T)
 
 
-func put(dst: Image, rel: String, ux: int, uy: int, tint: Color = Color(1, 1, 1, 1)) -> void:
+func put(dst: Image, rel: String, tx: int, ty: int, tint: Color = Color(1, 1, 1, 1)) -> void:
 	var im := load_png(rel)
 	if im == null:
 		return
-	place(dst, up(im, tint), ux * U * S, uy * U * S)
+	place(dst, up(im, tint), tx * T, ty * T)
 
 
-## 底图 + 透明贴花叠合成一块不透明瓦片（用于「草皮上开小花」这类地表变体）
-func overlay_tile(dst: Image, base_rel: String, over_rel: String, ux: int, uy: int, tint: Color = Color(1, 1, 1, 1)) -> void:
+## 底图 + 透明贴花叠合成一块不透明瓦片（草皮上开小花这类地表变体）
+func overlay_tile(dst: Image, base_rel: String, over_rel: String, tx: int, ty: int, tint: Color = Color(1, 1, 1, 1)) -> void:
 	var base := load_png(base_rel)
 	if base == null:
 		return
@@ -114,7 +120,7 @@ func overlay_tile(dst: Image, base_rel: String, over_rel: String, ux: int, uy: i
 	if over != null:
 		var big := up(over)
 		tile.blend_rect(big, Rect2i(Vector2i.ZERO, big.get_size()), Vector2i.ZERO)
-	place(dst, tile, ux * T, uy * T)
+	place(dst, tile, tx * T, ty * T)
 
 
 func blend(a: Image, b: Image, t: float) -> Image:
@@ -125,15 +131,83 @@ func blend(a: Image, b: Image, t: float) -> Image:
 	return o
 
 
+## 在区域上叠一层颜色（alpha 混合，保留原 alpha）：做暗部/亮部/边缘压暗
+func shade(im: Image, rect: Rect2i, c: Color, a: float, vertical: bool = false) -> void:
+	for y in range(rect.position.y, rect.position.y + rect.size.y):
+		if y < 0 or y >= im.get_height():
+			continue
+		var k := 1.0
+		if vertical and rect.size.y > 1:
+			k = float(y - rect.position.y) / float(rect.size.y - 1) * 2.0
+			k = clampf(k, 0.0, 1.0) * 2.0 if k <= 0.5 else 1.0
+		for x in range(rect.position.x, rect.position.x + rect.size.x):
+			if x < 0 or x >= im.get_width():
+				continue
+			var p := im.get_pixel(x, y)
+			if p.a <= 0.01:
+				continue
+			var aa := a * (k if vertical else 1.0)
+			im.set_pixel(x, y, Color(
+				lerpf(p.r, c.r, aa), lerpf(p.g, c.g, aa), lerpf(p.b, c.b, aa), p.a))
+
+
+func vgrad(im: Image, rect: Rect2i, c: Color, a_top: float, a_bottom: float) -> void:
+	for y in range(rect.position.y, rect.position.y + rect.size.y):
+		if y < 0 or y >= im.get_height():
+			continue
+		var t := 0.0 if rect.size.y <= 1 else float(y - rect.position.y) / float(rect.size.y - 1)
+		var a := lerpf(a_top, a_bottom, t)
+		for x in range(rect.position.x, rect.position.x + rect.size.x):
+			if x < 0 or x >= im.get_width():
+				continue
+			var p := im.get_pixel(x, y)
+			if p.a <= 0.01:
+				continue
+			im.set_pixel(x, y, Color(
+				lerpf(p.r, c.r, a), lerpf(p.g, c.g, a), lerpf(p.b, c.b, a), p.a))
+
+
 func save(im: Image, name: String) -> void:
 	if im.save_png(OUT + name) != OK:
 		printerr("[pack] 写入失败: ", name)
 
 
-# ---------------------------------------------------------------- 1 地形 8×3
+func ellipse(dst: Image, cx: float, cy: float, rx: float, ry: float, c: Color, a: float) -> void:
+	for y in range(int(cy - ry), int(cy + ry) + 1):
+		if y < 0 or y >= dst.get_height():
+			continue
+		for x in range(int(cx - rx), int(cx + rx) + 1):
+			if x < 0 or x >= dst.get_width():
+				continue
+			var dx := (x - cx) / maxf(rx, 0.001)
+			var dy := (y - cy) / maxf(ry, 0.001)
+			var d := dx * dx + dy * dy
+			if d > 1.0:
+				continue
+			var p := dst.get_pixel(x, y)
+			var k := a * (1.0 - sqrt(d) * 0.55)
+			if c.a >= 0.99:
+				dst.set_pixel(x, y, Color(lerpf(p.r, c.r, k), lerpf(p.g, c.g, k), lerpf(p.b, c.b, k), p.a))
+			else:
+				var src := Color(c.r, c.g, c.b, k)
+				var out_a := p.a + src.a * (1.0 - p.a)
+				if out_a <= 0.001:
+					dst.set_pixel(x, y, Color(0, 0, 0, 0))
+				else:
+					dst.set_pixel(x, y, Color(
+						(p.r * p.a + src.r * src.a * (1.0 - p.a)) / out_a,
+						(p.g * p.a + src.g * src.a * (1.0 - p.a)) / out_a,
+						(p.b * p.a + src.b * src.a * (1.0 - p.a)) / out_a,
+						out_a))
+
+
+# ---------------------------------------------------------------- 1 地形 8×4
 ## 每个季节一张图集：terrain_spring / summer / autumn / winter.png
 ## 四张布局完全一致（行 0-1 地块、行 2 河岸过渡），farm_world 换季只换纹理，坐标不变。
 const SEASON_KEYS := ["spring", "summer", "autumn", "winter"]
+## 草地亮度统一到同一基准，避免拼出「花花绿绿的补丁」
+const GRASS_TINT := [Color(1.0, 1.0, 1.0), Color(1.01, 1.005, 0.99), Color(0.99, 1.0, 1.0)]
+const TALL_TINT := Color(0.96, 0.985, 0.97)
 
 
 func _pack_terrain() -> void:
@@ -146,25 +220,25 @@ func _pack_terrain() -> void:
 func _pack_terrain_season(season: String, out_name: String) -> void:
 	var sd := "seasons/native/%s/" % season
 	var im := canvas(8 * T, 4 * T)
-	# 第一行：草地 ×3 / 泥土 / 土路 / 水面 ×2 / 河滩（草地整体提亮，1.0-A 要「明亮鲜活」）
-	put(im, sd + "grass_1.png", 0, 0, Color(1.08, 1.07, 1.0))
-	put(im, sd + "grass_2.png", 1, 0, Color(1.04, 1.05, 0.99))
-	put(im, sd + "grass_3.png", 2, 0, Color(0.99, 1.0, 0.97))
+	# 第一行：草地 ×3 / 泥土 / 土路 / 水面 ×2 / 河滩
+	put(im, sd + "grass_1.png", 0, 0, GRASS_TINT[0])
+	put(im, sd + "grass_2.png", 1, 0, GRASS_TINT[1])
+	put(im, sd + "grass_3.png", 2, 0, GRASS_TINT[2])
 	put(im, "orchard/native/floors/dirt.png", 3, 0)
 	put(im, sd + "dirt_path.png", 4, 0)
 	put(im, "forest/native/terrain/water_1.png", 5, 0)
 	put(im, "forest/native/terrain/water_2.png", 6, 0)
 	put(im, "forest/native/terrain/sand.png", 7, 0)
-	# 第二行：森林地表 / 草地 / 铺石 / 花地 / 土 / 木桥 / 耕地预览
-	put(im, sd + "grass_tall.png", 0, 1)
-	put(im, sd + "grass_tall.png", 1, 1)
-	put(im, sd + "grass_3.png", 2, 1)
+	# 第二行：高草 / 草地 / 铺石 / 草花 / 深土 / 木桥 / 耕地预览
+	put(im, sd + "grass_tall.png", 0, 1, TALL_TINT)
+	put(im, sd + "grass_tall.png", 1, 1, TALL_TINT)
+	put(im, "forest/native/terrain/stone_floor.png", 2, 1)
 	put(im, "forest/native/terrain/cobble.png", 3, 1)
 	put(im, sd + "flower_a.png", 4, 1)
 	put(im, "forest/native/terrain/dirt_2.png", 5, 1)
 	put(im, "forest/native/terrain/bridge_h.png", 6, 1)
 	put(im, "orchard/native/floors/tilled_soil.png", 7, 1)
-	# 第三行：河岸过渡（东/北/南/西）+ 第三种水面
+	# 第三行：河岸过渡（东/北/南/西）+ 第三种水面 + 路缘
 	put(im, "forest/native/terrain/water_shore_e.png", 0, 2)
 	put(im, "forest/native/terrain/water_shore_n.png", 1, 2)
 	put(im, "forest/native/terrain/water_shore_s.png", 2, 2)
@@ -173,32 +247,58 @@ func _pack_terrain_season(season: String, out_name: String) -> void:
 	put(im, "forest/native/terrain/water_1.png", 5, 2)
 	put(im, "forest/native/terrain/water_2.png", 6, 2)
 	put(im, "forest/native/terrain/path_edge_s.png", 7, 2)
-	# 第四行：扩展草地变体（明亮 / 基础 / 柔和 / 林下 / 草花 / 稀疏），同一区域可混搭 3 种以上
-	# 全部为不透明整块草皮（草花是「草皮上叠花」，不能留透明底，否则地表会出现空洞）
-	put(im, sd + "grass_1.png", 0, 3, Color(1.08, 1.06, 1.02))
+	# 第四行：扩展草地变体，亮度控制在同一档，只让纹理不同
+	put(im, sd + "grass_1.png", 0, 3, Color(1.02, 1.015, 1.0))
 	put(im, sd + "grass_2.png", 1, 3)
 	put(im, sd + "grass_3.png", 2, 3)
-	put(im, sd + "grass_tall.png", 3, 3, Color(0.82, 0.9, 0.8))
+	put(im, sd + "grass_tall.png", 3, 3, Color(0.94, 0.97, 0.95))
 	overlay_tile(im, sd + "grass_2.png", sd + "flower_a.png", 4, 3)
-	put(im, sd + "grass_3.png", 5, 3, Color(0.96, 0.98, 1.0))
-	put(im, sd + "grass_1.png", 6, 3, Color(0.94, 0.98, 0.96))
-	put(im, sd + "grass_tall.png", 7, 3, Color(0.9, 0.94, 0.92))
+	put(im, sd + "grass_3.png", 5, 3, Color(0.985, 0.995, 1.0))
+	put(im, sd + "grass_1.png", 6, 3, Color(0.995, 1.005, 1.0))
+	put(im, sd + "grass_tall.png", 7, 3, Color(0.96, 0.98, 0.97))
 	save(im, out_name)
 
 
 # ---------------------------------------------------------------- 2 土壤 6×3
 ## 列 0-3：已开垦，湿度由干到湿；列 4-5：未开垦（干/湿）
-## 行 0-2：砂土 / 黏土 / 壤土（用同族素材做色偏区分）
+## 行 0-2：砂土 / 黏土 / 壤土（同族素材做色偏区分）
+func _furrows(src: Image, wet: float) -> Image:
+	var o := src.duplicate() as Image
+	for y in o.get_height():
+		var m := y % 8
+		var k := 0.0
+		if m <= 1:
+			k = 0.26
+		elif m == 2:
+			k = 0.12
+		elif m == 6:
+			k = -0.07
+		for x in o.get_width():
+			# 断续：约每 5 个像素打断一次，避免整条直线像木板缝
+			var brk := 0.45 if ((x * 7 + y * 13) % 5 == 0) else 1.0
+			var p := o.get_pixel(x, y)
+			var a := k * brk
+			if a > 0.0:
+				p = Color(p.r * (1.0 - a), p.g * (1.0 - a * 1.05), p.b * (1.0 - a * 1.1), p.a)
+			elif a < 0.0:
+				p = Color(minf(1, p.r - a * 0.6), minf(1, p.g - a * 0.6), minf(1, p.b - a * 0.5), p.a)
+			if wet > 0.0:
+				p = Color(p.r * (1.0 - 0.18 * wet), p.g * (1.0 - 0.14 * wet), p.b * (1.0 - 0.1 * wet), p.a)
+			o.set_pixel(x, y, p)
+	return o
+
+
 func _pack_soil() -> void:
 	var im := canvas(6 * T, 3 * T)
 	var dry := load_png("core/native/soil/soil_tilled_dry.png")
 	var wet := load_png("core/native/soil/soil_tilled_wet.png")
 	var plain_dry := load_png("core/native/soil/soil_plain_dry.png")
 	var plain_wet := load_png("core/native/soil/soil_plain_wet.png")
-	var tints := [Color(1.08, 1.0, 0.84), Color(1.0, 0.9, 0.84), Color(1, 1, 1)]
-	# 把「犁沟」纹理与细土各混一半：保留耕作感，又不至于像木板拼的地台
-	var soft_dry: Image = blend(dry, plain_dry, 0.45) if dry != null and plain_dry != null else dry
-	var soft_wet: Image = blend(wet, plain_wet, 0.35) if wet != null and plain_wet != null else wet
+	# 素材自带的「犁沟」是整幅横条纹，放大后很像木板；这里用细土做底，
+	# 自己压出断续的犁沟暗线与垄背高光，翻耕状态一眼能分辨。
+	var tints := [Color(0.9, 0.78, 0.62), Color(0.8, 0.68, 0.58), Color(0.72, 0.6, 0.5)]
+	var soft_dry: Image = _furrows(plain_dry if plain_dry != null else dry, 0.0)
+	var soft_wet: Image = _furrows(plain_wet if plain_wet != null else wet, 0.3)
 	for row in 3:
 		var t: Color = tints[row]
 		for col in 6:
@@ -215,8 +315,9 @@ func _pack_soil() -> void:
 	save(im, "soil.png")
 
 
-# ---------------------------------------------------------------- 3 作物 8×5
-## 列 = data/crops.json 的 art 值；行 0-4 = 表现阶段（素材只有 4 段，做 5 行映射）
+# ---------------------------------------------------------------- 3 作物 8×6
+## 列 = data/crops.json 的 art 值；行 0-5 = 表现阶段
+## 素材只有 4 段，第 5/6 段复用成熟图并加一点熟色，避免「第 6 阶段突然空白」
 const CROP_SRC := [
 	"core/native/crops/wheat_stage%d.png",
 	"core/native/crops/corn_stage%d.png",
@@ -237,53 +338,88 @@ const CROP_TINT := [
 	Color(1, 1, 1, 1),
 	Color(0.86, 1.06, 0.84, 1),
 ]
-const STAGE_ROW := [1, 1, 2, 3, 4]
+## 阶段 → 素材阶段号（素材 1-4）；索引 4/5 用成熟图加暖色
+const STAGE_ROW := [1, 2, 3, 4, 4, 4]
+const CROP_ROWS := 6
+const RIPE_TINT := Color(1.05, 1.0, 0.92, 1)
+
 
 func _pack_crops() -> void:
-	var im := canvas(8 * T, 5 * T)
+	var im := canvas(8 * T, CROP_ROWS * T)
 	for art in 8:
 		var tpl: String = CROP_SRC[art]
 		var tint: Color = CROP_TINT[art]
-		for row in 5:
+		for row in CROP_ROWS:
 			var src_stage: int = STAGE_ROW[row]
 			var rel: String = tpl % src_stage
 			var src := load_png(rel)
 			if src == null:
 				continue
-			place(im, up(src, tint), art * T, row * T)
+			var t := tint
+			if row >= 4:
+				t = Color(tint.r * RIPE_TINT.r, tint.g * RIPE_TINT.g, tint.b * RIPE_TINT.b, 1)
+			place(im, up(src, t), art * T, row * T)
 	save(im, "crops.png")
 
 
-# ---------------------------------------------------------------- 4 场景物件 12×1
-## 0-5 保持原有语义（大树/小树/灌木/大石/小石/树桩），6-11 是随机变体
+# ---------------------------------------------------------------- 4 场景物件 6×3（每格 64×64）
+## 0-11 保持原有语义（大树/小树/灌木/大石/小石/树桩 + 随机变体），
+## 12-17 是农场道具（水井/稻草人/木桶/木箱/干草堆/木牌），用于建筑与路边点缀。
 const OBJ_SRC := [
-	"forest/native/trees/tree_oak.png",
-	"core/native/nature/tree_apple.png",
-	"core/native/nature/bush.png",
-	"forest/native/nature/boulder.png",
-	"core/native/nature/rock.png",
-	"core/native/nature/stump.png",
-	"forest/native/trees/tree_pine.png",
-	"forest/native/trees/tree_birch.png",
-	"forest/native/plants/bush_berry_red.png",
-	"forest/native/nature/rock_mossy.png",
-	"forest/native/plants/bush_flowering.png",
-	"forest/native/nature/log_pile.png",
+	"forest/native/trees/tree_oak.png",        # 0 大树
+	"core/native/nature/tree_apple.png",       # 1 小树（果树）
+	"forest/native/plants/bush_green.png",     # 2 灌木
+	"forest/native/nature/boulder.png",        # 3 大石
+	"core/native/nature/rock.png",             # 4 碎石
+	"core/native/nature/stump.png",            # 5 树桩
+	"forest/native/trees/tree_pine.png",       # 6 松树
+	"forest/native/trees/tree_birch.png",      # 7 白桦
+	"forest/native/plants/bush_berry_red.png", # 8 浆果灌木
+	"forest/native/nature/rock_mossy.png",     # 9 苔石
+	"forest/native/plants/bush_flowering.png", # 10 开花灌木
+	"forest/native/nature/log_pile.png",       # 11 原木堆
+	"core/native/props/well.png",              # 12 水井
+	"core/native/props/scarecrow.png",         # 13 稻草人
+	"core/native/props/barrel.png",            # 14 木桶
+	"core/native/props/crate.png",             # 15 木箱
+	"core/native/props/haystack.png",          # 16 干草堆
+	"core/native/props/signpost.png",          # 17 路牌
+	"forest/native/plants/flower_blue.png",    # 18 蓝花
+	"forest/native/plants/flower_pink.png",    # 19 粉花
+	"forest/native/plants/flower_yellow.png",  # 20 黄花
+	"forest/native/plants/sunflower.png",      # 21 向日葵
+	"forest/native/plants/mushroom_red.png",   # 22 蘑菇
+	"forest/native/plants/reeds.png",          # 23 芦苇
 ]
+## 每个物件的放大倍数：树用 4 倍（64px，两格高），石头/道具用 2-3 倍
+const OBJ_SCALE := [4, 4, 2, 3, 2, 2, 4, 4, 2, 2, 2, 2, 3, 3, 2, 2, 3, 2, 2, 2, 2, 3, 2, 2]
+const OBJ_COLS := 6
+const OBJ_ROWS := 4
+
 
 func _pack_objects() -> void:
-	var im := canvas(12 * T, T)
-	for k in 12:
-		var src := load_png(OBJ_SRC[k])
+	var im := canvas(OBJ_COLS * OBJ, OBJ_ROWS * OBJ)
+	for k in OBJ_SRC.size():
+		var src := load_png(String(OBJ_SRC[k]))
 		if src == null:
 			continue
-		place(im, up(src), k * T, 0)
+		var f: int = OBJ_SCALE[k]
+		var big := upn(src, f)
+		var col := k % OBJ_COLS
+		var row := int(floor(float(k) / float(OBJ_COLS)))
+		var ox := col * OBJ + int((OBJ - big.get_width()) / 2)
+		var oy := row * OBJ + OBJ - big.get_height()
+		# 落地阴影：贴在物件底部，让树石不是「飘」在地上
+		var sw := float(big.get_width()) * 0.42
+		ellipse(im, float(col * OBJ + OBJ / 2), float(row * OBJ + OBJ - 6),
+			sw, maxf(3.0, sw * 0.22), Color(0.05, 0.08, 0.04), 0.26)
+		place(im, big, ox, oy)
 	save(im, "objects.png")
 
 
 # ---------------------------------------------------------------- 5 角色 4×4
-## 素材是单帧 16×16 角色，这里做 4 方向 × 4 帧的轻微位移，保留行走节奏
 const BOB := [Vector2i(0, 0), Vector2i(0, -2), Vector2i(0, 0), Vector2i(1, -1)]
+
 
 func _pack_player() -> void:
 	var im := canvas(4 * T, 4 * T)
@@ -301,7 +437,7 @@ func _pack_player() -> void:
 	save(im, "player.png")
 
 
-# ---------------------------------------------------------------- 6 图标 6×1
+# ---------------------------------------------------------------- 6 工具栏图标 6×1
 func _pack_icons() -> void:
 	var im := canvas(6 * T, T)
 	put(im, "core/native/tools/hoe.png", 0, 0)
@@ -313,7 +449,6 @@ func _pack_icons() -> void:
 	save(im, "icons.png")
 
 
-## 素材包没有金币，这里按同风格画一枚（16×16 再放大）
 func _coin(im: Image, cx: int) -> void:
 	var c := canvas(U, U)
 	var gold := Color("#e0b24a")
@@ -332,38 +467,195 @@ func _coin(im: Image, cx: int) -> void:
 	place(im, up(c), cx * T, 0)
 
 
-# ---------------------------------------------------------------- 7 建筑
-## 建筑尺寸由 buildings.json 的格数决定（1 格 = 32px = 一个 16px 素材单位放大 2 倍）
+# ---------------------------------------------------------------- 7 物品图标 8×4
+## 背包/商店/快捷栏用的统一缩略图：每个 id 一张 32px 图，写进 art/item_icons.json
+## 业务层只按 item_id 取图，不关心素材包路径；缺图时 UI 回退到作物/工具图标。
+const ITEM_COLS := 8
+const ITEM_ROWS := 5
+const ITEM_ICONS := [
+	# [item_id, 素材路径, 缩放, 色调]
+	["hoe", "core/native/tools/hoe.png", 2, Color(1, 1, 1)],
+	["watering_can", "core/native/tools/watering_can.png", 2, Color(1, 1, 1)],
+	["sickle", "core/native/tools/scythe.png", 2, Color(1, 1, 1)],
+	["crate", "core/native/props/crate.png", 2, Color(1, 1, 1)],
+	["timber", "forest/native/nature/log_pile.png", 2, Color(1, 1, 1)],
+	["furniture_stool", "house/native/furniture/stool.png", 2, Color(1, 1, 1)],
+	["furniture_lamp", "house/native/furniture/floor_lamp_top.png", 2, Color(1, 1, 1)],
+	["seed_bag", "core/native/items/seeds_wheat.png", 2, Color(1, 1, 1)],
+	["crop_wheat", "core/native/items/harvest_wheat.png", 2, Color(1, 1, 1)],
+	["crop_corn", "core/native/items/harvest_corn.png", 2, Color(1, 1, 1)],
+	["crop_carrot", "core/native/items/harvest_carrot.png", 2, Color(1, 1, 1)],
+	["crop_potato", "core/native/items/harvest_carrot.png", 2, Color(0.92, 0.8, 0.62)],
+	["crop_pumpkin", "core/native/items/harvest_pumpkin.png", 2, Color(1, 1, 1)],
+	["crop_strawberry", "core/native/items/harvest_strawberry.png", 2, Color(1, 1, 1)],
+	["crop_tomato", "core/native/items/harvest_tomato.png", 2, Color(1, 1, 1)],
+	["crop_lettuce", "core/native/items/harvest_strawberry.png", 2, Color(0.78, 1.05, 0.72)],
+	["seed_wheat", "core/native/items/seeds_wheat.png", 2, Color(1, 1, 1)],
+	["seed_corn", "core/native/items/seeds_corn.png", 2, Color(1, 1, 1)],
+	["seed_carrot", "core/native/items/seeds_carrot.png", 2, Color(1, 1, 1)],
+	["seed_potato", "core/native/items/seeds_carrot.png", 2, Color(0.92, 0.82, 0.66)],
+	["seed_pumpkin", "core/native/items/seeds_pumpkin.png", 2, Color(1, 1, 1)],
+	["seed_strawberry", "core/native/items/seeds_strawberry.png", 2, Color(1, 1, 1)],
+	["seed_tomato", "core/native/items/seeds_tomato.png", 2, Color(1, 1, 1)],
+	["seed_lettuce", "core/native/items/seeds_strawberry.png", 2, Color(0.82, 1.04, 0.78)],
+	["egg", "core/native/items/egg_basket.png", 2, Color(1, 1, 1)],
+	["milk", "core/native/items/milk_bottle.png", 2, Color(1, 1, 1)],
+	["furniture_bed", "house/native/furniture/bed_red.png", 2, Color(1, 1, 1)],
+	["furniture_shelf", "house/native/furniture/bookshelf.png", 2, Color(1, 1, 1)],
+	# 变种作物：共用同族素材，用色偏区分（硬粒小麦偏金、樱桃番茄偏红、冰生菜偏青）
+	["crop_wheat_durum", "core/native/items/harvest_wheat.png", 2, Color(1.08, 1.02, 0.78)],
+	["crop_tomato_cherry", "core/native/items/harvest_tomato.png", 2, Color(1.1, 0.84, 0.84)],
+	["crop_lettuce_ice", "core/native/items/harvest_strawberry.png", 2, Color(0.88, 1.08, 0.96)],
+	["seed_wheat_durum", "core/native/items/seeds_wheat.png", 2, Color(1.08, 1.02, 0.78)],
+	["seed_tomato_cherry", "core/native/items/seeds_tomato.png", 2, Color(1.1, 0.86, 0.86)],
+	["seed_lettuce_ice", "core/native/items/seeds_strawberry.png", 2, Color(0.88, 1.08, 0.96)],
+]
+
+
+func _pack_item_icons() -> void:
+	var im := canvas(ITEM_COLS * T, ITEM_ROWS * T)
+	var manifest: Dictionary = {}
+	var coin_at := -1
+	for i in ITEM_ICONS.size():
+		var e: Array = ITEM_ICONS[i]
+		var src := load_png(String(e[1]))
+		if src == null:
+			continue
+		var f: int = int(e[2])
+		var tint: Color = e[3]
+		var big := upn(src, f, tint)
+		var col := i % ITEM_COLS
+		var row := int(floor(float(i) / float(ITEM_COLS)))
+		var ox := col * T + int((T - big.get_width()) / 2)
+		var oy := row * T + T - big.get_height()
+		place(im, big, ox, oy)
+		manifest[String(e[0])] = [col * T, row * T]
+		if String(e[0]) == "coin":
+			coin_at = i
+	# 金币没有素材包来源，按同风格画一枚，补在最后一个空格
+	if coin_at < 0:
+		var idx := ITEM_ICONS.size()
+		var col2 := idx % ITEM_COLS
+		var row2 := int(floor(float(idx) / float(ITEM_COLS)))
+		if row2 < ITEM_ROWS:
+			_coin(im, col2)
+			manifest["coin"] = [col2 * T, row2 * T]
+	save(im, "item_icons.png")
+	var f2 := FileAccess.open(OUT + "item_icons.json", FileAccess.WRITE)
+	if f2 != null:
+		f2.store_string(JSON.stringify(manifest, " "))
+		f2.close()
+
+
+# ---------------------------------------------------------------- 8 建筑立面
+## 建筑尺寸由 buildings.json 的格数决定（1 格 = 32px）。这里按「屋顶两行 + 墙面两行 + 基座」
+## 组合出有屋檐、有窗、有门的立面，而不是把墙纸平铺成一张网格。
 func _pack_buildings() -> void:
-	# 农舍 5×4 格：两层茅草顶 + 木构墙 + 砖砧烟囡 + 木门
-	var house := canvas(5 * T, 4 * T)
-	fill(house, "orchard/native/walls/roof_thatch.png", 0, 0, 5, 2)
-	fill(house, "forest/native/village/wall_timber_frame.png", 0, 2, 5, 2)
-	put(house, "forest/native/village/chimney.png", 4, 0)
-	put(house, "orchard/native/walls/window_shutters.png", 0, 2)
-	put(house, "orchard/native/walls/window_shutters.png", 4, 2)
-	put(house, "orchard/native/walls/door_wood.png", 2, 3)
-	save(house, "building_house.png")
-
-	# 仓库 5×4 格：两层灰瓦顶 + 红木板仓墙 + 双仓门
-	var wh := canvas(5 * T, 4 * T)
-	fill(wh, "orchard/native/walls/roof_grey.png", 0, 0, 5, 2)
-	fill(wh, "orchard/native/walls/barn_wall_red.png", 0, 2, 5, 2)
-	put(wh, "orchard/native/walls/barn_door.png", 1, 3)
-	put(wh, "orchard/native/walls/barn_door.png", 2, 3)
-	save(wh, "building_warehouse.png")
-
-	# 商店 4×3 格：红瓦顶 + 白墙 + 红门 + 橱窗
-	var shop := canvas(4 * T, 3 * T)
-	fill(shop, "orchard/native/walls/roof_red.png", 0, 0, 4, 1)
-	fill(shop, "forest/native/village/wall_plaster_white.png", 0, 1, 4, 2)
-	put(shop, "orchard/native/walls/window_white.png", 0, 1)
-	put(shop, "orchard/native/walls/window_white.png", 3, 1)
-	put(shop, "orchard/native/walls/door_red.png", 1, 2)
-	save(shop, "building_shop.png")
+	_house()
+	_warehouse()
+	_shop()
 
 
-# ---------------------------------------------------------------- 8 室内素材
+## 贴着底边铺一条基座石带（只露 h 像素，不覆盖整个底行）
+func _foundation(im: Image, rel: String, y: int, h: int) -> void:
+	var tile := load_png(rel)
+	if tile == null:
+		return
+	var big := up(tile)
+	var part := big.get_region(Rect2i(0, T - h, T, h))
+	for x in range(0, im.get_width(), T):
+		im.blend_rect(part, Rect2i(Vector2i.ZERO, part.get_size()), Vector2i(x, y))
+	shade(im, Rect2i(0, y, im.get_width(), 3), Color(0.1, 0.08, 0.06), 0.3)
+
+
+func _house() -> void:
+	var w := 5 * T
+	var im := canvas(w, 4 * T)
+	fill(im, "orchard/native/walls/roof_thatch.png", 0, 0, 5, 2)
+	shade(im, Rect2i(0, 0, w, 4), Color(1, 1, 0.92), 0.12)
+	shade(im, Rect2i(0, 10, w, 4), Color(1, 0.97, 0.84), 0.10)
+	vgrad(im, Rect2i(0, 2 * T - 12, w, 12), Color(0.18, 0.12, 0.06), 0.0, 0.38)
+	# 墙面：64..120
+	fill(im, "orchard/native/walls/farmhouse_wall_cream.png", 0, 2, 5, 2)
+	vgrad(im, Rect2i(0, 2 * T, w, 8), Color(0.26, 0.2, 0.14), 0.3, 0.0)
+	vgrad(im, Rect2i(0, 100, w, 20), Color(0.2, 0.15, 0.1), 0.0, 0.14)
+	# 门窗
+	put(im, "forest/native/village/window.png", 0, 2)
+	put(im, "forest/native/village/window.png", 4, 2)
+	put(im, "orchard/native/walls/door_wood.png", 2, 2)
+	shade(im, Rect2i(2 * T, 116, T, 4), Color(0.1, 0.08, 0.05), 0.3)
+	# 烟囱 + 基座
+	put(im, "forest/native/village/chimney.png", 4, 0)
+	_foundation(im, "orchard/native/walls/stone_foundation.png", 4 * T - 8, 8)
+	save(im, "building_house.png")
+
+
+func _warehouse() -> void:
+	var w := 5 * T
+	var im := canvas(w, 4 * T)
+	fill(im, "orchard/native/walls/roof_grey.png", 0, 0, 5, 2)
+	shade(im, Rect2i(0, 0, w, 6), Color(1, 1, 1), 0.12)
+	vgrad(im, Rect2i(0, 2 * T - 12, w, 12), Color(0.12, 0.14, 0.16), 0.0, 0.4)
+	fill(im, "orchard/native/walls/barn_wall_red.png", 0, 2, 5, 2)
+	shade(im, Rect2i(0, 2 * T, w, 4), Color(1, 0.92, 0.88), 0.08)
+	vgrad(im, Rect2i(0, 2 * T, w, 8), Color(0.24, 0.08, 0.06), 0.26, 0.0)
+	# 白色门楣板 + 双开仓门
+	var trim := load_png("orchard/native/walls/barn_wall_white_trim.png")
+	if trim != null:
+		var tpart := up(trim).get_region(Rect2i(0, 0, T, 8))
+		for x in range(0, w, T):
+			im.blend_rect(tpart, Rect2i(Vector2i.ZERO, tpart.get_size()), Vector2i(x, 2 * T))
+	put(im, "orchard/native/walls/barn_door.png", 1, 2)
+	put(im, "orchard/native/walls/barn_door.png", 2, 2)
+	put(im, "forest/native/village/window.png", 0, 2)
+	put(im, "forest/native/village/window.png", 4, 2)
+	_foundation(im, "orchard/native/walls/stone_foundation.png", 4 * T - 8, 8)
+	save(im, "building_warehouse.png")
+
+
+func _shop() -> void:
+	var w := 4 * T
+	var im := canvas(w, 3 * T)
+	fill(im, "orchard/native/walls/roof_red.png", 0, 0, 4, 1)
+	shade(im, Rect2i(0, 0, w, 4), Color(1, 0.95, 0.9), 0.16)
+	vgrad(im, Rect2i(0, T - 10, w, 10), Color(0.25, 0.1, 0.08), 0.0, 0.36)
+	fill(im, "forest/native/village/wall_plaster_white.png", 0, 1, 4, 2)
+	vgrad(im, Rect2i(0, T, w, 6), Color(0.3, 0.26, 0.2), 0.24, 0.0)
+	# 门窗（先贴墙，再压雨棚）
+	put(im, "orchard/native/walls/door_red.png", 1, 1)
+	put(im, "orchard/native/walls/window_white.png", 3, 1)
+	put(im, "orchard/native/walls/window_white.png", 0, 1)
+	# 条纹雨棚：只露 10 像素，不盖住门窗
+	for i in 8:
+		var c := Color(0.86, 0.36, 0.3) if i % 2 == 0 else Color(0.96, 0.9, 0.76)
+		var strip := canvas(16, 16)
+		strip.fill(c)
+		im.blend_rect(upn(strip, 2).get_region(Rect2i(0, 0, T, 10)),
+			Rect2i(0, 0, T, 10), Vector2i(i * T, T))
+	vgrad(im, Rect2i(0, T + 10, w, 4), Color(0.2, 0.12, 0.1), 0.28, 0.0)
+	_foundation(im, "orchard/native/walls/stone_foundation.png", 3 * T - 8, 8)
+	# 门楣上的小招牌
+	var sign := canvas(40, 10)
+	sign.fill(Color(0.36, 0.24, 0.14))
+	for x in range(2, 38):
+		sign.set_pixel(x, 1, Color(0.6, 0.45, 0.28))
+		sign.set_pixel(x, 8, Color(0.22, 0.14, 0.08))
+	place(im, sign, 44, T + 12)
+	save(im, "building_shop.png")
+
+
+# ---------------------------------------------------------------- 9 阴影贴图
+## 建筑与家具的落影用一张软阴影图，代码里按尺寸缩放，不改素材本身
+func _pack_shadows() -> void:
+	var b := canvas(128, 48)
+	ellipse(b, 64, 24, 62, 22, Color(0.05, 0.07, 0.04), 0.42)
+	save(b, "shadow_building.png")
+	var p := canvas(32, 16)
+	ellipse(p, 16, 8, 15, 7, Color(0.05, 0.07, 0.04), 0.34)
+	save(p, "shadow_prop.png")
+
+
+# ---------------------------------------------------------------- 10 室内素材
 ## 房屋包里的地板 / 墙面 / 家具 / 门 / 人物都是 16×16 单图块，
 ## 这里合成一张 interior.png，并写 art/interior.json 清单（名称 → 图集坐标）。
 ## 房间数据 data/interiors.json 只写名称，不写死序号，加家具不用重排。
@@ -371,16 +663,23 @@ const INTERIOR_DIR := "house/native/"
 const INTERIOR_COLS := 12
 const INTERIOR_ITEMS := {
 	"floor_oak": "floors/wood_floor_oak_1.png",
+	"floor_oak_b": "floors/wood_floor_oak_2.png",
 	"floor_parquet": "floors/parquet.png",
 	"floor_stone": "floors/stone_flagstone.png",
 	"floor_checker": "floors/tile_checker_bw.png",
+	"floor_checker_red": "floors/tile_checker_red.png",
 	"floor_carpet_red": "floors/carpet_red.png",
+	"floor_carpet_green": "floors/carpet_green.png",
 	"floor_dark": "floors/wood_floor_dark_1.png",
 	"floor_tile_green": "floors/tile_kitchen_green.png",
+	"floor_tile_blue": "floors/tile_bath_blue.png",
 	"wall_top_light": "walls/wall_top_light.png",
 	"wall_top_dark": "walls/wall_top_dark.png",
+	"wall_top_brick": "walls/wall_top_brick.png",
 	"wall_face_cream": "walls/wall_face_cream.png",
 	"wall_face_brick": "walls/wall_face_brick.png",
+	"wall_face_blue": "walls/wall_face_blue.png",
+	"wall_face_pink": "walls/wall_face_pink.png",
 	"wall_face_wood_panel": "walls/wall_face_wood_panel.png",
 	"wall_shelf": "wall_decor/wall_shelf.png",
 	"wall_clock": "wall_decor/wall_clock.png",
@@ -390,6 +689,7 @@ const INTERIOR_ITEMS := {
 	"wall_sconce": "wall_decor/wall_sconce.png",
 	"door_wood": "doors/door_wood.png",
 	"door_red": "doors/door_red.png",
+	"door_blue": "doors/door_blue.png",
 	"window_curtains": "doors/window_curtains.png",
 	"window": "doors/window.png",
 	"doormat": "outdoor/doormat.png",
@@ -450,9 +750,17 @@ func _pack_interior() -> void:
 		var src := load_png(INTERIOR_DIR + String(INTERIOR_ITEMS[item_name]))
 		if src == null:
 			continue
+		var big := up(src)
 		var px: int = (i % INTERIOR_COLS) * T
 		var py: int = int(floor(float(i) / float(INTERIOR_COLS))) * T
-		place(im, up(src), px, py)
+		# 家具底部给一点接触阴影，避免整屋东西像贴纸一样浮在地板上
+		if item_name.begins_with("bed") or item_name.begins_with("sofa") or item_name.begins_with("table") \
+				or item_name.begins_with("kitchen") or item_name.begins_with("stove") \
+				or item_name.begins_with("fridge") or item_name.begins_with("dresser") \
+				or item_name.begins_with("wardrobe") or item_name.begins_with("bookshelf") \
+				or item_name == "piano" or item_name == "fireplace":
+			ellipse(im, float(px + T / 2), float(py + T - 4), 13.0, 3.0, Color(0.08, 0.06, 0.04), 0.3)
+		place(im, big, px, py)
 		manifest[item_name] = [px, py]
 	save(im, "interior.png")
 	var f := FileAccess.open(OUT + "interior.json", FileAccess.WRITE)

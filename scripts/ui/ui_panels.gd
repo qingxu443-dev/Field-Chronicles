@@ -482,7 +482,9 @@ func _build_codex() -> void:
 				nm0.custom_minimum_size = Vector2(230, 0)
 				nm0.modulate = Color(1, 1, 1, 0.55)
 				row.add_child(nm0)
-				row.add_child(_hint("还没有在田里或厨房里见过它"))
+				var hint := _hint("还没有在田里或厨房里见过它")
+				hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				row.add_child(hint)
 				v.add_child(row)
 				continue
 			if kind == "crop":

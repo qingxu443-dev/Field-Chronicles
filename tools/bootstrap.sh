@@ -55,6 +55,7 @@ if [ "${1:-}" = "--test" ]; then
   "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_save_transfer.tscn
   "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_d6_integration.tscn
   "$GODOT_BIN" --headless --path "$ROOT" res://tests/ui_smoke.tscn
+  "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_art_assets.tscn
 fi
 
 echo "[bootstrap] 现在可以 F5 运行，或： \"$GODOT_BIN\" --path \"$ROOT\""

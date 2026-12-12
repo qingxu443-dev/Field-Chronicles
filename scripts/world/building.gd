@@ -24,6 +24,17 @@ func setup(def: Dictionary, cell_pos: Vector2i) -> void:
 	collision_layer = 1
 	collision_mask = 0
 
+	# 建筑落影：一张软阴影按占地缩放，压在立面底部，避免建筑像贴纸
+	var shadow := Sprite2D.new()
+	var stex := load("res://art/shadow_building.png") as Texture2D
+	if stex != null:
+		shadow.texture = stex
+		shadow.centered = true
+		shadow.position = Vector2(0, -6)
+		shadow.scale = Vector2(w / 128.0 * 1.18, h / 48.0 * 0.62)
+		shadow.modulate = Color(1, 1, 1, 0.8)
+		add_child(shadow)
+
 	var sprite := Sprite2D.new()
 	sprite.texture = load(String(def.get("sprite", "")))
 	sprite.position = Vector2(0, -h * 0.5)

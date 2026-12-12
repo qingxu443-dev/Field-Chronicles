@@ -1,0 +1,194 @@
+{
+  "generated": "2026-12-12",
+  "source": "reodesuxz 像素素材包（用户购买/下载，随项目本地放置，不入库）",
+  "tile": 16,
+  "scale": 2,
+  "packs": {
+    "core": {
+      "title": "Pixel Top-down Farm Tileset",
+      "local_path": "assets/packs/core/native（不入库，仅本地）",
+      "categories": {
+        "animals": 8,
+        "crops": 24,
+        "fences": 7,
+        "ground": 12,
+        "items": 14,
+        "nature": 15,
+        "props": 11,
+        "soil": 5,
+        "tools": 5,
+        "water": 7
+      },
+      "sprite_count": 108,
+      "license": "可在个人与商业项目中使用、可修改；禁止把素材原件（含修改版）作为素材包再分发；禁止用于训练 AI 模型",
+      "license_header": "Pixel Top-down Farm Tileset Copyright (c) 2026 reodesuxz"
+    },
+    "seasons": {
+      "title": "Pixel Farm Seasons Tileset Vol. 2",
+      "local_path": "assets/packs/seasons/native（不入库，仅本地）",
+      "categories": {
+        "autumn": 13,
+        "crops": 12,
+        "farm": 18,
+        "soil": 3,
+        "spring": 13,
+        "summer": 13,
+        "winter": 13
+      },
+      "sprite_count": 85,
+      "license": "可在个人与商业项目中使用、可修改；禁止把素材原件（含修改版）作为素材包再分发；禁止用于训练 AI 模型",
+      "license_header": "Pixel Farm Seasons Tileset Vol. 2 Copyright (c) 2026 reodesuxz"
+    },
+    "orchard": {
+      "title": "Pixel Top-down Farm and Orchard Tileset Vol 2",
+      "local_path": "assets/packs/orchard/native（不入库，仅本地）",
+      "categories": {
+        "characters": 13,
+        "floors": 29,
+        "props": 46,
+        "walls": 17
+      },
+      "sprite_count": 105,
+      "license": "可在个人与商业项目中使用、可修改；禁止把素材原件（含修改版）作为素材包再分发；禁止用于训练 AI 模型",
+      "license_header": "Pixel Top-down Farm and Orchard Tileset Vol 2 Copyright (c) 2026 reodesuxz"
+    },
+    "forest": {
+      "title": "Pixel Top-down Forest and Village Tileset",
+      "local_path": "assets/packs/forest/native（不入库，仅本地）",
+      "categories": {
+        "animals": 9,
+        "characters": 6,
+        "nature": 7,
+        "plants": 16,
+        "props": 26,
+        "terrain": 31,
+        "trees": 11,
+        "village": 23
+      },
+      "sprite_count": 129,
+      "license": "可在个人与商业项目中使用、可修改；禁止把素材原件（含修改版）作为素材包再分发；禁止用于训练 AI 模型",
+      "license_header": "Pixel Top-down Forest and Village Tileset Copyright (c) 2026 reodesuxz"
+    },
+    "house": {
+      "title": "Pixel Top-down Cozy House Tileset",
+      "local_path": "assets/packs/house/native（不入库，仅本地）",
+      "categories": {
+        "characters": 5,
+        "doors": 7,
+        "floors": 21,
+        "furniture": 46,
+        "items": 6,
+        "outdoor": 5,
+        "roof": 3,
+        "wall_decor": 6,
+        "walls": 9
+      },
+      "sprite_count": 108,
+      "license": "可在个人与商业项目中使用、可修改；禁止把素材原件（含修改版）作为素材包再分发；禁止用于训练 AI 模型",
+      "license_header": "Pixel Top-down Cozy House Tileset Copyright (c) 2026 reodesuxz"
+    }
+  },
+  "atlases": [
+    {
+      "file": "terrain_{season}.png",
+      "packs": "seasons, forest, orchard",
+      "usage": "四季地形：草地三档/泥土/土路/水面/河滩/铺石/木桥/耕地底"
+    },
+    {
+      "file": "soil.png",
+      "packs": "core",
+      "usage": "已开垦土壤 6 档（干→湿 × 砂/黏/壤），未开垦干湿两块"
+    },
+    {
+      "file": "crops.png",
+      "packs": "core",
+      "usage": "8 种作物 × 6 个生长阶段（小麦/玉米/马铃薯/胡萝卜/番茄/草莓/南瓜/生菜）"
+    },
+    {
+      "file": "objects.png",
+      "packs": "forest, core",
+      "usage": "6×4 大格物件：三种树/灌木/大石/碎石/树桩/浆果/苔石/原木/水井/稻草人/木桶/木箱/干草堆/路牌/花/蘑菇/芦苇"
+    },
+    {
+      "file": "player.png",
+      "packs": "orchard, forest",
+      "usage": "主角 4×4 行走帧（素材为单帧，按 4 帧做位移起伏）"
+    },
+    {
+      "file": "icons.png",
+      "packs": "core",
+      "usage": "快捷栏工具图标：锄头/水壶/镰刀/种子袋/金币/木箱"
+    },
+    {
+      "file": "item_icons.png",
+      "packs": "core, forest, house",
+      "usage": "物品缩略图：工具、特产、8 种作物与种子、3 个变种、家具"
+    },
+    {
+      "file": "building_house.png",
+      "packs": "orchard, forest",
+      "usage": "农舍立面：茅草屋顶/奶油墙/窗/木门/石基/烟囱"
+    },
+    {
+      "file": "building_warehouse.png",
+      "packs": "orchard, forest",
+      "usage": "仓库立面：灰瓦/红木板墙/白色门楣/双开仓门"
+    },
+    {
+      "file": "building_shop.png",
+      "packs": "orchard, forest",
+      "usage": "商店立面：红瓦/条纹雨棚/白墙/红门/店招"
+    },
+    {
+      "file": "interior.png",
+      "packs": "house",
+      "usage": "室内图集：地板/墙面/门窗/家具/人物/宠物，清单见 art/interior.json"
+    },
+    {
+      "file": "shadow_building.png / shadow_prop.png",
+      "packs": "程序绘制",
+      "usage": "建筑与家具软阴影，让立面不悬空"
+    }
+  ],
+  "contact_sheets": [
+    "contact_core_animals.png",
+    "contact_core_crops.png",
+    "contact_core_fences.png",
+    "contact_core_ground.png",
+    "contact_core_items.png",
+    "contact_core_nature.png",
+    "contact_core_props.png",
+    "contact_core_soil.png",
+    "contact_core_tools.png",
+    "contact_core_water.png",
+    "contact_forest_animals.png",
+    "contact_forest_characters.png",
+    "contact_forest_nature.png",
+    "contact_forest_plants.png",
+    "contact_forest_props.png",
+    "contact_forest_terrain.png",
+    "contact_forest_trees.png",
+    "contact_forest_village.png",
+    "contact_house_characters.png",
+    "contact_house_doors.png",
+    "contact_house_floors.png",
+    "contact_house_furniture.png",
+    "contact_house_items.png",
+    "contact_house_outdoor.png",
+    "contact_house_roof.png",
+    "contact_house_wall_decor.png",
+    "contact_house_walls.png",
+    "contact_orchard_characters.png",
+    "contact_orchard_floors.png",
+    "contact_orchard_props.png",
+    "contact_orchard_walls.png",
+    "contact_seasons_autumn.png",
+    "contact_seasons_crops.png",
+    "contact_seasons_farm.png",
+    "contact_seasons_soil.png",
+    "contact_seasons_spring.png",
+    "contact_seasons_summer.png",
+    "contact_seasons_winter.png"
+  ],
+  "sprite_total": 535
+}
