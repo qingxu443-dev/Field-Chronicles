@@ -1,3 +1,4 @@
+
 extends CanvasLayer
 ## UIManager —— HUD、工具栏、提示、Toast 与面板调度
 ## PC 与手机共用同一套界面，手机额外显示虚拟摇杆与触屏按钮
@@ -314,6 +315,14 @@ func open_container(cid: String) -> void:
 		panels.call("open_container", cid)
 	else:
 		panels.open("warehouse")
+
+
+## D9：宠物面板（点开哪一只就把那只交给面板）
+func open_pet(pid: String) -> void:
+	if panels.has_method("open_pet"):
+		panels.call("open_pet", pid)
+	else:
+		panels.open("pet")
 
 
 func toggle_inventory() -> void:
