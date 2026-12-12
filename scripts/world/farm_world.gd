@@ -24,6 +24,35 @@ const T_SHORE_S := Vector2i(2, 2)
 const T_SHORE_W := Vector2i(3, 2)
 const T_WATER_C := Vector2i(4, 2)
 const TERRAIN_SOLID := [Vector2i(5, 0), Vector2i(6, 0), Vector2i(4, 2), T_SHORE_E, T_SHORE_N, T_SHORE_S, T_SHORE_W]
+# 第四行：扩展草地变体（明亮/基础/草花/林下/稀疏），共 9 种草地可混用
+const T_GRASS_BRIGHT := Vector2i(0, 3)
+const T_GRASS_MID := Vector2i(1, 3)
+const T_GRASS_SOFT := Vector2i(2, 3)
+const T_GRASS_FOREST_FLOOR := Vector2i(3, 3)
+const T_GRASS_FLOWERFIELD := Vector2i(4, 3)
+const T_GRASS_SPARSE := Vector2i(5, 3)
+const GRASS_MIX := [
+	T_GRASS_A, T_GRASS_B, T_GRASS_C,
+	T_GRASS_BRIGHT, T_GRASS_MID, T_GRASS_SOFT,
+	T_GRASS_FOREST_FLOOR, T_GRASS_FLOWERFIELD, T_GRASS_SPARSE,
+]
+# 开阔草地用的变体（只用相邻色差小的几种，避免拼成花花的棋盘格）
+const GRASS_OPEN := [
+	T_GRASS_A, T_GRASS_B, T_GRASS_C, T_GRASS_BRIGHT,
+	T_GRASS_MID, T_GRASS_FLOWERFIELD,
+]
+# 农田内部（未开垦）专用：只用明亮低对比草皮，翻耕后的土垄才一眼可分
+const GRASS_FIELD := [
+	T_GRASS_A, T_GRASS_B, T_GRASS_BRIGHT, T_GRASS_MID,
+]
+const TERRAIN_ROWS := 4
+# 地图布局用固定 seed，保证同版本同地图可复现（generation_version = 1）
+const GENERATION_VERSION := 1
+const DECOR_SEED := 771
+const OBJ_SEED := 20261211
+const DECOR_MIN_GAP := 2
+const OBJ_MIN_GAP := 3
+const DECOR_TARGET := 54
 
 var terrain: TileMapLayer
 var soil_layer: TileMapLayer
@@ -54,6 +83,7 @@ func _ready() -> void:
 	BuildingManager.spawn_all(entities)
 	_build_objects()
 	_build_crop_sprites()
+	_debug_map_dump()
 
 	SoilManager.cell_changed.connect(_on_cell_changed)
 	CropManager.crop_stage_changed.connect(_on_crop_stage_changed)
@@ -86,10 +116,79 @@ func _process(_delta: float) -> void:
 
 
 # ---------------------------------------------------------------- 构建
+func _debug_map_dump() -> void:
+	if not OS.get_cmdline_user_args().has("--debug-map"):
+		return
+	var in_farm := 0
+	var cells_seen: Array = []
+	for child in entities.get_children():
+		if child is StaticBody2D and child.get_child_count() > 0 and child.get_child(0) is Sprite2D:
+			var sp: Sprite2D = child.get_child(0)
+			if sp.texture == _objs_tex:
+				var cell := Vector2i(floor(child.position.x / T), floor(child.position.y / T))
+				cells_seen.append(cell)
+				if WorldManager.FARM_RECT.has_point(cell):
+					in_farm += 1
+	print("[map] objects=%d in_farm=%d decor=%d crops=%d soil=%d" % [
+		cells_seen.size(), in_farm, decor.get_used_cells().size(),
+		_crop_sprites.size(), soil_layer.get_used_cells().size()])
+	var kinds := {}
+	for cell in cells_seen:
+		var k := "farm" if WorldManager.FARM_RECT.has_point(cell) else ("path" if _is_path(cell) else "ok")
+		kinds[k] = int(kinds.get(k, 0)) + 1
+	print("[map] kinds=%s" % str(kinds))
+	var crop_sprites := 0
+	for child in entities.get_children():
+		if child is Sprite2D and child.texture == _crops_tex:
+			crop_sprites += 1
+		elif child is Sprite2D and child.texture is AtlasTexture and (child.texture as AtlasTexture).atlas == _crops_tex:
+			crop_sprites += 1
+	print("[map] crop_sprite_nodes=%d" % crop_sprites)
+	var tex_stats := {}
+	for child in entities.get_children():
+		var key := child.get_class()
+		if child is Sprite2D:
+			var t: Texture2D = child.texture
+			key = "sprite:" + (t.resource_path if t != null else "null")
+		elif child is StaticBody2D and child.get_child_count() > 0 and child.get_child(0) is Sprite2D:
+			var t2: Texture2D = child.get_child(0).texture
+			key = "body:" + (t2.resource_path if t2 != null else "null")
+		tex_stats[key] = int(tex_stats.get(key, 0)) + 1
+	print("[map] entities=%d stats=%s" % [entities.get_child_count(), str(tex_stats)])
+	var holes: Array = []
+	for y in range(WorldManager.MAP_H):
+		for x in range(WorldManager.MAP_W):
+			if terrain.get_cell_source_id(Vector2i(x, y)) == -1:
+				holes.append(Vector2i(x, y))
+	print("[map] terrain_holes=%d first=%s" % [holes.size(), str(holes.slice(0, 12))])
+	var world_root := get_parent()
+	for node in world_root.get_children():
+		var extra := ""
+		if node is Node2D:
+			extra = " children=%d" % node.get_child_count()
+		print("[map] root_child %s (%s)%s" % [node.name, node.get_class(), extra])
+	for lyr in world_root.get_children():
+		if lyr is TileMapLayer:
+			print("[map] layer %s used=%d tex=%s" % [lyr.name, lyr.get_used_cells().size(),
+				lyr.tile_set.get_source(0).texture.resource_path if lyr.tile_set != null and lyr.tile_set.get_source(0) != null else "?"])
+	for lyr in [terrain, soil_layer, decor]:
+		var src := lyr.tile_set.get_source(0) as TileSetAtlasSource
+		var tex: Texture2D = src.texture if src != null else null
+		print("[map] layer %s tex=%s size=%s" % [lyr.name, tex.resource_path if tex != null else "null", str(tex.get_size()) if tex != null else "-"])
+	for probe in [Vector2i(10, 12), Vector2i(10, 21), Vector2i(10, 22), Vector2i(1, 20), Vector2i(45, 40)]:
+		print("[map] %s terrain=%s src=%d soil=%s decor=%s" % [
+			str(probe), str(terrain.get_cell_atlas_coords(probe)), terrain.get_cell_source_id(probe),
+			str(soil_layer.get_cell_atlas_coords(probe)), str(decor.get_cell_atlas_coords(probe))])
+	var c22 := SoilManager.get_cell(Vector2i(10, 22))
+	if c22 != null:
+		print("[map] soil(10,22) tilled=%s wet=%d crop=%s growth=%.2f" % [
+			str(c22.tilled), SoilManager.get_wetness_level(c22), c22.crop_id, c22.growth])
+
+
 func _make_layers() -> void:
 	terrain = TileMapLayer.new()
 	terrain.name = "Terrain"
-	terrain.tile_set = _make_tile_set(_terrain_tex, 8, 3, TERRAIN_SOLID)
+	terrain.tile_set = _make_tile_set(_terrain_tex, 8, TERRAIN_ROWS, TERRAIN_SOLID)
 	add_child(terrain)
 
 	soil_layer = TileMapLayer.new()
@@ -99,7 +198,7 @@ func _make_layers() -> void:
 
 	decor = TileMapLayer.new()
 	decor.name = "Decor"
-	decor.tile_set = _make_tile_set(_terrain_tex, 8, 3)
+	decor.tile_set = _make_tile_set(_terrain_tex, 8, TERRAIN_ROWS)
 	decor.z_index = 1
 	add_child(decor)
 
@@ -161,19 +260,45 @@ func _terrain_coords(cell: Vector2i) -> Vector2i:
 		return T_PATH
 	if _is_bank(cell):
 		return T_SAND
-	if WorldManager.FARM_RECT.has_point(cell):
-		return T_DIRT
 	var border := Rect2i(WorldManager.FARM_RECT.position - Vector2i(1, 1), WorldManager.FARM_RECT.size + Vector2i(2, 2))
-	if border.has_point(cell):
+	# 只铺农田外沿一圈土路，田内保持草皮（未开垦 = 完整草地，翻耕后才有土垄）
+	if border.has_point(cell) and not WorldManager.FARM_RECT.has_point(cell):
 		return T_PATH
+	return _grass_tile(cell)
+
+
+func _near_water(cell: Vector2i, r: int) -> bool:
+	for dy in range(-r, r + 1):
+		for dx in range(-r, r + 1):
+			if _is_water(Vector2i(cell.x + dx, cell.y + dy)):
+				return true
+	return false
+
+
+## 草地变体：按区域（林地内部 / 水岸 / 农田周边 / 开阔地）叠加平滑噪声选瓦片
+## 目的：块状过渡而不是棋盘格，同一区域有 3 种以上变体，避免重复贴图
+func _grass_tile(cell: Vector2i) -> Vector2i:
+	var t := 0.5
+	if WorldManager.FARM_RECT.has_point(cell):
+		# 农田未开垦处保持干净草皮：平滑噪声在明亮草皮间过渡，不出现棋盘格
+		t = _grass_noise(cell, 0.9)
+		return GRASS_FIELD[int(t * float(GRASS_FIELD.size()))]
 	if _is_forest(cell):
-		return T_FOREST_A if (cell.x * 5 + cell.y * 3) % 2 == 0 else T_FOREST_B
-	var h := absi(cell.x * 7 + cell.y * 13) % 17
-	if h == 0:
-		return T_GRASS_C
-	if h == 3:
-		return T_GRASS_B
-	return T_GRASS_A
+		var f := absi(cell.x * 5 + cell.y * 7) % 3
+		if f == 0:
+			return T_GRASS_FOREST_FLOOR
+		return T_FOREST_A if f == 1 else T_FOREST_B
+	if _near_water(cell, 2):
+		return T_GRASS_BRIGHT
+	t = _grass_noise(cell, 1.0)
+	return GRASS_OPEN[int(t * float(GRASS_OPEN.size()))]
+
+
+## 平滑噪声（三次不同频率的正弦叠加）：保证同类草皮连片，而不是逐格随机
+func _grass_noise(cell: Vector2i, scale: float) -> float:
+	var v := (sin(float(cell.x) * 0.31 * scale) + cos(float(cell.y) * 0.27 * scale)
+		+ sin(float(cell.x + cell.y) * 0.13 * scale)) / 3.0
+	return clampf(v * 0.5 + 0.5, 0.0, 0.999)
 
 
 func _river_center(y: int) -> int:
@@ -213,50 +338,115 @@ func _is_forest(cell: Vector2i) -> bool:
 
 
 func _build_decor() -> void:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 771
-	for i in 42:
-		var cell := Vector2i(rng.randi_range(0, WorldManager.MAP_W - 1), rng.randi_range(0, WorldManager.MAP_H - 1))
-		if _is_water(cell) or _is_path(cell) or WorldManager.FARM_RECT.has_point(cell):
-			continue
-		if _is_forest(cell):
-			continue
+	for cell in plan_decor():
 		decor.set_cell(cell, 0, T_FLOWER)
+
+
+## 装饰布局：区域中心 + 距离衰减成簇 + 最小间距，避开农田/道路/水系/建筑与出生点
+## 纯计算函数，布局测试直接调用它，不依赖节点
+func plan_decor() -> Array:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = DECOR_SEED
+	var out: Array = []
+	for center in _decor_centers(rng):
+		var n := rng.randi_range(2, 4)
+		for i in n:
+			if out.size() >= DECOR_TARGET:
+				return out
+			var r := rng.randf_range(1.0, 3.0)
+			var ang := rng.randf() * TAU
+			var cell := Vector2i(center.x + int(round(cos(ang) * r)), center.y + int(round(sin(ang) * r)))
+			if not _decor_ok(cell, out):
+				continue
+			out.append(cell)
+	return out
+
+
+## 装饰簇中心：河岸草花 / 农田外围 / 林缘与开阔地
+func _decor_centers(rng: RandomNumberGenerator) -> Array:
+	var out: Array = []
+	for y in range(4, WorldManager.MAP_H - 2, 5):
+		out.append(Vector2i(_river_center(y) - rng.randi_range(2, 4), y))
+	var fr := WorldManager.FARM_RECT
+	for x in range(fr.position.x - 2, fr.position.x + fr.size.x + 3, 7):
+		out.append(Vector2i(x, fr.position.y - 3))
+		out.append(Vector2i(x, fr.position.y + fr.size.y + 2))
+	for i in 12:
+		out.append(Vector2i(rng.randi_range(9, 44), rng.randi_range(9, 44)))
+	return out
+
+
+func _decor_ok(cell: Vector2i, used: Array) -> bool:
+	if not WorldManager.is_inside_map(cell):
+		return false
+	if _is_water(cell) or _is_path(cell) or _is_bank(cell) or _is_bridge(cell):
+		return false
+	if WorldManager.FARM_RECT.has_point(cell):
+		return false
+	for fp in BuildingManager.all_footprints():
+		var fp2 := Rect2i(fp.position - Vector2i(1, 1), fp.size + Vector2i(2, 2))
+		if fp2.has_point(cell):
+			return false
+	if cell.distance_to(WorldManager.SPAWN_CELL) < 2.0:
+		return false
+	for other in used:
+		if cell.distance_to(other) < float(DECOR_MIN_GAP):
+			return false
+	return true
 
 
 func _build_objects() -> void:
 	var rng := RandomNumberGenerator.new()
-	rng.seed = 20261211
+	rng.seed = OBJ_SEED
+	for item in plan_objects():
+		_add_object(item["cell"], int(item["kind"]), rng)
+
+
+## 物体布局：区域配额 + 最小间距 + 可通行约束，固定 seed 可复现
+func plan_objects() -> Array:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = OBJ_SEED
+	var out: Array = []
 	var used: Dictionary = {}
-
-	# 右上森林
-	for i in 55:
-		_try_place(Vector2i(rng.randi_range(35, 61), rng.randi_range(0, 7)), 0, rng, used)
-	# 左下林带
-	for i in 40:
-		_try_place(Vector2i(rng.randi_range(0, 7), rng.randi_range(31, 45)), 0, rng, used)
-	# 右下林带
-	for i in 22:
-		_try_place(Vector2i(rng.randi_range(55, 62), rng.randi_range(30, 44)), 1, rng, used)
-	# 零散树木
-	for i in 16:
-		_try_place(Vector2i(rng.randi_range(10, 40), rng.randi_range(28, 44)), 1, rng, used)
-	for i in 10:
-		_try_place(Vector2i(rng.randi_range(10, 33), rng.randi_range(1, 9)), 1, rng, used)
-	# 石块与灌木
-	for i in 26:
-		_try_place(Vector2i(rng.randi_range(8, 44), rng.randi_range(9, 46)), 3 if i % 3 == 0 else 4, rng, used)
-	for i in 30:
-		_try_place(Vector2i(rng.randi_range(6, 44), rng.randi_range(8, 46)), 2, rng, used)
-	for i in 8:
-		_try_place(Vector2i(rng.randi_range(10, 33), rng.randi_range(8, 22)), 5, rng, used)
+	for spec in OBJECT_REGIONS:
+		var region: Rect2i = spec[0]
+		var kind := int(spec[1])
+		var want := int(spec[2])
+		var placed := 0
+		var guard := 0
+		while placed < want and guard < want * 30:
+			guard += 1
+			var cell := Vector2i(
+				rng.randi_range(region.position.x, region.end.x - 1),
+				rng.randi_range(region.position.y, region.end.y - 1))
+			if not _can_place(cell, used):
+				continue
+			out.append({"cell": cell, "kind": kind})
+			used[cell] = true
+			placed += 1
+	return out
 
 
-func _try_place(cell: Vector2i, kind: int, rng: RandomNumberGenerator, used: Dictionary) -> void:
+## 区域配额：[区域, 物件类型（0大树/1小树/2灌木/3大石/4碎石/5树桩）, 数量]
+const OBJECT_REGIONS := [
+	[Rect2i(35, 0, 27, 8), 0, 40],
+	[Rect2i(0, 31, 8, 15), 0, 28],
+	[Rect2i(55, 30, 8, 15), 1, 14],
+	[Rect2i(10, 28, 31, 17), 1, 10],
+	[Rect2i(10, 1, 24, 9), 1, 7],
+	[Rect2i(8, 9, 37, 38), 3, 7],
+	[Rect2i(6, 8, 39, 39), 4, 16],
+	[Rect2i(6, 8, 39, 39), 2, 22],
+	[Rect2i(10, 8, 24, 15), 5, 6],
+]
+
+
+func _try_place(cell: Vector2i, kind: int, rng: RandomNumberGenerator, used: Dictionary) -> bool:
 	if not _can_place(cell, used):
-		return
+		return false
 	_add_object(cell, kind, rng)
 	used[cell] = true
+	return true
 
 
 func _can_place(cell: Vector2i, used: Dictionary) -> bool:
@@ -264,7 +454,7 @@ func _can_place(cell: Vector2i, used: Dictionary) -> bool:
 		return false
 	if used.has(cell):
 		return false
-	if _is_water(cell) or _is_path(cell) or _is_bridge(cell):
+	if _is_water(cell) or _is_path(cell) or _is_bridge(cell) or _is_bank(cell):
 		return false
 	var farm_expanded := Rect2i(WorldManager.FARM_RECT.position - Vector2i(1, 1), WorldManager.FARM_RECT.size + Vector2i(2, 2))
 	if farm_expanded.has_point(cell):
@@ -275,6 +465,9 @@ func _can_place(cell: Vector2i, used: Dictionary) -> bool:
 			return false
 	if cell.distance_to(WorldManager.SPAWN_CELL) < 3.0:
 		return false
+	for other in used.keys():
+		if cell.distance_to(other) < float(OBJ_MIN_GAP):
+			return false
 	return true
 
 
@@ -293,7 +486,6 @@ func _add_object(cell: Vector2i, kind: int, rng: RandomNumberGenerator) -> void:
 	var body := StaticBody2D.new()
 	body.collision_layer = 1
 	body.collision_mask = 0
-	var big := kind == 0 or kind == 3
 	var base := WorldManager.cell_bottom_center(cell)
 	body.position = base
 
@@ -308,13 +500,33 @@ func _add_object(cell: Vector2i, kind: int, rng: RandomNumberGenerator) -> void:
 	spr.flip_h = rng.randi() % 2 == 0
 	body.add_child(spr)
 
-	var shape := CollisionShape2D.new()
-	var circle := CircleShape2D.new()
-	circle.radius = 8.0 if big else 6.0
-	shape.shape = circle
-	shape.position = Vector2(0, -6)
-	body.add_child(shape)
+	# 碰撞只按树干/石体，不套整块树冠；灌木与纯装饰不挡路
+	var radius := float(OBJ_TRUNK_RADIUS.get(kind, 0.0))
+	if radius > 0.0:
+		var shape := CollisionShape2D.new()
+		var circle := CircleShape2D.new()
+		circle.radius = radius
+		shape.shape = circle
+		shape.position = Vector2(0, -6)
+		body.add_child(shape)
+	else:
+		body.collision_layer = 0
 	entities.add_child(body)
+
+
+## 各类物件的碰撞半径：大树/树桩按树干，大石按石体，小石/灌木/纯装饰不阻挡
+const OBJ_TRUNK_RADIUS := {
+	0: 5.0,
+	1: 4.0,
+	3: 7.0,
+	4: 4.0,
+	5: 5.0,
+}
+
+
+## 供测试/调试查询：该类物件的碰撞半径，0 表示不阻挡
+func obj_radius(kind: int) -> float:
+	return float(OBJ_TRUNK_RADIUS.get(kind, 0.0))
 
 
 func _build_crop_sprites() -> void:
@@ -336,9 +548,9 @@ func _on_season_started(season: int) -> void:
 	if _terrain_tex == null:
 		return
 	if terrain != null:
-		terrain.tile_set = _make_tile_set(_terrain_tex, 8, 3, TERRAIN_SOLID)
+		terrain.tile_set = _make_tile_set(_terrain_tex, 8, TERRAIN_ROWS, TERRAIN_SOLID)
 	if decor != null:
-		decor.tile_set = _make_tile_set(_terrain_tex, 8, 3)
+		decor.tile_set = _make_tile_set(_terrain_tex, 8, TERRAIN_ROWS)
 	_build_terrain()
 	_build_decor()
 	# 作物跟着季节换色：秋枯黄、冬覆霜
@@ -380,15 +592,16 @@ func _update_soil_tile(cell: Vector2i) -> void:
 	var c := SoilManager.get_cell(cell)
 	if c == null:
 		return
+	# 未开垦：不铺土垄，直接露出下层草皮（1.0-A：未开垦 = 完整绿色草皮）
+	if not c.tilled:
+		soil_layer.erase_cell(cell)
+		return
 	var row := 2
 	match c.soil_type:
 		"sand": row = 0
 		"clay": row = 1
 		_: row = 2
-	var col := 4
-	if c.tilled:
-		col = SoilManager.get_wetness_level(c)
-	soil_layer.set_cell(cell, 0, Vector2i(col, row))
+	soil_layer.set_cell(cell, 0, Vector2i(SoilManager.get_wetness_level(c), row))
 
 
 func _update_crop_sprite(cell: Vector2i) -> void:
