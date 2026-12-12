@@ -110,6 +110,7 @@ func _build() -> void:
 		"kitchen": _build_kitchen()
 		"pause": _build_pause()
 		"save": _build_save()
+		"dialogue": _build_dialogue()
 
 
 func _build_inventory() -> void:
@@ -536,7 +537,7 @@ func _build_save() -> void:
 			lb.pressed.connect(_on_load_slot.bind(slot))
 			row.add_child(lb)
 		v.add_child(row)
-	v.add_child(_hint("自动存档槽（槽位 1）每天清晨自动写入；手动存档可覆盖，读取前会校验版本与完整性。"))
+	v.add_child(_hint("自动存档槽（槽位 0）每天清晨自动写入；手动存档可覆盖，读取前会校验版本与完整性。"))
 
 
 # ---------------------------------------------------------------- 回调
@@ -610,6 +611,54 @@ func _on_load_slot(slot: int) -> void:
 
 
 # ---------------------------------------------------------------- 小工具
+# ---------------------------------------------------------------- 对话面板（D7）
+func _build_dialogue() -> void:
+	var p: Dictionary = NpcManager.pending
+	if p.is_empty():
+		title.text = "对话"
+		body.add_child(_label("对方已经走开了。"))
+		body.add_child(_hint("NPC 只在日程安排的地点和时段出现。"))
+		return
+	var npc_id := String(p.get("npc_id", ""))
+	title.text = "%s · %s" % [String(p.get("display_name", "")), String(p.get("activity", ""))]
+	var v := VBoxContainer.new()
+	v.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	for line in p.get("lines", []):
+		v.add_child(_label(String(line), 20))
+	v.add_child(_hint("关系：%s（%d）" % [NpcManager.relationship_text(npc_id), NpcManager.relationship_score(npc_id)]))
+	body.add_child(v)
+
+	var row := HBoxContainer.new()
+	var choices: Array = p.get("choices", [])
+	for i in choices.size():
+		var c: Dictionary = choices[i]
+		var b := _btn(String(c.get("label", "……")))
+		b.pressed.connect(_on_dialogue_choice.bind(npc_id, i))
+		row.add_child(b)
+	body.add_child(row)
+
+	for q in NpcManager.deliverable_quests(npc_id):
+		var qd: Dictionary = q
+		var qb := _btn("交付：%s" % String(qd.get("title", "")))
+		qb.pressed.connect(_on_deliver_quest.bind(String(qd.get("id", ""))))
+		body.add_child(qb)
+
+
+func _on_dialogue_choice(npc_id: String, index: int) -> void:
+	var r := NpcManager.choose(npc_id, index)
+	GameManager.notify(String(r.get("message", "")))
+	if bool(r.get("ok", false)):
+		close()
+	else:
+		_rebuild()
+
+
+func _on_deliver_quest(quest_id: String) -> void:
+	var r := NpcManager.deliver_quest(quest_id)
+	GameManager.notify(String(r.get("message", "")))
+	_rebuild()
+
+
 func _make_scroll() -> VBoxContainer:
 	var sc := ScrollContainer.new()
 	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
