@@ -23,12 +23,20 @@ func _ready() -> void:
 	_check("工具栏有槽位", toolbar.get_child_count() >= 4, "children=%d" % toolbar.get_child_count())
 
 	var panels: Control = hud.get("panels")
-	for mode in ["inventory", "warehouse", "shop", "pause", "save"]:
+	for mode in ["inventory", "warehouse", "shop", "codex", "pause", "save"]:
 		hud.call("open_panel", mode)
 		await get_tree().process_frame
 		_check("面板可打开: %s" % mode, panels.visible)
 		panels.call("close")
 		await get_tree().process_frame
+
+	# 农事手册：书柜/书架共用，内容来自作物数据
+	hud.call("open_panel", "codex")
+	await get_tree().process_frame
+	var codex_body: Node = panels.get("body")
+	_check("农事手册有内容", codex_body.get_child_count() > 0)
+	panels.call("close")
+	await get_tree().process_frame
 
 	hud.call("toggle_map")
 	await get_tree().process_frame
