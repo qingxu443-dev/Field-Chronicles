@@ -1,0 +1,561 @@
+extends Node
+## NpcManager —— D7 NPC 基础生活
+## 依据《02｜NPC 日常、对话与关系系统规格》：
+##   身份（npc_id / 显示名 / 立绘 / 方言档案）→ 日程（按时间段换地点）→ 条件对话（选项效果由本服务校验并执行）
+##   → 关系阶段（只有一次性事件与委托给分，重复对话不加分）→ 简单委托（库存事务交付、奖励幂等）→ 存档。
+## 约束：
+##   · 对话文本永远不直接改库存/资金，选项效果一律经 InventoryManager / EconomyManager。
+##   · 委托交付先全量校验再扣除，失败不扣物品；奖励只结算一次。
+##   · 日程只按「世界分钟」推导，不逐分钟寻路；读档后按时间重建，保证位置确定。
+##   · 角色的身份与关系状态存在本节点，不挂在场景节点上，场景重建不会丢。
+
+signal npc_state_changed(npc_id: String)
+signal dialogue_changed(npc_id: String)
+signal quest_changed(quest_id: String, state: String)
+
+const NPCS_PATH := "res://data/npcs.json"
+const DIALOGUES_PATH := "res://data/dialogues.json"
+const QUESTS_PATH := "res://data/quests.json"
+
+const STAGE_NAMES := ["陌生", "眼熟", "熟络", "亲近", "家人"]
+const STAGE_MIN := [0, 10, 25, 50, 80]
+const ROOM_NAMES := {"house": "农舍", "warehouse": "仓库", "shop": "种子商店"}
+
+const QUEST_AVAILABLE := "AVAILABLE"
+const QUEST_ACCEPTED := "ACCEPTED"
+const QUEST_IN_PROGRESS := "IN_PROGRESS"
+const QUEST_COMPLETED := "COMPLETED"
+const QUEST_EXPIRED := "EXPIRED"
+const QUEST_CANCELLED := "CANCELLED"
+
+const STATE_VERSION := 1
+const SCHEDULE_STEP := 30
+
+var npc_defs: Dictionary = {}
+var dialogue_defs: Array = []
+var quest_defs: Dictionary = {}
+var npc_state: Dictionary = {}
+var quest_state: Dictionary = {}
+## 当前打开的对话（UI 只读它，不自己拼对话内容）
+var pending: Dictionary = {}
+
+var _room_cache: Dictionary = {}
+var _last_update: int = -100000
+var _loaded := false
+
+
+func _ready() -> void:
+	ensure_loaded()
+	refresh_schedule(true)
+	if not TimeManager.minute_advanced.is_connected(_on_minute_advanced):
+		TimeManager.minute_advanced.connect(_on_minute_advanced)
+	if not TimeManager.day_started.is_connected(_on_day_started):
+		TimeManager.day_started.connect(_on_day_started)
+
+
+# ---------------------------------------------------------------- 装载
+func ensure_loaded() -> void:
+	if _loaded:
+		return
+	_loaded = true
+	var n: Variant = _read_json(NPCS_PATH)
+	if typeof(n) == TYPE_DICTIONARY:
+		npc_defs = n
+	var d: Variant = _read_json(DIALOGUES_PATH)
+	if typeof(d) == TYPE_ARRAY:
+		dialogue_defs = d
+	var q: Variant = _read_json(QUESTS_PATH)
+	if typeof(q) == TYPE_DICTIONARY:
+		quest_defs = q
+
+
+func _read_json(path: String) -> Variant:
+	var f := FileAccess.open(path, FileAccess.READ)
+	if f == null:
+		push_error("[npc] 读不到 %s" % path)
+		return null
+	var parsed: Variant = JSON.parse_string(f.get_as_text())
+	f.close()
+	return parsed
+
+
+func has_npc(npc_id: String) -> bool:
+	ensure_loaded()
+	return npc_defs.has(npc_id)
+
+
+func npc_ids() -> Array:
+	ensure_loaded()
+	return npc_defs.keys()
+
+
+func display_name(npc_id: String) -> String:
+	return String((npc_defs.get(npc_id, {}) as Dictionary).get("display_name", npc_id))
+
+
+func sprite_of(npc_id: String) -> String:
+	return String((npc_defs.get(npc_id, {}) as Dictionary).get("sprite", ""))
+
+
+func spot_in(npc_id: String, room_id: String) -> Vector2i:
+	var spots: Dictionary = (npc_defs.get(npc_id, {}) as Dictionary).get("spots", {})
+	var c: Array = spots.get(room_id, [])
+	if c.size() < 2:
+		return Vector2i(-1, -1)
+	return Vector2i(int(c[0]), int(c[1]))
+
+
+# ---------------------------------------------------------------- 日程
+func minutes_of_day() -> int:
+	return TimeManager.total_minutes
+
+
+func schedule_entry(npc_id: String, minute_of_day: int) -> Dictionary:
+	var def: Dictionary = npc_defs.get(npc_id, {})
+	for e in def.get("schedule", []):
+		var item: Dictionary = e
+		var f := int(item.get("from", 0))
+		var t := int(item.get("to", 0))
+		if f <= t:
+			if minute_of_day >= f and minute_of_day < t:
+				return item
+		elif minute_of_day >= f or minute_of_day < t:
+			return item
+	return {}
+
+
+func current_room(npc_id: String) -> String:
+	var e := schedule_entry(npc_id, minutes_of_day())
+	if e.is_empty():
+		return String((npc_defs.get(npc_id, {}) as Dictionary).get("home_room", ""))
+	return String(e.get("room", ""))
+
+
+func current_activity(npc_id: String) -> String:
+	var e := schedule_entry(npc_id, minutes_of_day())
+	return String(e.get("activity", "待着"))
+
+
+func room_name(room_id: String) -> String:
+	return String(ROOM_NAMES.get(room_id, room_id))
+
+
+## NPC 是否在这一间房里；不在就给出可信理由（不显示成可对话）
+func presence_check(npc_id: String, room_id: String) -> Dictionary:
+	if not has_npc(npc_id):
+		return {"ok": false, "code": "NPC_UNKNOWN", "reason": "这里没有这个人。"}
+	var cur := current_room(npc_id)
+	if cur != room_id:
+		var where := room_name(cur)
+		return {"ok": false, "code": "NPC_ABSENT",
+			"reason": "%s现在在%s，这里找不到人。" % [display_name(npc_id), where]}
+	return {"ok": true, "code": "OK", "reason": ""}
+
+
+func present_in(room_id: String) -> Array:
+	ensure_loaded()
+	var out: Array = []
+	for id in npc_defs.keys():
+		if current_room(String(id)) == room_id:
+			out.append(String(id))
+	return out
+
+
+## 低频刷新：每 30 世界分钟检查一次日程，变动才发信号（避免逐分钟开销）
+func refresh_schedule(force: bool = false) -> void:
+	ensure_loaded()
+	var changed: Array = []
+	for id in npc_defs.keys():
+		var key := String(id)
+		var room := current_room(key)
+		if force or String(_room_cache.get(key, "")) != room:
+			_room_cache[key] = room
+			changed.append(key)
+	_last_update = TimeManager.world_minutes_total
+	for key in changed:
+		npc_state_changed.emit(String(key))
+
+
+func _on_minute_advanced(total: int) -> void:
+	if total - _last_update >= SCHEDULE_STEP:
+		refresh_schedule(false)
+
+
+func _on_day_started(_day_index: int) -> void:
+	refresh_schedule(true)
+
+
+# ---------------------------------------------------------------- 状态
+func _ensure_state(npc_id: String) -> Dictionary:
+	if not npc_state.has(npc_id):
+		npc_state[npc_id] = {
+			"rel": 0,
+			"completed": [],
+			"flags": [],
+			"last_talk": -100000,
+			"cooldowns": {},
+		}
+	return npc_state[npc_id]
+
+
+func relationship_score(npc_id: String) -> int:
+	return int(_ensure_state(npc_id).get("rel", 0))
+
+
+func relationship_stage(npc_id: String) -> int:
+	var score := relationship_score(npc_id)
+	var stage := 0
+	for i in STAGE_MIN.size():
+		if score >= int(STAGE_MIN[i]):
+			stage = i
+	return stage
+
+
+func relationship_text(npc_id: String) -> String:
+	return String(STAGE_NAMES[relationship_stage(npc_id)])
+
+
+func has_flag(npc_id: String, flag: String) -> bool:
+	return (_ensure_state(npc_id).get("flags", []) as Array).has(flag)
+
+
+func dialogue_done(npc_id: String, dialogue_id: String) -> bool:
+	return (_ensure_state(npc_id).get("completed", []) as Array).has(dialogue_id)
+
+
+## 只由一次性事件/委托加分；调用方只应是 effects 与委托结算
+func _add_relationship(npc_id: String, amount: int) -> void:
+	if amount <= 0:
+		return
+	var st := _ensure_state(npc_id)
+	var before := relationship_stage(npc_id)
+	st["rel"] = int(st.get("rel", 0)) + amount
+	var after := relationship_stage(npc_id)
+	if after != before:
+		GameManager.notify("%s对你的态度：%s" % [display_name(npc_id), String(STAGE_NAMES[after])])
+	npc_state_changed.emit(npc_id)
+
+
+# ---------------------------------------------------------------- 对话
+## 条件：日期/时段/季节/天气/标记/物品/委托状态
+func _conditions_met(cond: Dictionary) -> bool:
+	if cond.is_empty():
+		return true
+	if cond.has("season"):
+		# JSON 里的季节是浮点数（0.0），必须按整数比较，不能直接用 has(int)
+		var seasons: Array = cond["season"]
+		var season_hit := false
+		for s in seasons:
+			if int(s) == int(TimeManager.season):
+				season_hit = true
+				break
+		if not season_hit:
+			return false
+	if cond.has("hour_from") and minutes_of_day() < int(cond["hour_from"]):
+		return false
+	if cond.has("hour_to") and minutes_of_day() >= int(cond["hour_to"]):
+		return false
+	if cond.has("min_day") and int(TimeManager.day_index) < int(cond["min_day"]):
+		return false
+	if cond.has("weather"):
+		if WeatherManager.get_weather_name() != String(cond["weather"]):
+			return false
+	if cond.has("flags"):
+		var owner := String(cond.get("npc", ""))
+		for f in cond["flags"]:
+			if owner != "" and not has_flag(owner, String(f)):
+				return false
+	if cond.has("has_item"):
+		var hi: Dictionary = cond["has_item"]
+		if InventoryManager.get_count(String(hi.get("item", ""))) < int(hi.get("count", 1)):
+			return false
+	if cond.has("quest_available"):
+		var qid := String(cond["quest_available"])
+		if quest_state_of(qid) != QUEST_AVAILABLE:
+			return false
+	if cond.has("quest_state"):
+		var qs: Dictionary = cond["quest_state"]
+		var qid2 := String(qs.get("quest", ""))
+		var allowed: Array = qs.get("state", [])
+		if not allowed.has(quest_state_of(qid2)):
+			return false
+	return true
+
+
+func _cooldown_ready(npc_id: String, d: Dictionary, now: int) -> bool:
+	var cd := int(d.get("cooldown", 0))
+	if cd <= 0:
+		return true
+	var st := _ensure_state(npc_id)
+	var last := int((st.get("cooldowns", {}) as Dictionary).get(String(d.get("id", "")), -100000))
+	return now - last >= cd
+
+
+func pick_dialogue(npc_id: String) -> Dictionary:
+	var now := TimeManager.world_minutes_total
+	var best: Dictionary = {}
+	var best_priority := -100000
+	for d in dialogue_defs:
+		var item: Dictionary = d
+		if String(item.get("npc", "")) != npc_id:
+			continue
+		var did := String(item.get("id", ""))
+		var once := String(item.get("repeat", "always")) == "once"
+		if once and dialogue_done(npc_id, did):
+			continue
+		if not _conditions_met(item.get("conditions", {})):
+			continue
+		if not _cooldown_ready(npc_id, item, now):
+			continue
+		var p := int(item.get("priority", 0))
+		if p > best_priority:
+			best_priority = p
+			best = item
+	return best
+
+
+## 打开对话：只做在场校验与选段，不改任何世界状态
+func talk(npc_id: String, room_id: String) -> Dictionary:
+	ensure_loaded()
+	var p := presence_check(npc_id, room_id)
+	if not bool(p.get("ok", false)):
+		return {"ok": false, "code": String(p.get("code", "NPC_ABSENT")), "message": String(p.get("reason", "对方没空理你"))}
+	var d := pick_dialogue(npc_id)
+	if d.is_empty():
+		return {"ok": false, "code": "NO_DIALOGUE",
+			"message": "%s：「这会儿没什么要说的，晚点再来吧。」" % display_name(npc_id)}
+	pending = {
+		"npc_id": npc_id,
+		"dialogue_id": String(d.get("id", "")),
+		"display_name": display_name(npc_id),
+		"lines": d.get("lines", []),
+		"choices": d.get("choices", []),
+		"repeat": String(d.get("repeat", "always")),
+		"activity": current_activity(npc_id),
+	}
+	dialogue_changed.emit(npc_id)
+	return {"ok": true, "code": "OK", "message": String((d.get("lines", [""]) as Array)[0]),
+		"payload": pending.duplicate(true)}
+
+
+## 选项：先校验，再由服务层执行效果；once 对话第二次点击直接拒绝（幂等）
+func choose(npc_id: String, choice_index: int) -> Dictionary:
+	if pending.is_empty() or String(pending.get("npc_id", "")) != npc_id:
+		return {"ok": false, "code": "NO_DIALOGUE", "message": "对话已经结束了。"}
+	var choices: Array = pending.get("choices", [])
+	if choice_index < 0 or choice_index >= choices.size():
+		return {"ok": false, "code": "BAD_CHOICE", "message": "没有这个选项。"}
+	var did := String(pending.get("dialogue_id", ""))
+	if String(pending.get("repeat", "always")) == "once" and dialogue_done(npc_id, did):
+		return {"ok": false, "code": "ALREADY_DONE", "message": "%s已经说过这件事了。" % display_name(npc_id)}
+	var choice: Dictionary = choices[choice_index]
+	var texts: Array = []
+	for e in choice.get("effects", []):
+		var r := _apply_effect(npc_id, e)
+		if not bool(r.get("ok", false)):
+			return {"ok": false, "code": String(r.get("code", "EFFECT_FAILED")), "message": String(r.get("message", "没办成"))}
+		if String(r.get("text", "")) != "":
+			texts.append(String(r.get("text", "")))
+	var st := _ensure_state(npc_id)
+	if String(pending.get("repeat", "always")) == "once":
+		var done: Array = st.get("completed", [])
+		if not done.has(did):
+			done.append(did)
+		st["completed"] = done
+	var cds: Dictionary = st.get("cooldowns", {})
+	cds[did] = TimeManager.world_minutes_total
+	st["cooldowns"] = cds
+	st["last_talk"] = TimeManager.world_minutes_total
+	pending = {}
+	dialogue_changed.emit(npc_id)
+	return {"ok": true, "code": "OK", "message": "；".join(texts) if not texts.is_empty() else "说完了。"}
+
+
+func _apply_effect(npc_id: String, e: Dictionary) -> Dictionary:
+	var t := String(e.get("type", ""))
+	match t:
+		"money":
+			var n := int(e.get("amount", 0))
+			if n <= 0:
+				return {"ok": false, "code": "BAD_EFFECT", "message": "奖励数值不合法"}
+			EconomyManager.earn(n)
+			return {"ok": true, "text": "得到 %d 金" % n}
+		"item":
+			var item_id := String(e.get("item", ""))
+			var count := int(e.get("count", 1))
+			if count <= 0 or InventoryManager.add_item(item_id, count) <= 0:
+				return {"ok": false, "code": "ITEM_FAILED", "message": "背包放不下东西"}
+			return {"ok": true, "text": "得到 %s ×%d" % [InventoryManager.item_name(item_id), count]}
+		"flag":
+			var st := _ensure_state(npc_id)
+			var flags: Array = st.get("flags", [])
+			if not flags.has(String(e.get("flag", ""))):
+				flags.append(String(e.get("flag", "")))
+			st["flags"] = flags
+			npc_state_changed.emit(npc_id)
+			return {"ok": true, "text": ""}
+		"relationship":
+			_add_relationship(npc_id, int(e.get("amount", 0)))
+			return {"ok": true, "text": ""}
+		"accept_quest":
+			var q := accept_quest(String(e.get("quest", "")))
+			return {"ok": bool(q.get("ok", false)), "code": String(q.get("code", "")),
+				"message": String(q.get("message", "")), "text": String(q.get("message", ""))}
+		_:
+			return {"ok": false, "code": "BAD_EFFECT", "message": "未知的对话效果：%s" % t}
+
+
+# ---------------------------------------------------------------- 委托
+func quest_def(quest_id: String) -> Dictionary:
+	ensure_loaded()
+	return quest_defs.get(quest_id, {})
+
+
+func quest_state_of(quest_id: String) -> String:
+	if quest_state.has(quest_id):
+		return String((quest_state[quest_id] as Dictionary).get("state", QUEST_AVAILABLE))
+	return QUEST_AVAILABLE
+
+
+func accept_quest(quest_id: String) -> Dictionary:
+	var def := quest_def(quest_id)
+	if def.is_empty():
+		return {"ok": false, "code": "QUEST_UNKNOWN", "message": "没有这个委托"}
+	if quest_state_of(quest_id) != QUEST_AVAILABLE:
+		return {"ok": false, "code": "QUEST_TAKEN", "message": "这个委托已经接过了"}
+	quest_state[quest_id] = {"state": QUEST_ACCEPTED, "accepted_at": TimeManager.world_minutes_total,
+		"completed_at": -1}
+	quest_changed.emit(quest_id, QUEST_ACCEPTED)
+	return {"ok": true, "code": "OK", "message": "接下了委托：%s" % String(def.get("title", quest_id))}
+
+
+## 交付前置：状态可交付 + 物品齐全（只查不扣）
+func quest_ready(quest_id: String) -> bool:
+	var def := quest_def(quest_id)
+	if def.is_empty():
+		return false
+	var st := quest_state_of(quest_id)
+	if st != QUEST_ACCEPTED and st != QUEST_IN_PROGRESS:
+		return false
+	var req: Dictionary = def.get("deliver", {})
+	for item_id in req.keys():
+		if InventoryManager.get_count(String(item_id)) < int(req[item_id]):
+			return false
+	return true
+
+
+## 交付：先全量校验，再按清单扣除；奖励只结算一次
+func deliver_quest(quest_id: String) -> Dictionary:
+	var def := quest_def(quest_id)
+	if def.is_empty():
+		return {"ok": false, "code": "QUEST_UNKNOWN", "message": "没有这个委托"}
+	var st := quest_state_of(quest_id)
+	if st == QUEST_COMPLETED:
+		return {"ok": false, "code": "QUEST_DONE", "message": "这个委托已经结清了"}
+	if st != QUEST_ACCEPTED and st != QUEST_IN_PROGRESS:
+		return {"ok": false, "code": "QUEST_NOT_TAKEN", "message": "还没接这个委托"}
+	var req: Dictionary = def.get("deliver", {})
+	var missing: Array = []
+	for item_id in req.keys():
+		if InventoryManager.get_count(String(item_id)) < int(req[item_id]):
+			missing.append("%s×%d" % [InventoryManager.item_name(String(item_id)), int(req[item_id])])
+	if not missing.is_empty():
+		return {"ok": false, "code": "QUEST_SHORT", "message": "还差：%s" % "、".join(missing)}
+	# 校验通过才扣除（顺序扣除，数量已在上面全部确认）
+	for item_id in req.keys():
+		var removed := InventoryManager.remove_item(String(item_id), int(req[item_id]))
+		if removed != int(req[item_id]):
+			# 理论上不会发生；一旦发生立即按已扣部分回补，绝不吃玩家的东西
+			InventoryManager.add_item(String(item_id), int(req[item_id]) - removed)
+			return {"ok": false, "code": "QUEST_ATOMIC_FAILED", "message": "交付没完成，物品已退回"}
+	quest_state[quest_id] = {"state": QUEST_COMPLETED, "accepted_at": int((quest_state.get(quest_id, {}) as Dictionary).get("accepted_at", -1)),
+		"completed_at": TimeManager.world_minutes_total}
+	quest_changed.emit(quest_id, QUEST_COMPLETED)
+	var reward := int(def.get("reward_money", 0))
+	if reward > 0:
+		EconomyManager.earn(reward)
+	_add_relationship(String(def.get("npc", "")), int(def.get("reward_rel", 0)))
+	var msg := "委托完成：%s" % String(def.get("title", quest_id))
+	if reward > 0:
+		msg += "（报酬 %d 金）" % reward
+	return {"ok": true, "code": "OK", "message": msg}
+
+
+## 当前可交付的委托（UI 用）
+func deliverable_quests(npc_id: String = "") -> Array:
+	ensure_loaded()
+	var out: Array = []
+	for qid in quest_defs.keys():
+		var id := String(qid)
+		var def: Dictionary = quest_defs[id]
+		if npc_id != "" and String(def.get("npc", "")) != npc_id:
+			continue
+		if quest_ready(id):
+			out.append({"id": id, "title": String(def.get("title", id))})
+	return out
+
+
+func profile(npc_id: String) -> Dictionary:
+	ensure_loaded()
+	return {
+		"npc_id": npc_id,
+		"display_name": display_name(npc_id),
+		"stage": relationship_stage(npc_id),
+		"stage_name": relationship_text(npc_id),
+		"score": relationship_score(npc_id),
+		"room": current_room(npc_id),
+		"room_name": room_name(current_room(npc_id)),
+		"activity": current_activity(npc_id),
+		"known_topics": (_ensure_state(npc_id).get("flags", []) as Array).duplicate(),
+		"quests": deliverable_quests(npc_id),
+	}
+
+
+# ---------------------------------------------------------------- 存档
+func serialize() -> Dictionary:
+	return {
+		"version": STATE_VERSION,
+		"npcs": npc_state.duplicate(true),
+		"quests": quest_state.duplicate(true),
+	}
+
+
+func deserialize(d: Dictionary) -> void:
+	npc_state.clear()
+	quest_state.clear()
+	pending = {}
+	var raw_npcs: Dictionary = d.get("npcs", {}) if typeof(d.get("npcs", {})) == TYPE_DICTIONARY else {}
+	for id in raw_npcs.keys():
+		var e: Dictionary = raw_npcs[id]
+		npc_state[String(id)] = {
+			"rel": int(e.get("rel", 0)),
+			"completed": _to_string_array(e.get("completed", [])),
+			"flags": _to_string_array(e.get("flags", [])),
+			"last_talk": int(e.get("last_talk", -100000)),
+			"cooldowns": (e.get("cooldowns", {}) as Dictionary) if typeof(e.get("cooldowns", {})) == TYPE_DICTIONARY else {},
+		}
+	var raw_quests: Dictionary = d.get("quests", {}) if typeof(d.get("quests", {})) == TYPE_DICTIONARY else {}
+	for qid in raw_quests.keys():
+		var q: Dictionary = raw_quests[qid]
+		quest_state[String(qid)] = {
+			"state": String(q.get("state", QUEST_AVAILABLE)),
+			"accepted_at": int(q.get("accepted_at", -1)),
+			"completed_at": int(q.get("completed_at", -1)),
+		}
+	refresh_schedule(true)
+
+
+func _to_string_array(v: Variant) -> Array:
+	var out: Array = []
+	if typeof(v) == TYPE_ARRAY:
+		for x in v:
+			out.append(String(x))
+	return out
+
+
+func reset_new_game() -> void:
+	npc_state.clear()
+	quest_state.clear()
+	pending = {}
+	_room_cache.clear()
+	refresh_schedule(true)
