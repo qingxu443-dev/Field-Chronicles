@@ -260,7 +260,7 @@ func _test_save_roundtrip() -> void:
 	_check("读档后关系保留", NpcManager.relationship_score("dad") == 10, str(NpcManager.relationship_score("dad")))
 	_check("读档不打开发对话", NpcManager.pending.is_empty())
 	var disk: Variant = JSON.parse_string(_read_raw(SaveManager.slot_path(SLOT)))
-	_check("存档版本是 v4", int((disk as Dictionary).get("version", 0)) == 4,
+	_check("存档版本是当前版本", int((disk as Dictionary).get("version", 0)) == SaveManager.SAVE_VERSION,
 		str((disk as Dictionary).get("version", 0)))
 	_check("存档带 npcs 块", (disk as Dictionary).has("npcs"))
 
@@ -279,7 +279,7 @@ func _test_migration_v3() -> void:
 	var dec := SaveManager.decode_save_text(JSON.stringify(v3))
 	_check("v3 能 decode", bool(dec.get("ok", false)), str(dec))
 	var data: Dictionary = dec.get("details", {}).get("data", {})
-	_check("迁移到 v4", int(data.get("version", 0)) == 4, str(data.get("version", 0)))
+	_check("迁移到当前版本", int(data.get("version", 0)) == SaveManager.SAVE_VERSION, str(data.get("version", 0)))
 	var npcs: Dictionary = data.get("npcs", {})
 	_check("补出 npcs 块", not npcs.is_empty(), str(npcs))
 	_check("老档关系为空", (npcs.get("npcs", {}) as Dictionary).is_empty())
