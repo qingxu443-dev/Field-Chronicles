@@ -144,7 +144,7 @@ func _tool_hoe(cell: Vector2i) -> void:
 func _tool_water(cell: Vector2i) -> void:
 	var c := SoilManager.get_cell(cell)
 	if c == null or not c.tilled:
-		GameManager.notify("只能给开垦过的田垄浇水")
+		GameManager.notify("只能给开垦过的田埄浇水")
 		return
 	if SoilManager.water(cell):
 		GameManager.notify("浇水完成，土壤湿度 %d%%" % int(c.moisture * 100.0))
@@ -166,6 +166,7 @@ func _tool_sickle(cell: Vector2i) -> void:
 	if result.is_empty():
 		return
 	var added := InventoryManager.add_item(String(result["item"]), int(result["amount"]))
+	KitchenManager.note_harvest(c.crop_id, added)
 	GameManager.notify("收获 %s x%d" % [def.get("name", c.crop_id), added])
 
 
@@ -212,7 +213,7 @@ func _interact() -> void:
 		if room_target.is_empty():
 			GameManager.notify("这里没有可以互动的东西")
 			return
-		GameManager.interior.call("activate", String(room_target.get("action", "")), String(room_target.get("text", "")))
+		GameManager.interior.call("activate", String(room_target.get("action", "")), String(room_target.get("text", "")), String(room_target.get("facility", "")))
 		return
 	var target := BuildingManager.get_nearest_interactable(global_position)
 	if target.is_empty():
