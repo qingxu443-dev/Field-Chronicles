@@ -1,0 +1,365 @@
+extends Node
+## KitchenManager —— 家庭厨房 MVP（厨房冻结包 K4/K5 的最小可玩实现）
+## 8 道料理、料理台 + 炉灶两个入口共用一块面板与一个制作槽、批量 1–5、按游戏分钟推进、
+## 成品保鲜、料理图鉴与统计。业务规则只放在这里，UI 只负责显示与发起请求。
+
+signal task_changed
+signal recipe_unlocked(recipe_id: String)
+
+const RECIPES_PATH := "res://data/recipes.json"
+const MAX_BATCH := 5
+const FACILITY_NAMES := {"counter": "料理台", "stove": "炉灶"}
+const STATE_NAMES := {
+	"fresh": "新鲜",
+	"aging": "放了大半天",
+	"stale": "快到期",
+	"spoiled": "已经坏了",
+}
+
+var recipes: Array = []
+var unlocked: Dictionary = {}   # recipe_id -> {"source": String}
+var harvested: Dictionary = {}  # crop_id -> 累计收获次数
+var codex: Dictionary = {}      # recipe_id -> {first_day, success, servings}
+var task: Dictionary = {}       # {recipe_id, batches, minutes_left, minutes_total}
+var pending: Dictionary = {}    # item_id -> 台面上待领取的成品（背包满时的安全暂存）
+var made_at: Dictionary = {}    # item_id -> 制作完成的绕对游戏分钟
+var facility: String = "counter"
+
+var _by_id: Dictionary = {}
+
+
+func _ready() -> void:
+	_load_recipes()
+	_register_item_defs()
+	_unlock_initial()
+	TimeManager.clock_changed.connect(_on_clock_changed)
+
+
+# ---------------------------------------------------------------- 数据装载
+func _load_recipes() -> void:
+	recipes.clear()
+	_by_id.clear()
+	var f := FileAccess.open(RECIPES_PATH, FileAccess.READ)
+	if f == null:
+		push_error("[kitchen] 食谱文件缺失：%s" % RECIPES_PATH)
+		return
+	var data: Variant = JSON.parse_string(f.get_as_text())
+	if typeof(data) != TYPE_DICTIONARY:
+		push_error("[kitchen] 食谱文件解析失败")
+		return
+	for r in data.get("recipes", []):
+		var d: Dictionary = r
+		var id := String(d.get("id", ""))
+		if id == "" or _by_id.has(id):
+			continue
+		if not FACILITY_NAMES.has(String(d.get("facility", ""))):
+			push_error("[kitchen] 未知设施：%s" % String(d.get("facility", "")))
+			continue
+		if (d.get("inputs", []) as Array).is_empty():
+			push_error("[kitchen] 食谱没有原料：%s" % id)
+			continue
+		recipes.append(d)
+		_by_id[id] = d
+
+
+## 料理作为真实物品注册进统一物品表；图标沿用主料作物图，保持与田里同一套画风
+func _register_item_defs() -> void:
+	for d in recipes:
+		var item := String(d.get("item", ""))
+		if item == "":
+			continue
+		var first_input := String((d.get("inputs", []) as Array)[0].get("item", ""))
+		var art := int(InventoryManager.get_def(first_input).get("art", 0))
+		InventoryManager.register_item_def(item, {
+			"name": String(d.get("name", item)),
+			"type": "food",
+			"art": art,
+			"price": int(d.get("price", 0)),
+			"shelf_hours": float(d.get("shelf_hours", 24.0)),
+			"recipe": String(d.get("id", "")),
+			"desc": String(d.get("desc", "")),
+		})
+
+
+# ---------------------------------------------------------------- 查询
+func get_recipe(recipe_id: String) -> Dictionary:
+	return _by_id.get(recipe_id, {})
+
+
+func recipe_ids() -> Array:
+	var out: Array = []
+	for d in recipes:
+		out.append(String(d.get("id", "")))
+	return out
+
+
+func recipes_at(facility_id: String) -> Array:
+	var out: Array = []
+	for d in recipes:
+		if String(d.get("facility", "")) == facility_id:
+			out.append(d)
+	return out
+
+
+func facility_name(facility_id: String) -> String:
+	return String(FACILITY_NAMES.get(facility_id, facility_id))
+
+
+func is_unlocked(recipe_id: String) -> bool:
+	return unlocked.has(recipe_id)
+
+
+func set_facility(facility_id: String) -> void:
+	facility = facility_id if FACILITY_NAMES.has(facility_id) else "counter"
+
+
+## 本次制作需要的原料总量（已乘批量）
+func needs(recipe_id: String, batches: int) -> Dictionary:
+	var out: Dictionary = {}
+	for i in get_recipe(recipe_id).get("inputs", []):
+		var item := String(i.get("item", ""))
+		out[item] = int(out.get(item, 0)) + int(i.get("count", 0)) * batches
+	return out
+
+
+func minutes_for(recipe_id: String, batches: int) -> int:
+	return int(get_recipe(recipe_id).get("minutes", 0)) * batches
+
+
+func is_busy() -> bool:
+	return not task.is_empty()
+
+
+# ---------------------------------------------------------------- 解锁
+func _unlock_initial() -> void:
+	for d in recipes:
+		if String(d.get("unlock", "")) == "initial":
+			unlocked[String(d.get("id", ""))] = {"source": "初始教学"}
+
+
+## 真实收获后调用：累计收获 → 刷新食谱解锁
+func note_harvest(crop_id: String, n: int = 1) -> void:
+	if crop_id == "":
+		return
+	harvested[crop_id] = int(harvested.get(crop_id, 0)) + n
+	_refresh_unlocks(true)
+
+
+func _refresh_unlocks(announce: bool) -> void:
+	for d in recipes:
+		var id := String(d.get("id", ""))
+		if unlocked.has(id):
+			continue
+		var req: Array = d.get("harvest", [])
+		if req.is_empty():
+			continue
+		var ok := true
+		for c in req:
+			if int(harvested.get(String(c), 0)) <= 0:
+				ok = false
+				break
+		if ok:
+			unlocked[id] = {"source": "首次收获"}
+			recipe_unlocked.emit(id)
+			if announce:
+				GameManager.notify("学会了新食谱：%s" % String(d.get("name", id)))
+
+
+# ---------------------------------------------------------------- 制作
+func can_craft(recipe_id: String, batches: int = 1) -> Dictionary:
+	var d := get_recipe(recipe_id)
+	if d.is_empty():
+		return {"ok": false, "reason": "没有这道菜"}
+	if not is_unlocked(recipe_id):
+		return {"ok": false, "reason": "还没学会这道菜"}
+	if String(d.get("facility", "")) != facility:
+		return {"ok": false, "reason": "%s要在%s做" % [
+			String(d.get("name", recipe_id)), facility_name(String(d.get("facility", "")))]}
+	if batches < 1 or batches > MAX_BATCH:
+		return {"ok": false, "reason": "一次最多做 %d 份" % MAX_BATCH}
+	if is_busy():
+		return {"ok": false, "reason": "厨房里还有一锅没出锅"}
+	var out_item := String(d.get("item", ""))
+	if InventoryManager.get_count(out_item) <= 0 and InventoryManager.bag.size() >= InventoryManager.BAG_SLOTS:
+		return {"ok": false, "reason": "背包已经满了，先腾出一格"}
+	var nd := needs(recipe_id, batches)
+	for item in nd.keys():
+		var lack := int(nd[item]) - InventoryManager.get_count(String(item))
+		if lack > 0:
+			return {"ok": false, "reason": "材料不够：%s 还差 %d" % [InventoryManager.item_name(String(item)), lack]}
+	return {"ok": true, "reason": ""}
+
+
+## 原子制作：校验 → 扣料 → 占住制作槽；任一步失败都不改动物品
+func craft(recipe_id: String, batches: int = 1) -> Dictionary:
+	var chk := can_craft(recipe_id, batches)
+	if not bool(chk.get("ok", false)):
+		GameManager.notify(String(chk.get("reason", "做不了")))
+		return {"ok": false, "message": String(chk.get("reason", "做不了"))}
+	var nd := needs(recipe_id, batches)
+	for item in nd.keys():
+		InventoryManager.remove_item(String(item), int(nd[item]))
+	var mins := minutes_for(recipe_id, batches)
+	task = {
+		"recipe_id": recipe_id,
+		"batches": batches,
+		"minutes_left": mins,
+		"minutes_total": mins,
+	}
+	task_changed.emit()
+	var d := get_recipe(recipe_id)
+	GameManager.notify("开始做%s x%d，大约 %d 分钟" % [String(d.get("name", recipe_id)), batches, mins])
+	return {"ok": true, "message": "已开始制作"}
+
+
+func _on_clock_changed() -> void:
+	if task.is_empty():
+		return
+	task["minutes_left"] = int(task.get("minutes_left", 0)) - 1
+	if int(task["minutes_left"]) <= 0:
+		_finish_task()
+	elif int(task["minutes_left"]) % 10 == 0:
+		task_changed.emit()
+
+
+func _finish_task() -> void:
+	var recipe_id := String(task.get("recipe_id", ""))
+	var batches := int(task.get("batches", 1))
+	task = {}
+	var d := get_recipe(recipe_id)
+	if d.is_empty():
+		task_changed.emit()
+		return
+	var item := String(d.get("item", ""))
+	var added := InventoryManager.add_item(item, batches)
+	if added < batches:
+		pending[item] = int(pending.get(item, 0)) + (batches - added)
+		GameManager.notify("%s做好了，但背包放不下，先放在台面上（打开厨房可收取）" % String(d.get("name", item)))
+	if not made_at.has(item):
+		made_at[item] = abs_minutes()
+	var c: Dictionary = codex.get(recipe_id, {"first_day": TimeManager.day_index, "success": 0, "servings": 0})
+	c["success"] = int(c.get("success", 0)) + 1
+	c["servings"] = int(c.get("servings", 0)) + batches
+	codex[recipe_id] = c
+	task_changed.emit()
+	if added >= batches:
+		GameManager.notify("%s出锅了 x%d" % [String(d.get("name", item)), batches])
+
+
+## 背包满了暂存在台面上的成品，回到厨房时领取
+func collect_pending() -> int:
+	var moved := 0
+	for item in pending.keys().duplicate():
+		var n := int(pending[item])
+		if n <= 0:
+			pending.erase(item)
+			continue
+		var added := InventoryManager.add_item(String(item), n)
+		if added > 0:
+			moved += added
+			if n - added <= 0:
+				pending.erase(item)
+			else:
+				pending[item] = n - added
+	if moved > 0:
+		GameManager.notify("收起了台面上的成品 x%d" % moved)
+	task_changed.emit()
+	return moved
+
+
+func pending_count() -> int:
+	var n := 0
+	for k in pending.keys():
+		n += int(pending[k])
+	return n
+
+
+# ---------------------------------------------------------------- 保鲜
+func abs_minutes() -> int:
+	return TimeManager.day_index * TimeManager.MINUTES_PER_DAY + TimeManager.total_minutes
+
+
+func state_of(item_id: String) -> String:
+	if not made_at.has(item_id):
+		return "fresh"
+	var shelf := maxf(1.0, float(InventoryManager.get_def(item_id).get("shelf_hours", 24.0)))
+	var elapsed := float(abs_minutes() - int(made_at[item_id])) / 60.0
+	var r := elapsed / shelf
+	if r >= 1.0:
+		return "spoiled"
+	if r >= 0.75:
+		return "stale"
+	if r >= 0.4:
+		return "aging"
+	return "fresh"
+
+
+func state_name(item_id: String) -> String:
+	return String(STATE_NAMES.get(state_of(item_id), ""))
+
+
+func hours_left(item_id: String) -> float:
+	var shelf := maxf(1.0, float(InventoryManager.get_def(item_id).get("shelf_hours", 24.0)))
+	var elapsed := float(abs_minutes() - int(made_at.get(item_id, abs_minutes()))) / 60.0
+	return maxf(0.0, shelf - elapsed)
+
+
+## 腐坏的料理只能丢弃（首期不做堆肥）
+func discard(item_id: String, n: int = 999) -> int:
+	if state_of(item_id) != "spoiled":
+		return 0
+	var removed := InventoryManager.remove_item(item_id, n)
+	if InventoryManager.get_count(item_id) <= 0:
+		made_at.erase(item_id)
+	return removed
+
+
+# ---------------------------------------------------------------- 存档
+func serialize() -> Dictionary:
+	return {
+		"unlocked": unlocked.keys(),
+		"harvested": harvested.duplicate(),
+		"codex": codex.duplicate(true),
+		"task": task.duplicate(true),
+		"pending": pending.duplicate(),
+		"made_at": made_at.duplicate(),
+	}
+
+
+func deserialize(d: Dictionary) -> void:
+	unlocked.clear()
+	harvested.clear()
+	codex.clear()
+	pending.clear()
+	made_at.clear()
+	task = (d.get("task", {}) as Dictionary).duplicate(true)
+	var u: Array = d.get("unlocked", [])
+	for r in u:
+		unlocked[String(r)] = {"source": "存档"}
+	var h: Dictionary = d.get("harvested", {})
+	for k in h.keys():
+		harvested[String(k)] = int(h[k])
+	var c: Dictionary = d.get("codex", {})
+	for k in c.keys():
+		codex[String(k)] = (c[k] as Dictionary).duplicate(true)
+	var p: Dictionary = d.get("pending", {})
+	for k in p.keys():
+		pending[String(k)] = int(p[k])
+	var m: Dictionary = d.get("made_at", {})
+	for k in m.keys():
+		made_at[String(k)] = int(m[k])
+	if unlocked.is_empty():
+		_unlock_initial()
+	task_changed.emit()
+
+
+func reset_new_game() -> void:
+	unlocked.clear()
+	harvested.clear()
+	codex.clear()
+	pending.clear()
+	made_at.clear()
+	task = {}
+	facility = "counter"
+	_unlock_initial()
+	task_changed.emit()
