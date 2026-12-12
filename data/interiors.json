@@ -21,7 +21,7 @@
       {"name": "rug_red", "cell": [1, 3], "solid": false},
       {"name": "rug_red", "cell": [2, 3], "solid": false},
 
-      {"name": "fireplace", "cell": [6, 2], "action_type": "fireplace", "action_id": "house_fireplace", "prompt": "烤烤火", "text": "炉火喸啪作响，屋里很暖。"},
+      {"name": "fireplace", "cell": [6, 2], "action_type": "fireplace", "action_id": "house_fireplace", "prompt": "烤烤火", "text": "炉火噼啪作响，屋里很暖。"},
       {"name": "bookshelf", "cell": [8, 2], "action_type": "knowledge", "action_id": "house_bookshelf", "prompt": "翻看农书与图鉴"},
 
       {"name": "piano", "cell": [16, 2], "action_type": "music", "action_id": "house_piano", "prompt": "弹一段曲子", "text": "弹了一段走调的小曲，屋外的猫叫了一声。"},

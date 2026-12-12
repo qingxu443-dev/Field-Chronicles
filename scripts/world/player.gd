@@ -144,7 +144,7 @@ func _tool_hoe(cell: Vector2i) -> void:
 func _tool_water(cell: Vector2i) -> void:
 	var c := SoilManager.get_cell(cell)
 	if c == null or not c.tilled:
-		GameManager.notify("只能给开垦过的田埄浇水")
+		GameManager.notify("只能给开垦过的田垄浇水")
 		return
 	if SoilManager.water(cell):
 		GameManager.notify("浇水完成，土壤湿度 %d%%" % int(c.moisture * 100.0))
