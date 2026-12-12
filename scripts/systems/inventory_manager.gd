@@ -79,6 +79,13 @@ func _season_text(def: Dictionary) -> String:
 	return "/".join(out)
 
 
+## 其他系统（如厨房的料理）向统一物品表登记自己的物品定义
+func register_item_def(item_id: String, def: Dictionary) -> void:
+	if item_id == "":
+		return
+	item_defs[item_id] = def
+
+
 func get_def(item_id: String) -> Dictionary:
 	return item_defs.get(item_id, {})
 
@@ -190,8 +197,8 @@ func list_warehouse() -> Array:
 
 func _sort_key(entry: Dictionary) -> String:
 	var t := String(entry["def"].get("type", "z"))
-	var order := {"seed": "0", "produce": "1", "tool": "2", "special": "3"}
-	return "%s_%s" % [order.get(t, "9"), entry["def"].get("name", "")]
+	var order := {"seed": "10", "produce": "20", "food": "25", "tool": "30", "special": "40"}
+	return "%s_%s" % [order.get(t, "90"), entry["def"].get("name", "")]
 
 
 func serialize() -> Dictionary:
