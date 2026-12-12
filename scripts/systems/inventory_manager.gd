@@ -349,6 +349,16 @@ func transfer(from_id: String, to_id: String, item_id: String, n: int, source: S
 	return moved
 
 
+func can_add_to(cid: String, item_id: String, n: int) -> bool:
+	_ensure_ready()
+	if n <= 0 or not item_defs.has(item_id):
+		return false
+	var c = get_container(cid)
+	if c == null:
+		return false
+	return c.can_accept(item_id, _type_of(item_id), n)
+
+
 func count_in(cid: String, item_id: String) -> int:
 	var c = get_container(cid)
 	return c.count(item_id) if c != null else 0

@@ -8,6 +8,11 @@ extends Node
 ## - 空间查询走 FacilitySpatialIndex，不再每次遍历全部设施。
 
 signal buildings_changed
+signal facility_placed(instance_id: String)
+signal facility_removed(instance_id: String)
+signal facility_changed(instance_id: String)
+signal facilities_reloaded
+signal facilities_cleared
 
 const BUILDING_SCENE := preload("res://scripts/world/building.gd")
 
@@ -251,12 +256,14 @@ func can_place_building(id: String, cell: Vector2i, orientation: int = 0,
 				return {"ok": false, "reason": "不能压在道路上"}
 			if _is_forest(c):
 				return {"ok": false, "reason": "林子太密，先清一片地"}
-	# 已有设施（留一格间距）
+	# 已有设施：普通建筑留一格间距；管道等明确允许贴边的设施只禁止占地重叠。
+	var allow_adjacent := bool((defs[id] as Dictionary).get("placement_rules", {}).get("allow_adjacent", false))
 	for inst in instances:
 		if inst.instance_id == ignore_instance_id:
 			continue
 		var other: Rect2i = inst.footprint(_definition_size(inst.definition_id))
-		if fp.grow(1).intersects(other):
+		var hits := fp.intersects(other) if allow_adjacent else fp.grow(1).intersects(other)
+		if hits:
 			return {"ok": false, "reason": "和%s挨得太近" % String((defs.get(inst.definition_id, {}) as Dictionary).get("name", inst.definition_id))}
 	# 树木/石头等世界物件（留一格缓冲）
 	for obj in _world_objects():
@@ -303,6 +310,7 @@ func place_facility(definition_id: String, cell: Vector2i, orientation: int = 0,
 	_spawn_instance(inst)
 	_sync_placements()
 	buildings_changed.emit()
+	facility_placed.emit(iid)
 	return {"ok": true, "message": "已放置%s" % String(def.get("name", definition_id)), "instance_id": iid}
 
 
@@ -328,6 +336,7 @@ func force_place(id: String, cell: Vector2i) -> void:
 	_spawn_instance(inst)
 	_sync_placements()
 	buildings_changed.emit()
+	facility_placed.emit(inst.instance_id)
 
 
 func remove_facility(instance_id: String) -> bool:
@@ -343,6 +352,7 @@ func remove_facility(instance_id: String) -> bool:
 	instances.remove_at(idx)
 	_sync_placements()
 	buildings_changed.emit()
+	facility_removed.emit(instance_id)
 	return true
 
 
@@ -369,6 +379,7 @@ func rotate_facility(instance_id: String, delta: int = 1) -> Dictionary:
 	inst.last_changed_world_minutes = _world_minutes()
 	spatial.add(inst, _definition_size(inst.definition_id))
 	_rebuild()
+	facility_changed.emit(instance_id)
 	return {"ok": true, "message": "已旋转", "orientation": new_o}
 
 
@@ -381,6 +392,7 @@ func set_instance_state(instance_id: String, state: String) -> bool:
 	inst.state = state
 	inst.last_changed_world_minutes = _world_minutes()
 	buildings_changed.emit()
+	facility_changed.emit(instance_id)
 	return true
 
 
@@ -394,6 +406,7 @@ func clear_all(reset_sequence: bool = true) -> void:
 	spatial.clear()
 	if reset_sequence:
 		next_instance_seq = 0
+	facilities_cleared.emit()
 
 
 # ---------------------------------------------------------------- 地形判定（与 FarmWorld 同公式）
@@ -541,12 +554,14 @@ func deserialize(d: Dictionary) -> void:
 				inst.instance_id = _new_instance_id()
 			_append_instance(inst)
 		_rebuild()
+		facilities_reloaded.emit()
 		return
 
 	var p: Array = d.get("placements", [])
 	if p.is_empty():
 		_default_placements()
 		_rebuild()
+		facilities_reloaded.emit()
 		return
 	clear_all(false)
 	for raw in p:
@@ -561,3 +576,4 @@ func deserialize(d: Dictionary) -> void:
 			continue
 		_append_instance(inst)
 	_rebuild()
+	facilities_reloaded.emit()
