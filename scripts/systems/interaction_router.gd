@@ -94,18 +94,25 @@ const TYPE_DEFS := {
 		"fail": "书现在翻不开",
 	},
 	"wardrobe": {
-		"category": "narrative",
-		"business": "查看衣柜（D6 接外观预览）",
-		"save": "none",
+		"category": "functional",
+		"business": "在衣柜里换一套外观（染色，不影响数值）",
+		"save": "room_state",
 		"ok": "",
 		"fail": "衣柜打不开",
 	},
 	"fireplace": {
-		"category": "narrative",
-		"business": "壁炉取暖（D6 接视觉开关）",
-		"save": "none",
+		"category": "functional",
+		"business": "点着 / 熄灭壁炉，改变室内环境光",
+		"save": "room_state",
 		"ok": "",
-		"fail": "炉子没点着",
+		"fail": "炉子点不着",
+	},
+	"furniture": {
+		"category": "functional",
+		"business": "把摆出来的家具收回背包",
+		"save": "room_state",
+		"ok": "",
+		"fail": "这件家具搬不动",
 	},
 	"music": {
 		"category": "narrative",
@@ -159,7 +166,7 @@ const TYPE_DEFS := {
 }
 
 ## 存档字段 → 允许的映射（"none" 表示不依赖存档块）
-const SAVE_FIELDS := ["calendar", "economy", "inventory", "kitchen", "soil", "buildings", "containers", "player", "none"]
+const SAVE_FIELDS := ["calendar", "economy", "inventory", "kitchen", "soil", "buildings", "containers", "room_state", "player", "none"]
 
 ## 门在房间里自动生成，一共 3 个房间 → 3 个出口目标
 const ROOM_IDS := ["house", "warehouse", "shop"]
@@ -296,6 +303,39 @@ func has(action_id: String) -> bool:
 	return _defs.has(action_id)
 
 
+## 房间里的摆件不是配置表里的静态目标，按 action_id 现算一条定义
+func _dynamic_def(action_id: String) -> Dictionary:
+	if not RoomStateManager.is_furniture_action(action_id):
+		return {}
+	var p := RoomStateManager.parse_furniture_action(action_id)
+	if p.is_empty():
+		return {}
+	var room := String(p["room"])
+	var cell: Vector2i = p["cell"]
+	var placed := RoomStateManager.furniture_at(room, cell)
+	if placed.is_empty():
+		return {}
+	var item_id := String(placed.get("item", ""))
+	var meta: Dictionary = TYPE_DEFS["furniture"]
+	return {
+		"action_id": action_id,
+		"action_type": "furniture",
+		"category": String(meta.get("category", CATEGORY_FUNCTIONAL)),
+		"room": room,
+		"prop": item_id,
+		"cell": cell,
+		"prompt": "搬走%s" % InventoryManager.item_name(item_id),
+		"text": "",
+		"facility": "",
+		"container": "",
+		"business": String(meta.get("business", "")),
+		"save_field": String(meta.get("save", "room_state")),
+		"ok_text": String(meta.get("ok", "")),
+		"fail_text": String(meta.get("fail", "")),
+		"known_type": true,
+	}
+
+
 func action_ids() -> Array:
 	ensure_loaded()
 	return _order.duplicate()
@@ -376,6 +416,8 @@ func _service_of(action_type: String) -> String:
 			return "EconomyManager + InventoryManager + HUD"
 		"knowledge":
 			return "CropManager（图鉴）"
+		"wardrobe", "fireplace", "furniture":
+			return "RoomStateManager"
 		"pet":
 			return "宠物系统（D9）"
 		"dialogue":
@@ -395,6 +437,10 @@ func _prerequisite_text(d: Dictionary) -> String:
 			return "设施必须是料理台或炉灶"
 		"container", "grain_storage":
 			return "容器已开放"
+		"fireplace":
+			return "房间必须有壁炉"
+		"furniture":
+			return "这一格确实摆着家具"
 		_:
 			return "无"
 
@@ -416,6 +462,11 @@ func _fail_text_of(d: Dictionary) -> String:
 func validate(action_id: String, ctx: Dictionary = {}) -> Dictionary:
 	ensure_loaded()
 	if not _defs.has(action_id):
+		if RoomStateManager.is_furniture_action(action_id):
+			var dyn := _dynamic_def(action_id)
+			if dyn.is_empty():
+				return {"ok": false, "reason": "这里没有摆家具"}
+			return {"ok": true, "reason": ""}
 		return {"ok": false, "reason": "没有这个交互目标：%s" % action_id}
 	var d: Dictionary = _defs[action_id]
 	if not bool(d.get("known_type", true)):
@@ -425,6 +476,10 @@ func validate(action_id: String, ctx: Dictionary = {}) -> Dictionary:
 		"sleep":
 			if String(ctx.get("room", d.get("room", ""))) != "house":
 				return {"ok": false, "reason": String(d.get("fail_text", "这里没有床，得回农舍睡"))}
+		"fireplace":
+			var froom := String(ctx.get("room", d.get("room", "")))
+			if not RoomStateManager.has_fireplace(froom):
+				return {"ok": false, "reason": String(d.get("fail_text", "这里没有壁炉"))}
 		"kitchen":
 			var fac := String(ctx.get("facility", d.get("facility", "")))
 			if fac == "":
@@ -445,7 +500,7 @@ func validate(action_id: String, ctx: Dictionary = {}) -> Dictionary:
 ## target 可以直接给 action_id，也可以只给 action_type（旧调用方兼容）
 func request_by(target: Dictionary, ctx: Dictionary = {}) -> Dictionary:
 	var aid := String(target.get("action_id", ""))
-	if aid != "" and has(aid):
+	if aid != "" and (has(aid) or RoomStateManager.is_furniture_action(aid)):
 		return request(aid, ctx)
 	var atype := String(target.get("action_type", target.get("action", "")))
 	var room := String(ctx.get("room", target.get("room", "")))
@@ -467,6 +522,8 @@ func request(action_id: String, ctx: Dictionary = {}) -> Dictionary:
 	ensure_loaded()
 	var chk := validate(action_id, ctx)
 	var d := definition(action_id)
+	if d.is_empty():
+		d = _dynamic_def(action_id)
 	if not bool(chk.get("ok", false)):
 		var fail := String(chk.get("reason", "现在用不了"))
 		if fail == "":
@@ -479,6 +536,17 @@ func request(action_id: String, ctx: Dictionary = {}) -> Dictionary:
 	if ok:
 		interaction_done.emit(action_id, true, String(d.get("category", "")))
 	return res
+
+
+## 容器面板：能开独立容器就开，不能就退回仓库面板（保持旧行为）
+func _open_container(cid: String) -> bool:
+	if panel_spy.is_valid():
+		panel_spy.call("container:%s" % cid)
+		return true
+	if GameManager.hud != null and GameManager.hud.has_method("open_container"):
+		GameManager.hud.call("open_container", cid)
+		return true
+	return false
 
 
 ## UI 只发这个：打开面板一律通过这里，避免 UI 直接改业务数据
@@ -530,8 +598,8 @@ func _dispatch(d: Dictionary, ctx: Dictionary) -> Dictionary:
 			var cid := String(d.get("container", ""))
 			if cid == "":
 				cid = String(ctx.get("container", ""))
-			if cid != "":
-				GameManager.notify("打开%s" % _container_name(cid))
+			if cid != "" and _open_container(cid):
+				return _ok(d, "打开%s" % _container_name(cid))
 			_open_panel("warehouse")
 			return _ok(d)
 		"grain_storage":
@@ -547,6 +615,22 @@ func _dispatch(d: Dictionary, ctx: Dictionary) -> Dictionary:
 		"knowledge":
 			_open_panel("codex")
 			return _ok(d)
+		"wardrobe":
+			var wear := RoomStateManager.cycle_outfit()
+			if GameManager.player != null and GameManager.player.has_method("refresh_outfit"):
+				GameManager.player.call("refresh_outfit")
+			return _ok(d, String(wear.get("message", "")))
+		"fireplace":
+			var room := String(ctx.get("room", d.get("room", "")))
+			var lit := RoomStateManager.toggle_fireplace(room)
+			if not bool(lit.get("ok", false)):
+				return {"ok": false, "action_id": String(d.get("action_id", "")), "message": String(lit.get("message", "")), "category": String(d.get("category", "")), "handled": false}
+			return _ok(d, String(lit.get("message", "")))
+		"furniture":
+			var moved := RoomStateManager.remove_furniture_action(String(d.get("action_id", "")))
+			if not bool(moved.get("ok", false)):
+				return {"ok": false, "action_id": String(d.get("action_id", "")), "message": String(moved.get("message", "")), "category": String(d.get("category", "")), "handled": false}
+			return _ok(d, String(moved.get("message", "")))
 		_:
 			# narrative：只给配置文案，绝不改库存/资金/时间
 			var text := String(ctx.get("text", d.get("text", "")))
