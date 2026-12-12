@@ -69,7 +69,7 @@ func _collect() -> Dictionary:
 		"kitchen": KitchenManager.serialize(),
 		"soil": SoilManager.serialize(),
 		"buildings": BuildingManager.serialize(),
-		# 容器数据块（D3）：数量与旧 inventory 块一致，额外记录来源/品质元信息与预留
+		# 容器数据块（D3）：数量与旧 inventory 块一致，额外记录来源/品质元信息、预留与产出批次
 		"containers": InventoryManager.serialize_containers(),
 		"batches": {},
 		"player": player_pos,
@@ -219,6 +219,8 @@ func load_game(slot: int) -> Dictionary:
 	InventoryManager.deserialize(migrated.get("inventory", {}))
 	InventoryManager.deserialize_containers(migrated.get("containers", {}))
 	KitchenManager.deserialize(migrated.get("kitchen", {}))
+	# D4：老档只有 kitchen.made_at（没有批次信息），迁移时补一条 legacy 批次，created 沿用旧记录、不伪造历史
+	InventoryManager.apply_legacy_made_at(KitchenManager.made_at)
 	EconomyManager.deserialize(migrated.get("economy", {}))
 	BuildingManager.deserialize(migrated.get("buildings", {}))
 	GameManager.touch_mode = bool(migrated.get("touch_mode", false))
