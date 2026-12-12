@@ -16,3 +16,6 @@ assets/
 # 系统文件
 .DS_Store
 Thumbs.db
+
+# Godot 4.4+ 资源 UID（随机器生成，不入库）
+*.uid
