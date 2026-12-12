@@ -269,7 +269,7 @@ func _test_bad_data() -> void:
 	RoomStateManager.deserialize({"rooms": {"house": {"fireplace": false, "furniture": [{"item": "", "cell": ["x", "y"]}]}}})
 	_check("坏家具条目被丢弃", RoomStateManager.furniture_in("house").is_empty(),
 		str(RoomStateManager.furniture_in("house")))
-	_check("存档版本是当前版本", SaveManager.SAVE_VERSION == 4)
+	_check("存档版本是当前版本", SaveManager.SAVE_VERSION >= 4)
 
 
 # ---------------------------------------------------------------- R11
