@@ -18,7 +18,7 @@ extends Node
 signal saved(slot: int)
 signal loaded(slot: int)
 
-const SAVE_VERSION := 5
+const SAVE_VERSION := 6
 ## 支持从哪些旧版本迁移（低于此版本一律当 v1 处理）
 const MIN_MIGRATABLE_VERSION := 1
 const SAVE_DIR := "user://saves"
@@ -134,6 +134,8 @@ func _collect() -> Dictionary:
 		"journal": JournalManager.serialize(),
 		"codex": CodexManager.serialize(),
 		"research": ResearchManager.serialize(),
+		# D9：宠物实例（亲密度 / 饥饿表现 / 冷却 / 当日次数 / 行为）
+		"pets": PetManager.serialize(),
 		# 容器数据块（D3）：数量与旧 inventory 块一致，额外记录来源/品质元信息、预留与产出批次
 		"containers": InventoryManager.serialize_containers(),
 		"batches": {},
@@ -190,6 +192,15 @@ func _migrate_4_to_5(data: Dictionary) -> Dictionary:
 	return out
 
 
+## v5 → v6：补 pets 块。老档一律从「刚认识、吃饱、没互动过」开始，不补造互动记录。
+func _migrate_5_to_6(data: Dictionary) -> Dictionary:
+	var out: Dictionary = data.duplicate(true)
+	if not out.has("pets"):
+		out["pets"] = {"version": 1, "pets": {}}
+	out["version"] = 6
+	return out
+
+
 func _migrate_step(data: Dictionary, from_version: int) -> Dictionary:
 	var out: Dictionary = data.duplicate(true)
 	match from_version:
@@ -201,6 +212,8 @@ func _migrate_step(data: Dictionary, from_version: int) -> Dictionary:
 			out = _migrate_3_to_4(out)
 		4:
 			out = _migrate_4_to_5(out)
+		5:
+			out = _migrate_5_to_6(out)
 	return out
 
 
@@ -479,7 +492,7 @@ func validate_save_data(data: Dictionary) -> Dictionary:
 			return _res(false, CODE_DATA_INVALID, "资金字段类型错误")
 		if float(eco["money"]) < 0.0 or float(eco["money"]) > 1000000000.0:
 			return _res(false, CODE_DATA_INVALID, "资金数值越界")
-	for optional in ["containers", "room_state", "weather", "kitchen", "batches", "npcs", "journal", "codex", "research"]:
+	for optional in ["containers", "room_state", "weather", "kitchen", "batches", "npcs", "journal", "codex", "research", "pets"]:
 		if data.has(optional) and typeof(data[optional]) != TYPE_DICTIONARY:
 			return _res(false, CODE_DATA_INVALID, "存档数据块类型错误：%s" % optional, {"key": optional})
 	return _res(true, CODE_OK, "")
@@ -527,6 +540,8 @@ func apply_save_data(data: Dictionary) -> Dictionary:
 	JournalManager.deserialize(data.get("journal", {}))
 	CodexManager.deserialize(data.get("codex", {}))
 	ResearchManager.deserialize(data.get("research", {}))
+	# D9：宠物（老档没有这块时按「刚认识、吃饱」处理）
+	PetManager.deserialize(data.get("pets", {}))
 	GameManager.touch_mode = bool(data.get("touch_mode", false))
 	var p: Dictionary = data.get("player", {})
 	if GameManager.player != null:
@@ -678,6 +693,8 @@ func start_new_game() -> void:
 	JournalManager.reset_new_game()
 	CodexManager.reset_new_game()
 	ResearchManager.reset_new_game()
+	# D9：新游戏清空宠物亲密度、饥饿表现、冷却与当日次数
+	PetManager.reset_new_game()
 	InventoryManager.add_item("seed_wheat", 6)
 	InventoryManager.add_item("seed_carrot", 4)
 	InventoryManager.add_item("seed_lettuce", 4)
