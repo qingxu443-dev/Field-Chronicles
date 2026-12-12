@@ -4,9 +4,11 @@
 #   - 没有素材时：回退到 tools/gen_assets.gd 生成程序化占位美术
 # 用法：  pwsh -File tools/bootstrap.ps1            # 打包/生成资源 + 导入
 #         pwsh -File tools/bootstrap.ps1 -Test     # 再跑一遍自动化测试
+#         pwsh -File tools/bootstrap.ps1 -Test -SkipArt  # 跳过需要授权素材包的美术一致性测试
 
 param(
     [switch]$Test,
+    [switch]$SkipArt,
     [string]$Godot = $env:GODOT
 )
 
@@ -81,8 +83,18 @@ if ($Test) {
     & $exe --headless --path $root res://tests/test_d6_integration.tscn
     Write-Host "[bootstrap] 运行 UI 冒烟测试 ..."
     & $exe --headless --path $root res://tests/ui_smoke.tscn
-    Write-Host "[bootstrap] 运行美术素材一致性测试 ..."
-    & $exe --headless --path $root res://tests/test_art_assets.tscn
+    if ($SkipArt) {
+        Write-Host "[bootstrap] 跳过 test_art_assets（-SkipArt；该套件需要本地授权素材包）"
+    } else {
+        Write-Host "[bootstrap] 运行美术素材一致性测试 ..."
+        & $exe --headless --path $root res://tests/test_art_assets.tscn
+    }
+    Write-Host "[bootstrap] 运行施工订单测试 ..."
+    & $exe --headless --path $root res://tests/test_construction.tscn
+    Write-Host "[bootstrap] 运行 NPC 身份与家庭关系测试 ..."
+    & $exe --headless --path $root res://tests/test_npc_identity.tscn
+    Write-Host "[bootstrap] 运行工具耐久与水壶测试 ..."
+    & $exe --headless --path $root res://tests/test_tools.tscn
 }
 
 Write-Host "[bootstrap] 现在可以用编辑器打开 project.godot 按 F5，或执行："

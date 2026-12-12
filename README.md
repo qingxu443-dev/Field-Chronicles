@@ -2,7 +2,7 @@
 
 # 沃野纪事 · Field Chronicles
 
-**2D 俯视角深度农业模拟经营 · 初步可玩版本 v0.6.1**
+**2D 俯视角深度农业模拟经营 · 初步可玩版本 v0.6.7**
 
 Godot 4.7.2 / GDScript / 1280×720 基准 / PC + Android 同一套逻辑
 
@@ -24,7 +24,7 @@ Godot 4.7.2 / GDScript / 1280×720 基准 / PC + Android 同一套逻辑
 ```powershell
 # Windows
 pwsh -File tools/bootstrap.ps1                 # 有 assets/packs 走正式素材，否则生成占位美术 + 导入
-pwsh -File tools/bootstrap.ps1 -Test           # 顺便跑 18 套测试（含美术一致性）
+pwsh -File tools/bootstrap.ps1 -Test           # 顺便跑 21 套测试（含美术一致性）
 ```
 
 ```bash
@@ -35,6 +35,9 @@ bash tools/bootstrap.sh --test
 素材包就位方式：把五个包含 `PNG/native/` 与 `LICENSE.txt` 的素材包解到
 `assets/packs/{core,seasons,orchard,forest,house}/native/`，再跑一次脚本。
 素材总览图与映射清单可用 `python3 tools/make_art_docs.py` 重新生成到 `docs/art/`。
+
+GitHub Actions 在干净克隆中运行 20 套逻辑测试（美术一致性测试需要本地授权素材包，CI 用
+`--skip-art` 跳过）；有素材包时本地应跑完整 21 套。
 
 ## 一、如何运行
 

@@ -3,8 +3,19 @@
 # 本仓库不提交 art/*.png，也不提交 assets/ 下的素材原件（授权禁止再分发）。
 #   - assets/packs 就位时：调 tools/pack_assets.gd，把正式像素素材合成为 art/ 图集
 #   - 没有素材时：回退到 tools/gen_assets.gd 生成程序化占位美术
-# 用法： bash tools/bootstrap.sh [--test]
+# 用法： bash tools/bootstrap.sh [--test] [--skip-art]
+#   --skip-art 只跳过 test_art_assets（该套件需要本地授权素材包，CI 无包时使用）
 set -euo pipefail
+
+RUN_TESTS=0
+SKIP_ART=0
+for arg in "$@"; do
+  case "$arg" in
+    --test) RUN_TESTS=1 ;;
+    --skip-art) SKIP_ART=1 ;;
+    *) echo "未知参数：$arg（支持 --test / --skip-art）" >&2; exit 2 ;;
+  esac
+done
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
@@ -37,7 +48,7 @@ echo "[bootstrap] 2/2 导入资源 ..."
 
 echo "[bootstrap] 完成，art/ 下共 $(ls -1 art/*.png | wc -l | tr -d ' ') 张图集。"
 
-if [ "${1:-}" = "--test" ]; then
+if [ "$RUN_TESTS" = 1 ]; then
   "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_runner.tscn
   "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_migration.tscn
   "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_containers.tscn
@@ -55,7 +66,14 @@ if [ "${1:-}" = "--test" ]; then
   "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_save_transfer.tscn
   "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_d6_integration.tscn
   "$GODOT_BIN" --headless --path "$ROOT" res://tests/ui_smoke.tscn
-  "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_art_assets.tscn
+  if [ "$SKIP_ART" = 1 ]; then
+    echo "[bootstrap] 跳过 test_art_assets（--skip-art；该套件需要本地授权素材包）"
+  else
+    "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_art_assets.tscn
+  fi
+  "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_construction.tscn
+  "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_npc_identity.tscn
+  "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_tools.tscn
 fi
 
 echo "[bootstrap] 现在可以 F5 运行，或： \"$GODOT_BIN\" --path \"$ROOT\""
