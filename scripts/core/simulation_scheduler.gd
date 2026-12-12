@@ -1,7 +1,7 @@
 extends Node
 ## SimulationScheduler —— 集中式模拟调度
-## 时间推进每 10 游戏分钟触发一次：先算土壤湿度，再统一算所有作物生长
-## 每株作物没有独立的 _process，避免规模扩大后卡顿
+## 时间推进每 10 游戏分钟触发一次：先结算设施批处理，再算土壤湿度，最后统一算所有作物生长。
+## 每台设施/作物没有独立的 _process，也不各自订阅分钟事件，避免规模扩大后卡顿。
 
 signal tick_done
 
@@ -20,6 +20,11 @@ func simulate(minutes: int) -> void:
 	last_tick_minutes = minutes
 	var temp := WeatherManager.get_temperature()
 	var raining := WeatherManager.is_raining()
+	# P4：设施先结算，后续水网可以在同一 tick 内先灌溉、再让作物读取新湿度。
+	# 这里只调用唯一的设施批处理入口；没有任何设施独立 _process/Timer。
+	if is_instance_valid(FacilitySimulationService) \
+			and FacilitySimulationService.has_method("simulate_tick"):
+		FacilitySimulationService.simulate_tick(minutes, TimeManager.get_world_minutes_total())
 	SoilManager.simulate(float(minutes), temp, raining)
 	CropManager.grow_pass(float(minutes), temp)
 	tick_done.emit()

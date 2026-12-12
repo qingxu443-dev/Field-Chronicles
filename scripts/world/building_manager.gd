@@ -51,6 +51,8 @@ func spawn_all(parent: Node2D) -> void:
 	if instances.is_empty() and placements.is_empty():
 		_default_placements()
 	_rebuild()
+	# 开局默认建筑没有逐个 place 信号；整批重建后让网络/调度服务同步一次。
+	facilities_reloaded.emit()
 
 
 func _default_placements() -> void:
