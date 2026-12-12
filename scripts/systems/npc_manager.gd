@@ -12,6 +12,8 @@ extends Node
 signal npc_state_changed(npc_id: String)
 signal dialogue_changed(npc_id: String)
 signal quest_changed(quest_id: String, state: String)
+## D8：一次性对话真正谈完（供日记记录「重要对话」，下方 dialogue_changed 只管面板刷新）
+signal dialogue_completed(npc_id: String, dialogue_id: String)
 
 const NPCS_PATH := "res://data/npcs.json"
 const DIALOGUES_PATH := "res://data/dialogues.json"
@@ -362,12 +364,15 @@ func choose(npc_id: String, choice_index: int) -> Dictionary:
 		if not done.has(did):
 			done.append(did)
 		st["completed"] = done
+	var pending_repeat := String(pending.get("repeat", "always"))
 	var cds: Dictionary = st.get("cooldowns", {})
 	cds[did] = TimeManager.world_minutes_total
 	st["cooldowns"] = cds
 	st["last_talk"] = TimeManager.world_minutes_total
 	pending = {}
 	dialogue_changed.emit(npc_id)
+	if String(pending_repeat) == "once":
+		dialogue_completed.emit(npc_id, did)
 	return {"ok": true, "code": "OK", "message": "；".join(texts) if not texts.is_empty() else "说完了。"}
 
 
