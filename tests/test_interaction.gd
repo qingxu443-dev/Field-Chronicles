@@ -1,5 +1,5 @@
 extends Node
-## D5 统一交互路由测试：27 个目标矩阵（D7 起两条 NPC 对话改为按日程条件的目标） / 唯一性 / 分类 / 条件校验 / 反馈 / 出口保护 / 家具占位
+## D5 统一交互路由测试：27 个目标矩阵（D7 两条 NPC 对话、D8 书桌日记改为真实功能入口） / 唯一性 / 分类 / 条件校验 / 反馈 / 出口保护 / 家具占位
 ## 运行：godot --headless --path <project> res://tests/test_interaction.tscn
 
 var passed := 0
@@ -9,7 +9,7 @@ var modes: Array = []
 var exit_hits := 0
 
 const ROOMS := ["house", "warehouse", "shop"]
-const NARRATIVE_ONLY := ["say", "wardrobe", "fireplace", "music", "journal", "pet", "dialogue", "deed_archive", "market_board", "variety_showcase"]
+const NARRATIVE_ONLY := ["say", "wardrobe", "fireplace", "music", "pet", "dialogue", "deed_archive", "market_board", "variety_showcase"]
 
 
 func _ready() -> void:
@@ -121,7 +121,7 @@ func _test_types() -> void:
 			narrative += 1
 	_check("所有 action_type 都在白名单", bad_type == 0, "越界 %d" % bad_type)
 	_check("所有目标都有合法分类", bad_cat == 0, "非法 %d" % bad_cat)
-	_check("功能类 18 个 / 叙事类 9 个（D6 衣柜/壁炉转功能，D7 两条 NPC 对话转条件目标）", functional == 18 and narrative == 9, "%d/%d" % [functional, narrative])
+	_check("功能类 19 个 / 叙事类 8 个（D6 衣柜/壁炉、D7 两条 NPC 对话、D8 书桌日记都转功能）", functional == 19 and narrative == 8, "%d/%d" % [functional, narrative])
 	var exit_cat := true
 	for r in ROOMS:
 		var d := InteractionRouter.definition("%s_door" % String(r))
