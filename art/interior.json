@@ -1,4 +1,8 @@
 {
+ "_meta": {
+  "atlas_md5": "b76ab57d71d035f455ae6a4e30a83ea2",
+  "version": 3
+ },
  "armchair_brown": [
   0,
   0
@@ -202,6 +206,10 @@
  "piano": [
   320,
   96
+ ],
+ "piano#wide": [
+  192,
+  256
  ],
  "potted_plant": [
   352,

@@ -20,6 +20,8 @@ var entities: Node2D = null
 var _defs: Dictionary = {}
 var _atlas: Texture2D = null
 var _rects: Dictionary = {}
+var _atlas_meta: Dictionary = {}
+var _atlas_mismatch := false
 var _tile_set: TileSet = null
 var _interactables: Array = []
 ## D6：房间状态（家具 / 环境光）
@@ -96,6 +98,8 @@ func build(id: String) -> bool:
 	_build_walls()
 	_build_props()
 	_build_door()
+	if _atlas_mismatch:
+		GameManager.notify("室内素材版本不一致：图集和清单不是同一次打包，建议整包重装")
 	_build_bounds()
 	_apply_room_state()
 	# D11：季节主题染色（只改视觉，一次性设好 modulate）
@@ -152,12 +156,24 @@ func _load_atlas() -> bool:
 	if typeof(data) != TYPE_DICTIONARY:
 		return false
 	_rects.clear()
+	_atlas_meta = {}
 	for k in data.keys():
 		var key := String(k)
+		if key.begins_with("_"):
+			if key == "_meta" and typeof(data[k]) == TYPE_DICTIONARY:
+				_atlas_meta = (data[k] as Dictionary).duplicate(true)
+			continue
 		var p: Array = data[k]
 		# 宽版家具（键名带 #wide）是 64×32 的整块图，不是一块 32×32 瓦片
 		var w := T * 2 if key.ends_with("#wide") else T
 		_rects[key] = Rect2(int(p[0]), int(p[1]), w, T)
+	# 图集指纹校验：png 和 json 必须来自同一次打包
+	var expect := String(_atlas_meta.get("atlas_md5", ""))
+	if expect != "":
+		var actual := FileAccess.get_md5(ATLAS_PATH)
+		_atlas_mismatch = actual != expect
+		if _atlas_mismatch:
+			push_error("[interior] 室内图集与清单版本不一致（png=%s / json=%s），请整包重装 art/ 目录" % [actual, expect])
 	return true
 
 
@@ -230,7 +246,7 @@ func _build_walls() -> void:
 ## 大件家具（床/沙发/桌椅/地毯/操作台）在数据里占两格：右格镜像左格，
 ## 两格拼起来是一张完整的双人床/长沙发，而不是两张单人床并排。
 const WIDE_PREFIX := ["bed_", "sofa_", "table_wood", "dining_table_set", "rug_",
-	"kitchen_counter", "dresser", "wardrobe"]
+	"kitchen_counter", "dresser", "wardrobe", "piano"]
 
 
 func _is_wide(name: String) -> bool:
@@ -292,7 +308,11 @@ func _build_props() -> void:
 			var kind := _theme_kind(name)
 			if kind != "":
 				_theme_nodes.append({"node": spr, "kind": kind})
-		if bool(item.get("solid", true)):
+		# 只有真的画出来的家具才挡路：贴图缺失的摆件若仍加碰撞，就成了
+		# 「看不见却走不过去」的空白墙（老存档/贴图对不上时最容易踩到）
+		if spr == null:
+			push_warning("[interior] %s 的贴图缺失，已跳过碰撞（不生成隐形墙）" % name)
+		elif bool(item.get("solid", true)):
 			for i in maxi(run if wide else 1, 1):
 				_add_circle_body(Vector2((cell.x + i) * T + T * 0.5, cell.y * T + T * 0.5) + Vector2(0, 6), 11.0)
 		if item.has("action_type") or item.has("action"):
@@ -509,11 +529,16 @@ func refresh_furniture() -> void:
 		var sprite_name := String(RoomStateManager.furniture_def(item_id).get("sprite", ""))
 		var pos := Vector2(cell.x * T + T * 0.5, cell.y * T + T * 0.5)
 		var spr := _spawn_sprite_in(entities, sprite_name, pos)
+		if spr == null:
+			# 存档里可能有当前版本已不认识的家具（旧档/删掉的物件）：
+			# 给一张木箱占位图，保证「看得见、能搬走」，而不是隐形挡路
+			spr = _spawn_sprite_in(entities, "box_wood", pos)
+			push_warning("[interior] 家具 %s 没有贴图 %s，用木箱占位" % [item_id, sprite_name])
 		if spr != null:
 			_furniture_nodes.append(spr)
-		var body := _add_circle_body(pos + Vector2(0, 6), 10.0)
-		if body != null:
-			_furniture_nodes.append(body)
+			var body := _add_circle_body(pos + Vector2(0, 6), 10.0)
+			if body != null:
+				_furniture_nodes.append(body)
 		_interactables.append({
 			"cell": cell,
 			"action": "furniture",

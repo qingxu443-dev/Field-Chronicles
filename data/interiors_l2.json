@@ -55,6 +55,30 @@
         "solid": false
       },
       {
+        "name": "window",
+        "cell": [
+          20,
+          1
+        ],
+        "solid": false
+      },
+      {
+        "name": "window_curtains",
+        "cell": [
+          21,
+          1
+        ],
+        "solid": false
+      },
+      {
+        "name": "wall_sconce",
+        "cell": [
+          22,
+          1
+        ],
+        "solid": false
+      },
+      {
         "name": "bed_red",
         "cell": [
           1,
@@ -90,22 +114,6 @@
         "text": "柜子里是过冬的厚衣服，还有一件没穿过的粗布外套。"
       },
       {
-        "name": "rug_red",
-        "cell": [
-          1,
-          3
-        ],
-        "solid": false
-      },
-      {
-        "name": "rug_red",
-        "cell": [
-          2,
-          3
-        ],
-        "solid": false
-      },
-      {
         "name": "fireplace",
         "cell": [
           6,
@@ -138,6 +146,13 @@
         "text": "弹了一段走调的小曲，屋外的猫叫了一声。"
       },
       {
+        "name": "piano",
+        "cell": [
+          17,
+          2
+        ]
+      },
+      {
         "name": "dresser",
         "cell": [
           18,
@@ -149,9 +164,24 @@
         "text": "橱柜里是腌菜坛子和半袋面粉。"
       },
       {
-        "name": "potted_plant",
+        "name": "bookshelf",
         "cell": [
-          14,
+          22,
+          2
+        ]
+      },
+      {
+        "name": "rug_red",
+        "cell": [
+          1,
+          3
+        ],
+        "solid": false
+      },
+      {
+        "name": "rug_red",
+        "cell": [
+          2,
           3
         ],
         "solid": false
@@ -169,6 +199,38 @@
           12,
           3
         ]
+      },
+      {
+        "name": "potted_plant",
+        "cell": [
+          14,
+          3
+        ],
+        "solid": false
+      },
+      {
+        "name": "rug_blue",
+        "cell": [
+          20,
+          3
+        ],
+        "solid": false
+      },
+      {
+        "name": "rug_blue",
+        "cell": [
+          21,
+          3
+        ],
+        "solid": false
+      },
+      {
+        "name": "rug_blue",
+        "cell": [
+          22,
+          3
+        ],
+        "solid": false
       },
       {
         "name": "table_wood",
@@ -232,6 +294,20 @@
         "prompt": "在炉灶上做菜"
       },
       {
+        "name": "table_wood",
+        "cell": [
+          20,
+          4
+        ]
+      },
+      {
+        "name": "chair_wood",
+        "cell": [
+          21,
+          4
+        ]
+      },
+      {
         "name": "fridge",
         "cell": [
           18,
@@ -241,6 +317,14 @@
         "action_id": "house_fridge",
         "prompt": "打开冰箱",
         "text": "冰箱里塞满了腌菜和鸡蛋。"
+      },
+      {
+        "name": "potted_plant",
+        "cell": [
+          23,
+          5
+        ],
+        "solid": false
       },
       {
         "name": "chair_wood",
@@ -271,6 +355,21 @@
         "name": "chair_wood",
         "cell": [
           6,
+          6
+        ]
+      },
+      {
+        "name": "potted_plant_dark",
+        "cell": [
+          20,
+          6
+        ],
+        "solid": false
+      },
+      {
+        "name": "armchair_brown",
+        "cell": [
+          22,
           6
         ]
       },
@@ -337,98 +436,6 @@
           9
         ],
         "solid": false
-      },
-      {
-        "name": "window",
-        "cell": [
-          20,
-          1
-        ],
-        "solid": false
-      },
-      {
-        "name": "window_curtains",
-        "cell": [
-          21,
-          1
-        ],
-        "solid": false
-      },
-      {
-        "name": "wall_sconce",
-        "cell": [
-          22,
-          1
-        ],
-        "solid": false
-      },
-      {
-        "name": "rug_blue",
-        "cell": [
-          20,
-          3
-        ],
-        "solid": false
-      },
-      {
-        "name": "rug_blue",
-        "cell": [
-          21,
-          3
-        ],
-        "solid": false
-      },
-      {
-        "name": "rug_blue",
-        "cell": [
-          22,
-          3
-        ],
-        "solid": false
-      },
-      {
-        "name": "bookshelf",
-        "cell": [
-          22,
-          2
-        ]
-      },
-      {
-        "name": "table_wood",
-        "cell": [
-          20,
-          4
-        ]
-      },
-      {
-        "name": "chair_wood",
-        "cell": [
-          21,
-          4
-        ]
-      },
-      {
-        "name": "potted_plant",
-        "cell": [
-          23,
-          5
-        ],
-        "solid": false
-      },
-      {
-        "name": "potted_plant_dark",
-        "cell": [
-          20,
-          6
-        ],
-        "solid": false
-      },
-      {
-        "name": "armchair_brown",
-        "cell": [
-          22,
-          6
-        ]
       }
     ]
   }

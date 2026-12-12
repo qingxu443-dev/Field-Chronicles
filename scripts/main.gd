@@ -67,6 +67,10 @@ func _bootstrap() -> void:
 				player.position = WorldManager.cell_to_world(cell + Vector2i(0, 1))
 				break
 	# 调试：打印三栋新建筑工地的清障需求
+	# 调试：连发一串提示，验证提示条上限与合并
+	if _has_arg("--toast-test"):
+		for i in 8:
+			GameManager.notify("开垦了一块砂土")
 	if _has_arg("--site-info"):
 		for pid in ["workshop_build", "storage_build", "workroom_build"]:
 			print("[site] %s -> %s" % [pid, str(ConstructionManager.site_info(pid))])
@@ -201,6 +205,10 @@ func _setup_demo() -> void:
 				player.position = WorldManager.cell_to_world(cell + Vector2i(0, 1))
 				break
 	# 调试：打印三栋新建筑工地的清障需求
+	# 调试：连发一串提示，验证提示条上限与合并
+	if _has_arg("--toast-test"):
+		for i in 8:
+			GameManager.notify("开垦了一块砂土")
 	if _has_arg("--site-info"):
 		for pid in ["workshop_build", "storage_build", "workroom_build"]:
 			print("[site] %s -> %s" % [pid, str(ConstructionManager.site_info(pid))])
@@ -219,6 +227,8 @@ func _setup_demo() -> void:
 			TimeManager.season = int(pair[1])
 			world.call("_on_season_started", int(pair[1]))
 	# 室内机位：--in-house / --in-warehouse / --in-shop 直接进屋取景
+	if _has_arg("--house-l2"):
+		InteriorEnvironment.apply_expansion(1)
 	if _has_arg("--in-house"):
 		_enter_building("house")
 	elif _has_arg("--in-warehouse"):

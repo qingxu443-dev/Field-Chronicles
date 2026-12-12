@@ -178,6 +178,9 @@ func _test_interior_manifest() -> void:
 		if opaque < T * T * 0.05:
 			missing.append(name + "(空块)")
 	_check("室内清单覆盖房间用到的全部 %d 个名称" % used.size(), missing.is_empty(), "缺: %s" % str(missing))
+	var meta: Dictionary = (man.get("_meta", {}) as Dictionary)
+	_check("室内清单带图集指纹", String(meta.get("atlas_md5", "")) == FileAccess.get_md5("res://art/interior.png"),
+		String(meta.get("atlas_md5", "")))
 
 
 func _test_item_icons() -> void:
@@ -347,7 +350,7 @@ func _test_wide_furniture() -> void:
 		_check("interior.json + interior.png 可用", false)
 		return
 	var need := ["bed_red", "bed_blue", "sofa_red", "sofa_blue", "rug_red", "rug_blue",
-		"table_wood", "kitchen_counter", "dining_table_set"]
+		"table_wood", "kitchen_counter", "dining_table_set", "piano"]
 	var miss: Array = []
 	var seam: Array = []
 	for name in need:

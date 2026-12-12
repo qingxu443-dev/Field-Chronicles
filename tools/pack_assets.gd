@@ -955,6 +955,9 @@ func _pack_interior() -> void:
 		manifest[String(item[0]) + "#wide"] = [col * T, row * T]
 		wide_i += 1
 	save(im, "interior.png")
+	# 给清单盖一个图集指纹：以后图集和清单被拆开替换（比如只手拷了 json 或 png），
+	# 游戏里能立刻报「素材版本不一致」，而不是把钢琴画成花盆
+	manifest["_meta"] = {"atlas_md5": FileAccess.get_md5(OUT + "interior.png"), "version": 3}
 	var f := FileAccess.open(OUT + "interior.json", FileAccess.WRITE)
 	if f == null:
 		printerr("[pack] 无法写入 art/interior.json")
@@ -975,12 +978,46 @@ const WIDE_ITEMS := [
 	["table_wood", "table", Color8(168, 118, 74), Color8(117, 61, 42)],
 	["kitchen_counter", "counter", Color8(241, 237, 222), Color8(149, 124, 107)],
 	["dining_table_set", "dining", Color8(209, 177, 117), Color8(117, 61, 42)],
+	["piano", "piano", Color8(240, 238, 228), Color8(34, 32, 40)],
 ]
 
 const INK := Color8(38, 20, 26)
 const PILLOW := Color8(252, 252, 252)
 const PILLOW_SH := Color8(214, 208, 198)
 const WOOD := Color8(179, 145, 86)
+
+
+## 钢琴俯视：整块深色琴身 + 下沿一排白键与黑键，不再是一格 32×32 的小键盘
+func _draw_piano(im: Image, main: Color, dark: Color) -> void:
+	var w := im.get_width()
+	var h := im.get_height()
+	# 琴身
+	for y in range(2, h - 5):
+		for x in range(2, w - 2):
+			_px(im, x, y, dark)
+	# 掀开的琴盖高光
+	for x in range(3, w - 3):
+		_px(im, x, 3, dark.lightened(0.22))
+	# 谱架
+	for x in range(6, w - 6):
+		_px(im, x, 6, Color8(96, 92, 104))
+		_px(im, x, 7, Color8(58, 54, 66))
+	# 键盘：白键铺底，黑键按 2-3 的节奏落在上半截
+	for x in range(3, w - 3):
+		for y in range(h - 5, h - 2):
+			_px(im, x, y, main)
+	# 白键之间露一道缝，读起来才是琴键而不是栅栏
+	for x in range(3, w - 3):
+		_px(im, x, h - 2, Color8(196, 192, 182))
+	var key_x := 5
+	while key_x < w - 4:
+		for y in range(h - 5, h - 3):
+			_px(im, key_x, y, dark)
+		key_x += 3
+	# 两侧琴腿
+	for y in range(h - 2, h):
+		for x in [3, 4, w - 5, w - 4]:
+			_px(im, x, y, dark)
 
 
 func _wide_art(_name: String, kind: String, main: Color, dark: Color) -> Image:
@@ -997,6 +1034,7 @@ func _wide_art(_name: String, kind: String, main: Color, dark: Color) -> Image:
 		"table": _draw_table(im, main, dark)
 		"counter": _draw_counter(im, main, dark)
 		"dining": _draw_dining(im, main, dark)
+		"piano": _draw_piano(im, main, dark)
 		_:
 			return null
 	# 外描边：整块共用一圈，拼起来不会有中缝

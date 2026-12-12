@@ -213,6 +213,18 @@ func _ready() -> void:
 	_check("冬季作物染色偏冷", world.call("_crop_tint", 3).b > world.call("_crop_tint", 3).r)
 	_check("春季作物不染色", world.call("_crop_tint", 0) == Color(1, 1, 1))
 
+	# 提示条：连续触发不该糊满屏幕，同一句要合并
+	for i in 8:
+		hud.call("show_toast", "开垦了一块砂土")
+	await get_tree().process_frame
+	var toast_count: int = (hud.get("_toasts") as Array).size()
+	_check("提示条最多 3 条", toast_count <= 3, "count=%d" % toast_count)
+	var merged := false
+	for txt in _toast_texts(toast_box):
+		if txt.contains("×"):
+			merged = true
+	_check("连续同句提示合并计数", merged)
+
 	# 触摸模式切换
 	hud.call("set_touch_mode", true)
 	await get_tree().process_frame

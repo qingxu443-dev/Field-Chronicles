@@ -308,9 +308,32 @@ func update_hud() -> void:
 	speed_button.text = TimeManager.get_speed_name()
 
 
+## 屏幕上最多同时叠 3 条提示：连续挥锄头时同一句话会合并成「… ×N」，
+## 而不是一条条往上堆，把整块屏幕糊住
+const MAX_TOASTS := 3
+var _toasts: Array = []
+
+
 func show_toast(text: String) -> void:
-	if toast_box == null:
+	if toast_box == null or text.strip_edges() == "":
 		return
+	_prune_toasts()
+	if not _toasts.is_empty():
+		var last: Dictionary = _toasts[_toasts.size() - 1]
+		if String(last.get("text", "")) == text and is_instance_valid(last.get("panel", null)):
+			last["n"] = int(last.get("n", 1)) + 1
+			var lbl: Label = last.get("label", null)
+			if lbl != null and is_instance_valid(lbl):
+				lbl.text = "%s ×%d" % [text, int(last["n"])]
+			var old_tw: Tween = last.get("tween", null)
+			if old_tw != null and old_tw.is_valid():
+				old_tw.kill()
+			last["tween"] = _fade_toast(last)
+			return
+	while _toasts.size() >= MAX_TOASTS:
+		var first: Dictionary = _toasts.pop_front()
+		if is_instance_valid(first.get("panel", null)):
+			(first["panel"] as Node).queue_free()
 	var panel := PanelContainer.new()
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color(0.12, 0.1, 0.07, 0.66)
@@ -330,10 +353,31 @@ func show_toast(text: String) -> void:
 	l.add_theme_constant_override("outline_size", 3)
 	panel.add_child(l)
 	toast_box.add_child(panel)
+	var entry := {"panel": panel, "label": l, "text": text, "n": 1, "tween": null}
+	entry["tween"] = _fade_toast(entry)
+	_toasts.append(entry)
+
+
+## 单条提示的生命周期：停留 1.8 秒 → 0.4 秒淡出 → 从列表里摘掉
+func _fade_toast(entry: Dictionary) -> Tween:
+	var panel: Control = entry.get("panel", null)
 	var tw := create_tween()
-	tw.tween_interval(2.4)
-	tw.tween_property(panel, "modulate:a", 0.0, 0.6)
-	tw.tween_callback(panel.queue_free)
+	tw.tween_interval(1.8)
+	tw.tween_property(panel, "modulate:a", 0.0, 0.4)
+	tw.tween_callback(func() -> void:
+		_toasts.erase(entry)
+		if is_instance_valid(panel):
+			panel.queue_free())
+	return tw
+
+
+## 清掉已经被别的途径销毁的条目，避免列表越攒越长
+func _prune_toasts() -> void:
+	var kept: Array = []
+	for e in _toasts:
+		if is_instance_valid((e as Dictionary).get("panel", null)):
+			kept.append(e)
+	_toasts = kept
 
 
 func set_prompt(text: String) -> void:
