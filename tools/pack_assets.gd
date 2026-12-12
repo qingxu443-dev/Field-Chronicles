@@ -104,6 +104,19 @@ func put(dst: Image, rel: String, ux: int, uy: int, tint: Color = Color(1, 1, 1,
 	place(dst, up(im, tint), ux * U * S, uy * U * S)
 
 
+## 底图 + 透明贴花叠合成一块不透明瓦片（用于「草皮上开小花」这类地表变体）
+func overlay_tile(dst: Image, base_rel: String, over_rel: String, ux: int, uy: int, tint: Color = Color(1, 1, 1, 1)) -> void:
+	var base := load_png(base_rel)
+	if base == null:
+		return
+	var tile := up(base, tint)
+	var over := load_png(over_rel)
+	if over != null:
+		var big := up(over)
+		tile.blend_rect(big, Rect2i(Vector2i.ZERO, big.get_size()), Vector2i.ZERO)
+	place(dst, tile, ux * T, uy * T)
+
+
 func blend(a: Image, b: Image, t: float) -> Image:
 	var o := a.duplicate() as Image
 	for y in o.get_height():
@@ -132,11 +145,11 @@ func _pack_terrain() -> void:
 
 func _pack_terrain_season(season: String, out_name: String) -> void:
 	var sd := "seasons/native/%s/" % season
-	var im := canvas(8 * T, 3 * T)
-	# 第一行：草地 ×3 / 泥土 / 土路 / 水面 ×2 / 河滩
-	put(im, sd + "grass_1.png", 0, 0)
-	put(im, sd + "grass_2.png", 1, 0)
-	put(im, sd + "grass_3.png", 2, 0)
+	var im := canvas(8 * T, 4 * T)
+	# 第一行：草地 ×3 / 泥土 / 土路 / 水面 ×2 / 河滩（草地整体提亮，1.0-A 要「明亮鲜活」）
+	put(im, sd + "grass_1.png", 0, 0, Color(1.08, 1.07, 1.0))
+	put(im, sd + "grass_2.png", 1, 0, Color(1.04, 1.05, 0.99))
+	put(im, sd + "grass_3.png", 2, 0, Color(0.99, 1.0, 0.97))
 	put(im, "orchard/native/floors/dirt.png", 3, 0)
 	put(im, sd + "dirt_path.png", 4, 0)
 	put(im, "forest/native/terrain/water_1.png", 5, 0)
@@ -160,6 +173,16 @@ func _pack_terrain_season(season: String, out_name: String) -> void:
 	put(im, "forest/native/terrain/water_1.png", 5, 2)
 	put(im, "forest/native/terrain/water_2.png", 6, 2)
 	put(im, "forest/native/terrain/path_edge_s.png", 7, 2)
+	# 第四行：扩展草地变体（明亮 / 基础 / 柔和 / 林下 / 草花 / 稀疏），同一区域可混搭 3 种以上
+	# 全部为不透明整块草皮（草花是「草皮上叠花」，不能留透明底，否则地表会出现空洞）
+	put(im, sd + "grass_1.png", 0, 3, Color(1.08, 1.06, 1.02))
+	put(im, sd + "grass_2.png", 1, 3)
+	put(im, sd + "grass_3.png", 2, 3)
+	put(im, sd + "grass_tall.png", 3, 3, Color(0.82, 0.9, 0.8))
+	overlay_tile(im, sd + "grass_2.png", sd + "flower_a.png", 4, 3)
+	put(im, sd + "grass_3.png", 5, 3, Color(0.96, 0.98, 1.0))
+	put(im, sd + "grass_1.png", 6, 3, Color(0.94, 0.98, 0.96))
+	put(im, sd + "grass_tall.png", 7, 3, Color(0.9, 0.94, 0.92))
 	save(im, out_name)
 
 
