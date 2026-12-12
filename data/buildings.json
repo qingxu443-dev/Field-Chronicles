@@ -3,8 +3,14 @@
     "id": "house",
     "name": "农舍",
     "sprite": "res://art/building_house.png",
-    "size": [5, 4],
-    "default_cell": [3, 4],
+    "size": [
+      5,
+      4
+    ],
+    "default_cell": [
+      3,
+      4
+    ],
     "interact": "enter",
     "prompt": "进屋（农舍）"
   },
@@ -12,8 +18,14 @@
     "id": "warehouse",
     "name": "仓库",
     "sprite": "res://art/building_warehouse.png",
-    "size": [5, 4],
-    "default_cell": [29, 6],
+    "size": [
+      5,
+      4
+    ],
+    "default_cell": [
+      29,
+      6
+    ],
     "interact": "enter",
     "prompt": "进入仓库"
   },
@@ -21,9 +33,66 @@
     "id": "shop",
     "name": "种子商店",
     "sprite": "res://art/building_shop.png",
-    "size": [4, 3],
-    "default_cell": [6, 26],
+    "size": [
+      4,
+      3
+    ],
+    "default_cell": [
+      6,
+      26
+    ],
     "interact": "enter",
     "prompt": "进店（种子商店）"
+  },
+  {
+    "id": "workshop",
+    "name": "工坊",
+    "sprite": "res://art/building_workshop.png",
+    "size": [
+      5,
+      4
+    ],
+    "default_cell": [
+      35,
+      18
+    ],
+    "interact": "enter",
+    "prompt": "进入工坊",
+    "default_enabled": false,
+    "build_via": "workshop_build"
+  },
+  {
+    "id": "storage",
+    "name": "储藏室",
+    "sprite": "res://art/building_storage.png",
+    "size": [
+      4,
+      3
+    ],
+    "default_cell": [
+      40,
+      10
+    ],
+    "interact": "enter",
+    "prompt": "进入储藏室",
+    "default_enabled": false,
+    "build_via": "house_storage_room"
+  },
+  {
+    "id": "workroom",
+    "name": "工作间",
+    "sprite": "res://art/building_workroom.png",
+    "size": [
+      4,
+      3
+    ],
+    "default_cell": [
+      35,
+      13
+    ],
+    "interact": "enter",
+    "prompt": "进入工作间",
+    "default_enabled": false,
+    "build_via": "house_workroom"
   }
 ]

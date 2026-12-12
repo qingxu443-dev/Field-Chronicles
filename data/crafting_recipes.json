@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "note": "工坊配方：材料在开工时扣，成品进待领取，玩家到木工台取走。",
+  "recipes": [
+    {
+      "id": "workshop_make_plank",
+      "name": "刨木板",
+      "station": "workbench",
+      "desc": "把原木刨成规整的木板，细木活都用得上。",
+      "cost": [{"item": "timber", "need": 2}],
+      "out": {"item": "plank", "n": 1},
+      "minutes": 120,
+      "requires_building": "workshop"
+    },
+    {
+      "id": "workshop_make_timber",
+      "name": "修整旧木料",
+      "station": "workbench",
+      "desc": "把捡来的旧木料修整成能用的木料。",
+      "cost": [{"item": "plank", "need": 1}],
+      "out": {"item": "timber", "n": 2},
+      "minutes": 90,
+      "requires_building": "workshop"
+    }
+  ]
+}

@@ -259,13 +259,13 @@ func _test_interiors() -> void:
 		for b in bdata:
 			if String(b.get("interact", "")) == "enter":
 				enters += 1
-	_check("三栋建筑的交互点都改成“进入”", enters == 3, "enter=%d" % enters)
+	_check("六栋建筑（3 默认 + 3 施工解锁）的交互点都是“进入”", enters == 6, "enter=%d" % enters)
 
 	var interior = preload("res://scripts/world/interior_world.gd").new()
 	var exited := [false]
 	interior.exit_requested.connect(func() -> void: exited[0] = true)
 
-	for id in ["house", "warehouse", "shop"]:
+	for id in ["house", "warehouse", "shop", "workshop", "storage", "workroom"]:
 		_check("%s 有房间定义" % id, (data as Dictionary).has(id))
 		var room: Dictionary = data[id]
 		var w := int(room["size"][0])

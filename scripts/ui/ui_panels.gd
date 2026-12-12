@@ -132,6 +132,7 @@ func _build() -> void:
 		"shop": _build_shop()
 		"market": _build_market()
 		"expand": _build_expand()
+		"craft": _build_craft()
 		"codex": _build_codex()
 		"journal": _build_journal()
 		"research": _build_research()
@@ -439,39 +440,216 @@ func _shop_row(tex: Texture2D, name_text: String, meta: String, buttons: Array, 
 
 ## D11：扩建与室内环境（地契箱打开）——先展示新边界 / 费用 / 材料，再原子扣除
 func _build_expand() -> void:
-	var st := InteriorEnvironment.expansion_status()
-	title.text = "扩建与室内环境 · 资金 %d 金币" % EconomyManager.money
+	title.text = "扩建与工坊 · 施工订单 · 资金 %d 金币" % EconomyManager.money
 	var v := _make_scroll()
+
 	v.add_child(_section("农舍现状"))
+	var st := InteriorEnvironment.expansion_status()
 	var cur: Array = st.get("current_size", [20, 11])
-	v.add_child(_hint("布局：%s · %d×%d 格 · 扩建等级 %d/%d" % [
+	v.add_child(_hint("布局：%s · %d×%d 格 · 扩建等级 %d/%d · 季节主题：%s" % [
 		"农舍（东厢）" if int(st.get("level", 0)) >= 1 else "农舍",
-		int(cur[0]), int(cur[1]), int(st.get("level", 0)), int(st.get("max_level", 1))]))
-	v.add_child(_hint("季节主题：%s（只改窗景、地毯与床品的配色，不加数值）" % InteriorEnvironment.theme_name()))
-	v.add_child(_hint("灯具：%s（开关只改局部光效，不耗燃料也不推进时间）" % InteriorEnvironment.lights_summary("house")))
+		int(cur[0]), int(cur[1]), int(st.get("level", 0)), int(st.get("max_level", 1)),
+		InteriorEnvironment.theme_name()]))
 
 	v.add_child(HSeparator.new())
-	v.add_child(_section("扩建方案：%s" % String(st.get("name", ""))))
-	v.add_child(_hint(String(st.get("description", ""))))
-	var size: Array = st.get("size", [24, 11])
-	v.add_child(_hint("新边界：%d×%d 格（原 %d×%d）· 出口仍在底行同一位置 · 通道不变" % [
-		int(size[0]), int(size[1]), int(cur[0]), int(cur[1])]))
-	v.add_child(_hint("费用：%d 金币" % int(st.get("cost", 0))))
-	for m in st.get("materials", []):
-		var md: Dictionary = m
-		v.add_child(_hint("材料：%s %d/%d%s" % [String(md.get("name", "")), int(md.get("have", 0)),
-			int(md.get("need", 0)), "" if bool(md.get("ok", false)) else "（不够）"]))
-	var reasons: Array = st.get("reasons", [])
-	if not reasons.is_empty():
-		v.add_child(_hint("暂时不能扩建：%s" % "；".join(PackedStringArray(reasons))))
-	var b := _btn_wide("确认扩建（先扣材料，再扣金币，失败全部退回）" if bool(st.get("ok", false)) else "还不能扩建", _on_upgrade_house)
-	b.disabled = not bool(st.get("ok", false))
-	v.add_child(b)
-	v.add_child(_hint("扩建只换预设布局，暂不开放任意拆墙 / 改门（规格 §4：首期做预设房间升级）。"))
+	v.add_child(_section("施工订单"))
+	v.add_child(_hint("接单不花钱：先把材料交到工地，再点「开工」才扣金币。工期按游戏时间推进，睡觉时也在施工。"))
+	for pid in ConstructionManager.project_order:
+		v.add_child(_project_card(String(pid)))
+	if not ConstructionManager.refunds.is_empty():
+		var total := 0
+		for r in ConstructionManager.refunds:
+			total += int((r as Dictionary).get("n", 0))
+		var rb := _btn_wide("领回退料（%d 件，背包放不下时暂存在工地）" % total, _on_claim_refunds)
+		v.add_child(rb)
+	v.add_child(HSeparator.new())
+	v.add_child(_hint("工坊建好后，里面的木工台能把木料刨成木板；石料由种子商店每天限量出售。这两样是储藏室与工作间的关键材料。"))
 
 
-func _on_upgrade_house() -> void:
-	var r := InteriorEnvironment.upgrade_house()
+## 单个工程卡片：状态 / 材料 / 费用 / 操作
+func _project_card(pid: String) -> Control:
+	var p := ConstructionManager.project(pid)
+	var card := PanelContainer.new()
+	card.theme_type_variation = "SlotCard"
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 4)
+	card.add_child(v)
+
+	var head := HBoxContainer.new()
+	head.add_child(_label(String(p.get("name", pid)), 19))
+	var spacer := Control.new()
+	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(spacer)
+	head.add_child(_label("%s · 约 %s" % [ConstructionManager.status_label(pid), ConstructionManager.duration_text(pid)], 15))
+	v.add_child(head)
+	v.add_child(_hint(String(p.get("desc", ""))))
+
+	var has_order := not ConstructionManager.active_order_of(pid).is_empty()
+	var o := ConstructionManager.active_order_of(pid)
+	if has_order:
+		var rows := ConstructionManager.material_status(String(o.get("id", "")))
+		var line: Array = []
+		for r in rows:
+			var row: Dictionary = r
+			line.append("%s %d/%d" % [String(row.get("name", "")), int(row.get("have", 0)), int(row.get("need", 0))])
+		v.add_child(_hint("备料：" + " · ".join(line)))
+		for r in rows:
+			var row: Dictionary = r
+			if bool(row.get("ok", false)):
+				continue
+			var hb := HBoxContainer.new()
+			var lack := _hint("还缺 %s %d 件" % [String(row.get("name", "")),
+				int(row.get("need", 0)) - int(row.get("have", 0))])
+			lack.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			lack.autowrap_mode = TextServer.AUTOWRAP_OFF
+			hb.add_child(lack)
+			var db := _btn("交付%s" % String(row.get("name", "")))
+			db.pressed.connect(_on_construct_deliver.bind(String(o.get("id", "")), String(row.get("item", ""))))
+			hb.add_child(db)
+			v.add_child(hb)
+		if ConstructionManager.status_of(pid) != "building":
+			v.add_child(_hint("开工时扣金币：%d（现有 %d）" % [int(p.get("cost", 0)), EconomyManager.money]))
+	else:
+		var mats: Array = []
+		for m in p.get("materials", []):
+			mats.append("%s×%d" % [InventoryManager.item_name(String((m as Dictionary).get("item", ""))), int((m as Dictionary).get("need", 0))])
+		v.add_child(_hint("需要：%d 金币 · %s" % [int(p.get("cost", 0)), "、".join(mats) if not mats.is_empty() else "无材料"]))
+
+	var status := ConstructionManager.status_of(pid)
+	var reason := ""
+	if status == "locked":
+		reason = "先完成：%s" % "、".join(ConstructionManager.unmet_requirements(pid))
+	elif status == "built":
+		reason = "已完工"
+	elif status == "ready":
+		reason = "材料齐了，可以开工"
+	if reason != "":
+		v.add_child(_hint(reason))
+
+	if status == "available":
+		var b := _btn_wide("接单：%s" % String(p.get("name", "")), _on_construct_accept.bind(pid))
+		v.add_child(b)
+	elif status == "collecting" or status == "ready":
+		var hb2 := HBoxContainer.new()
+		var oid := String(ConstructionManager.active_order_of(pid).get("id", ""))
+		var sb := _btn("开工")
+		sb.disabled = status != "ready" or EconomyManager.money < int(p.get("cost", 0))
+		sb.pressed.connect(_on_construct_start.bind(oid))
+		hb2.add_child(sb)
+		var cb := _btn("撤单退料")
+		cb.pressed.connect(_on_construct_cancel.bind(oid))
+		hb2.add_child(cb)
+		v.add_child(hb2)
+	elif status == "building":
+		var o2 := ConstructionManager.active_order_of(pid)
+		v.add_child(_hint("施工中 · 预计第 %s 完工" % _due_day_text(int(o2.get("complete_at", 0)))))
+	elif status == "blocked":
+		v.add_child(_hint("工地被占：%s。腾出位置后会自动继续。" % String(ConstructionManager.active_order_of(pid).get("blocked_reason", ""))))
+	return card
+
+
+func _due_day_text(total: int) -> String:
+	var day := int(total) / 1440 + 1
+	var mins := int(total) % 1440
+	return "%d 天 %02d:%02d" % [day, mins / 60, mins % 60]
+
+
+func _on_construct_accept(pid: String) -> void:
+	var r := ConstructionManager.create_order(pid)
+	GameManager.notify(String(r.get("message", "")))
+	_rebuild()
+
+
+func _on_construct_deliver(order_id: String, item_id: String) -> void:
+	var r := ConstructionManager.deliver(order_id, item_id)
+	GameManager.notify(String(r.get("message", "")))
+	_rebuild()
+
+
+func _on_construct_start(order_id: String) -> void:
+	var r := ConstructionManager.start(order_id)
+	GameManager.notify(String(r.get("message", "")))
+	_rebuild()
+
+
+func _on_construct_cancel(order_id: String) -> void:
+	var r := ConstructionManager.cancel(order_id)
+	GameManager.notify(String(r.get("message", "")))
+	_rebuild()
+
+
+func _on_claim_refunds() -> void:
+	var r := ConstructionManager.claim_refunds()
+	GameManager.notify(String(r.get("message", "")))
+	_rebuild()
+
+
+## 工坊面板：木工台配方 + 加工队列 + 待领取成品
+func _build_craft() -> void:
+	title.text = "工坊 · 木工台"
+	var v := _make_scroll()
+	if not BuildingManager.is_placed("workshop"):
+		body.add_child(_empty_state("工坊还没建好", "在「扩建与工坊」里接下工坊工程，备好 1500 金币和木料×18 就能动工。"))
+		return
+	v.add_child(_section("木工台"))
+	v.add_child(_hint(CraftingManager.progress_text()))
+	var queue := CraftingManager.queue_size()
+	if queue > 1:
+		v.add_child(_hint("队列里还有 %d 单在等。" % (queue - 1)))
+	if not CraftingManager.outputs.is_empty():
+		var hb := HBoxContainer.new()
+		var outs: Array = []
+		for o in CraftingManager.output_rows():
+			outs.append("%s×%d" % [String((o as Dictionary).get("name", "")), int((o as Dictionary).get("n", 0))])
+		hb.add_child(_hint("待领取：" + "、".join(outs)))
+		var sp := Control.new()
+		sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		hb.add_child(sp)
+		var gb := _btn("取走")
+		gb.pressed.connect(_on_craft_collect)
+		hb.add_child(gb)
+		v.add_child(hb)
+
+	v.add_child(HSeparator.new())
+	v.add_child(_section("配方"))
+	for r in CraftingManager.recipe_list():
+		var rd: Dictionary = r
+		var card := PanelContainer.new()
+		card.theme_type_variation = "SlotCard"
+		var cv := VBoxContainer.new()
+		cv.add_theme_constant_override("separation", 4)
+		card.add_child(cv)
+		var head := HBoxContainer.new()
+		head.add_child(_label(String(rd.get("name", "")), 18))
+		var sp2 := Control.new()
+		sp2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		head.add_child(sp2)
+		var out: Dictionary = rd.get("out", {})
+		head.add_child(_label("→ %s×%d · %d 分钟" % [InventoryManager.item_name(String(out.get("item", ""))),
+			int(out.get("n", 1)), int(rd.get("minutes", 60))], 15))
+		cv.add_child(head)
+		cv.add_child(_hint(String(rd.get("desc", ""))))
+		var cost: Array = []
+		for c in rd.get("cost", []):
+			cost.append("%s×%d" % [InventoryManager.item_name(String((c as Dictionary).get("item", ""))), int((c as Dictionary).get("need", 0))])
+		cv.add_child(_hint("材料：" + "、".join(cost)))
+		var chk := CraftingManager.can_start(String(rd.get("id", "")))
+		var b := _btn_wide("开工", _on_craft_start.bind(String(rd.get("id", ""))))
+		b.disabled = not bool(chk.get("ok", false))
+		if not bool(chk.get("ok", false)):
+			cv.add_child(_hint(String(chk.get("message", ""))))
+		cv.add_child(b)
+		v.add_child(card)
+
+
+func _on_craft_start(rid: String) -> void:
+	var r := CraftingManager.start(rid)
+	GameManager.notify(String(r.get("message", "")))
+	_rebuild()
+
+
+func _on_craft_collect() -> void:
+	var r := CraftingManager.collect()
 	GameManager.notify(String(r.get("message", "")))
 	_rebuild()
 

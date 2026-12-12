@@ -1,75 +1,188 @@
 [
-	{
-		"id": "dad_greeting",
-		"npc": "dad",
-		"priority": 10,
-		"repeat": "always",
-		"cooldown": 180,
-		"lines": ["父亲：「来啦。活儿不急，慢慢干。」"],
-		"choices": [{"label": "我这就去忙。"}]
-	},
-	{
-		"id": "dad_seed_advice",
-		"npc": "dad",
-		"priority": 20,
-		"repeat": "once",
-		"conditions": {"season": [0, 1]},
-		"lines": ["父亲：「春上种小麦最稳，别贪早下种。」"],
-		"choices": [
-			{"label": "记住了。", "effects": [{"type": "relationship", "amount": 5}, {"type": "flag", "flag": "heard_seed_advice"}]}
-		]
-	},
-	{
-		"id": "dad_quest_offer",
-		"npc": "dad",
-		"priority": 100,
-		"repeat": "once",
-		"conditions": {"quest_available": "dad_corn_order"},
-		"lines": ["父亲：「晚上想喝玉米粥——你要是手头有玉米，帮我留三根。」"],
-		"choices": [
-			{"label": "我帮你留。", "effects": [{"type": "accept_quest", "quest": "dad_corn_order"}]},
-			{"label": "再说吧。"}
-		]
-	},
-	{
-		"id": "dad_quest_thanks",
-		"npc": "dad",
-		"priority": 90,
-		"repeat": "once",
-		"conditions": {"quest_state": {"quest": "dad_corn_order", "state": ["COMPLETED"]}},
-		"lines": ["父亲：「那锅粥熬得正好。钱收好，别嫌少。」"],
-		"choices": [{"label": "应该的。"}]
-	},
-	{
-		"id": "mom_greeting",
-		"npc": "mom",
-		"priority": 10,
-		"repeat": "always",
-		"cooldown": 180,
-		"lines": ["母亲：「欢迎光临，今天的种子都是新到的。」"],
-		"choices": [{"label": "我随便看看。"}]
-	},
-	{
-		"id": "mom_weather_talk",
-		"npc": "mom",
-		"priority": 20,
-		"repeat": "once",
-		"conditions": {"min_day": 1},
-		"lines": ["母亲：「这两日风大，晾在外面的东西记得收。」"],
-		"choices": [
-			{"label": "我记下了。", "effects": [{"type": "relationship", "amount": 3}]}
-		]
-	},
-	{
-		"id": "mom_quest_offer",
-		"npc": "mom",
-		"priority": 100,
-		"repeat": "once",
-		"conditions": {"quest_available": "mom_flower_seeds"},
-		"lines": ["母亲：「柜台里的生菜种不够了，你要是有多的，匀我两包。」"],
-		"choices": [
-			{"label": "我给你拿。", "effects": [{"type": "accept_quest", "quest": "mom_flower_seeds"}]},
-			{"label": "下次吧。"}
-		]
-	}
+  {
+    "id": "dad_greeting",
+    "npc": "dad",
+    "priority": 10,
+    "repeat": "always",
+    "cooldown": 180,
+    "lines": [
+      "父亲：「来啦。活儿不急，慢慢干。」"
+    ],
+    "choices": [
+      {
+        "label": "我这就去忙。"
+      }
+    ]
+  },
+  {
+    "id": "dad_seed_advice",
+    "npc": "dad",
+    "priority": 20,
+    "repeat": "once",
+    "conditions": {
+      "season": [
+        0,
+        1
+      ]
+    },
+    "lines": [
+      "父亲：「春上种小麦最稳，别贪早下种。」"
+    ],
+    "choices": [
+      {
+        "label": "记住了。",
+        "effects": [
+          {
+            "type": "relationship",
+            "amount": 5
+          },
+          {
+            "type": "flag",
+            "flag": "heard_seed_advice"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dad_quest_offer",
+    "npc": "dad",
+    "priority": 100,
+    "repeat": "once",
+    "conditions": {
+      "quest_available": "dad_corn_order"
+    },
+    "lines": [
+      "父亲：「晚上想喝玉米粥——你要是手头有玉米，帮我留三根。」"
+    ],
+    "choices": [
+      {
+        "label": "我帮你留。",
+        "effects": [
+          {
+            "type": "accept_quest",
+            "quest": "dad_corn_order"
+          }
+        ]
+      },
+      {
+        "label": "再说吧。"
+      }
+    ]
+  },
+  {
+    "id": "dad_quest_thanks",
+    "npc": "dad",
+    "priority": 90,
+    "repeat": "once",
+    "conditions": {
+      "quest_state": {
+        "quest": "dad_corn_order",
+        "state": [
+          "COMPLETED"
+        ]
+      }
+    },
+    "lines": [
+      "父亲：「那锅粥熬得正好。钱收好，别嫌少。」"
+    ],
+    "choices": [
+      {
+        "label": "应该的。"
+      }
+    ]
+  },
+  {
+    "id": "mom_greeting",
+    "npc": "mom",
+    "priority": 10,
+    "repeat": "always",
+    "cooldown": 180,
+    "lines": [
+      "母亲：「欢迎光临，今天的种子都是新到的。」"
+    ],
+    "choices": [
+      {
+        "label": "我随便看看。"
+      }
+    ]
+  },
+  {
+    "id": "mom_weather_talk",
+    "npc": "mom",
+    "priority": 20,
+    "repeat": "once",
+    "conditions": {
+      "min_day": 1
+    },
+    "lines": [
+      "母亲：「这两日风大，晾在外面的东西记得收。」"
+    ],
+    "choices": [
+      {
+        "label": "我记下了。",
+        "effects": [
+          {
+            "type": "relationship",
+            "amount": 3
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "mom_quest_offer",
+    "npc": "mom",
+    "priority": 100,
+    "repeat": "once",
+    "conditions": {
+      "quest_available": "mom_flower_seeds"
+    },
+    "lines": [
+      "母亲：「柜台里的生菜种不够了，你要是有多的，匀我两包。」"
+    ],
+    "choices": [
+      {
+        "label": "我给你拿。",
+        "effects": [
+          {
+            "type": "accept_quest",
+            "quest": "mom_flower_seeds"
+          }
+        ]
+      },
+      {
+        "label": "下次吧。"
+      }
+    ]
+  },
+  {
+    "id": "artisan_greeting",
+    "npc": "artisan",
+    "priority": 10,
+    "repeat": "always",
+    "cooldown": 180,
+    "lines": [
+      "库珀：「东边那片地空着可惜，画好线就能起墙。」"
+    ],
+    "choices": [
+      {
+        "label": "我看看图纸。"
+      }
+    ]
+  },
+  {
+    "id": "artisan_material_talk",
+    "npc": "artisan",
+    "priority": 20,
+    "repeat": "once",
+    "lines": [
+      "库珀：「木料要挑直的，石料要挑沉的。备齐了喊我一声，我带上家伙就过去。」"
+    ],
+    "choices": [
+      {
+        "label": "记下了。"
+      }
+    ]
+  }
 ]

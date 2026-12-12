@@ -86,6 +86,13 @@ const TYPE_DEFS := {
 		"ok": "翻开了扩建图纸",
 		"fail": "图纸现在翻不开",
 	},
+	"crafting": {
+		"category": "functional",
+		"business": "打开工坊木工台：选配方、看加工队列、取走成品（D12）",
+		"save": "crafting",
+		"ok": "木工台的刨花还没扫",
+		"fail": "木工台现在用不了，得先盖好工坊",
+	},
 	"lamp": {
 		"category": "functional",
 		"business": "开关室内灯具：只改局部光效，不耗燃料也不推进时间（D11）",
@@ -173,10 +180,10 @@ const TYPE_DEFS := {
 }
 
 ## 存档字段 → 允许的映射（"none" 表示不依赖存档块）
-const SAVE_FIELDS := ["calendar", "economy", "inventory", "kitchen", "soil", "buildings", "containers", "room_state", "player", "npcs", "pets", "market", "environment", "none"]
+const SAVE_FIELDS := ["calendar", "economy", "inventory", "kitchen", "soil", "buildings", "containers", "room_state", "player", "npcs", "pets", "market", "environment", "construction", "crafting", "none"]
 
-## 门在房间里自动生成，一共 3 个房间 → 3 个出口目标
-const ROOM_IDS := ["house", "warehouse", "shop"]
+## 门在房间里自动生成；每间可进入的房都要登记在这里，check_all_rooms 会逐间体检
+const ROOM_IDS := ["house", "warehouse", "shop", "workshop", "storage", "workroom"]
 
 ## 容器类交互点 → 真实容器 ID（其余走通用仓库面板）
 const CONTAINER_BY_ACTION := {
@@ -184,6 +191,8 @@ const CONTAINER_BY_ACTION := {
 	"house_fridge": "fridge",
 	"warehouse_crate": "warehouse",
 	"warehouse_grain": "grain_bin",
+	"house_storage": "house_storage",
+	"workshop_stock": "workshop_stock",
 }
 
 var _defs: Dictionary = {}          # action_id -> definition
@@ -465,7 +474,9 @@ func _service_of(action_type: String) -> String:
 		"lamp":
 			return "InteriorEnvironment（灯具光效，不耗燃料）"
 		"deed_archive":
-			return "InteriorEnvironment（扩建评估 / 原子扣除）"
+			return "ConstructionManager（施工订单 / 工期推进）"
+		"crafting":
+			return "CraftingManager（配方队列 / 木工台）"
 		"journal":
 			return "日记（D8）"
 		_:
@@ -726,6 +737,9 @@ func _dispatch(d: Dictionary, ctx: Dictionary) -> Dictionary:
 			return _ok(d)
 		"deed_archive":
 			_open_panel("expand")
+			return _ok(d)
+		"crafting":
+			_open_panel("craft")
 			return _ok(d)
 		"lamp":
 			var lamp_room := String(ctx.get("room", d.get("room", "")))

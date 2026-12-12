@@ -1,0 +1,131 @@
+{
+  "version": 1,
+  "note": "施工订单规格：工期 = base_days*1440 + max(0,workload-1)*360 + material_tier*360，再按 min/max 天夹取并向上取整到 60 分钟。",
+  "projects": [
+    {
+      "id": "house_east_wing",
+      "name": "东厢扩建",
+      "category": "house",
+      "desc": "把农舍东侧接出一间厢房，屋里多出一整片地。",
+      "cost": 900,
+      "materials": [
+        {
+          "item": "timber",
+          "need": 12
+        }
+      ],
+      "difficulty": "D2",
+      "base_days": 1.0,
+      "workload": 1,
+      "material_tier": 0,
+      "min_days": 1,
+      "max_days": 2,
+      "requires": [],
+      "effect": {
+        "type": "expansion",
+        "room": "house",
+        "level": 1
+      },
+      "worker": "artisan"
+    },
+    {
+      "id": "workshop_build",
+      "name": "工坊",
+      "category": "building",
+      "desc": "在东边空地盖一间木工坊：木工台、规划桌、材料架。",
+      "cost": 1500,
+      "materials": [
+        {
+          "item": "timber",
+          "need": 18
+        }
+      ],
+      "difficulty": "D2",
+      "base_days": 2.0,
+      "workload": 2,
+      "material_tier": 0,
+      "min_days": 2,
+      "max_days": 3,
+      "requires": [],
+      "effect": {
+        "type": "building",
+        "building": "workshop",
+        "cell": [
+          35,
+          18
+        ]
+      },
+      "worker": "artisan"
+    },
+    {
+      "id": "house_storage_room",
+      "name": "储藏室",
+      "category": "house",
+      "desc": "一间防潮的石墙小仓，多出 30 格收纳。",
+      "cost": 1400,
+      "materials": [
+        {
+          "item": "timber",
+          "need": 20
+        },
+        {
+          "item": "stone",
+          "need": 8
+        }
+      ],
+      "difficulty": "D2",
+      "base_days": 2.0,
+      "workload": 2,
+      "material_tier": 1,
+      "min_days": 2,
+      "max_days": 3,
+      "requires": [
+        "workshop_build"
+      ],
+      "effect": {
+        "type": "building",
+        "building": "storage",
+        "cell": [
+          40,
+          10
+        ]
+      },
+      "worker": "artisan"
+    },
+    {
+      "id": "house_workroom",
+      "name": "工作间",
+      "category": "house",
+      "desc": "农舍旁的偏房：书桌、农书和一块安静的地方。",
+      "cost": 1700,
+      "materials": [
+        {
+          "item": "timber",
+          "need": 24
+        },
+        {
+          "item": "stone",
+          "need": 10
+        }
+      ],
+      "difficulty": "D2",
+      "base_days": 2.0,
+      "workload": 3,
+      "material_tier": 1,
+      "min_days": 2,
+      "max_days": 3,
+      "requires": [
+        "workshop_build"
+      ],
+      "effect": {
+        "type": "building",
+        "building": "workroom",
+        "cell": [
+          35,
+          13
+        ]
+      },
+      "worker": "artisan"
+    }
+  ]
+}

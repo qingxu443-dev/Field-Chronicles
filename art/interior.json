@@ -171,44 +171,48 @@
   64,
   96
  ],
- "npc_dad": [
+ "npc_artisan": [
   96,
   96
  ],
- "npc_grandma": [
+ "npc_dad": [
   128,
   96
  ],
- "npc_mom": [
+ "npc_grandma": [
   160,
   96
  ],
- "painting_landscape": [
+ "npc_mom": [
   192,
   96
  ],
- "painting_sunset": [
+ "painting_landscape": [
   224,
   96
  ],
- "pet_bowl": [
+ "painting_sunset": [
   256,
   96
  ],
- "piano": [
+ "pet_bowl": [
   288,
   96
  ],
- "potted_plant": [
+ "piano": [
   320,
   96
  ],
- "potted_plant_dark": [
+ "potted_plant": [
   352,
   96
  ],
- "rug_blue": [
+ "potted_plant_dark": [
   0,
+  128
+ ],
+ "rug_blue": [
+  32,
   128
  ],
  "rug_blue#wide": [
@@ -216,7 +220,7 @@
   224
  ],
  "rug_red": [
-  32,
+  64,
   128
  ],
  "rug_red#wide": [
@@ -224,11 +228,11 @@
   224
  ],
  "rug_round_purple": [
-  64,
+  96,
   128
  ],
  "sofa_blue": [
-  96,
+  128,
   128
  ],
  "sofa_blue#wide": [
@@ -236,7 +240,7 @@
   224
  ],
  "sofa_red": [
-  128,
+  160,
   128
  ],
  "sofa_red#wide": [
@@ -244,19 +248,19 @@
   224
  ],
  "stairs_down": [
-  160,
-  128
- ],
- "stool": [
   192,
   128
  ],
- "stove": [
+ "stool": [
   224,
   128
  ],
- "table_wood": [
+ "stove": [
   256,
+  128
+ ],
+ "table_wood": [
+  288,
   128
  ],
  "table_wood#wide": [
@@ -264,71 +268,71 @@
   256
  ],
  "toilet": [
-  288,
+  320,
   128
  ],
  "tv_stand": [
-  320,
+  352,
   128
  ],
  "wall_clock": [
-  352,
-  128
+  0,
+  160
  ],
  "wall_face_blue": [
-  0,
+  32,
   160
  ],
  "wall_face_brick": [
-  32,
-  160
- ],
- "wall_face_cream": [
   64,
   160
  ],
- "wall_face_pink": [
+ "wall_face_cream": [
   96,
   160
  ],
- "wall_face_wood_panel": [
+ "wall_face_pink": [
   128,
   160
  ],
- "wall_sconce": [
+ "wall_face_wood_panel": [
   160,
   160
  ],
- "wall_shelf": [
+ "wall_sconce": [
   192,
   160
  ],
- "wall_top_brick": [
+ "wall_shelf": [
   224,
   160
  ],
- "wall_top_dark": [
+ "wall_top_brick": [
   256,
   160
  ],
- "wall_top_light": [
+ "wall_top_dark": [
   288,
   160
  ],
- "wardrobe": [
+ "wall_top_light": [
   320,
   160
  ],
- "washbasin": [
+ "wardrobe": [
   352,
   160
  ],
- "window": [
+ "washbasin": [
   0,
   192
  ],
- "window_curtains": [
+ "window": [
   32,
+  192
+ ],
+ "window_curtains": [
+  64,
   192
  ]
 }

@@ -338,6 +338,17 @@ func upgrade_house() -> Dictionary:
 	return {"ok": true, "message": "扩建完成：%s" % nm, "level": house_level, "layout": layout_for(HOUSE_ID)}
 
 
+## 施工完成的落点：只改房间等级，不扣钱不扣料（材料与金币由施工订单结算）
+func apply_expansion(level: int) -> Dictionary:
+	var lvl := maxi(level, 1)
+	if lvl <= house_level:
+		return {"ok": false, "message": "农舍已经是这个规模了", "level": house_level}
+	house_level = lvl
+	environment_changed.emit(HOUSE_ID)
+	layout_changed.emit(HOUSE_ID)
+	return {"ok": true, "message": "农舍扩建完成", "level": house_level, "layout": layout_for(HOUSE_ID)}
+
+
 func _take_material(item_id: String, need: int, removed: Array) -> bool:
 	if need <= 0:
 		return true

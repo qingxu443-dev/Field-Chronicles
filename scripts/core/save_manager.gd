@@ -19,7 +19,7 @@ signal saved(slot: int)
 signal deleted(slot: int)
 signal loaded(slot: int)
 
-const SAVE_VERSION := 8
+const SAVE_VERSION := 9
 ## 支持从哪些旧版本迁移（低于此版本一律当 v1 处理）
 const MIN_MIGRATABLE_VERSION := 1
 const SAVE_DIR := "user://saves"
@@ -141,6 +141,9 @@ func _collect() -> Dictionary:
 		"market": MarketManager.serialize(),
 		# D11：室内环境（灯具开关 / 住宅扩建等级）；季节与天气仍只在 calendar / weather 块
 		"environment": InteriorEnvironment.serialize(),
+		# D12：施工订单（备料/施工中/已完成）+ 工坊加工队列与待领取成品
+		"construction": ConstructionManager.serialize(),
+		"crafting": CraftingManager.serialize(),
 		# 容器数据块（D3）：数量与旧 inventory 块一致，额外记录来源/品质元信息、预留与产出批次
 		"containers": InventoryManager.serialize_containers(),
 		"batches": {},
@@ -215,6 +218,18 @@ func _migrate_6_to_7(data: Dictionary) -> Dictionary:
 	return out
 
 
+## v8 → v9：补 construction / crafting 块。老档按「没有在建工程、没有加工任务」初始化，
+## 已经扩建过农舍的老档由 ConstructionManager.reconcile() 补记完工。
+func _migrate_8_to_9(data: Dictionary) -> Dictionary:
+	var out: Dictionary = data.duplicate(true)
+	if not out.has("construction"):
+		out["construction"] = {"orders": {}, "completed": {}, "refunds": [], "seq": 0}
+	if not out.has("crafting"):
+		out["crafting"] = {"tasks": [], "outputs": [], "seq": 0}
+	out["version"] = 9
+	return out
+
+
 ## v7 → v8：补 environment 块（灯具开关 / 扩建等级）。老档按「灯全亮、未扩建」初始化。
 func _migrate_7_to_8(data: Dictionary) -> Dictionary:
 	var out: Dictionary = data.duplicate(true)
@@ -241,6 +256,8 @@ func _migrate_step(data: Dictionary, from_version: int) -> Dictionary:
 			out = _migrate_6_to_7(out)
 		7:
 			out = _migrate_7_to_8(out)
+		8:
+			out = _migrate_8_to_9(out)
 	return out
 
 
@@ -544,7 +561,7 @@ func validate_save_data(data: Dictionary) -> Dictionary:
 			return _res(false, CODE_DATA_INVALID, "资金字段类型错误")
 		if float(eco["money"]) < 0.0 or float(eco["money"]) > 1000000000.0:
 			return _res(false, CODE_DATA_INVALID, "资金数值越界")
-	for optional in ["containers", "room_state", "weather", "kitchen", "batches", "npcs", "journal", "codex", "research", "pets", "market", "environment"]:
+	for optional in ["containers", "room_state", "weather", "kitchen", "batches", "npcs", "journal", "codex", "research", "pets", "market", "environment", "construction", "crafting"]:
 		if data.has(optional) and typeof(data[optional]) != TYPE_DICTIONARY:
 			return _res(false, CODE_DATA_INVALID, "存档数据块类型错误：%s" % optional, {"key": optional})
 	return _res(true, CODE_OK, "")
@@ -598,6 +615,10 @@ func apply_save_data(data: Dictionary) -> Dictionary:
 	MarketManager.deserialize(data.get("market", {}))
 	# D11：室内环境（老档没有这块时按「灯全亮、未扩建」处理）
 	InteriorEnvironment.deserialize(data.get("environment", {}))
+	# D12：施工订单与加工队列（老档没有时为空，并把已扩建/已落位的工程补记为完工）
+	ConstructionManager.deserialize(data.get("construction", {}))
+	ConstructionManager.reconcile()
+	CraftingManager.deserialize(data.get("crafting", {}))
 	GameManager.touch_mode = bool(data.get("touch_mode", false))
 	var p: Dictionary = data.get("player", {})
 	if GameManager.player != null:

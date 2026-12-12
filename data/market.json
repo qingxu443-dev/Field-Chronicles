@@ -6,25 +6,82 @@
     "price_profile": "local",
     "restock_hour": 6,
     "stock": [
-      {"item": "seed_wheat", "max": 60, "restock": 40},
-      {"item": "seed_corn", "max": 40, "restock": 24},
-      {"item": "seed_potato", "max": 50, "restock": 30},
-      {"item": "seed_carrot", "max": 50, "restock": 30},
-      {"item": "seed_tomato", "max": 40, "restock": 24},
-      {"item": "seed_strawberry", "max": 30, "restock": 16},
-      {"item": "seed_pumpkin", "max": 30, "restock": 16},
-      {"item": "seed_lettuce", "max": 50, "restock": 30},
-      {"item": "seed_wheat_durum", "max": 20, "restock": 10},
-      {"item": "seed_tomato_cherry", "max": 20, "restock": 10},
-      {"item": "seed_lettuce_ice", "max": 20, "restock": 10},
-      {"item": "pet_food_kibble", "max": 20, "restock": 10},
-      {"item": "timber", "max": 40, "restock": 20}
+      {
+        "item": "seed_wheat",
+        "max": 60,
+        "restock": 40
+      },
+      {
+        "item": "seed_corn",
+        "max": 40,
+        "restock": 24
+      },
+      {
+        "item": "seed_potato",
+        "max": 50,
+        "restock": 30
+      },
+      {
+        "item": "seed_carrot",
+        "max": 50,
+        "restock": 30
+      },
+      {
+        "item": "seed_tomato",
+        "max": 40,
+        "restock": 24
+      },
+      {
+        "item": "seed_strawberry",
+        "max": 30,
+        "restock": 16
+      },
+      {
+        "item": "seed_pumpkin",
+        "max": 30,
+        "restock": 16
+      },
+      {
+        "item": "seed_lettuce",
+        "max": 50,
+        "restock": 30
+      },
+      {
+        "item": "seed_wheat_durum",
+        "max": 20,
+        "restock": 10
+      },
+      {
+        "item": "seed_tomato_cherry",
+        "max": 20,
+        "restock": 10
+      },
+      {
+        "item": "seed_lettuce_ice",
+        "max": 20,
+        "restock": 10
+      },
+      {
+        "item": "pet_food_kibble",
+        "max": 20,
+        "restock": 10
+      },
+      {
+        "item": "timber",
+        "max": 40,
+        "restock": 20
+      },
+      {
+        "item": "stone",
+        "max": 12,
+        "restock": 6
+      }
     ]
   },
   "price": {
-    "supply_span": 0.10,
-    "floor": 0.60,
-    "ceil": 1.60,
+    "supply_span": 0.1,
+    "floor": 0.6,
+    "ceil": 1.6,
     "quote_ttl_minutes": 30
   },
   "orders": [

@@ -163,6 +163,23 @@ func _setup_demo() -> void:
 		player.position = WorldManager.cell_to_world(Vector2i(8, 23))
 	if OS.get_cmdline_user_args().has("--river") or OS.get_cmdline_args().has("--river"):
 		player.position = WorldManager.cell_to_world(Vector2i(43, 24))
+	if _has_arg("--workshop"):
+		player.position = WorldManager.cell_to_world(Vector2i(34, 21))
+	# 调试机位：直接落好三栋施工建筑（不等施工订单），便于取景与回归
+	if _has_arg("--built"):
+		BuildingManager.force_place("workshop", Vector2i(35, 18))
+		BuildingManager.force_place("storage", Vector2i(40, 10))
+		BuildingManager.force_place("workroom", Vector2i(35, 13))
+	# 调试机位：造几张施工单，展示备料/施工两种状态
+	if _has_arg("--orders"):
+		EconomyManager.earn(4000)
+		InventoryManager.add_item("timber", 30)
+		InventoryManager.add_item("stone", 10)
+		var o: Dictionary = ConstructionManager.create_order("workshop_build")
+		ConstructionManager.deliver(String(o.get("order_id", "")), "timber", 12)
+		var e: Dictionary = ConstructionManager.create_order("house_east_wing")
+		ConstructionManager.deliver(String(e.get("order_id", "")), "timber")
+		ConstructionManager.start(String(e.get("order_id", "")))
 	var cam := player.get_node_or_null("Camera2D") as Camera2D
 	if cam != null:
 		cam.reset_smoothing()
@@ -184,6 +201,14 @@ func _setup_demo() -> void:
 		_enter_building("warehouse")
 	elif _has_arg("--in-shop"):
 		_enter_building("shop")
+	elif _has_arg("--in-workshop"):
+		if not BuildingManager.is_placed("workshop"):
+			BuildingManager.force_place("workshop", Vector2i(35, 18))
+		_enter_building("workshop")
+	elif _has_arg("--in-storage"):
+		if not BuildingManager.is_placed("storage"):
+			BuildingManager.force_place("storage", Vector2i(40, 10))
+		_enter_building("storage")
 	if _has_arg("--inout"):
 		_check_in_out()
 	if _has_arg("--ui-hotbar"):
@@ -202,6 +227,14 @@ func _setup_demo() -> void:
 		hud.call("open_panel", "inventory")
 	if _has_arg("--ui-codex"):
 		hud.call("open_panel", "codex")
+	if _has_arg("--ui-expand"):
+		hud.call("open_panel", "expand")
+	if _has_arg("--ui-craft"):
+		if not BuildingManager.is_placed("workshop"):
+			BuildingManager.force_place("workshop", Vector2i(35, 18))
+		InventoryManager.add_item("timber", 6)
+		CraftingManager.start("workshop_make_plank")
+		hud.call("open_panel", "craft")
 	if _has_arg("--ui-kitchen"):
 		# 调试机位：给点原料并解锁几道菜，直接站在农舍厨房打开面板
 		for c in ["lettuce", "tomato", "corn", "potato"]:

@@ -608,6 +608,8 @@ const ITEM_ICONS := [
 	["seed_wheat_durum", "core/native/items/seeds_wheat.png", 2, Color(1.08, 1.02, 0.78)],
 	["seed_tomato_cherry", "core/native/items/seeds_tomato.png", 2, Color(1.1, 0.86, 0.86)],
 	["seed_lettuce_ice", "core/native/items/seeds_strawberry.png", 2, Color(0.88, 1.08, 0.96)],
+	["stone", "gen:stone", 2, Color(1, 1, 1)],
+	["plank", "gen:plank", 2, Color(1, 1, 1)],
 ]
 
 
@@ -660,6 +662,9 @@ func _pack_buildings() -> void:
 	_house()
 	_warehouse()
 	_shop()
+	_workshop()
+	_storage()
+	_workroom()
 
 
 ## 贴着底边铺一条基座石带（只露 h 像素，不覆盖整个底行）
@@ -717,6 +722,67 @@ func _warehouse() -> void:
 	put(im, "forest/native/village/window.png", 4, 2)
 	_foundation(im, "orchard/native/walls/stone_foundation.png", 4 * T - 8, 8)
 	save(im, "building_warehouse.png")
+
+
+func _workshop() -> void:
+	var w := 5 * T
+	var im := canvas(w, 4 * T)
+	# 石板顶 + 原木墙：作坊比住屋更“硬”，与农舍的茅草/仓库的红漆拉开
+	fill(im, "forest/native/village/roof_slate.png", 0, 0, 5, 2)
+	shade(im, Rect2i(0, 0, w, 5), Color(1, 1, 1), 0.12)
+	vgrad(im, Rect2i(0, 2 * T - 12, w, 12), Color(0.1, 0.11, 0.14), 0.0, 0.4)
+	fill(im, "forest/native/village/wall_log.png", 0, 2, 5, 2)
+	vgrad(im, Rect2i(0, 2 * T, w, 8), Color(0.2, 0.14, 0.08), 0.28, 0.0)
+	put(im, "forest/native/village/window_shutters.png", 0, 2)
+	put(im, "forest/native/village/window_shutters.png", 4, 2)
+	put(im, "orchard/native/walls/barn_door.png", 1, 2)
+	put(im, "orchard/native/walls/barn_door.png", 2, 2)
+	# 门楣木牌：一把锯子的剪影，远远就能认出是工坊
+	var sign := canvas(52, 12)
+	sign.fill(Color(0.34, 0.22, 0.12))
+	sign.fill_rect(Rect2i(2, 2, 48, 1), Color(0.62, 0.46, 0.28))
+	sign.fill_rect(Rect2i(2, 9, 48, 1), Color(0.2, 0.12, 0.06))
+	for i in 16:
+		sign.set_pixel(26 + i, 5, Color(0.86, 0.86, 0.8))
+	for i in 5:
+		sign.set_pixel(26 + i, 6, Color(0.72, 0.72, 0.66))
+	sign.fill_rect(Rect2i(18, 4, 6, 1), Color(0.42, 0.3, 0.18))
+	sign.fill_rect(Rect2i(18, 5, 8, 3), Color(0.5, 0.36, 0.22))
+	place(im, sign, 38, T + 8)
+	_foundation(im, "orchard/native/walls/stone_foundation.png", 4 * T - 8, 8)
+	save(im, "building_workshop.png")
+
+
+func _storage() -> void:
+	var w := 4 * T
+	var im := canvas(w, 3 * T)
+	fill(im, "orchard/native/walls/roof_thatch.png", 0, 0, 4, 1)
+	shade(im, Rect2i(0, 0, w, 4), Color(1, 1, 0.94), 0.14)
+	vgrad(im, Rect2i(0, T - 10, w, 10), Color(0.2, 0.14, 0.06), 0.0, 0.36)
+	# 石墙小仓：防潮，和住屋的木/灰泥墙区分开
+	fill(im, "orchard/native/walls/farmhouse_wall_stone.png", 0, 1, 4, 2)
+	vgrad(im, Rect2i(0, T, w, 6), Color(0.22, 0.2, 0.16), 0.26, 0.0)
+	put(im, "orchard/native/walls/window_brown.png", 0, 1)
+	put(im, "forest/native/village/door_wood.png", 1, 1)
+	put(im, "orchard/native/walls/window_brown.png", 3, 1)
+	_foundation(im, "orchard/native/walls/stone_foundation.png", 3 * T - 8, 8)
+	save(im, "building_storage.png")
+
+
+func _workroom() -> void:
+	var w := 4 * T
+	var im := canvas(w, 3 * T)
+	fill(im, "orchard/native/walls/roof_brown.png", 0, 0, 4, 1)
+	shade(im, Rect2i(0, 0, w, 4), Color(1, 0.98, 0.92), 0.12)
+	vgrad(im, Rect2i(0, T - 10, w, 10), Color(0.22, 0.12, 0.06), 0.0, 0.34)
+	# 木筋墙（timber frame）：像从农舍接出来的一间偏房
+	fill(im, "forest/native/village/wall_timber_frame.png", 0, 1, 4, 2)
+	vgrad(im, Rect2i(0, T, w, 6), Color(0.24, 0.16, 0.1), 0.24, 0.0)
+	put(im, "orchard/native/walls/door_wood.png", 1, 1)
+	put(im, "forest/native/village/window.png", 3, 1)
+	put(im, "forest/native/village/window.png", 0, 1)
+	_foundation(im, "orchard/native/walls/stone_foundation.png", 3 * T - 8, 8)
+	save(im, "building_workroom.png")
 
 
 func _shop() -> void:
@@ -840,6 +906,7 @@ const INTERIOR_ITEMS := {
 	"npc_dad": "characters/dad.png",
 	"npc_mom": "characters/mom.png",
 	"npc_grandma": "characters/grandma.png",
+	"npc_artisan": "characters/merchant.png",
 	"cat_orange": "furniture/cat_orange.png",
 	"dog_brown": "furniture/dog_brown.png",
 }
@@ -853,7 +920,9 @@ func _pack_interior() -> void:
 	var manifest: Dictionary = {}
 	for i in names.size():
 		var item_name := String(names[i])
-		var src := load_png(INTERIOR_DIR + String(INTERIOR_ITEMS[item_name]))
+		var rel := String(INTERIOR_ITEMS[item_name])
+		# 工匠用森林包的行商贴图：围裙 + 工具袋，比父亲更像手艺人
+		var src := load_png("forest/native/" + rel) if item_name == "npc_artisan" else load_png(INTERIOR_DIR + rel)
 		if src == null:
 			continue
 		var big := up(src)
@@ -1059,6 +1128,10 @@ const GEN_PALETTE := {
 	"p": Color8(240, 232, 208),
 	"P": Color8(208, 192, 158),
 	"w": Color8(246, 246, 230),
+	"h": Color8(214, 216, 220),
+	"s": Color8(176, 178, 182),
+	"S": Color8(132, 134, 140),
+	"t": Color8(88, 90, 96),
 }
 
 const GEN_CROPS := {
@@ -1140,6 +1213,18 @@ const GEN_ICONS := {
 		"....opppppppo...", "....opGGGGGGo...", "....opGlGGGGo...", "....opGGGGGGo...",
 		"....opGGGGGGo...", "....opGGGGGGo...", "....oooooooo....", "....oPPPPPPo....",
 		"................", "................", "................", "................",
+	],
+	"stone": [
+		"................", "................", ".....oooooo.....", "...oohhhhssso...",
+		"..ohhhhhssssSo..", ".ohhhsssssssSSo.", ".ohhssssssssSSo.", ".osssssssssStSo.",
+		".ossssssssSttSo.", "..oSSssssSttSo..", "..oSSSsssSttSo..", "...oSSSStttSo...",
+		"....oooooooo....", "................", "................", "................",
+	],
+	"plank": [
+		"................", "................", "..oooooooooooo..", "..oBBBBBBBBBBo..",
+		"..oBbnBBBBBBBo..", "..oBbnBBBBBBBo..", "..oBBBBBBBBBBo..", "..oooooooooooo..",
+		"..oBBBBBBBBBBo..", "..oBBBBBBnBBBo..", "..oBBBBBBnBBBo..", "..oBBBBBBBBBBo..",
+		"..oooooooooooo..", "................", "................", "................",
 	],
 }
 

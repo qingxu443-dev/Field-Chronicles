@@ -22,3 +22,6 @@ Thumbs.db
 
 # 截图：本地验收产物，不入库
 art/screenshot_*.png
+
+# 文档截图导入缓存
+docs/**/*.import

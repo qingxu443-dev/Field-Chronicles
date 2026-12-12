@@ -21,7 +21,7 @@ const QUESTS_PATH := "res://data/quests.json"
 
 const STAGE_NAMES := ["陌生", "眼熟", "熟络", "亲近", "家人"]
 const STAGE_MIN := [0, 10, 25, 50, 80]
-const ROOM_NAMES := {"house": "农舍", "warehouse": "仓库", "shop": "种子商店"}
+const ROOM_NAMES := {"house": "农舍", "warehouse": "仓库", "shop": "种子商店", "workshop": "工坊", "storage": "储藏室", "workroom": "工作间"}
 
 const QUEST_AVAILABLE := "AVAILABLE"
 const QUEST_ACCEPTED := "ACCEPTED"

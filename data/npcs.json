@@ -1,32 +1,144 @@
 {
-	"dad": {
-		"display_name": "父亲",
-		"sprite": "npc_dad",
-		"home_room": "warehouse",
-		"dialogue_profile": "dad",
-		"spots": {"warehouse": [9, 3], "house": [13, 6], "shop": [11, 5]},
-		"schedule": [
-			{"from": 360, "to": 480, "room": "house", "activity": "吃早饭"},
-			{"from": 480, "to": 720, "room": "warehouse", "activity": "搬货"},
-			{"from": 720, "to": 780, "room": "house", "activity": "吃午饭"},
-			{"from": 780, "to": 1080, "room": "warehouse", "activity": "清点库存"},
-			{"from": 1080, "to": 1380, "room": "house", "activity": "歇脚"},
-			{"from": 1380, "to": 360, "room": "house", "activity": "睡觉"}
-		]
-	},
-	"mom": {
-		"display_name": "母亲",
-		"sprite": "npc_mom",
-		"home_room": "shop",
-		"dialogue_profile": "mom",
-		"spots": {"shop": [7, 3], "house": [14, 6], "warehouse": [10, 5]},
-		"schedule": [
-			{"from": 360, "to": 540, "room": "house", "activity": "收拾屋子"},
-			{"from": 540, "to": 720, "room": "shop", "activity": "看店"},
-			{"from": 720, "to": 780, "room": "house", "activity": "吃午饭"},
-			{"from": 780, "to": 1080, "room": "shop", "activity": "看店"},
-			{"from": 1080, "to": 1320, "room": "house", "activity": "做针线"},
-			{"from": 1320, "to": 360, "room": "house", "activity": "睡觉"}
-		]
-	}
+  "dad": {
+    "display_name": "父亲",
+    "sprite": "npc_dad",
+    "home_room": "warehouse",
+    "dialogue_profile": "dad",
+    "spots": {
+      "warehouse": [
+        9,
+        3
+      ],
+      "house": [
+        13,
+        6
+      ],
+      "shop": [
+        11,
+        5
+      ]
+    },
+    "schedule": [
+      {
+        "from": 360,
+        "to": 480,
+        "room": "house",
+        "activity": "吃早饭"
+      },
+      {
+        "from": 480,
+        "to": 720,
+        "room": "warehouse",
+        "activity": "搬货"
+      },
+      {
+        "from": 720,
+        "to": 780,
+        "room": "house",
+        "activity": "吃午饭"
+      },
+      {
+        "from": 780,
+        "to": 1080,
+        "room": "warehouse",
+        "activity": "清点库存"
+      },
+      {
+        "from": 1080,
+        "to": 1380,
+        "room": "house",
+        "activity": "歇脚"
+      },
+      {
+        "from": 1380,
+        "to": 360,
+        "room": "house",
+        "activity": "睡觉"
+      }
+    ]
+  },
+  "mom": {
+    "display_name": "母亲",
+    "sprite": "npc_mom",
+    "home_room": "shop",
+    "dialogue_profile": "mom",
+    "spots": {
+      "shop": [
+        7,
+        3
+      ],
+      "house": [
+        14,
+        6
+      ],
+      "warehouse": [
+        10,
+        5
+      ]
+    },
+    "schedule": [
+      {
+        "from": 360,
+        "to": 540,
+        "room": "house",
+        "activity": "收拾屋子"
+      },
+      {
+        "from": 540,
+        "to": 720,
+        "room": "shop",
+        "activity": "看店"
+      },
+      {
+        "from": 720,
+        "to": 780,
+        "room": "house",
+        "activity": "吃午饭"
+      },
+      {
+        "from": 780,
+        "to": 1080,
+        "room": "shop",
+        "activity": "看店"
+      },
+      {
+        "from": 1080,
+        "to": 1320,
+        "room": "house",
+        "activity": "做针线"
+      },
+      {
+        "from": 1320,
+        "to": 360,
+        "room": "house",
+        "activity": "睡觉"
+      }
+    ]
+  },
+  "artisan": {
+    "display_name": "托马斯·库珀",
+    "sprite": "npc_artisan",
+    "home_room": "workshop",
+    "dialogue_profile": "artisan",
+    "spots": {
+      "workshop": [
+        8,
+        4
+      ]
+    },
+    "schedule": [
+      {
+        "from": 300,
+        "to": 1320,
+        "room": "workshop",
+        "activity": "刨木板"
+      },
+      {
+        "from": 1320,
+        "to": 300,
+        "room": "workshop",
+        "activity": "收拾工具"
+      }
+    ]
+  }
 }
