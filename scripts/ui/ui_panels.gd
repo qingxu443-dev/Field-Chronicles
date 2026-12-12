@@ -10,6 +10,7 @@ var body: VBoxContainer
 var mode: String = ""
 var kitchen_batch: int = 1
 var journal_filter: String = ""   # D8 日记筛选（空 = 全部）
+var pet_id: String = ""          # D9 当前打开的宠物
 
 
 func setup(host_ref: CanvasLayer) -> void:
@@ -71,6 +72,12 @@ func open_container(cid: String) -> void:
 	open("container")
 
 
+## D9：宠物面板
+func open_pet(pid: String) -> void:
+	pet_id = pid
+	open("pet")
+
+
 func open(new_mode: String) -> void:
 	if visible and new_mode == mode:
 		close()
@@ -110,6 +117,7 @@ func _build() -> void:
 		"codex": _build_codex()
 		"journal": _build_journal()
 		"research": _build_research()
+		"pet": _build_pet()
 		"kitchen": _build_kitchen()
 		"pause": _build_pause()
 		"save": _build_save()
@@ -301,6 +309,28 @@ func _build_shop() -> void:
 	v.add_child(_hint("家具买下后在背包里，进室内点“摆到房间”就能摆放。"))
 
 	v.add_child(HSeparator.new())
+	v.add_child(_section("宠物用品"))
+	for f in PetManager.food_items():
+		var fd: Dictionary = f
+		var fid := String(fd.get("item", ""))
+		var prow := HBoxContainer.new()
+		var picon := TextureRect.new()
+		picon.texture = host.call("icon_for_item", fid)
+		picon.custom_minimum_size = Vector2(34, 34)
+		picon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		picon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		prow.add_child(picon)
+		var pn := _label(String(fd.get("name", fid)))
+		pn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		prow.add_child(pn)
+		prow.add_child(_label("%d 金" % int(fd.get("price", 8))))
+		var pb := _btn("买 1")
+		pb.pressed.connect(_on_buy_item.bind(fid, 1))
+		prow.add_child(pb)
+		v.add_child(prow)
+	v.add_child(_hint("宠物只吃这里卖的宠物干粮；随便丢作物它是不吃的。"))
+
+	v.add_child(HSeparator.new())
 	v.add_child(_section("出售农产品（我的背包）"))
 	var any := false
 	for e in InventoryManager.list_bag():
@@ -392,7 +422,7 @@ func _build_journal() -> void:
 	var bar := HBoxContainer.new()
 	body.add_child(bar)
 	var filters := [["", "全部"], ["plant", "播种"], ["harvest", "收获"], ["season", "季节"],
-		["research", "研究"], ["dialogue", "对话"], ["quest", "委托"]]
+		["research", "研究"], ["dialogue", "对话"], ["quest", "委托"], ["pet", "宠物"]]
 	for f in filters:
 		var val := String(f[0])
 		var b := _btn(String(f[1]))
@@ -476,6 +506,76 @@ func _research_status_text(st: String) -> String:
 		"available":
 			return "可研究"
 	return "未解锁（需前置研究）"
+
+
+## D9：宠物面板：名字 / 状态 / 最近互动 + 抚摸 / 喂食 / 玩耍 / 休息
+func _build_pet() -> void:
+	var pid := pet_id
+	if pid == "":
+		var all: Array = PetManager.pet_ids()
+		if not all.is_empty():
+			pid = String(all[0])
+	if pid == "" or not PetManager.has_pet(pid):
+		title.text = "宠物"
+		body.add_child(_label("这里还没有宠物。"))
+		return
+	var view := PetManager.view(pid)
+	title.text = "%s · %s" % [String(view.get("name", "宠物")), String(view.get("species_name", ""))]
+	var head := VBoxContainer.new()
+	head.add_theme_constant_override("separation", 4)
+	body.add_child(head)
+	head.add_child(_label("在%s · %s · %s" % [
+		String(view.get("room_name", "")), String(view.get("behavior_text", "")), String(view.get("hunger_text", ""))], 15))
+	head.add_child(_label("亲密度 %d（%s）· 今天还能陪它 %d 次" % [
+		int(view.get("affection", 0)), String(view.get("stage", "陌生")), int(view.get("care_left", 0))], 15))
+	head.add_child(_hint("最近：%s。%s" % [String(view.get("last_interaction", "")), String(view.get("bio", ""))]))
+
+	var v := _make_scroll()
+	v.add_child(_section("能做的事"))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	v.add_child(row)
+	var b1 := _btn("抚摸")
+	b1.pressed.connect(func(): _pet_act(PetManager.handle(pid)))
+	row.add_child(b1)
+
+	var foods: Array = view.get("foods", [])
+	var feedable: Dictionary = {}
+	for f in foods:
+		var fc: Dictionary = f
+		if int(fc.get("count", 0)) > 0:
+			feedable = fc
+			break
+	var b2 := _btn("喂食" + ("" if feedable.is_empty() else "（%s ×%d）" % [
+		String(feedable.get("name", "")), int(feedable.get("count", 0))]))
+	b2.disabled = feedable.is_empty()
+	b2.pressed.connect(func(): _pet_act(PetManager.feed(pid, String(feedable.get("item", "")))))
+	row.add_child(b2)
+
+	var b3 := _btn("玩耍")
+	b3.pressed.connect(func(): _pet_act(PetManager.play(pid)))
+	row.add_child(b3)
+
+	var b4 := _btn("让它休息")
+	b4.pressed.connect(func(): _pet_act(PetManager.set_rest(pid, true)))
+	row.add_child(b4)
+
+	var b5 := _btn("叫起来")
+	b5.pressed.connect(func(): _pet_act(PetManager.set_rest(pid, false)))
+	row.add_child(b5)
+
+	v.add_child(_section("它能吃的"))
+	if foods.is_empty():
+		v.add_child(_hint("这只还没有登记可吃的食物。"))
+	for f in foods:
+		var fc2: Dictionary = f
+		v.add_child(_hint("· %s（背包 %d）" % [String(fc2.get("name", "")), int(fc2.get("count", 0))]))
+	v.add_child(_hint("喂食会先扣背包，扣不到就不算喂过；它们只吃登记过的宠物食物，不拿作物凑。首期不做饥饿死亡，长时间不互动也不会失去它。"))
+
+
+func _pet_act(r: Dictionary) -> void:
+	GameManager.notify(String(r.get("message", "")))
+	_rebuild()
 
 
 func _build_kitchen() -> void:
