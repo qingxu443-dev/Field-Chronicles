@@ -188,10 +188,14 @@ func _build_props() -> void:
 		_spawn_sprite(name, pos)
 		if bool(item.get("solid", true)):
 			_add_circle_body(pos + Vector2(0, 6), 11.0)
-		if item.has("action"):
+		if item.has("action_type") or item.has("action"):
+			var atype := String(item.get("action_type", item.get("action", "")))
 			_interactables.append({
 				"cell": cell,
-				"action": String(item.get("action", "")),
+				"action": atype,
+				"action_type": atype,
+				"action_id": String(item.get("action_id", "")),
+				"name": name,
 				"prompt": String(item.get("prompt", "")),
 				"text": String(item.get("text", "")),
 			})
@@ -205,6 +209,9 @@ func _build_door() -> void:
 	_interactables.append({
 		"cell": door_cell,
 		"action": "exit",
+		"action_type": "exit",
+		"action_id": "%s_door" % building_id,
+		"name": "door",
 		"prompt": "离开（回到农场）",
 		"text": "",
 	})
@@ -263,6 +270,24 @@ func _add_rect_body(rect: Rect2) -> void:
 
 
 # ---------------------------------------------------------------- 交互
+## 交互类型白名单：action_type 只负责指向业务，业务规则不写在房间场景里
+const KNOWN_ACTION_TYPES := [
+	"say", "container", "sleep", "wardrobe", "fireplace", "knowledge", "music",
+	"journal", "kitchen", "pet", "dialogue", "ledger", "grain_storage",
+	"deed_archive", "shop", "seed_bin", "fertilizer_catalog", "market_board",
+	"variety_showcase", "exit",
+]
+
+
+func known_action_types() -> Array:
+	return KNOWN_ACTION_TYPES.duplicate()
+
+
+## 当前房间全部交互点（测试与调试用）
+func interactables() -> Array:
+	return _interactables.duplicate()
+
+
 func get_nearest_interactable(pos: Vector2, max_dist: float = 60.0) -> Dictionary:
 	var best: Dictionary = {}
 	var best_d := max_dist
@@ -276,23 +301,40 @@ func get_nearest_interactable(pos: Vector2, max_dist: float = 60.0) -> Dictionar
 	return best
 
 
-func activate(action: String, text: String = "") -> void:
+func _open_panel(mode: String) -> void:
+	if GameManager.hud != null and GameManager.hud.has_method("open_panel"):
+		GameManager.hud.call("open_panel", mode)
+	else:
+		GameManager.notify("（调试环境）这里会打开「%s」面板" % mode)
+
+
+## 返回 true 表示这次交互确实走了业务，false 表示条件不满足或未实现
+func activate(action: String, text: String = "") -> bool:
 	match action:
 		"exit":
 			exit_requested.emit()
-		"shop":
-			GameManager.hud.call("open_panel", "shop")
-		"warehouse":
-			GameManager.hud.call("open_panel", "warehouse")
+			return true
+		"shop", "seed_bin", "fertilizer_catalog":
+			_open_panel("shop")
+			return true
+		"warehouse", "ledger", "container", "grain_storage":
+			_open_panel("warehouse")
+			return true
+		"knowledge":
+			_open_panel("codex")
+			return true
 		"sleep":
 			# 作息限制：只有农舍的床能睡，仓库商店里只能歇脚
 			if building_id != "house":
 				GameManager.notify("这里没有床，得回农舍睡")
-				return
+				return false
 			TimeManager.sleep_until_morning()
 			SaveManager.save_game(0, true)
 			GameManager.notify("一觉睡到第二天早上 6:00")
-		"say":
-			GameManager.notify(text)
+			return true
+		"say", "wardrobe", "fireplace", "music", "journal", "kitchen", "pet", "dialogue", "deed_archive", "market_board", "variety_showcase":
+			GameManager.notify(text if text != "" else "看了一会儿，没什么特别的。")
+			return true
 		_:
-			GameManager.notify("没什么特别的。")
+			GameManager.notify("这个还用不了：%s" % action)
+			return false
