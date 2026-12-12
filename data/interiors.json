@@ -21,11 +21,11 @@
       {"name": "rug_red", "cell": [1, 3], "solid": false},
       {"name": "rug_red", "cell": [2, 3], "solid": false},
 
-      {"name": "fireplace", "cell": [6, 2], "action_type": "fireplace", "action_id": "house_fireplace", "prompt": "烤烤火", "text": "炉火噼啪作响，屋里很暖。"},
+      {"name": "fireplace", "cell": [6, 2], "action_type": "fireplace", "action_id": "house_fireplace", "prompt": "烤烤火", "text": "炉火喸啪作响，屋里很暖。"},
       {"name": "bookshelf", "cell": [8, 2], "action_type": "knowledge", "action_id": "house_bookshelf", "prompt": "翻看农书与图鉴"},
 
       {"name": "piano", "cell": [16, 2], "action_type": "music", "action_id": "house_piano", "prompt": "弹一段曲子", "text": "弹了一段走调的小曲，屋外的猫叫了一声。"},
-      {"name": "dresser", "cell": [18, 2], "action_type": "container", "action_id": "house_pantry", "prompt": "打开橱柜", "text": "橱柜里是腌菜坛子和半袋面粉。"},
+      {"name": "dresser", "cell": [18, 2], "action_type": "container", "action_id": "house_pantry", "prompt": "打开橱柜", "text": "橱柜里是旌菜坛子和半袋面粉。"},
 
       {"name": "potted_plant", "cell": [14, 3], "solid": false},
       {"name": "sofa_red", "cell": [11, 3]},
@@ -35,11 +35,11 @@
       {"name": "table_wood", "cell": [12, 4]},
       {"name": "armchair_brown", "cell": [13, 4]},
 
-      {"name": "kitchen_counter", "cell": [15, 4], "action_type": "kitchen", "action_id": "house_kitchen", "prompt": "查看操作台", "text": "台面上还留着早饭的面粉，锅是温的。"},
+      {"name": "kitchen_counter", "cell": [15, 4], "action_type": "kitchen", "action_id": "house_kitchen_counter", "facility": "counter", "prompt": "在料理台上做菜"},
       {"name": "kitchen_counter", "cell": [16, 4]},
       {"name": "kitchen_sink", "cell": [17, 4]},
-      {"name": "stove", "cell": [18, 4]},
-      {"name": "fridge", "cell": [18, 5], "action_type": "container", "action_id": "house_fridge", "prompt": "打开冰箱", "text": "冰箱里塞满了腌菜和鸡蛋。"},
+      {"name": "stove", "cell": [18, 4], "action_type": "kitchen", "action_id": "house_kitchen_stove", "facility": "stove", "prompt": "在炉灶上做菜"},
+      {"name": "fridge", "cell": [18, 5], "action_type": "container", "action_id": "house_fridge", "prompt": "打开冰箱", "text": "冰箱里塞满了旌菜和鸡蛋。"},
 
       {"name": "chair_wood", "cell": [3, 6]},
       {"name": "dining_table_set", "cell": [4, 6], "action_type": "say", "action_id": "house_dining", "prompt": "看看餐桌", "text": "桌上摆着三副碗筷。"},
