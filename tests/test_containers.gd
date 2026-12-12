@@ -24,6 +24,9 @@ func _ready() -> void:
 	_test_reservation()
 	_test_serialize_roundtrip()
 	_test_unknown_safe()
+	_test_stack_limit()
+	_test_reservation_ttl()
+	_test_load_reservations()
 	_cleanup()
 	print("-------------------------------------")
 	for l in lines:
@@ -117,8 +120,9 @@ func _test_defs() -> void:
 	_check("背包 24 槽且与旧常量一致", int(bag_def.get("slots", 0)) == 24
 		and int(bag_def.get("slots", 0)) == InventoryManager.BAG_SLOTS, str(bag_def))
 	_check("仓库 60 槽", int(InventoryManager.container_def("warehouse").get("slots", 0)) == 60)
-	_check("背包已开放、冰箱未开放", InventoryManager.is_container_open("bag")
-		and not InventoryManager.is_container_open("fridge"))
+	_check("背包/仓库/冰箱/粮桶已开放，商店侧仍未开放", InventoryManager.is_container_open("bag")
+		and InventoryManager.is_container_open("fridge") and InventoryManager.is_container_open("grain_bin")
+		and not InventoryManager.is_container_open("shop_stock"))
 	_check("冰箱只收 food/produce",
 		InventoryManager.get_container("fridge").allows("produce")
 		and not InventoryManager.get_container("fridge").allows("seed"))
@@ -346,3 +350,69 @@ func _test_unknown_safe() -> void:
 		and not InventoryManager.has_container("ghost"))
 	_check("负数量被拒绝", InventoryManager.add_item("crop_corn", -3) == 0
 		and InventoryManager.get_count("crop_corn") == 2)
+
+# ---------------------------------------------------------------- C11 单格堆叠上限（D3 遗留修复）
+func _test_stack_limit() -> void:
+	print("[C11] 单格堆叠上限")
+	_fresh()
+	var bin = InventoryManager.get_container("grain_bin")
+	_check("容器默认单格上限 99", bin.stack_limit == 99, str(bin.stack_limit))
+	_check("粮桶正好装满 12 格（1188 = 99×12）", InventoryManager.add_to("grain_bin", "crop_wheat", 1188) == 1188,
+		str(InventoryManager.count_in("grain_bin", "crop_wheat")))
+	_check("占满 12 个格位", bin.used_slot_units() == 12, str(bin.used_slot_units()))
+	_check("仍只算 1 种物品", bin.used_slots() == 1, str(bin.used_slots()))
+	_check("超出一格上限又不能开新格时整笔拒绝",
+		InventoryManager.add_to("grain_bin", "crop_wheat", 1) == 0)
+	_fresh()
+	InventoryManager.add_item("crop_corn", 100)
+	_check("100 个同种物品占 2 个格位", InventoryManager.get_container("bag").used_slot_units() == 2,
+		str(InventoryManager.get_container("bag").used_slot_units()))
+	_check("种类计数仍是 1", InventoryManager.get_container("bag").used_slots() == 1)
+
+
+# ---------------------------------------------------------------- C12 预留超时释放（D3 遗留修复）
+func _test_reservation_ttl() -> void:
+	print("[C12] 预留超时释放")
+	_fresh()
+	InventoryManager.add_item("crop_corn", 5)
+	var token := InventoryManager.reserve("bag", "crop_corn", 3)
+	_check("预留成功", token != "")
+	_check("未到期时预留仍生效", InventoryManager.reserved_count_in("bag", "crop_corn") == 3)
+	TimeManager.advance_minutes(InventoryManager.RESERVE_TTL_MINUTES + 1)
+	var freed := InventoryManager.sweep_reservations()
+	_check("到期后被扫掉", freed == 1, str(freed))
+	_check("预留量归零", InventoryManager.reserved_count_in("bag", "crop_corn") == 0)
+	_check("物品可以自由转移了", InventoryManager.transfer("bag", "warehouse", "crop_corn", 5) == 5)
+	_fresh()
+	InventoryManager.add_item("crop_corn", 2)
+	var t2 := InventoryManager.reserve("bag", "crop_corn", 2)
+	TimeManager.advance_minutes(InventoryManager.RESERVE_TTL_MINUTES + 1)
+	_check("过期令牌再结算拿不到东西", InventoryManager.consume_reservation(t2) == 0)
+	_check("过期令牌结算不会吞掉物品", InventoryManager.get_count("crop_corn") == 2)
+
+
+# ---------------------------------------------------------------- C13 读档后的预留令牌与差异记账（D3 遗留修复）
+func _test_load_reservations() -> void:
+	print("[C13] 读档后预留令牌可续用 / 数量差异记账")
+	_fresh()
+	InventoryManager.add_to("bag", "crop_corn", 4, "harvest")
+	InventoryManager.reserve("bag", "crop_corn", 2)
+	var snap := InventoryManager.serialize_containers()
+	var inv := InventoryManager.serialize()
+	InventoryManager.deserialize(inv)
+	InventoryManager.deserialize_containers(snap)
+	var toks := InventoryManager.reservations_snapshot().keys()
+	_check("读档后令牌被重建", toks.size() == 1, str(toks))
+	_check("读档后预留量保留", InventoryManager.reserved_count_in("bag", "crop_corn") == 2)
+	_check("数量一致时没有差异告警", InventoryManager.last_load_mismatches == 0,
+		str(InventoryManager.last_load_mismatches))
+	_check("重建的令牌可以正常结算", InventoryManager.consume_reservation(String(toks[0])) == 2
+		and InventoryManager.get_count("crop_corn") == 2)
+
+	InventoryManager.deserialize(inv)
+	var bad := snap.duplicate(true)
+	bad["bag"]["items"]["crop_corn"] = 99
+	InventoryManager.deserialize_containers(bad)
+	_check("数量不一致被记账", InventoryManager.last_load_mismatches >= 1,
+		str(InventoryManager.last_load_mismatches))
+	_check("差异仍以 inventory 块为准", InventoryManager.get_count("crop_corn") == 4)
