@@ -13,7 +13,7 @@ signal market_changed
 signal orders_changed
 
 const DATA_PATH := "res://data/market.json"
-const SAVE_BLOCK_VERSION := 2
+const SAVE_BLOCK_VERSION := 3
 const LOG_CAP := 200
 const TX_CACHE_CAP := 64
 const DEFAULT_COOLDOWN_DAYS := 2
@@ -28,7 +28,10 @@ const STATUS_NAMES := {
 
 var shop_id: String = "seed_shop"
 var shop_name: String = "种子商店"
-var stock: Dictionary = {}        # item_id -> {qty, max, restock}
+var shop_kind: String = "seller"
+var stock: Dictionary = {}        # 当前商户 item_id -> {qty, max, restock}
+var _shops: Array = []             # 商户配置（只读）
+var _stocks: Dictionary = {}       # shop_id -> 库存账本
 var orders: Dictionary = {}       # order_id -> {status, accepted_day, deadline_day, completed_day, delivered, tx}
 var log: Array = []               # 交易日志（审计 / 日记摘要用，不作为真实状态）
 var templates: Array = []         # 订单模板（只读配置）
@@ -67,9 +70,16 @@ func _load_config() -> void:
 		push_error("[market] market.json 解析失败")
 		return
 	_config = data
+	_shops = []
 	var shop: Dictionary = _config.get("shop", {})
-	shop_id = String(shop.get("shop_id", "seed_shop"))
-	shop_name = String(shop.get("name", "种子商店"))
+	if not shop.is_empty():
+		_shops.append(shop.duplicate(true))
+	for raw in _config.get("extra_shops", []):
+		if raw is Dictionary:
+			_shops.append((raw as Dictionary).duplicate(true))
+	if _shops.is_empty():
+		_shops.append({"shop_id": "seed_shop", "name": "种子商店", "stock": []})
+	_apply_shop_config(String(_shops[0].get("shop_id", "seed_shop")))
 	for t in _config.get("orders", []):
 		if typeof(t) == TYPE_DICTIONARY:
 			templates.append((t as Dictionary).duplicate(true))
@@ -78,21 +88,29 @@ func _load_config() -> void:
 func reset() -> void:
 	if _config.is_empty():
 		_load_config()
-	stock.clear()
-	var shop: Dictionary = _config.get("shop", {})
-	for s in shop.get("stock", []):
-		if typeof(s) != TYPE_DICTIONARY:
+	_stocks.clear()
+	for raw in _shops:
+		var shop: Dictionary = raw
+		var sid := String(shop.get("shop_id", ""))
+		if sid == "":
 			continue
-		var e: Dictionary = s
-		var iid := String(e.get("item", ""))
-		if iid == "":
-			continue
-		var mx := maxi(1, int(e.get("max", 30)))
-		stock[iid] = {
-			"qty": clampi(int(e.get("qty", mx)), 0, mx),
-			"max": mx,
-			"restock": maxi(0, int(e.get("restock", mx))),
-		}
+		var ledger: Dictionary = {}
+		for s in shop.get("stock", []):
+			if typeof(s) != TYPE_DICTIONARY:
+				continue
+			var e: Dictionary = s
+			var iid := String(e.get("item", ""))
+			if iid == "":
+				continue
+			var mx := maxi(1, int(e.get("max", 30)))
+			ledger[iid] = {
+				"qty": clampi(int(e.get("qty", mx)), 0, mx),
+				"max": mx,
+				"restock": maxi(0, int(e.get("restock", mx))),
+			}
+		_stocks[sid] = ledger
+	var default_sid := String((_shops[0] as Dictionary).get("shop_id", shop_id))
+	_apply_shop_config(default_sid)
 	orders.clear()
 	log.clear()
 	_tx_cache.clear()
@@ -110,13 +128,57 @@ func _on_day_started(day_index: int) -> void:
 	orders_changed.emit()
 
 
-## 每日补货：按配置的 restock 数量回补，不超过上限（不凭空复制稀有种子）
+## 每日补货：所有商户按配置的 restock 回补，不超过上限（不凭空复制稀有种子）
 func restock_all() -> void:
-	for iid in stock.keys():
-		var e: Dictionary = stock[iid]
-		var mx := int(e.get("max", 1))
-		e["qty"] = mini(mx, int(e.get("qty", 0)) + int(e.get("restock", 0)))
+	for sid in _stocks.keys():
+		var ledger: Dictionary = _stocks[sid]
+		for iid in ledger.keys():
+			var e: Dictionary = ledger[iid]
+			var mx := int(e.get("max", 1))
+			e["qty"] = mini(mx, int(e.get("qty", 0)) + int(e.get("restock", 0)))
 	market_changed.emit()
+
+
+# ---------------------------------------------------------------- 商户
+func _apply_shop_config(sid: String) -> void:
+	for raw in _shops:
+		var shop: Dictionary = raw
+		if String(shop.get("shop_id", "")) != sid:
+			continue
+		shop_id = sid
+		shop_name = String(shop.get("name", sid))
+		shop_kind = String(shop.get("kind", "seller"))
+		stock = _stocks.get(sid, {})
+		return
+
+
+func shop_ids() -> Array:
+	var out: Array = []
+	for raw in _shops:
+		out.append(String((raw as Dictionary).get("shop_id", "")))
+	return out
+
+
+func shop_label(sid: String = "") -> String:
+	var target := sid if sid != "" else shop_id
+	for raw in _shops:
+		var shop: Dictionary = raw
+		if String(shop.get("shop_id", "")) == target:
+			return String(shop.get("name", target))
+	return target
+
+
+func is_buyer_shop() -> bool:
+	return shop_kind == "buyer"
+
+
+## 切换当前商户：只切账本视图，不改资金、订单或交易日志。
+func select_shop(sid: String) -> bool:
+	if not _stocks.has(sid):
+		return false
+	_apply_shop_config(sid)
+	market_changed.emit()
+	return true
 
 
 # ---------------------------------------------------------------- 库存查询
@@ -303,7 +365,7 @@ func _do_sell(item_id: String, qty: int, tx: String = "") -> Dictionary:
 		EconomyManager.earn(gained, "market_sell", tx)
 	var e := stock_entry(item_id)
 	if not e.is_empty():
-		e["qty"] = mini(int(e.get("max", 1)) * 2, int(e.get("qty", 0)) + n)
+		e["qty"] = mini(int(e.get("max", 1)), int(e.get("qty", 0)) + n)
 	var msg := "售出 %s x%d，收入 %s" % [InventoryManager.item_name(item_id), n, EconomyManager.format_money(gained)]
 	GameManager.notify(msg)
 	_log_trade("shop", item_id, n, q, gained, "售出")
@@ -647,7 +709,9 @@ func serialize() -> Dictionary:
 	return {
 		"version": SAVE_BLOCK_VERSION,
 		"shop_id": shop_id,
+		"shop_kind": shop_kind,
 		"stock": stock.duplicate(true),
+		"stocks": _stocks.duplicate(true),
 		"orders": orders.duplicate(true),
 		"log": log.duplicate(true),
 		"tx_seq": _tx_seq,
@@ -668,6 +732,30 @@ func deserialize(d: Dictionary) -> void:
 	if typeof(d) != TYPE_DICTIONARY:
 		orders_changed.emit()
 		return
+	var all_stocks: Variant = d.get("stocks", {})
+	if all_stocks is Dictionary and not (all_stocks as Dictionary).is_empty():
+		for sid in (all_stocks as Dictionary).keys():
+			if not _stocks.has(String(sid)):
+				continue
+			var raw_ledger: Variant = (all_stocks as Dictionary)[sid]
+			if raw_ledger is not Dictionary:
+				continue
+			var ledger: Dictionary = _stocks[String(sid)]
+			for iid in (raw_ledger as Dictionary).keys():
+				if not ledger.has(String(iid)):
+					continue
+				var raw_e: Variant = (raw_ledger as Dictionary)[iid]
+				if raw_e is Dictionary:
+					var cur0: Dictionary = ledger[String(iid)]
+					cur0["qty"] = clampi(int((raw_e as Dictionary).get("qty", cur0.get("qty", 0))), 0, int(cur0.get("max", 1)))
+					ledger[String(iid)] = cur0
+			_stocks[String(sid)] = ledger
+		var saved_sid := String(d.get("shop_id", shop_id))
+		if _stocks.has(saved_sid):
+			_apply_shop_config(saved_sid)
+		else:
+			stock = _stocks.get(shop_id, {})
+		# 旧 v2 块没有 stocks：回退到单商户 stock
 	var st: Dictionary = d.get("stock", {}) if typeof(d.get("stock", {})) == TYPE_DICTIONARY else {}
 	for iid in st.keys():
 		var e: Dictionary = st[iid]

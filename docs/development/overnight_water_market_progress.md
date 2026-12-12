@@ -80,6 +80,18 @@
 - `tests/ui_smoke.gd`
   - 行情面板真实渲染并检查背包可售农产品条目；结果：63 / 0。
 
+
+## M4 多商户账本
+
+状态：**已实现，定向自动化通过**。
+
+- `data/market.json` 新增 `extra_shops`：集市收购站（买方商户），与种子商店各自独立库存。
+- `MarketManager` 新增 `shop_ids / select_shop / shop_label / is_buyer_shop`，当前商户只切换库存视图，不改变资金、订单和交易日志。
+- 市场存档块升 v3，保存 `stocks`（全部商户账本）与当前 `shop_id`；v2 旧块回退到单商户 `stock`。
+- 买方商户不展示购买列表；出售回补只影响当前商户，并封顶到该商户库存上限。
+- `tests/test_market_multi_shop.gd`：20 / 0，覆盖商户切换、购买门禁、独立库存、存档往返。
+- `tests/ui_smoke.gd`：66 / 0，覆盖多商户按钮与收购站标题切换。
+
 ## 共享文件裁决
 
 - `SaveManager` 是水网与市场的共同持久化入口：先完成 v13 迁移，再分别接入 water / facility_operations / market。
@@ -89,7 +101,7 @@
 
 ## 尚未完成 / 下一步
 
-- 全量 `bootstrap.sh --test --skip-art` 已在提交 `121ea3e` 上通过：**33 套逻辑套件，0 失败**。`test_art_assets` 按 `--skip-art` 跳过；该套件需要本地授权素材包，不计入本轮逻辑回归。
+- 全量 `bootstrap.sh --test --skip-art` 已在多商户阶段通过：**34 套逻辑套件，0 失败**。`121ea3e` 基线的 33 套回归同样 0 失败。`test_art_assets` 按 `--skip-art` 跳过；该套件需要本地授权素材包，不计入本轮逻辑回归。
 - 全量过程中修正的旧版本断言：`test_environment`（75/0）、`test_construction`（83/0）、`test_tools`（81/0）、`test_water_save`（28/0）；统一改为“当前版本”或不低于 11，避免存档升级后脆断。
 - 多商户独立账户、库存、预算、营业时间。
 - 家庭消费、合同/摊位、生产链联动。
@@ -106,7 +118,8 @@
 | 水网总存档/泵恢复 | `test_water_save` 28/0 | 自动化通过 |
 | 水网长期灌溉 | `test_water_network` 68/0 | 自动化通过 |
 | 货币/目录/迁移 | `test_economy_currency` 38/0 | 自动化通过 |
-| 市场订单/交易幂等 | `test_market` 103/0 | 自动化通过 |
-| 全量逻辑回归 | 33 套 / 0 失败 | 自动化通过 |
+| 市场订单/交易幂等 | `test_market` 113/0 | 自动化通过 |
+| 多商户账本 | `test_market_multi_shop` 20/0 | 自动化通过 |
+| 全量逻辑回归 | 34 套 / 0 失败（含多商户） | 自动化通过 |
 | Windows 实机 | 无 | 待实机验收 |
 | Android 实机 | 无 | 待实机验收 |

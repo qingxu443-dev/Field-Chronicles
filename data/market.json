@@ -76,7 +76,8 @@
         "max": 12,
         "restock": 6
       }
-    ]
+    ],
+    "kind": "seller"
   },
   "price": {
     "supply_span": 0.1,
@@ -150,6 +151,51 @@
       "days": 4,
       "repeat": false,
       "cooldown_days": 0
+    }
+  ],
+  "extra_shops": [
+    {
+      "shop_id": "grain_exchange",
+      "name": "集市收购站",
+      "kind": "buyer",
+      "restock_hour": 6,
+      "stock": [
+        {
+          "item": "crop_wheat",
+          "max": 80,
+          "restock": 40
+        },
+        {
+          "item": "crop_corn",
+          "max": 80,
+          "restock": 40
+        },
+        {
+          "item": "crop_potato",
+          "max": 80,
+          "restock": 40
+        },
+        {
+          "item": "crop_tomato",
+          "max": 80,
+          "restock": 40
+        },
+        {
+          "item": "crop_strawberry",
+          "max": 80,
+          "restock": 40
+        },
+        {
+          "item": "crop_pumpkin",
+          "max": 80,
+          "restock": 40
+        },
+        {
+          "item": "crop_lettuce",
+          "max": 80,
+          "restock": 40
+        }
+      ]
     }
   ]
 }

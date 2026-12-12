@@ -1658,30 +1658,41 @@ func _on_buy_item(item_id: String, count: int) -> void:
 
 ## 行情板：今日报价、库存与收购订单（订单交付只在这里和面板按钮走同一条事务）
 func _build_market() -> void:
-	title.text = "行情与收购 · 资金 %s" % EconomyManager.format_money()
+	title.text = "行情与收购 · %s · 资金 %s" % [MarketManager.shop_name, EconomyManager.format_money()]
 	var v := _make_scroll()
-	v.add_child(_section("今日行情 · %s（%s）" % [MarketManager.shop_name, TimeManager.get_date_string()]))
-	for item_id in MarketManager.shop_items():
-		var iid := String(item_id)
-		var q := MarketManager.quote(iid, 1, "buy")
-		var row := HBoxContainer.new()
-		var icon := TextureRect.new()
-		icon.texture = host.call("icon_for_item", iid)
-		icon.custom_minimum_size = Vector2(32, 32)
-		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		row.add_child(icon)
-		var nm := _label(InventoryManager.item_name(iid))
-		nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row.add_child(nm)
-		row.add_child(_label("%s · %s" % [EconomyManager.format_money(int(q.get("unit", 0))), MarketManager.stock_text(iid)]))
-		var sold_out := MarketManager.is_sold_out(iid)
-		var b := _btn("售罄" if sold_out else "买 1")
-		b.disabled = sold_out
-		b.pressed.connect(_on_buy_item.bind(iid, 1))
-		row.add_child(b)
-		v.add_child(row)
-	v.add_child(_hint("报价 = 基准价 × 季节 × 供需 × 当日浮动，%d 分钟一档；库存每天清晨补货，售罄要等明天。" % EconomyManager.QUOTE_TTL_MINUTES))
+	var shop_ids := MarketManager.shop_ids()
+	if shop_ids.size() > 1:
+		var tabs := HBoxContainer.new()
+		for sid in shop_ids:
+			var tb := _btn(MarketManager.shop_label(String(sid)))
+			tb.toggle_mode = true
+			tb.button_pressed = String(sid) == MarketManager.shop_id
+			tb.pressed.connect(_on_select_shop.bind(String(sid)))
+			tabs.add_child(tb)
+		v.add_child(tabs)
+	if not MarketManager.is_buyer_shop():
+		v.add_child(_section("今日行情 · %s（%s）" % [MarketManager.shop_name, TimeManager.get_date_string()]))
+		for item_id in MarketManager.shop_items():
+			var iid := String(item_id)
+			var q := MarketManager.quote(iid, 1, "buy")
+			var row := HBoxContainer.new()
+			var icon := TextureRect.new()
+			icon.texture = host.call("icon_for_item", iid)
+			icon.custom_minimum_size = Vector2(32, 32)
+			icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			row.add_child(icon)
+			var nm := _label(InventoryManager.item_name(iid))
+			nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			row.add_child(nm)
+			row.add_child(_label("%s · %s" % [EconomyManager.format_money(int(q.get("unit", 0))), MarketManager.stock_text(iid)]))
+			var sold_out := MarketManager.is_sold_out(iid)
+			var b := _btn("售罄" if sold_out else "买 1")
+			b.disabled = sold_out
+			b.pressed.connect(_on_buy_item.bind(iid, 1))
+			row.add_child(b)
+			v.add_child(row)
+		v.add_child(_hint("报价 = 基准价 × 季节 × 供需 × 当日浮动，%d 分钟一档；库存每天清晨补货，售罄要等明天。" % EconomyManager.QUOTE_TTL_MINUTES))
 
 	v.add_child(HSeparator.new())
 	v.add_child(_section("出售背包"))
@@ -1796,6 +1807,12 @@ func _on_cancel_order(order_id: String) -> void:
 func _on_sell_item(item_id: String, count: int) -> void:
 	MarketManager.sell(item_id, count)
 	host.call("update_hud")
+	_rebuild()
+
+
+func _on_select_shop(sid: String) -> void:
+	if not MarketManager.select_shop(sid):
+		return
 	_rebuild()
 
 
