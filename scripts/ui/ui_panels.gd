@@ -9,6 +9,7 @@ var title: Label
 var body: VBoxContainer
 var mode: String = ""
 var kitchen_batch: int = 1
+var journal_filter: String = ""   # D8 日记筛选（空 = 全部）
 
 
 func setup(host_ref: CanvasLayer) -> void:
@@ -107,6 +108,8 @@ func _build() -> void:
 		"container": _build_container()
 		"shop": _build_shop()
 		"codex": _build_codex()
+		"journal": _build_journal()
+		"research": _build_research()
 		"kitchen": _build_kitchen()
 		"pause": _build_pause()
 		"save": _build_save()
@@ -331,39 +334,148 @@ func _build_shop() -> void:
 
 ## 农事手册：农舍书柜 / 商店书架共用同一份作物数据（只读，不改任何状态）
 func _build_codex() -> void:
-	title.text = "农事手册 · 作物图鉴"
+	title.text = "农事手册 · 图鉴"
+	var top := HBoxContainer.new()
+	body.add_child(top)
+	top.add_child(_label("图鉴只记录已经认识的对象；没见过的只显示「尚未研究」，不显示隐藏数值。", 14))
+	var go := _btn("研究")
+	go.pressed.connect(func(): open("research"))
+	top.add_child(go)
 	var v := _make_scroll()
-	v.add_child(_section("本季：%s季 · 共记录 %d 个品种" % [TimeManager.get_season_name(), CropManager.order.size()]))
-	for crop_id in CropManager.order:
-		var def := CropManager.get_def(crop_id)
-		var seasons: Array = def.get("season", [])
-		var names: Array = []
-		for s in seasons:
-			names.append(TimeManager.SEASON_NAMES[clampi(int(s), 0, 3)])
-		var can := seasons.has(TimeManager.season)
+	for kind in CodexManager.KINDS:
+		if kind == "knowledge":
+			continue
+		var prog := CodexManager.progress(kind)
+		v.add_child(_section("%s（已发现 %d / %d）" % [CodexManager.category_name(kind), int(prog["found"]), int(prog["total"])]))
+		for id in CodexManager.ids_of(kind):
+			var e := CodexManager.entry(kind, String(id))
+			var row := HBoxContainer.new()
+			if e.is_empty():
+				var nm0 := _label("尚未研究")
+				nm0.custom_minimum_size = Vector2(230, 0)
+				nm0.modulate = Color(1, 1, 1, 0.55)
+				row.add_child(nm0)
+				row.add_child(_hint("还没有在田里或厨房里见过它"))
+				v.add_child(row)
+				continue
+			if kind == "crop":
+				var icon := TextureRect.new()
+				icon.texture = host.call("crop_icon", int(CropManager.get_def(String(id)).get("art", 0)))
+				icon.custom_minimum_size = Vector2(34, 34)
+				icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+				icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+				row.add_child(icon)
+			var name_l := _label(String(e.get("name", id)))
+			name_l.custom_minimum_size = Vector2(200, 0)
+			row.add_child(name_l)
+			var info := _label("；".join(PackedStringArray(e.get("lines", []))), 15)
+			info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			row.add_child(info)
+			v.add_child(row)
+	var kn := CodexManager.discovered_ids("knowledge")
+	if not kn.is_empty():
+		v.add_child(_section("已掌握的知识（%d）" % kn.size()))
+		for id in kn:
+			var e2 := CodexManager.entry("knowledge", String(id))
+			var row2 := HBoxContainer.new()
+			var nl := _label(String(e2.get("name", id)))
+			nl.custom_minimum_size = Vector2(200, 0)
+			row2.add_child(nl)
+			var dl := _hint("；".join(PackedStringArray(e2.get("lines", []))))
+			dl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			row2.add_child(dl)
+			v.add_child(row2)
+
+
+func _build_journal() -> void:
+	title.text = "农场日记"
+	var bar := HBoxContainer.new()
+	body.add_child(bar)
+	var filters := [["", "全部"], ["plant", "播种"], ["harvest", "收获"], ["season", "季节"],
+		["research", "研究"], ["dialogue", "对话"], ["quest", "委托"]]
+	for f in filters:
+		var val := String(f[0])
+		var b := _btn(String(f[1]))
+		b.pressed.connect(func(): journal_filter = val; _rebuild())
+		if journal_filter == val:
+			b.modulate = Color(1.0, 0.92, 0.7)
+		bar.add_child(b)
+	var v := _make_scroll()
+	var flt := {} if journal_filter == "" else {"event_type": journal_filter}
+	v.add_child(_section("最近的事"))
+	var rows := JournalManager.timeline(flt)
+	rows.reverse()
+	if rows.is_empty():
+		v.add_child(_hint("还没有记录。去田里播下第一颗种子吧。"))
+	for i in range(mini(rows.size(), 60)):
+		var e: Dictionary = rows[i]
 		var row := HBoxContainer.new()
-		var icon := TextureRect.new()
-		icon.texture = host.call("crop_icon", int(def.get("art", 0)))
-		icon.custom_minimum_size = Vector2(34, 34)
-		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		row.add_child(icon)
-		var name_l := _label("%s（%s）" % [def.get("name", crop_id), def.get("variety", "")])
-		name_l.custom_minimum_size = Vector2(190, 0)
-		if not can:
-			name_l.modulate = Color(1, 1, 1, 0.6)
-		row.add_child(name_l)
-		var info := _label("可种 %s季 · %d 天 · 需水%s · 售价 %d" % [
-			"".join(PackedStringArray(names)),
-			int(float(def.get("grow_days", 0.0))),
-			String(host.call("water_need_text", float(def.get("water_need", 0.5)))),
-			int(def.get("sell_price", 0))])
-		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row.add_child(info)
-		if can:
-			row.add_child(_label("当季可种", 14))
+		var tl := _label(JournalManager.time_label(e), 14)
+		tl.custom_minimum_size = Vector2(150, 0)
+		tl.add_theme_color_override("font_color", Color("#7a6a55"))
+		row.add_child(tl)
+		var txt := _label(JournalManager.describe(e))
+		txt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(txt)
 		v.add_child(row)
-	v.add_child(_hint("图鉴只记录已经认识的品种，数值与田里的实际数据同源；翻书不会改变任何状态。"))
+	v.add_child(_section("研究进度"))
+	for pid in ResearchManager.project_ids():
+		var p := ResearchManager.get_project(String(pid))
+		v.add_child(_hint("· %s — %s" % [String(p.get("title", pid)), _research_status_text(ResearchManager.status(String(pid)))]))
+	v.add_child(_section("图鉴概览"))
+	var parts: Array = []
+	for kind in ["crop", "soil", "recipe", "knowledge"]:
+		var pr := CodexManager.progress(kind)
+		parts.append("%s %d/%d" % [CodexManager.category_name(kind), int(pr["found"]), int(pr["total"])])
+	v.add_child(_hint("　".join(PackedStringArray(parts))))
+	var rb := _btn_wide("查看研究", func(): open("research"))
+	v.add_child(rb)
+
+
+func _build_research() -> void:
+	title.text = "研究 · 知识台"
+	var v := _make_scroll()
+	v.add_child(_hint("研究只认已经发生过的事：图鉴里的发现、亲手收获的作物、日记里的事件。样本提交走库存事务，条件不足不会扣除。"))
+	for pid in ResearchManager.project_ids():
+		var id := String(pid)
+		var p := ResearchManager.get_project(id)
+		var st := ResearchManager.status(id)
+		v.add_child(_section("%s（%s）" % [String(p.get("title", id)), _research_status_text(st)]))
+		if st == "done":
+			v.add_child(_hint("已完成，奖励已发放。"))
+		else:
+			var chk := ResearchManager.check(id)
+			var miss: Array = chk.get("missing", [])
+			if miss.is_empty():
+				v.add_child(_hint("条件已满足，可以开工。"))
+			else:
+				v.add_child(_hint("还差：" + "；".join(PackedStringArray(miss))))
+			var cost: Array = p.get("cost_items", [])
+			if not cost.is_empty():
+				var cs: Array = []
+				for c in cost:
+					cs.append("%s ×%d" % [InventoryManager.item_name(String(c.get("item", ""))), int(c.get("count", 1))])
+				v.add_child(_label("需要提交样本：%s" % "、".join(PackedStringArray(cs)), 15))
+			var b := _btn_wide("开始研究", func(): _on_start_research(id))
+			b.disabled = not bool(chk.get("ok", false))
+			v.add_child(b)
+	var back := _btn_wide("回到图鉴", func(): open("codex"))
+	v.add_child(back)
+
+
+func _on_start_research(id: String) -> void:
+	var r := ResearchManager.start(id)
+	GameManager.notify(String(r.get("message", "")))
+	_rebuild()
+
+
+func _research_status_text(st: String) -> String:
+	match st:
+		"done":
+			return "已完成"
+		"available":
+			return "可研究"
+	return "未解锁（需前置研究）"
 
 
 func _build_kitchen() -> void:
