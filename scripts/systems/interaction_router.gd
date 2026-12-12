@@ -1,0 +1,636 @@
+extends Node
+## InteractionRouter —— D5 统一交互路由
+## 目标：action_id / action_type / 目标定义 / 条件校验 / 成功失败反馈全部集中在这里。
+## UI 与玩家只发起 request，不直接改资金、库存、时间；业务由这里调用各系统服务。
+##
+## 交互目标分两类：
+##   functional —— 真正改状态（睡眠、进厨房、开容器、商店、出门）
+##   narrative  —— 只给叙述反馈（衣柜、壁炉、钢琴、宠物、对话…）
+## 装饰物（没有 action_id 的 prop）不注册，因此永远不会有交互提示。
+
+signal interaction_done(action_id: String, ok: bool, category: String)
+
+const DATA_PATH := "res://data/interiors.json"
+const CATEGORY_FUNCTIONAL := "functional"
+const CATEGORY_NARRATIVE := "narrative"
+
+## action_type → 业务元信息（业务描述 / 存档字段 / 成功反馈 / 失败反馈 / 分类）
+const TYPE_DEFS := {
+	"exit": {
+		"category": "functional",
+		"business": "离开室内，回到农场门口",
+		"save": "player",
+		"ok": "推门出去了",
+		"fail": "门被挡住了，出不去",
+	},
+	"sleep": {
+		"category": "functional",
+		"business": "推进到次日 06:00 并自动存档",
+		"save": "calendar",
+		"ok": "一觉睡到第二天早上 6:00",
+		"fail": "这里没有床，得回农舍睡",
+	},
+	"kitchen": {
+		"category": "functional",
+		"business": "按设施（料理台/炉灶）打开厨房面板并领取台面成品",
+		"save": "kitchen",
+		"ok": "打开了厨房",
+		"fail": "这个设施现在用不了",
+	},
+	"container": {
+		"category": "functional",
+		"business": "打开容器面板（仓库/背包/冰箱/粮桶）",
+		"save": "containers",
+		"ok": "打开了容器",
+		"fail": "这个容器打不开",
+	},
+	"shop": {
+		"category": "functional",
+		"business": "打开商店面板买卖种子与农产品",
+		"save": "economy",
+		"ok": "打开了商店",
+		"fail": "商店现在没开门",
+	},
+	"seed_bin": {
+		"category": "functional",
+		"business": "打开种子柜（复用商店面板）",
+		"save": "economy",
+		"ok": "打开了种子柜",
+		"fail": "种子柜锁着",
+	},
+	"fertilizer_catalog": {
+		"category": "functional",
+		"business": "翻看肥料目录（复用商店面板）",
+		"save": "economy",
+		"ok": "翻开了肥料目录",
+		"fail": "肥料目录暂时看不了",
+	},
+	"ledger": {
+		"category": "functional",
+		"business": "查看仓库台账（复用仓库面板）",
+		"save": "economy",
+		"ok": "翻开了台账",
+		"fail": "台账打不开",
+	},
+	"grain_storage": {
+		"category": "functional",
+		"business": "打开粮桶（复用仓库面板）",
+		"save": "containers",
+		"ok": "掀开了粮桶",
+		"fail": "粮桶打不开",
+	},
+	"deed_archive": {
+		"category": "narrative",
+		"business": "查看地契箱里的旧文书",
+		"save": "none",
+		"ok": "箱底压着几张发黄的地契。",
+		"fail": "箱子锁着。",
+	},
+	"knowledge": {
+		"category": "functional",
+		"business": "打开农事手册与作物图鉴（codex 面板）",
+		"save": "none",
+		"ok": "翻开了农事手册",
+		"fail": "书现在翻不开",
+	},
+	"wardrobe": {
+		"category": "narrative",
+		"business": "查看衣柜（D6 接外观预览）",
+		"save": "none",
+		"ok": "",
+		"fail": "衣柜打不开",
+	},
+	"fireplace": {
+		"category": "narrative",
+		"business": "壁炉取暖（D6 接视觉开关）",
+		"save": "none",
+		"ok": "",
+		"fail": "炉子没点着",
+	},
+	"music": {
+		"category": "narrative",
+		"business": "钢琴演奏氛围反馈",
+		"save": "none",
+		"ok": "",
+		"fail": "琴键按不动",
+	},
+	"journal": {
+		"category": "narrative",
+		"business": "书桌日记入口（D8 接真实日记）",
+		"save": "none",
+		"ok": "",
+		"fail": "桌面被占着",
+	},
+	"pet": {
+		"category": "narrative",
+		"business": "看宠物（D9 接抚摸/喂食）",
+		"save": "none",
+		"ok": "",
+		"fail": "它跑开了",
+	},
+	"dialogue": {
+		"category": "narrative",
+		"business": "NPC 条件对话（D7 接日程）",
+		"save": "none",
+		"ok": "",
+		"fail": "对方没空理你",
+	},
+	"say": {
+		"category": "narrative",
+		"business": "对物件的一句感想",
+		"save": "none",
+		"ok": "",
+		"fail": "没什么可说的",
+	},
+	"market_board": {
+		"category": "narrative",
+		"business": "看行情板（D10 接订单）",
+		"save": "none",
+		"ok": "",
+		"fail": "行情板被收起来了",
+	},
+	"variety_showcase": {
+		"category": "narrative",
+		"business": "看品种展示柜",
+		"save": "none",
+		"ok": "",
+		"fail": "展示柜锁着",
+	},
+}
+
+## 存档字段 → 允许的映射（"none" 表示不依赖存档块）
+const SAVE_FIELDS := ["calendar", "economy", "inventory", "kitchen", "soil", "buildings", "containers", "player", "none"]
+
+## 门在房间里自动生成，一共 3 个房间 → 3 个出口目标
+const ROOM_IDS := ["house", "warehouse", "shop"]
+
+## 容器类交互点 → 真实容器 ID（其余走通用仓库面板）
+const CONTAINER_BY_ACTION := {
+	"house_pantry": "warehouse",
+	"house_fridge": "fridge",
+	"warehouse_crate": "warehouse",
+	"warehouse_grain": "grain_bin",
+}
+
+var _defs: Dictionary = {}          # action_id -> definition
+var _order: Array = []              # 注册顺序，测试用
+var _dup_ids: Array = []
+var _loaded := false
+
+## 测试注入：open_panel 的替身（UI 冒烟里用真实 HUD）
+var panel_spy: Callable = Callable()
+
+
+func _ready() -> void:
+	ensure_loaded()
+
+
+# ---------------------------------------------------------------- 装载
+func ensure_loaded() -> void:
+	if _loaded:
+		return
+	reload()
+
+
+func reload() -> void:
+	_defs.clear()
+	_order.clear()
+	_dup_ids.clear()
+	_loaded = true
+	var f := FileAccess.open(DATA_PATH, FileAccess.READ)
+	if f == null:
+		push_error("[interaction] 读不到 %s" % DATA_PATH)
+		return
+	var data: Variant = JSON.parse_string(f.get_as_text())
+	if typeof(data) != TYPE_DICTIONARY:
+		push_error("[interaction] interiors.json 解析失败")
+		return
+	for room_id in (data as Dictionary).keys():
+		var room: Dictionary = (data as Dictionary)[room_id]
+		_register_room(String(room_id), room)
+		_register_door(String(room_id), room)
+
+
+func _register_room(room_id: String, room: Dictionary) -> void:
+	for p in room.get("props", []):
+		var item: Dictionary = p
+		if not item.has("action_id"):
+			continue
+		var aid := String(item.get("action_id", ""))
+		if aid == "":
+			continue
+		var atype := String(item.get("action_type", item.get("action", "")))
+		if atype == "":
+			# 有 action_id 却没有类型：视为配置错误，登记为未知类型，测试会抓到
+			atype = "unknown"
+		var meta: Dictionary = TYPE_DEFS.get(atype, {})
+		var cell: Array = item.get("cell", [0, 0])
+		var def := {
+			"action_id": aid,
+			"action_type": atype,
+			"category": String(meta.get("category", CATEGORY_NARRATIVE)),
+			"room": room_id,
+			"prop": String(item.get("name", "")),
+			"cell": Vector2i(int(cell[0]), int(cell[1])),
+			"prompt": String(item.get("prompt", "")),
+			"text": String(item.get("text", "")),
+			"facility": String(item.get("facility", "")),
+			"container": String(CONTAINER_BY_ACTION.get(aid, "")),
+			"business": String(meta.get("business", "")),
+			"save_field": String(meta.get("save", "none")),
+			"ok_text": String(meta.get("ok", "")),
+			"fail_text": String(meta.get("fail", "")),
+			"known_type": TYPE_DEFS.has(atype),
+		}
+		_add(def)
+
+
+func _register_door(room_id: String, room: Dictionary) -> void:
+	var d: Array = room.get("door", [0, 0])
+	var meta: Dictionary = TYPE_DEFS["exit"]
+	_add({
+		"action_id": "%s_door" % room_id,
+		"action_type": "exit",
+		"category": CATEGORY_FUNCTIONAL,
+		"room": room_id,
+		"prop": "door",
+		"cell": Vector2i(int(d[0]), int(d[1])),
+		"prompt": "离开（回到农场）",
+		"text": "",
+		"facility": "",
+		"container": "",
+		"business": String(meta.get("business", "")),
+		"save_field": String(meta.get("save", "player")),
+		"ok_text": String(meta.get("ok", "")),
+		"fail_text": String(meta.get("fail", "")),
+		"known_type": true,
+	})
+
+
+func _add(def: Dictionary) -> void:
+	var aid := String(def["action_id"])
+	if _defs.has(aid):
+		_dup_ids.append(aid)
+		return
+	_defs[aid] = def
+	_order.append(aid)
+
+
+# ---------------------------------------------------------------- 查询
+func definitions() -> Array:
+	ensure_loaded()
+	var out: Array = []
+	for aid in _order:
+		out.append((_defs[aid] as Dictionary).duplicate(true))
+	return out
+
+
+func definition(action_id: String) -> Dictionary:
+	ensure_loaded()
+	var d: Dictionary = _defs.get(action_id, {})
+	return d.duplicate(true) if not d.is_empty() else {}
+
+
+func has(action_id: String) -> bool:
+	ensure_loaded()
+	return _defs.has(action_id)
+
+
+func action_ids() -> Array:
+	ensure_loaded()
+	return _order.duplicate()
+
+
+func duplicate_ids() -> Array:
+	ensure_loaded()
+	return _dup_ids.duplicate()
+
+
+func known_types() -> Array:
+	return TYPE_DEFS.keys()
+
+
+## 当前房间的交互点（含门），给提示与调试用
+func for_room(room_id: String) -> Array:
+	ensure_loaded()
+	var out: Array = []
+	for aid in _order:
+		if String(_defs[aid].get("room", "")) == room_id:
+			out.append((_defs[aid] as Dictionary).duplicate(true))
+	return out
+
+
+func find_by_type(room_id: String, action_type: String) -> Dictionary:
+	ensure_loaded()
+	for aid in _order:
+		var d: Dictionary = _defs[aid]
+		if String(d.get("room", "")) == room_id and String(d.get("action_type", "")) == action_type:
+			return d.duplicate(true)
+	for aid in _order:
+		var d: Dictionary = _defs[aid]
+		if String(d.get("action_type", "")) == action_type:
+			return d.duplicate(true)
+	return {}
+
+
+## 装饰物永远没有提示：只有注册过的 action_id 才有 prompt
+func prompt_for(target: Dictionary) -> String:
+	var aid := String(target.get("action_id", ""))
+	if aid == "" or not has(aid):
+		return ""
+	return String(definition(aid).get("prompt", ""))
+
+
+## 29 个目标的矩阵表格（配置 ID / 业务 / 所需服务 / 前置 / 反馈 / 存档字段）
+func matrix() -> Array:
+	ensure_loaded()
+	var rows: Array = []
+	for aid in _order:
+		var d: Dictionary = _defs[aid]
+		rows.append({
+			"action_id": aid,
+			"action_type": String(d.get("action_type", "")),
+			"category": String(d.get("category", "")),
+			"room": String(d.get("room", "")),
+			"business": String(d.get("business", "")),
+			"service": _service_of(String(d.get("action_type", ""))),
+			"prerequisite": _prerequisite_text(d),
+			"ok_feedback": _ok_text_of(d),
+			"fail_feedback": _fail_text_of(d),
+			"save_field": String(d.get("save_field", "none")),
+		})
+	return rows
+
+
+func _service_of(action_type: String) -> String:
+	match action_type:
+		"exit":
+			return "GameManager/室内场景"
+		"sleep":
+			return "TimeManager + SaveManager"
+		"kitchen":
+			return "KitchenManager + HUD"
+		"container", "grain_storage":
+			return "InventoryManager + HUD"
+		"shop", "seed_bin", "fertilizer_catalog", "ledger":
+			return "EconomyManager + InventoryManager + HUD"
+		"knowledge":
+			return "CropManager（图鉴）"
+		"pet":
+			return "宠物系统（D9）"
+		"dialogue":
+			return "NPC（D7）"
+		"journal":
+			return "日记（D8）"
+		_:
+			return "叙述反馈"
+
+
+func _prerequisite_text(d: Dictionary) -> String:
+	var t := String(d.get("action_type", ""))
+	match t:
+		"sleep":
+			return "房间必须是农舍"
+		"kitchen":
+			return "设施必须是料理台或炉灶"
+		"container", "grain_storage":
+			return "容器已开放"
+		_:
+			return "无"
+
+
+func _ok_text_of(d: Dictionary) -> String:
+	var t := String(d.get("ok_text", ""))
+	if t != "":
+		return t
+	var text := String(d.get("text", ""))
+	return text if text != "" else "（已触发）"
+
+
+func _fail_text_of(d: Dictionary) -> String:
+	var t := String(d.get("fail_text", ""))
+	return t if t != "" else "现在用不了"
+
+
+# ---------------------------------------------------------------- 校验
+func validate(action_id: String, ctx: Dictionary = {}) -> Dictionary:
+	ensure_loaded()
+	if not _defs.has(action_id):
+		return {"ok": false, "reason": "没有这个交互目标：%s" % action_id}
+	var d: Dictionary = _defs[action_id]
+	if not bool(d.get("known_type", true)):
+		return {"ok": false, "reason": "未知的交互类型：%s" % String(d.get("action_type", ""))}
+	var t := String(d.get("action_type", ""))
+	match t:
+		"sleep":
+			if String(ctx.get("room", d.get("room", ""))) != "house":
+				return {"ok": false, "reason": String(d.get("fail_text", "这里没有床，得回农舍睡"))}
+		"kitchen":
+			var fac := String(ctx.get("facility", d.get("facility", "")))
+			if fac == "":
+				fac = "counter"
+			if not KitchenManager.FACILITY_NAMES.has(fac):
+				return {"ok": false, "reason": "不认识的厨房设施：%s" % fac}
+		"container", "grain_storage":
+			var cid := String(ctx.get("container", d.get("container", "")))
+			if cid != "":
+				if not InventoryManager.has_container(cid):
+					return {"ok": false, "reason": "没有这个容器：%s" % cid}
+				if not InventoryManager.is_container_open(cid):
+					return {"ok": false, "reason": "%s还没开放" % cid}
+	return {"ok": true, "reason": ""}
+
+
+# ---------------------------------------------------------------- 请求（唯一入口）
+## target 可以直接给 action_id，也可以只给 action_type（旧调用方兼容）
+func request_by(target: Dictionary, ctx: Dictionary = {}) -> Dictionary:
+	var aid := String(target.get("action_id", ""))
+	if aid != "" and has(aid):
+		return request(aid, ctx)
+	var atype := String(target.get("action_type", target.get("action", "")))
+	var room := String(ctx.get("room", target.get("room", "")))
+	var d := find_by_type(room, atype)
+	if d.is_empty():
+		var msg := "这个还用不了：%s" % atype
+		GameManager.notify(msg)
+		return {"ok": false, "action_id": "", "message": msg, "category": "", "handled": false}
+	if String(target.get("text", "")) != "":
+		ctx = ctx.duplicate(true)
+		ctx["text"] = String(target.get("text", ""))
+	if String(target.get("facility", "")) != "":
+		ctx = ctx.duplicate(true)
+		ctx["facility"] = String(target.get("facility", ""))
+	return request(String(d["action_id"]), ctx)
+
+
+func request(action_id: String, ctx: Dictionary = {}) -> Dictionary:
+	ensure_loaded()
+	var chk := validate(action_id, ctx)
+	var d := definition(action_id)
+	if not bool(chk.get("ok", false)):
+		var fail := String(chk.get("reason", "现在用不了"))
+		if fail == "":
+			fail = _fail_text_of(d)
+		GameManager.notify(fail)
+		interaction_done.emit(action_id, false, String(d.get("category", "")))
+		return {"ok": false, "action_id": action_id, "message": fail, "category": String(d.get("category", "")), "handled": false}
+	var res := _dispatch(d, ctx)
+	var ok := bool(res.get("ok", false))
+	if ok:
+		interaction_done.emit(action_id, true, String(d.get("category", "")))
+	return res
+
+
+## UI 只发这个：打开面板一律通过这里，避免 UI 直接改业务数据
+func _open_panel(mode: String) -> void:
+	if panel_spy.is_valid():
+		panel_spy.call(mode)
+		return
+	if GameManager.hud != null and GameManager.hud.has_method("open_panel"):
+		GameManager.hud.call("open_panel", mode)
+	else:
+		GameManager.notify("（调试环境）这里会打开「%s」面板" % mode)
+
+
+func _say(msg: String) -> void:
+	if msg != "":
+		GameManager.notify(msg)
+
+
+func _ok(d: Dictionary, msg: String = "") -> Dictionary:
+	var text := msg if msg != "" else _ok_text_of(d)
+	_say(text)
+	return {"ok": true, "action_id": String(d.get("action_id", "")), "message": text, "category": String(d.get("category", "")), "handled": true}
+
+
+func _dispatch(d: Dictionary, ctx: Dictionary) -> Dictionary:
+	var t := String(d.get("action_type", ""))
+	match t:
+		"exit":
+			var cb: Callable = ctx.get("on_exit", Callable())
+			if cb.is_valid():
+				cb.call()
+			return _ok(d)
+		"sleep":
+			TimeManager.sleep_until_morning()
+			var saved := SaveManager.save_game(0, true)
+			var msg := _ok_text_of(d)
+			if not bool(saved.get("ok", false)):
+				msg = "%s（自动存档失败：%s）" % [msg, String(saved.get("message", ""))]
+			return _ok(d, msg)
+		"kitchen":
+			var fac := String(ctx.get("facility", d.get("facility", "")))
+			if fac == "":
+				fac = "counter"
+			KitchenManager.set_facility(fac)
+			KitchenManager.collect_pending()
+			_open_panel("kitchen")
+			return _ok(d)
+		"container":
+			var cid := String(d.get("container", ""))
+			if cid == "":
+				cid = String(ctx.get("container", ""))
+			if cid != "":
+				GameManager.notify("打开%s" % _container_name(cid))
+			_open_panel("warehouse")
+			return _ok(d)
+		"grain_storage":
+			GameManager.notify("打开%s" % _container_name("grain_bin"))
+			_open_panel("warehouse")
+			return _ok(d)
+		"shop", "seed_bin", "fertilizer_catalog":
+			_open_panel("shop")
+			return _ok(d)
+		"ledger":
+			_open_panel("warehouse")
+			return _ok(d)
+		"knowledge":
+			_open_panel("codex")
+			return _ok(d)
+		_:
+			# narrative：只给配置文案，绝不改库存/资金/时间
+			var text := String(ctx.get("text", d.get("text", "")))
+			return _ok(d, text if text != "" else _ok_text_of(d))
+
+
+func _container_name(cid: String) -> String:
+	var def := InventoryManager.container_def(cid)
+	return String(def.get("name", cid))
+
+
+# ---------------------------------------------------------------- 房间结构检查（出口保护 / 家具占位）
+## 出口保护 + 基本结构：门必须在底行、门两格不能被实心家具占用、每间房恰好一个出口目标
+func check_room(room_id: String) -> Dictionary:
+	ensure_loaded()
+	var f := FileAccess.open(DATA_PATH, FileAccess.READ)
+	if f == null:
+		return {"ok": false, "problems": ["读不到 interiors.json"]}
+	var data: Variant = JSON.parse_string(f.get_as_text())
+	if typeof(data) != TYPE_DICTIONARY or not (data as Dictionary).has(room_id):
+		return {"ok": false, "problems": ["没有房间 %s" % room_id]}
+	var room: Dictionary = (data as Dictionary)[room_id]
+	var problems: Array = []
+	var sz: Array = room.get("size", [20, 11])
+	var w := int(sz[0])
+	var h := int(sz[1])
+	var d: Array = room.get("door", [int(w / 2) - 1, h - 1])
+	var door := Vector2i(int(d[0]), int(d[1]))
+	if door.y != h - 1:
+		problems.append("门不在底行")
+	if door.x < 1 or door.x + 1 > w - 2:
+		problems.append("门超出可通行范围")
+
+	var door_cells := [door, door + Vector2i(1, 0)]
+	for p in room.get("props", []):
+		var item: Dictionary = p
+		var cell: Array = item.get("cell", [0, 0])
+		var c := Vector2i(int(cell[0]), int(cell[1]))
+		if c.x < 0 or c.y < 0 or c.x >= w or c.y >= h:
+			problems.append("家具越界：%s" % String(item.get("name", "")))
+		if bool(item.get("solid", true)) and door_cells.has(c):
+			problems.append("门口被实心家具挡住：%s" % String(item.get("name", "")))
+
+	var exits := 0
+	for aid in _order:
+		var def: Dictionary = _defs[aid]
+		if String(def.get("room", "")) == room_id and String(def.get("action_type", "")) == "exit":
+			exits += 1
+	if exits != 1:
+		problems.append("出口目标数量异常：%d" % exits)
+	return {"ok": problems.is_empty(), "problems": problems}
+
+
+func check_all_rooms() -> Dictionary:
+	var out: Dictionary = {}
+	var all_ok := true
+	for rid in ROOM_IDS:
+		var r := check_room(String(rid))
+		out[String(rid)] = r
+		if not bool(r.get("ok", false)):
+			all_ok = false
+	return {"ok": all_ok, "rooms": out}
+
+
+## 家具占位：不能放在门口两格、不能和已有家具同格、不能出界
+func can_place_furniture(room_id: String, cell: Vector2i) -> Dictionary:
+	ensure_loaded()
+	var f := FileAccess.open(DATA_PATH, FileAccess.READ)
+	if f == null:
+		return {"ok": false, "reason": "读不到 interiors.json"}
+	var data: Variant = JSON.parse_string(f.get_as_text())
+	if typeof(data) != TYPE_DICTIONARY or not (data as Dictionary).has(room_id):
+		return {"ok": false, "reason": "没有房间 %s" % room_id}
+	var room: Dictionary = (data as Dictionary)[room_id]
+	var sz: Array = room.get("size", [20, 11])
+	if cell.x < 0 or cell.y < 0 or cell.x >= int(sz[0]) or cell.y >= int(sz[1]):
+		return {"ok": false, "reason": "超出房间范围"}
+	var d: Array = room.get("door", [int(sz[0]) / 2 - 1, int(sz[1]) - 1])
+	var door := Vector2i(int(d[0]), int(d[1]))
+	if cell == door or cell == door + Vector2i(1, 0):
+		return {"ok": false, "reason": "门口两格要留出来"}
+	for p in room.get("props", []):
+		var item: Dictionary = p
+		var pc: Array = item.get("cell", [0, 0])
+		if Vector2i(int(pc[0]), int(pc[1])) == cell:
+			return {"ok": false, "reason": "这一格已经有 %s" % String(item.get("name", ""))}
+	return {"ok": true, "reason": ""}
