@@ -75,7 +75,7 @@ static func generate(profile: Dictionary, recipe: Dictionary) -> Dictionary:
 	return {"ok": true, "outputs": outputs, "manifest_path": output_root.path_join("artgen_manifest.json")}
 
 
-static func _build_atlas(colors: Dictionary, seed_value: int) -> Image:
+static func _build_atlas(colors: Dictionary, seed_value: int, texture_density: float, cluster_scale: int) -> Image:
 	var image := Image.create(TILE_PX * 8, TILE_PX * 4, false, Image.FORMAT_RGBA8)
 	var grass := Color(String(colors.get("grass", "#6D9C48")))
 	var soil := Color(String(colors.get("soil", "#7D5C3E")))
@@ -93,24 +93,24 @@ static func _build_atlas(colors: Dictionary, seed_value: int) -> Image:
 	]
 	var bases := {
 		"grass": grass,
-		"tall_grass": grass.darkened(0.04),
-		"grass_light": grass.lightened(0.13),
-		"grass_soft": grass.lightened(0.05),
+		"tall_grass": grass.darkened(0.035),
+		"grass_light": grass.lightened(0.12),
+		"grass_soft": grass.lightened(0.045),
 		"flower_grass": grass,
-		"sparse_grass": grass.lightened(0.08),
-		"forest": leaf.darkened(0.22),
+		"sparse_grass": grass.lightened(0.07),
+		"forest": leaf.darkened(0.2),
 		"soil": soil,
-		"tilled": soil.darkened(0.08),
-		"path": soil.lightened(0.28),
+		"tilled": soil.darkened(0.06),
+		"path": soil.lightened(0.27),
 		"path_edge": soil.lightened(0.2),
 		"water": water,
-		"deep_water": water.darkened(0.22),
-		"sand": soil.lightened(0.52),
+		"deep_water": water.darkened(0.2),
+		"sand": soil.lightened(0.48),
 		"stone": stone,
-		"stone_path": stone.darkened(0.08),
+		"stone_path": stone.darkened(0.04),
 		"bridge": wood,
-		"flower": grass.lightened(0.04),
-		"shore": soil.lightened(0.36)
+		"flower": grass.lightened(0.025),
+		"shore": soil.lightened(0.39)
 	}
 	for row in 4:
 		for column in 8:
@@ -118,60 +118,189 @@ static func _build_atlas(colors: Dictionary, seed_value: int) -> Image:
 			var base: Color = bases.get(kind, grass)
 			var rng := RandomNumberGenerator.new()
 			rng.seed = absi(seed_value + row * 97 + column * 7919)
-			_paint_tile(image, column * TILE_PX, row * TILE_PX, kind, base, highlight, shadow, rng)
+			_paint_tile(image, column * TILE_PX, row * TILE_PX, kind, base, grass, water, highlight, shadow, rng, texture_density, cluster_scale, column)
 	return image
 
 
-static func _paint_tile(image: Image, ox: int, oy: int, kind: String, base: Color, highlight: Color, shadow: Color, rng: RandomNumberGenerator) -> void:
+static func _paint_tile(image: Image, ox: int, oy: int, kind: String, base: Color, grass: Color, water: Color, highlight: Color, shadow: Color, rng: RandomNumberGenerator, density: float, cluster_scale: int, variant: int) -> void:
+	# Keep tile edges free of outlines so neighboring cells can tile without visible seams.
 	for y in TILE_PX:
 		for x in TILE_PX:
-			var variation := rng.randf_range(-0.025, 0.025)
-			var color := Color(
+			var variation := rng.randf_range(-0.018, 0.018) * density
+			image.set_pixel(ox + x, oy + y, Color(
 				clampf(base.r + variation, 0.0, 1.0),
 				clampf(base.g + variation, 0.0, 1.0),
 				clampf(base.b + variation, 0.0, 1.0),
 				1.0
-			)
-			image.set_pixel(ox + x, oy + y, color)
+			))
 
-	if kind in ["grass", "tall_grass", "grass_light", "grass_soft", "flower_grass", "sparse_grass", "forest"]:
-		var tuft_count := 10 if kind == "tall_grass" else (3 if kind == "sparse_grass" else 6)
-		for i in tuft_count:
+	match kind:
+		"grass", "tall_grass", "grass_light", "grass_soft", "flower_grass", "sparse_grass":
+			_draw_grass(image, ox, oy, base, highlight, shadow, rng, density, cluster_scale, kind)
+			if kind == "flower_grass":
+				_draw_flower_cluster(image, ox, oy, rng, highlight, grass.darkened(0.12))
+		"forest":
+			_draw_forest(image, ox, oy, base, highlight, shadow, rng, density, cluster_scale)
+		"water", "deep_water":
+			_draw_water(image, ox, oy, base, highlight, shadow, rng, density)
+		"soil":
+			_draw_soil(image, ox, oy, base, highlight, shadow, rng, density, false)
+		"tilled":
+			_draw_soil(image, ox, oy, base, highlight, shadow, rng, density, true)
+		"path", "path_edge", "sand":
+			_draw_path_or_sand(image, ox, oy, base, highlight, shadow, rng, density, kind)
+		"stone", "stone_path":
+			_draw_stone(image, ox, oy, base, highlight, shadow, rng, kind == "stone_path")
+		"bridge":
+			_draw_bridge(image, ox, oy, base, highlight, shadow, rng)
+		"flower":
+			_draw_flower_cluster(image, ox, oy, rng, highlight, grass.darkened(0.12))
+		"shore":
+			_draw_shore(image, ox, oy, base, water, highlight, shadow, rng, variant)
+
+
+static func _draw_grass(image: Image, ox: int, oy: int, base: Color, light: Color, dark: Color, rng: RandomNumberGenerator, density: float, scale: int, kind: String) -> void:
+	var blade_count := int(round(5.0 + density * 20.0))
+	if kind == "sparse_grass":
+		blade_count = maxi(2, int(blade_count * 0.35))
+	elif kind == "tall_grass":
+		blade_count = int(blade_count * 1.35)
+	for i in blade_count:
+		var x := rng.randi_range(3, 28)
+		var y := rng.randi_range(4, 28)
+		var shade := light if i % 3 == 0 else dark.lightened(0.12)
+		var height := rng.randi_range(2, 4) if kind == "tall_grass" else rng.randi_range(1, 2)
+		for step in height:
+			var px := clampi(x + (step % 2), 1, 30)
+			var py := clampi(y - step, 1, 30)
+			image.set_pixel(ox + px, oy + py, shade)
+		if scale >= 2 and i % 4 == 0:
+			image.set_pixel(ox + clampi(x + 1, 1, 30), oy + y, base.lightened(0.12))
+
+
+static func _draw_forest(image: Image, ox: int, oy: int, base: Color, light: Color, dark: Color, rng: RandomNumberGenerator, density: float, scale: int) -> void:
+	var patches := int(5 + density * 10.0)
+	for i in patches:
+		var x := rng.randi_range(4, 27)
+		var y := rng.randi_range(4, 27)
+		var size := maxi(2, scale + rng.randi_range(0, 2))
+		_fill_cluster(image, ox, oy, x, y, size, maxi(1, size - 1), light if i % 3 == 0 else dark.darkened(0.08))
+		if i % 2 == 0:
+			image.set_pixel(ox + x, oy + y, light.lightened(0.08))
+
+
+static func _draw_water(image: Image, ox: int, oy: int, base: Color, light: Color, dark: Color, rng: RandomNumberGenerator, density: float) -> void:
+	for band in 4:
+		var y := 4 + band * 7 + rng.randi_range(-1, 1)
+		var x := rng.randi_range(1, 17)
+		var length := rng.randi_range(5, 12)
+		for offset in length:
+			var px := x + offset
+			if px < 31:
+				image.set_pixel(ox + px, oy + y, dark.lightened(0.1))
+				if band % 2 == 0 and y + 1 < 31:
+					image.set_pixel(ox + px, oy + y + 1, light.darkened(0.18))
+		if density > 0.25:
+			var shine_x := clampi(x + 2, 1, 29)
+			image.set_pixel(ox + shine_x, oy + y - 1, light)
+
+
+static func _draw_soil(image: Image, ox: int, oy: int, base: Color, light: Color, dark: Color, rng: RandomNumberGenerator, density: float, furrows: bool) -> void:
+	if furrows:
+		for row in [6, 14, 22, 29]:
+			for x in range(3, 30):
+				image.set_pixel(ox + x, oy + row, dark.lightened(0.08))
+				if row > 6:
+					image.set_pixel(ox + x, oy + row - 1, light.darkened(0.15))
+	else:
+		for i in int(14 + density * 24.0):
 			var x := rng.randi_range(2, 29)
-			var y := rng.randi_range(3, 28)
-			image.set_pixel(ox + x, oy + y, highlight if i % 3 == 0 else shadow)
-			if kind == "tall_grass":
-				image.set_pixel(ox + x, oy + maxi(1, y - 1), highlight)
-		if kind in ["flower_grass", "flower"]:
-			for point in [Vector2i(8, 9), Vector2i(23, 20), Vector2i(17, 6)]:
-				image.set_pixel(ox + point.x, oy + point.y, highlight)
-				image.set_pixel(ox + point.x + 1, oy + point.y, highlight.lightened(0.1))
-	elif kind in ["water", "deep_water"]:
-		for y in [7, 18, 26]:
-			var start := rng.randi_range(2, 12)
-			for x in range(start, mini(start + 8, 30)):
-				image.set_pixel(ox + x, oy + y, highlight.darkened(0.12))
-	elif kind in ["soil", "tilled", "path", "path_edge", "shore", "sand"]:
-		for y in range(5, 30, 7):
-			for x in range(4, 30, 9):
-				image.set_pixel(ox + x + rng.randi_range(-1, 1), oy + y, shadow.lightened(0.12))
-	elif kind in ["stone", "stone_path"]:
-		for y in [10, 22]:
-			for x in range(3, 30, 10):
-				image.set_pixel(ox + x, oy + y, highlight)
-				image.set_pixel(ox + x + 1, oy + y, shadow)
-	elif kind == "bridge":
-		for y in range(4, 32, 7):
-			for x in range(32):
-				image.set_pixel(ox + x, oy + y, shadow)
-	elif kind == "flower":
-		for point in [Vector2i(8, 9), Vector2i(23, 20), Vector2i(16, 26)]:
-			image.set_pixel(ox + point.x, oy + point.y, highlight)
+			var y := rng.randi_range(2, 29)
+			image.set_pixel(ox + x, oy + y, light if i % 3 == 0 else dark.lightened(0.1))
+			if i % 4 == 0 and x < 30:
+				image.set_pixel(ox + x + 1, oy + y, light.darkened(0.08))
 
-	# A restrained one-pixel edge gives the atlas a readable tile boundary in previews.
-	for x in TILE_PX:
-		image.set_pixel(ox + x, oy, base.darkened(0.12))
-		image.set_pixel(ox + x, oy + TILE_PX - 1, base.darkened(0.12))
-	for y in TILE_PX:
-		image.set_pixel(ox, oy + y, base.darkened(0.12))
-		image.set_pixel(ox + TILE_PX - 1, oy + y, base.darkened(0.12))
+
+static func _draw_path_or_sand(image: Image, ox: int, oy: int, base: Color, light: Color, dark: Color, rng: RandomNumberGenerator, density: float, kind: String) -> void:
+	var count := int(10 + density * 24.0)
+	for i in count:
+		var x := rng.randi_range(2, 29)
+		var y := rng.randi_range(2, 29)
+		var pebble := light if i % 4 == 0 else dark.lightened(0.15)
+		image.set_pixel(ox + x, oy + y, pebble)
+		if kind != "sand" and i % 3 == 0 and x < 29 and y < 29:
+			image.set_pixel(ox + x + 1, oy + y, pebble.darkened(0.08))
+			image.set_pixel(ox + x, oy + y + 1, pebble.lightened(0.06))
+
+
+static func _draw_stone(image: Image, ox: int, oy: int, base: Color, light: Color, dark: Color, rng: RandomNumberGenerator, path_variant: bool) -> void:
+	var block_rows := [0, 11, 22, 32]
+	for row_index in 3:
+		var y := block_rows[row_index]
+		var offset := 0 if row_index % 2 == 0 else 7
+		for block in 3:
+			var x := offset + block * 11
+			if x >= 32:
+				continue
+			var width := mini(10, 32 - x)
+			_fill_cluster(image, ox, oy, x, y, width, 9, dark.darkened(0.04))
+			_fill_cluster(image, ox, oy, x + 1, y + 1, maxi(1, width - 2), 7, base)
+			for px in range(x + 2, mini(x + width - 1, 31), 4):
+				image.set_pixel(ox + px, oy + y + 2, light)
+	if path_variant:
+		for i in 8:
+			var x := rng.randi_range(2, 29)
+			var y := rng.randi_range(2, 29)
+			image.set_pixel(ox + x, oy + y, light)
+
+
+static func _draw_bridge(image: Image, ox: int, oy: int, base: Color, light: Color, dark: Color, rng: RandomNumberGenerator) -> void:
+	for y in range(2, 32, 6):
+		for x in 1: 
+			pass
+		for x in range(1, 31):
+			image.set_pixel(ox + x, oy + y, dark)
+			if y + 1 < 32:
+				image.set_pixel(ox + x, oy + y + 1, light.darkened(0.22))
+		for x in [5, 15, 25]:
+			image.set_pixel(ox + x, oy + y + 2, dark.darkened(0.1))
+	for x in range(0, 32, 8):
+		image.set_pixel(ox + x, oy + 3, light)
+
+
+static func _draw_flower_cluster(image: Image, ox: int, oy: int, rng: RandomNumberGenerator, petal: Color, stem: Color) -> void:
+	for center in [Vector2i(7, 12), Vector2i(22, 20), Vector2i(17, 7)]:
+		var sway := rng.randi_range(-1, 1)
+		for step in 4:
+			var x := clampi(center.x + sway, 1, 30)
+			var y := clampi(center.y + step, 1, 30)
+			image.set_pixel(ox + x, oy + y, stem)
+		image.set_pixel(ox + center.x, oy + center.y, petal)
+		image.set_pixel(ox + center.x - 1, oy + center.y, petal.lightened(0.12))
+		image.set_pixel(ox + center.x + 1, oy + center.y, petal.lightened(0.12))
+		image.set_pixel(ox + center.x, oy + center.y - 1, petal.lightened(0.12))
+		image.set_pixel(ox + center.x, oy + center.y + 1, petal.darkened(0.08))
+
+
+static func _draw_shore(image: Image, ox: int, oy: int, base: Color, water: Color, light: Color, dark: Color, rng: RandomNumberGenerator, direction: int) -> void:
+	var is_vertical_edge := direction == 0 or direction == 3
+	for step in 10:
+		var wobble := rng.randi_range(-1, 1)
+		if direction == 0:
+			_fill_cluster(image, ox, oy, 23 + wobble, step * 3, 9, 3, water.darkened(0.08))
+		elif direction == 1:
+			_fill_cluster(image, ox, oy, step * 3, wobble, 3, 9, water.darkened(0.08))
+		elif direction == 2:
+			_fill_cluster(image, ox, oy, step * 3, 23 + wobble, 3, 9, water.darkened(0.08))
+		else:
+			_fill_cluster(image, ox, oy, wobble, step * 3, 9, 3, water.darkened(0.08))
+	for i in 12:
+		var x := rng.randi_range(2, 29)
+		var y := rng.randi_range(2, 29)
+		image.set_pixel(ox + x, oy + y, light if i % 3 == 0 else dark.lightened(0.12))
+
+
+static func _fill_cluster(image: Image, ox: int, oy: int, x: int, y: int, width: int, height: int, color: Color) -> void:
+	for py in range(maxi(0, y), mini(TILE_PX, y + height)):
+		for px in range(maxi(0, x), mini(TILE_PX, x + width)):
+			image.set_pixel(ox + px, oy + py, color)
