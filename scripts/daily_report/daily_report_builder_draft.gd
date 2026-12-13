@@ -63,9 +63,26 @@ static func build_report(report_day_index: int, generated_at_world_minutes: int,
 
 
 static func _valid_source_arrays(source: Dictionary) -> bool:
-	for key in ["transactions", "harvests", "stall_sales", "market_changes", "events", "orders"]:
-		if source.has(key) and not source[key] is Array:
+	var required_fields := {
+		"transactions": ["day_index", "delta_alf"],
+		"harvests": ["day_index", "quantity"],
+		"stall_sales": ["day_index", "quantity"],
+		"market_changes": ["day_index", "item_id", "previous_unit", "current_unit"],
+		"events": ["day_index", "event_id", "message_key"],
+		"orders": ["order_id"],
+	}
+	for key in required_fields:
+		if not source.has(key):
+			continue
+		var collection: Variant = source[key]
+		if not collection is Array:
 			return false
+		for raw_entry in collection:
+			if not raw_entry is Dictionary:
+				return false
+			for field in required_fields[key]:
+				if not (raw_entry as Dictionary).has(field):
+					return false
 	return true
 
 
