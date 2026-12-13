@@ -206,9 +206,10 @@ static func _is_hex_color(value: Variant) -> bool:
 static func _is_safe_preview_root(path: String) -> bool:
 	if path != PREVIEW_ROOT and not path.begins_with(PREVIEW_ROOT + "/"):
 		return false
-	if path.contains("\\") or path.contains("//"):
+	var relative := path.trim_prefix(PREVIEW_ROOT)
+	if relative.contains("\\") or relative.contains("//"):
 		return false
-	for segment in path.trim_prefix(PREVIEW_ROOT).split("/", false):
+	for segment in relative.split("/", false):
 		if segment == "." or segment == "..":
 			return false
 	return true
