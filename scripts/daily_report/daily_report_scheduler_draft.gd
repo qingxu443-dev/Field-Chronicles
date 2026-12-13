@@ -263,6 +263,7 @@ func get_status() -> Dictionary:
 		"awaiting_retry": _awaiting_retry,
 		"processor_stage": String(processor_status.get("stage", "idle")),
 		"last_step_usec": int(processor_status.get("last_step_usec", 0)),
+		"last_step_stage": String(processor_status.get("last_step_stage", "idle")),
 		"max_step_usec": int(processor_status.get("max_step_usec", 0)),
 		"total_steps": int(processor_status.get("total_steps", 0)),
 		"max_items_seen": int(processor_status.get("max_items_seen", 0)),
