@@ -109,7 +109,7 @@ jobs:
       - name: Test AI batch lifecycle manager
         run: |
           set -euo pipefail
-          if ! .tools/godot --headless --path . -s tests/test_artgen_ai_batch_manager.gd > artgen-ai-batch-tests.log 2>&1; then
+          if ! timeout 60 .tools/godot --headless --path . -s tests/test_artgen_ai_batch_manager.gd > artgen-ai-batch-tests.log 2>&1; then
             cat artgen-ai-batch-tests.log
             exit 1
           fi
