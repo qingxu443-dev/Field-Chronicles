@@ -3,6 +3,7 @@ extends RefCounted
 
 const TerrainGenerator = preload("res://tools/art_generation/generators/terrain_atlas_generator.gd")
 const BuildingGenerator = preload("res://tools/art_generation/generators/building_sprite_generator.gd")
+const CropGenerator = preload("res://tools/art_generation/generators/crop_atlas_generator.gd")
 
 const REGISTRY := {
 	"terrain_atlas": {
@@ -14,6 +15,11 @@ const REGISTRY := {
 		"version": "1.0.0",
 		"script": BuildingGenerator,
 		"description": "Single transparent building concept preview."
+	},
+	"crop_atlas": {
+		"version": "1.0.0",
+		"script": CropGenerator,
+		"description": "Eight-crop six-stage atlas preview."
 	}
 }
 
