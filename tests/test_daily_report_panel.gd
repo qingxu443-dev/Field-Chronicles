@@ -21,7 +21,7 @@ func _run() -> void:
 	_test_current_orders_are_live_separate_data(panel)
 	_test_currency_format(panel)
 	_test_event_text_and_mobile_scroll(panel)
-	_test_mobile_touch_layout(panel)
+	await _test_mobile_touch_layout(panel)
 	_test_item_names_and_flat_market(panel)
 	_test_transaction_signs(panel)
 	_test_data_quality_warning(panel)
