@@ -83,6 +83,13 @@ static func _valid_source_arrays(source: Dictionary) -> bool:
 			for field in required_fields[key]:
 				if not (raw_entry as Dictionary).has(field):
 					return false
+	if not source.has("data_quality") or not source.data_quality is Dictionary:
+		return false
+	var quality: Dictionary = source.data_quality
+	if String(quality.get("status", "")) not in ["complete", "partial"]:
+		return false
+	if not quality.get("sources", {}) is Dictionary or not quality.get("warnings", []) is Array:
+		return false
 	return true
 
 
