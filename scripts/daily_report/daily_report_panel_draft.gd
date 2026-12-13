@@ -356,7 +356,7 @@ func _data_quality_lines(raw: Variant) -> Array:
 		if not out.has(String(warning)):
 			out.append(String(warning))
 	if out.is_empty():
-		out.append("部分数据来源未能确认完整性。")
+		out.append("部分数据来源完整性未知，可能存在缺失。")
 	return out
 
 
