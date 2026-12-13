@@ -328,6 +328,38 @@ func _transaction_lines(raw: Variant) -> Array:
 	return out
 
 
+func _data_quality_lines(raw: Variant) -> Array:
+	if not raw is Dictionary:
+		return ["数据来源完整性未知，请谨慎参考本日报。"]
+	var quality: Dictionary = raw
+	if String(quality.get("status", "unknown")) == "complete":
+		return ["所有已登记的数据来源均完整。"]
+	var source_names := {
+		"ledger_entries": "资金流水",
+		"journal_entries": "农场日记",
+		"market_trade_entries": "市场交易记录",
+		"quote_history_entries": "市场报价历史",
+	}
+	var out: Array = []
+	var sources: Dictionary = quality.get("sources", {}) if quality.get("sources", {}) is Dictionary else {}
+	for key in sources:
+		var source: Dictionary = sources[key] if sources[key] is Dictionary else {}
+		if String(source.get("status", "unknown")) == "complete":
+			continue
+		var label := String(source_names.get(key, key))
+		var warning := String(source.get("warning", ""))
+		if warning == "":
+			warning = "%s完整性未知或存在缺失。" % label
+		out.append(warning)
+	var warnings: Array = quality.get("warnings", []) if quality.get("warnings", []) is Array else []
+	for warning in warnings:
+		if not out.has(String(warning)):
+			out.append(String(warning))
+	if out.is_empty():
+		out.append("部分数据来源未能确认完整性。")
+	return out
+
+
 func _money(amount: int) -> String:
 	var sign := "-" if amount < 0 else ""
 	var value := absi(amount)
