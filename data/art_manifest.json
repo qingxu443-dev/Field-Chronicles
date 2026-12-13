@@ -265,6 +265,138 @@
       "license_ref": "project-generated",
       "status": "approved",
       "note": "由项目占位美术管线生成或整理；不是第三方素材包导入。"
+    },
+    {
+      "asset_id": "art.facility.dryer",
+      "path": "res://art/water_placeholders/dryer_placeholder.png",
+      "kind": "texture",
+      "source_package": "ARTGEN infrastructure_atlas 1.0.0",
+      "author": "ARTGEN",
+      "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
+      "license_ref": "project-generated",
+      "status": "approved",
+      "note": "由 ARTGEN infrastructure_atlas 1.0.0 按运行时占地拆分（2×2 用 64px，1×1 用 32px）；seed 20261214；SHA-256 5eb7e4a323e4488cbc8c731df4bf45b7a58cde255e46e3c7adbf6943478d603f；旧图备份 docs/development/backups/artgen_20261214_infrastructure/。"
+    },
+    {
+      "asset_id": "art.facility.harvester",
+      "path": "res://art/water_placeholders/harvester_placeholder.png",
+      "kind": "texture",
+      "source_package": "ARTGEN infrastructure_atlas 1.0.0",
+      "author": "ARTGEN",
+      "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
+      "license_ref": "project-generated",
+      "status": "approved",
+      "note": "由 ARTGEN infrastructure_atlas 1.0.0 按运行时占地拆分（2×2 用 64px，1×1 用 32px）；seed 20261214；SHA-256 c954c7526ee2e9423e0ce94ee287fcf6a4d094b8aa05104dc0a4aebc5311d679；旧图备份 docs/development/backups/artgen_20261214_infrastructure/。"
+    },
+    {
+      "asset_id": "art.facility.jam_workshop",
+      "path": "res://art/water_placeholders/jam_workshop_placeholder.png",
+      "kind": "texture",
+      "source_package": "ARTGEN infrastructure_atlas 1.0.0",
+      "author": "ARTGEN",
+      "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
+      "license_ref": "project-generated",
+      "status": "approved",
+      "note": "由 ARTGEN infrastructure_atlas 1.0.0 按运行时占地拆分（2×2 用 64px，1×1 用 32px）；seed 20261214；SHA-256 4ee21e63029b479018efb494abbe2a8e0845cf506549324ba0a577bd2e673932；旧图备份 docs/development/backups/artgen_20261214_infrastructure/。"
+    },
+    {
+      "asset_id": "art.facility.mill",
+      "path": "res://art/water_placeholders/mill_placeholder.png",
+      "kind": "texture",
+      "source_package": "ARTGEN infrastructure_atlas 1.0.0",
+      "author": "ARTGEN",
+      "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
+      "license_ref": "project-generated",
+      "status": "approved",
+      "note": "由 ARTGEN infrastructure_atlas 1.0.0 按运行时占地拆分（2×2 用 64px，1×1 用 32px）；seed 20261214；SHA-256 5cf5b4e7f927a87be0224c2131d631ebd4051c593cea24fb4c481708607295f5；旧图备份 docs/development/backups/artgen_20261214_infrastructure/。"
+    },
+    {
+      "asset_id": "art.facility.seed_drill",
+      "path": "res://art/water_placeholders/seed_drill_placeholder.png",
+      "kind": "texture",
+      "source_package": "ARTGEN infrastructure_atlas 1.0.0",
+      "author": "ARTGEN",
+      "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
+      "license_ref": "project-generated",
+      "status": "approved",
+      "note": "由 ARTGEN infrastructure_atlas 1.0.0 按运行时占地拆分（2×2 用 64px，1×1 用 32px）；seed 20261214；SHA-256 1b6323a7da30682d53a90cfa3ec79df062748bb464b68055ab9da6f719822f6e；旧图备份 docs/development/backups/artgen_20261214_infrastructure/。"
+    },
+    {
+      "asset_id": "art.facility.water_pipe",
+      "path": "res://art/water_placeholders/water_pipe_placeholder.png",
+      "kind": "texture",
+      "source_package": "ARTGEN infrastructure_atlas 1.0.0",
+      "author": "ARTGEN",
+      "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
+      "license_ref": "project-generated",
+      "status": "approved",
+      "note": "由 ARTGEN infrastructure_atlas 1.0.0 按运行时占地拆分（2×2 用 64px，1×1 用 32px）；seed 20261214；SHA-256 96edf364a24f7eeb09bf9bcb4ef786e1df3edffddb5d379e7effa5d1ce884f7a；旧图备份 docs/development/backups/artgen_20261214_infrastructure/。"
+    },
+    {
+      "asset_id": "art.facility.water_pump",
+      "path": "res://art/water_placeholders/water_pump_placeholder.png",
+      "kind": "texture",
+      "source_package": "ARTGEN infrastructure_atlas 1.0.0",
+      "author": "ARTGEN",
+      "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
+      "license_ref": "project-generated",
+      "status": "approved",
+      "note": "由 ARTGEN infrastructure_atlas 1.0.0 按运行时占地拆分（2×2 用 64px，1×1 用 32px）；seed 20261214；SHA-256 d1244b7ceaea83a9bab87be24d01cf9fac2ede014d2520e4a28f55457a4b3b6a；旧图备份 docs/development/backups/artgen_20261214_infrastructure/。"
+    },
+    {
+      "asset_id": "art.facility.water_sprinkler",
+      "path": "res://art/water_placeholders/water_sprinkler_placeholder.png",
+      "kind": "texture",
+      "source_package": "ARTGEN infrastructure_atlas 1.0.0",
+      "author": "ARTGEN",
+      "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
+      "license_ref": "project-generated",
+      "status": "approved",
+      "note": "由 ARTGEN infrastructure_atlas 1.0.0 按运行时占地拆分（2×2 用 64px，1×1 用 32px）；seed 20261214；SHA-256 2d869436dab7cdced4eba81ee6956660d2b2dae7b7d3842c4a434581416ec7a7；旧图备份 docs/development/backups/artgen_20261214_infrastructure/。"
+    },
+    {
+      "asset_id": "art.facility.water_tank",
+      "path": "res://art/water_placeholders/water_tank_placeholder.png",
+      "kind": "texture",
+      "source_package": "ARTGEN infrastructure_atlas 1.0.0",
+      "author": "ARTGEN",
+      "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
+      "license_ref": "project-generated",
+      "status": "approved",
+      "note": "由 ARTGEN infrastructure_atlas 1.0.0 按运行时占地拆分（2×2 用 64px，1×1 用 32px）；seed 20261214；SHA-256 3c160e64a0595a39a0d9d226607586848bfc9322cab6661055711ec3d56538c2；旧图备份 docs/development/backups/artgen_20261214_infrastructure/。"
+    },
+    {
+      "asset_id": "art.facility.water_valve",
+      "path": "res://art/water_placeholders/water_valve_placeholder.png",
+      "kind": "texture",
+      "source_package": "ARTGEN infrastructure_atlas 1.0.0",
+      "author": "ARTGEN",
+      "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
+      "license_ref": "project-generated",
+      "status": "approved",
+      "note": "由 ARTGEN infrastructure_atlas 1.0.0 按运行时占地拆分（2×2 用 64px，1×1 用 32px）；seed 20261214；SHA-256 74ce59574c093bea6f1896644378ec32866fb501c8bfb2a68b247fe769d18c06；旧图备份 docs/development/backups/artgen_20261214_infrastructure/。"
+    },
+    {
+      "asset_id": "art.facility.water_wheel",
+      "path": "res://art/water_placeholders/water_wheel_placeholder.png",
+      "kind": "texture",
+      "source_package": "ARTGEN infrastructure_atlas 1.0.0",
+      "author": "ARTGEN",
+      "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
+      "license_ref": "project-generated",
+      "status": "approved",
+      "note": "由 ARTGEN infrastructure_atlas 1.0.0 按运行时占地拆分（2×2 用 64px，1×1 用 32px）；seed 20261214；SHA-256 bd32255907322561973e19bc131d7e852ac925508d370153d55c518961c9b230；旧图备份 docs/development/backups/artgen_20261214_infrastructure/。"
+    },
+    {
+      "asset_id": "art.facility.windmill",
+      "path": "res://art/water_placeholders/windmill_placeholder.png",
+      "kind": "texture",
+      "source_package": "ARTGEN infrastructure_atlas 1.0.0",
+      "author": "ARTGEN",
+      "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
+      "license_ref": "project-generated",
+      "status": "approved",
+      "note": "由 ARTGEN infrastructure_atlas 1.0.0 按运行时占地拆分（2×2 用 64px，1×1 用 32px）；seed 20261214；SHA-256 52a7ccaf12feeb425de1d117a2b648f2b2ab796bbeee6535a3a26cc0e40aa9a3；旧图备份 docs/development/backups/artgen_20261214_infrastructure/。"
     }
   ],
   "packages": [

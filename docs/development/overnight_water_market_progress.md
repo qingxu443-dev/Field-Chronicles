@@ -509,3 +509,13 @@
 - 测试：`tests/test_breeding.tscn` 44/0；UI 冒烟 103/0（新增入口与自交）；回归 0 失败：contract 44、migration 47、save_safety 80、runner 173、soil_nutrients 45、production 75、market 142、batches 65、containers 89、kitchen 55。
 - 性能：300 株 × 10 天模拟 5821 ms（阈值 6500），品种性状使用地块缓存，未引入逐帧字典重算。
 - 未做：耐储系数尚未接入批次腐败；育种成果与研究/图鉴/市场报价的联动；品种命名与删除管理；Android 真机验收。
+
+## 第二十六阶段：P6 基础设施正式图提升（2026-12-14）
+
+- 将 ARTGEN `infrastructure_atlas` 的 12 个候选按运行时占地拆分：2×2 设施输出 64×64，1×1 输出 32×32，避免旧占位图在 2×2 建筑里显得过小。
+- 正式替换 `art/water_placeholders/`：新增 `water_valve_placeholder.png`、`mill_placeholder.png`、`jam_workshop_placeholder.png`、`dryer_placeholder.png`；其余 8 张从 32px 占位图升级为各自独立轮廓。
+- 修复共享占位：水阀不再用水管图、磨坊/果酱作坊/干燥机不再共用风车图；`data/buildings.json` 的 `sprite` 全部指向各自文件。
+- 素材清单 `data/art_manifest.json` 新增 12 条 `art.facility.*`，记录 ARTGEN 来源、seed 与 SHA-256；旧图备份 `docs/development/backups/artgen_20261214_infrastructure/`。
+- 验收图 `docs/development/screenshots/infrastructure_official_contact.png`（按运行时尺寸展示）。
+- 测试 0 失败：art_assets 67、facility_registry 36、facility_placement 51、water_save 28、water_network 68、water_diagnostics 47、irrigation_auto 56。
+- 未做：1600×720 场景内逐设施人工点测（本轮无 GUI 截图）、Android 真机验收；64px 2×2 图在 32px 网格下的视觉膨胀需下次进游戏确认。
