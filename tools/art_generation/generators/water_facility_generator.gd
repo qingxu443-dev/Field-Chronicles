@@ -7,6 +7,13 @@ const GENERATOR_ID := "water_facility"
 const GENERATOR_VERSION := "1.0.0"
 const FACILITIES := ["water_pump", "water_tank", "water_sprinkler", "water_pipe", "water_valve"]
 const BASE_TILE := 32
+const FACILITY_META := {
+	"water_pump": {"footprint": Vector2i(1, 1), "rotation_policy": "free", "visual_direction": "east-facing reference; runtime rotation controls direction"},
+	"water_tank": {"footprint": Vector2i(2, 2), "rotation_policy": "free", "visual_direction": "symmetric top-down tank"},
+	"water_sprinkler": {"footprint": Vector2i(1, 1), "rotation_policy": "free", "visual_direction": "south-facing reference; runtime rotation controls spray"},
+	"water_pipe": {"footprint": Vector2i(1, 1), "rotation_policy": "free", "visual_direction": "four-way cross concept; not adjacency-aware"},
+	"water_valve": {"footprint": Vector2i(1, 1), "rotation_policy": "none", "visual_direction": "fixed top-down valve handle"}
+}
 
 static func generate(profile: Dictionary, recipe: Dictionary) -> Dictionary:
 	var loaded: Dictionary = ProfileModel.create(profile)
@@ -22,6 +29,10 @@ static func generate(profile: Dictionary, recipe: Dictionary) -> Dictionary:
 	var outputs_declared: Array = recipe.get("outputs", [])
 	if outputs_declared.size() != FACILITIES.size():
 		return {"ok": false, "errors": ["water_facility v1.0.0 requires exactly five declared PNG outputs."]}
+	for index in FACILITIES.size():
+		var expected_filename := String(FACILITIES[index]) + "_preview.png"
+		if String(outputs_declared[index]) != expected_filename:
+			return {"ok": false, "errors": ["Unexpected output filename for %s; expected %s." % [FACILITIES[index], expected_filename]]}
 	var absolute_dir := ProjectSettings.globalize_path(output_root)
 	var mkdir_error := DirAccess.make_dir_recursive_absolute(absolute_dir)
 	if mkdir_error != OK and mkdir_error != ERR_ALREADY_EXISTS:
@@ -52,7 +63,9 @@ static func generate(profile: Dictionary, recipe: Dictionary) -> Dictionary:
 	for index in FACILITIES.size():
 		var facility_id: String = FACILITIES[index]
 		var filename := String(outputs_declared[index])
-		var dimensions := Vector2i(64, 64) if facility_id == "water_tank" else Vector2i(32, 32)
+		var metadata: Dictionary = FACILITY_META[facility_id]
+		var footprint: Vector2i = metadata["footprint"]
+		var dimensions := footprint * BASE_TILE
 		var image := Image.create(dimensions.x, dimensions.y, false, Image.FORMAT_RGBA8)
 		image.fill(Color(0, 0, 0, 0))
 		match facility_id:
@@ -77,6 +90,10 @@ static func generate(profile: Dictionary, recipe: Dictionary) -> Dictionary:
 			"height": dimensions.y,
 			"md5": FileAccess.get_md5(absolute_path),
 			"facility_id": facility_id,
+			"definition_id": facility_id,
+			"footprint": {"width": footprint.x, "height": footprint.y},
+			"rotation_policy": metadata["rotation_policy"],
+			"visual_direction": metadata["visual_direction"],
 			"transparent_pixels": _count_transparent(image)
 		})
 
@@ -95,6 +112,7 @@ static func generate(profile: Dictionary, recipe: Dictionary) -> Dictionary:
 		"style": style,
 		"parameters": parameters,
 		"facility_ids": FACILITIES,
+		"facility_metadata": FACILITY_META,
 		"outputs": output_records,
 		"notice": "Concept previews only. Runtime port anchors, collision, rotation and production sprite integration are not validated by these images."
 	}
