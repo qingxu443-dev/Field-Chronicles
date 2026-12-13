@@ -19,6 +19,7 @@ func _run() -> void:
 	_test_history_limit_and_sort(panel)
 	_test_selection_and_refresh(panel)
 	_test_current_orders_are_live_separate_data(panel)
+	_test_currency_format(panel)
 	panel.queue_free()
 	print("[daily-report-panel] PASS %d / FAIL %d" % [passed, failed])
 	quit(0 if failed == 0 else 1)
@@ -84,3 +85,8 @@ func _test_current_orders_are_live_separate_data(panel: Control) -> void:
 	])
 	_check("current order panel refreshes without rewriting report", panel._current_order_lines().is_empty())
 	_check("stored report summary remains unchanged", int(panel._get_report(6).summary.net_alf) == 90)
+
+
+func _test_currency_format(panel: Control) -> void:
+	_check("currency uses crowns and leaves consistently", panel._money(128) == "1 榆冠 28 榆叶")
+	_check("whole crown omits zero leaves", panel._money(200) == "2 榆冠")
