@@ -1,0 +1,37 @@
+{
+  "profile_id": "cozy_farm",
+  "schema_version": 1,
+  "profile_version": 1,
+  "base_tile_px": 32,
+  "large_object_cell_px": 64,
+  "palette": {
+    "grass": "#6D9C48",
+    "leaf": "#4F8F3A",
+    "soil": "#7D5C3E",
+    "wood": "#9A6B42",
+    "stone": "#8B8B83",
+    "water": "#3D7EA6",
+    "highlight": "#E8CC72",
+    "shadow": "#3B3329"
+  },
+  "outline_mode": "soft_dark",
+  "contrast": "medium",
+  "shading_steps": 3,
+  "texture_density": 0.35,
+  "pixel_cluster_scale": 2,
+  "seasonal_palette_overrides": {
+    "spring": {
+      "grass": "#6D9C48"
+    },
+    "summer": {
+      "grass": "#5F9440"
+    },
+    "autumn": {
+      "grass": "#8E9A4B"
+    },
+    "winter": {
+      "grass": "#A7B4A6"
+    }
+  },
+  "deterministic_seed_policy": "fixed_required"
+}
