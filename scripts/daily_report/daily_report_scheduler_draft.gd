@@ -70,7 +70,14 @@ func enqueue_day_settled(
 	_generated_at_world_minutes = generated_at_world_minutes
 	_snapshot_provider = snapshot_provider
 	_persist_callback = persist_callback
-	return _result(true, "queued")
+	return {
+		"ok": true,
+		"reason": "queued",
+		"next_day_index": _next_day_index,
+		"target_day_index": _pending_target_day_index,
+		"pending_days": maxi(0, _pending_target_day_index - _next_day_index + 1),
+		"last_generated_day_index": _last_generated_day_index,
+	}
 
 
 ## 每帧调用一次。每次最多推进当前日报的一个处理阶段。
