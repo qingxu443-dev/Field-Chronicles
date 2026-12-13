@@ -456,8 +456,6 @@ func _status(ok: bool, reason: String) -> Dictionary:
 		"max_step_usec": _max_step_usec,
 		"total_steps": _total_steps,
 		"max_items_seen": _max_items_seen,
-		"report": _report.duplicate(true) if _stage == "done" else {},
-		"pending_payload": _pending_payload.duplicate(true) if _stage == "done" else {},
 	}
 
 func _process_quote_finalize_batch(batch_size: int) -> int:
