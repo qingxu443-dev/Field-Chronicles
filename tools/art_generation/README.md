@@ -117,12 +117,35 @@ P1.4 formalizes the generator execution contract.
 
 Every successful run now requires all declared outputs to pass the shared validator. Failed generation attempts also write a report when the recipe and profile were loaded successfully.
 
+## P1.5: Interactive visual comparison and review
+
+P1.5 upgrades `artgen_preview_board.tscn` from a static preview into a read-only comparison and human-review tool.
+
+- Displays the selected season's generated atlas beside the matching current production atlas:
+  - Generated: `res://artgen_preview/terrain/terrain_<season>.png`
+  - Production: `res://art/terrain_<season>.png`
+- Season switching covers spring, summer, autumn and winter.
+- Pixel inspector selects one 32×32 atlas cell by column (0–7) and row (0–3), then magnifies the same cell from both sources using nearest-neighbor filtering.
+- Per-season review state can be set to `未审查`, `通过` or `需要返工`.
+- Review state is stored locally in `user://artgen_review.json`; it is not committed to the repository and does not alter game assets.
+- Building concept previews remain visible below the terrain comparison.
+- Layout uses vertically stacked comparison panels so the board remains usable on narrow Android screens.
+
+Run the generator first, then open the board:
+
+```sh
+godot --headless --path . -s tools/art_generation/artgen_runner.gd
+godot --path . res://tools/art_generation/artgen_preview_board.tscn
+```
+
+The board does not certify art quality. Reviewers should inspect the whole atlas for palette, repetition and seams, then inspect individual tiles at native pixel scale. The production atlas is loaded read-only. Generated outputs remain under `res://artgen_preview/`.
+
 ## Existing limitations and next stages
 
-1. P1.5: interactive visual comparison board for preview vs current production atlases.
-2. P1.6: additional facility, crop, furniture and UI generators after their runtime asset contracts are inspected.
-3. P1.7: Windows/Linux CI plus a documented manual visual acceptance process.
-4. P2: optional external AI image generation adapter. External model output must be treated as an untrusted source image, validated and normalized before entering the game's asset pipeline.
+1. P1.6: facility, crop, furniture and UI generators after their runtime asset contracts are inspected.
+2. P1.7: Windows/Linux CI plus a documented manual visual acceptance process.
+3. P2: optional external AI image generation adapter. External model output must be treated as an untrusted source image, validated and normalized before entering the game's asset pipeline.
+
 
 ## Acceptance boundaries
 
