@@ -84,6 +84,7 @@ Godot：4.7.2 stable
 - 市场面板：通过 `FC_UI_MARKET=1` 调试入口在 Windows 实际渲染，确认商户状态、当班雇员/工资、分类下拉、数量框、行情列表与“买 1”按钮可见；另以 480×800 窗口验证窄屏布局能进入市场面板。
 - 证据截图：`art/screenshot_windows_market.png`、`art/screenshot_windows_market_narrow.png`（截图属本地验收产物，按 `.gitignore` 不入库）。
 - 边界：本轮 GUI 只做“实际启动 + 面板渲染”验收；买/卖/订单交付/存档读档的点击全流程由 Windows headless 自动化套件覆盖，尚未做人工逐按钮点测。
+- CI 补充：`d19301d` 的 Windows 作业通过，Linux 作业在 `Version consistency` 失败；原因是 `export_presets.cfg` 仍为 0.6.7.0 / code 67，而 `project.godot` 与 README 已升到 0.6.8。已在 `a719abf` 统一为 0.6.8.0 / code 68，本地 `tools/check_version.py` 通过。
 
 ## 5. 明确未完成
 
