@@ -4,7 +4,6 @@ extends SceneTree
 ##        godot --headless --path . -s tools/art_generation/artgen_runner.gd -- --recipe res://path/to/recipe.json
 
 const ConfigLoader = preload("res://tools/art_generation/core/artgen_config_loader.gd")
-const TerrainGenerator = preload("res://tools/art_generation/generators/terrain_atlas_generator.gd")
 const Registry = preload("res://tools/art_generation/core/artgen_generator_registry.gd")
 const OutputValidator = preload("res://tools/art_generation/core/artgen_output_validator.gd")
 const RunReport = preload("res://tools/art_generation/core/artgen_run_report.gd")
@@ -42,13 +41,6 @@ func _initialize() -> void:
 		printerr("[ARTGEN] Recipe profile_id does not match the loaded Profile.")
 		printerr("[ARTGEN] Recipe expects: ", recipe.get("profile_id", ""))
 		printerr("[ARTGEN] Loaded profile: ", profile.get("profile_id", ""))
-		quit(1)
-		return
-
-	var generator_id := String(recipe.get("generator_id", ""))
-	if not ALLOWED_GENERATORS.has(generator_id):
-		printerr("[ARTGEN] Generator is not registered: ", generator_id)
-		printerr("[ARTGEN] Allowed generators: ", ", ".join(ALLOWED_GENERATORS))
 		quit(1)
 		return
 
