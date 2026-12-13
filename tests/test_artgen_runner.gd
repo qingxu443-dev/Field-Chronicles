@@ -90,7 +90,7 @@ func _test_style_profile_changes_output() -> void:
 			changed = false
 	_check("texture density and outline settings change generated pixels", changed)
 	var manifest_path := ProjectSettings.globalize_path(String(altered["manifest_path"]))
-	var manifest := JSON.parse_string(FileAccess.get_file_as_string(manifest_path))
+	var manifest: Variant = JSON.parse_string(FileAccess.get_file_as_string(manifest_path))
 	_check("manifest records effective style settings", typeof(manifest) == TYPE_DICTIONARY and manifest.get("style", {}).get("texture_density", -1.0) == 0.0)
 
 
