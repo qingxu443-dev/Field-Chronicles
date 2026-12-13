@@ -10,11 +10,14 @@ var persist_fail_day := -1
 var provider_calls: Array = []
 var persist_calls: Array = []
 var persisted_payload: Dictionary = {}
+var reentrant_coordinator
+var reentrant_result: Dictionary = {}
 
 
 func _initialize() -> void:
 	_test_first_day_generation()
 	_test_duplicate_signal_is_idempotent()
+	_test_reentrant_settlement_is_blocked()
 	_test_multi_day_catch_up()
 	_test_snapshot_failure_can_retry()
 	_test_persist_failure_does_not_advance_watermark()
@@ -75,12 +78,24 @@ func _persist(payload: Dictionary) -> Dictionary:
 	return {"ok": true}
 
 
+func _persist_with_reentry(payload: Dictionary) -> Dictionary:
+	reentrant_result = reentrant_coordinator.process_day_settled(
+		2,
+		200,
+		Callable(self, "_provide"),
+		Callable(self, "_persist")
+	)
+	return _persist(payload)
+
+
 func _reset_fixtures() -> void:
 	provider_fail_day = -1
 	persist_fail_day = -1
 	provider_calls.clear()
 	persist_calls.clear()
 	persisted_payload = {}
+	reentrant_coordinator = null
+	reentrant_result = {}
 
 
 func _run(coordinator, new_day_index: int) -> Dictionary:
@@ -113,6 +128,23 @@ func _test_duplicate_signal_is_idempotent() -> void:
 	_check("duplicate signal does not recollect source data", provider_calls.size() == provider_count)
 	_check("duplicate signal does not write storage again", persist_calls.size() == persist_count)
 	_check("duplicate signal leaves one report", coordinator.get_history().size() == 2)
+
+
+func _test_reentrant_settlement_is_blocked() -> void:
+	_reset_fixtures()
+	var coordinator = _new_coordinator()
+	reentrant_coordinator = coordinator
+	var result := coordinator.process_day_settled(
+		2,
+		2880,
+		Callable(self, "_provide"),
+		Callable(self, "_persist_with_reentry")
+	)
+	_check("outer settlement completes despite nested signal", bool(result.ok) and int(result.created_count) == 2)
+	_check("nested settlement is rejected while processing", not bool(reentrant_result.ok) and String(reentrant_result.reason) == "already_processing")
+	_check("reentrant signal does not duplicate source collection", provider_calls == [0, 1])
+	_check("reentrant signal does not duplicate persistence", persist_calls == [0, 1])
+	_check("processing guard is released after completion", String(_run(coordinator, 2).reason) == "already_generated")
 
 
 func _test_multi_day_catch_up() -> void:
