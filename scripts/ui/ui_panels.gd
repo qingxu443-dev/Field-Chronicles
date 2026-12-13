@@ -2371,6 +2371,14 @@ func _build_market() -> void:
 			var db := _btn("争议")
 			db.pressed.connect(_on_dispute_claim.bind(String(cl.get("claim_id", ""))))
 			cr.add_child(db)
+			var wb := _btn("放弃")
+			wb.tooltip_text = "主动放弃这笔应付：状态变已放弃，钱不动，信用分不动（规格未定）"
+			wb.pressed.connect(_on_waive_claim.bind(String(cl.get("claim_id", ""))))
+			cr.add_child(wb)
+			var ob := _btn("核销")
+			ob.tooltip_text = "判定收不回来，作为坏账核销；记账面，不产生也不销毁资金"
+			ob.pressed.connect(_on_write_off_claim.bind(String(cl.get("claim_id", ""))))
+			cr.add_child(ob)
 		var pb := _btn("清偿")
 		pb.disabled = int(EconomyManager.money) <= 0 or cst == "DISPUTED"
 		pb.pressed.connect(_on_pay_claim.bind(String(cl.get("claim_id", ""))))
@@ -2510,6 +2518,18 @@ func _on_dispute_claim(claim_id: String) -> void:
 func _on_resolve_dispute(claim_id: String) -> void:
 	var r := MarketManager.resolve_dispute(claim_id)
 	GameManager.notify(String(r.get("message", "复核失败")))
+	_rebuild()
+
+
+func _on_waive_claim(claim_id: String) -> void:
+	var r := MarketManager.waive_claim(claim_id, "玩家在面板主动放弃")
+	GameManager.notify(String(r.get("message", "操作失败")))
+	_rebuild()
+
+
+func _on_write_off_claim(claim_id: String) -> void:
+	var r := MarketManager.write_off_claim(claim_id, "玩家在面板核销坏账")
+	GameManager.notify(String(r.get("message", "操作失败")))
 	_rebuild()
 
 

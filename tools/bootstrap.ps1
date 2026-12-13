@@ -106,6 +106,7 @@ if ($Test) {
     & $exe --headless --path $root res://tests/test_kitchen_extension.tscn
 & $exe --headless --path $root res://tests/test_cellar.tscn
 & $exe --headless --path $root res://tests/test_greenhouse.tscn
+& $exe --headless --path $root res://tests/test_claim_terminal.tscn
     Write-Host "[bootstrap] 运行施工订单测试 ..."
     & $exe --headless --path $root res://tests/test_construction.tscn
     Write-Host "[bootstrap] 运行 NPC 身份与家庭关系测试 ..."

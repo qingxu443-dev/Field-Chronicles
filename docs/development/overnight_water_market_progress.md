@@ -315,3 +315,13 @@
 - 测试：`test_greenhouse` 37/0；construction 83、runner 156、tools 81、save_safety 80、migration 35、save_transfer 34、water_network 68、water_save 28、environment 81、batches 65、ui_smoke 93 等 22 套全 0 失败。
 - Windows：`--quit-after 600` 窗口启动 exit 0，无 SCRIPT ERROR。
 - 未完成：地图上无温室外观贴图、温室设备链（加热/补光）未做、不影响 HUD 温度显示、ci.yml 未登记、Android 未验收。
+
+### 2026-12-13 追偿终态（第六阶段）
+
+- `MarketManager` 增 `waive_claim()` / `write_off_claim()` 两条终态：只接 GRACE/OPEN，SETTLED/DISPUTED/已关闭一律拒绝；关闭写 `closed_day` / `close_reason` / `written_off_alf`。
+- 累计 `claim_closed_total` 与 `bad_debt_total`，随 market 块存档；老档缺字段默认 0。
+- 已关闭的单子不能再清偿、不再计息、不再回到 OPEN；`claims_view(open_only)` 排除三个终态。
+- 面板在逾期/宽限行加「放弃」「核销」按钮，tooltip 写明「钱不动、信用分不动（规格未定）」。
+- 测试：`test_claim_terminal` 36/0；market 125、market_patch 43、runner 156、save_safety 80、ui_smoke 93 全 0 失败。
+- Windows：`--quit-after 600` 窗口启动 exit 0，无 SCRIPT ERROR。
+- 未完成：不支持部分放弃、坏账未进报表 UI、无玩家侧申诉、ci.yml 未登记、Android 未验收。

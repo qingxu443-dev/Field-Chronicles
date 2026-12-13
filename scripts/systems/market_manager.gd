@@ -80,6 +80,9 @@ var _history_seen: Dictionary = {}    # signature -> true
 # 合同信用与追偿
 var credit_profiles: Dictionary = {}
 var claims: Dictionary = {}
+## 终态统计：关闭总额与坏账核销额（只记账面，不动玩家余额）
+var claim_closed_total: int = 0
+var bad_debt_total: int = 0
 var _claim_seq: int = 0
 var _claim_order: Array = []
 var _settlement_cfg: Dictionary = {}  # 合同宽限/利息/争议/恢复参数（待平衡）
@@ -221,6 +224,8 @@ func reset() -> void:
 	claims.clear()
 	_claim_order.clear()
 	_claim_seq = 0
+	claim_closed_total = 0
+	bad_debt_total = 0
 	quote_history.clear()
 	_history_seen.clear()
 	_wage_paid_total = 0
@@ -1712,7 +1717,7 @@ func accrue_claim_interest(day: int = -1) -> void:
 	for cid in claims.keys():
 		var cl: Dictionary = claims[cid]
 		var st := String(cl.get("status", ""))
-		if st == "SETTLED" or st == "DISPUTED":
+		if st == "SETTLED" or st == "DISPUTED" or st == "WAIVED" or st == "CLOSED_UNCOLLECTIBLE":
 			continue
 		var due := int(cl.get("due_day", cl.get("created_day", today)))
 		if today >= due and st == "GRACE":
@@ -1823,6 +1828,8 @@ func _do_pay_claim(claim_id: String, tx: String) -> Dictionary:
 	var cl: Dictionary = claims[claim_id]
 	if String(cl.get("status", "")) == "DISPUTED":
 		return _fail("该追偿正在争议复核，暂不能清偿")
+	if String(cl.get("status", "")) in ["WAIVED", "CLOSED_UNCOLLECTIBLE"]:
+		return _fail("该追偿已关闭（%s），不能再清偿" % claim_status_name(String(cl.get("status", ""))))
 	var outstanding := claim_outstanding(cl)
 	if outstanding <= 0:
 		cl["status"] = "SETTLED"
@@ -1857,10 +1864,71 @@ func claims_view(open_only: bool = false) -> Array:
 		if not claims.has(cid):
 			continue
 		var cl: Dictionary = claims[cid]
-		if open_only and String(cl.get("status", "")) == "SETTLED":
+		if open_only and String(cl.get("status", "")) in ["SETTLED", "WAIVED", "CLOSED_UNCOLLECTIBLE"]:
 			continue
 		out.append(cl.duplicate(true))
 	return out
+
+
+## 终态 A：玩家主动放弃这笔应付（规格未定信用后果，所以这里只改状态、不动信用分）
+func waive_claim(claim_id: String, reason: String = "", day: int = -1) -> Dictionary:
+	return _close_claim(claim_id, "WAIVED", reason, day)
+
+
+## 终态 B：账务核销（判定收不回来，作为坏账处理；钱没有凭空产生或消失）
+func write_off_claim(claim_id: String, reason: String = "", day: int = -1) -> Dictionary:
+	return _close_claim(claim_id, "CLOSED_UNCOLLECTIBLE", reason, day)
+
+
+func _close_claim(claim_id: String, target: String, reason: String, day: int) -> Dictionary:
+	if not claims.has(claim_id):
+		return _fail("没有这条追偿记录")
+	accrue_claim_interest(day)
+	var cl: Dictionary = claims[claim_id]
+	var st := String(cl.get("status", ""))
+	if st == "SETTLED":
+		return _fail("该追偿已结清，不能再改状态")
+	if st == "WAIVED" or st == "CLOSED_UNCOLLECTIBLE":
+		return _fail("该追偿已经关闭（%s）" % claim_status_name(st))
+	if st == "DISPUTED":
+		return _fail("该追偿正在争议复核，先复核再决定关闭")
+	var outstanding := claim_outstanding(cl)
+	if outstanding <= 0:
+		cl["status"] = "SETTLED"
+		claims[claim_id] = cl
+		return _fail("该追偿已无未结金额")
+	var today := day if day >= 0 else int(TimeManager.day_index)
+	cl["status"] = target
+	cl["closed_day"] = today
+	cl["close_reason"] = reason
+	cl["written_off_alf"] = outstanding
+	claim_closed_total += outstanding
+	if target == "CLOSED_UNCOLLECTIBLE":
+		bad_debt_total += outstanding
+	claims[claim_id] = cl
+	_refresh_credit_status("player")
+	market_changed.emit()
+	return {"ok": true, "message": "%s：核销未结 %s" % [claim_status_name(target),
+		EconomyManager.format_money(outstanding)], "closed": outstanding, "status": target}
+
+
+func claim_status_name(st: String) -> String:
+	match st:
+		"OPEN": return "待清偿"
+		"GRACE": return "宽限期"
+		"DISPUTED": return "争议中"
+		"SETTLED": return "已结清"
+		"WAIVED": return "已放弃"
+		"CLOSED_UNCOLLECTIBLE": return "已核销（收不回）"
+	return st
+
+
+func bad_debt() -> int:
+	return bad_debt_total
+
+
+func closed_claims_total() -> int:
+	return claim_closed_total
 
 
 # ---------------------------------------------------------------- 长期合同
@@ -2118,6 +2186,8 @@ func serialize() -> Dictionary:
 		"claims": claims.duplicate(true),
 		"claim_order": _claim_order.duplicate(true),
 		"claim_seq": _claim_seq,
+		"claim_closed_total": claim_closed_total,
+		"bad_debt_total": bad_debt_total,
 		"orders": orders.duplicate(true),
 		"log": log.duplicate(true),
 		"tx_seq": _tx_seq,
@@ -2258,6 +2328,8 @@ func deserialize(d: Dictionary) -> void:
 	for raw_cid in d.get("claim_order", []):
 		_claim_order.append(String(raw_cid))
 	_claim_seq = int(d.get("claim_seq", 0))
+	claim_closed_total = maxi(0, int(d.get("claim_closed_total", 0)))
+	bad_debt_total = maxi(0, int(d.get("bad_debt_total", 0)))
 	var st: Dictionary = d.get("stock", {}) if typeof(d.get("stock", {})) == TYPE_DICTIONARY else {}
 	for iid in st.keys():
 		var e: Dictionary = st[iid]
