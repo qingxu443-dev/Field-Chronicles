@@ -8,22 +8,22 @@ const CROPS_PATH := "res://data/crops.json"
 const STAGE_COUNT := 5
 
 const STYLES := {
-	"wheat": ["tall", "#8f9d45", "#d8bb56"],
-	"corn": ["tall", "#5d8f3a", "#e0c65a"],
+	"wheat": ["wheat", "#a39a4b", "#dcc061"],
+	"wheat_durum": ["wheat", "#b0a04a", "#e2c25c"],
+	"corn": ["corn", "#5d8f3a", "#e0b94f"],
 	"potato": ["root", "#4f7f38", "#c9a76a"],
 	"carrot": ["root", "#5b934a", "#d9732f"],
-	"tomato": ["bush", "#417a3a", "#cf4a3a"],
-	"strawberry": ["low", "#4a8a42", "#cf3f46"],
+	"tomato": ["tomato", "#3f7a38", "#cf4a3a"],
+	"tomato_cherry": ["tomato", "#39703a", "#d94a3a"],
+	"strawberry": ["strawberry", "#4a8a42", "#cf3f46"],
 	"pumpkin": ["vine", "#4f7a34", "#d97a2b"],
-	"lettuce": ["rosette", "#7ab85c", "#a8d67a"],
-	"wheat_durum": ["tall", "#9a9a46", "#d9b74f"],
-	"tomato_cherry": ["bush", "#39703a", "#d94a3a"],
-	"lettuce_ice": ["rosette", "#6fae56", "#b9dfa0"],
-	"soybean": ["bush", "#4d8a3f", "#a9cf62"],
+	"lettuce": ["lettuce", "#7ab85c", "#a8d67a"],
+	"lettuce_ice": ["iceberg", "#6fae56", "#c9e6b0"],
+	"soybean": ["soybean", "#4b8740", "#d9e89b"],
 }
 const FAMILY_FORMS := {
-	"cereal": "tall", "solanaceous": "bush", "root": "root",
-	"rosaceous": "low", "cucurbit": "vine", "leafy": "rosette", "legume": "bush",
+	"cereal": "wheat", "solanaceous": "tomato", "root": "root",
+	"rosaceous": "strawberry", "cucurbit": "vine", "leafy": "lettuce", "legume": "soybean",
 }
 
 
@@ -112,6 +112,20 @@ static func _draw_crop(img: Image, ox: int, oy: int, tile: int, style: Array, st
 	match form:
 		"tall":
 			_tall(img, cx, bottom, h, stage, leaf, accent, cid)
+		"wheat":
+			_wheat(img, cx, bottom, h, stage, leaf, accent)
+		"corn":
+			_corn(img, cx, bottom, h, stage, leaf, accent)
+		"tomato":
+			_tomato(img, cx, bottom, h, stage, leaf, accent)
+		"strawberry":
+			_strawberry(img, cx, bottom, h, stage, leaf, accent)
+		"lettuce":
+			_lettuce(img, cx, bottom, stage, leaf, accent)
+		"iceberg":
+			_iceberg(img, cx, bottom, stage, leaf, accent)
+		"soybean":
+			_soybean(img, cx, bottom, h, stage, leaf, accent)
 		"root":
 			_root(img, cx, bottom, h, stage, leaf, accent)
 		"bush":
@@ -154,6 +168,165 @@ static func _tall(img: Image, cx: int, bottom: int, h: int, stage: int, leaf: Co
 				var ey := bottom - h + e * 4 + 2
 				_rect(img, cx - 1 + (e % 2) * 4, ey, 2, 4, accent)
 				_px(img, cx - 1 + (e % 2) * 4, ey - 1, accent.lightened(0.18))
+
+
+## 麦类：三根细秆、窄叶、顶部小穗，整体窄而高
+static func _wheat(img: Image, cx: int, bottom: int, h: int, stage: int, leaf: Color, accent: Color) -> void:
+	for k in range(3):
+		var sx := cx - 3 + k * 3
+		_thick_line(img, sx, bottom - 1, sx + (k - 1), bottom - h, leaf.darkened(0.2), 1)
+		for i in range(3, h - 3, 4):
+			var side := -1 if i % 2 == 0 else 1
+			var tip_x := sx + side * (2 + int(float(i) / float(maxi(h, 1)) * 3.0))
+			_line(img, sx, bottom - i, tip_x, bottom - i - 1, leaf)
+			_px(img, tip_x, bottom - i - 1, leaf.lightened(0.1))
+	if stage >= 2:
+		var spike := 5 if stage < 4 else 8
+		for k in range(3):
+			var sx := cx - 3 + k * 3
+			for j in range(spike):
+				var yy := bottom - h + j
+				var half := 2 if j < spike - 2 else 1
+				_rect(img, sx - half, yy, half * 2 + 1, 1, accent)
+				_px(img, sx - half, yy, accent.darkened(0.14))
+				_px(img, sx + half, yy, accent.lightened(0.14))
+			_px(img, sx, bottom - h - 1, accent.lightened(0.2))
+		if stage == 4:
+			for k in range(3):
+				_line(img, cx - 3 + k * 3, bottom - h - 2, cx - 4 + k * 3, bottom - h - 6,
+					accent.lightened(0.25))
+				_line(img, cx - 3 + k * 3, bottom - h - 2, cx - 2 + k * 3, bottom - h - 6,
+					accent.lightened(0.25))
+
+
+## 玉米：单根粗秆、宽叶外展、右侧大穗、顶部雄穗
+static func _corn(img: Image, cx: int, bottom: int, h: int, stage: int, leaf: Color, accent: Color) -> void:
+	_rect(img, cx - 1, bottom - h, 2, h, leaf.darkened(0.18))
+	for i in range(3):
+		var y0 := bottom - 8 - i * 5
+		var side := -1 if i % 2 == 0 else 1
+		var x1 := cx + side * (7 + stage)
+		_thick_line(img, cx, y0, x1, y0 - 4, leaf.darkened(0.05), 2)
+		_line(img, x1, y0 - 4, x1 + side * 2, y0 - 2, leaf.lightened(0.1))
+	if stage >= 2:
+		_leaf_blade(img, cx - 4, bottom - h * 0.62, -2.4, 8.0 + stage, 2.2, leaf)
+		_leaf_blade(img, cx + 4, bottom - h * 0.72, -0.7, 8.0 + stage, 2.2, leaf.darkened(0.04))
+	if stage >= 3:
+		var cob_y := bottom - h + 7
+		_ellipse(img, cx + 5, cob_y, 2, 5, accent)
+		_rect(img, cx + 4, cob_y - 2, 1, 5, leaf.lightened(0.05))
+		_rect(img, cx + 7, cob_y - 2, 1, 5, leaf.darkened(0.08))
+		for j in range(3):
+			_px(img, cx + 5, cob_y - 3 + j * 2, accent.lightened(0.2))
+		if stage == 4:
+			for k in range(3):
+				_line(img, cx, bottom - h, cx - 3 + k * 3, bottom - h - 4, accent.lightened(0.25))
+
+
+## 番茄：直立主茎、侧枝、叶片层，果实挂在枝上
+static func _tomato(img: Image, cx: int, bottom: int, h: int, stage: int, leaf: Color, accent: Color) -> void:
+	_thick_line(img, cx, bottom - 1, cx, bottom - h, leaf.darkened(0.22), 2)
+	var nodes := 3 if stage < 4 else 4
+	for i in range(nodes):
+		var y := bottom - 5 - i * 4
+		var side := -1 if i % 2 == 0 else 1
+		var bx := cx + side * (5 + i % 2)
+		_line(img, cx, y, bx, y - 2, leaf.darkened(0.15))
+		_disc(img, bx, y - 3, 2.4, leaf)
+		_disc(img, bx, y - 4, 1.5, leaf.lightened(0.12))
+		if stage >= 3 and i < (2 if stage == 3 else 3):
+			var fy := y + 1
+			var fx := bx + side * 1
+			_disc(img, fx, fy, 2.2, accent)
+			_px(img, fx - 1, fy - 1, accent.lightened(0.28))
+			_px(img, fx - 1, fy - 2, leaf.lightened(0.1))
+			_px(img, fx, fy - 2, leaf.lightened(0.1))
+			_px(img, fx + 1, fy - 2, leaf.lightened(0.1))
+	if stage == 4:
+		_line(img, cx, bottom - h, cx - 4, bottom - h - 3, leaf.darkened(0.1))
+		_line(img, cx, bottom - h, cx + 4, bottom - h - 3, leaf.darkened(0.1))
+
+
+## 草莓：贴地叶丛、矮冠、果实卧在地面
+static func _strawberry(img: Image, cx: int, bottom: int, h: int, stage: int, leaf: Color, accent: Color) -> void:
+	var r := 4.0 + stage * 1.1
+	_disc(img, cx, bottom - 2, r, leaf.darkened(0.16))
+	for i in range(5):
+		var ang := -2.6 + float(i) * 0.65
+		_leaf_blade(img, cx, bottom - 3, ang, 4.0 + stage * 1.4, 2.6, leaf if i % 2 == 0 else leaf.lightened(0.08))
+	if stage >= 2:
+		_disc(img, cx - 1, bottom - 5, r * 0.55, leaf.lightened(0.1))
+	if stage >= 3:
+		var berries := 3 if stage == 3 else 5
+		for b in range(berries):
+			var bx := cx - 7 + b * 3
+			var by := bottom - 1 + (b % 2)
+			_disc(img, bx, by, 1.8, accent)
+			_px(img, bx, by - 2, leaf.lightened(0.2))
+			_px(img, bx - 1, by, accent.lightened(0.25))
+			_px(img, bx + 1, by + 1, accent.darkened(0.12))
+
+
+## 生菜：松散外叶呈放射状，叶尖有波浪，中心开着
+static func _lettuce(img: Image, cx: int, bottom: int, stage: int, leaf: Color, accent: Color) -> void:
+	var blades := 11 + stage
+	var length := 4.5 + stage * 1.9
+	for i in range(blades):
+		var ang := -PI + float(i) * (2.0 * PI / float(blades))
+		var c := leaf.darkened(0.12) if i % 2 == 0 else leaf.lightened(0.10)
+		_leaf_blade(img, cx, bottom - 4, ang, length, 3.4, c)
+	for i in range(7):
+		var ang := -PI + 0.28 + float(i) * (2.0 * PI / 7.0)
+		_leaf_blade(img, cx, bottom - 5, ang, length * 0.66, 2.8, leaf.lightened(0.18))
+	_disc(img, cx, bottom - 5, 2.4, accent)
+	_disc(img, cx - 1, bottom - 6, 1.4, accent.lightened(0.25))
+
+
+## 冰生菜：紧实球体，外叶包心，内部有清楚的分层环
+static func _iceberg(img: Image, cx: int, bottom: int, stage: int, leaf: Color, accent: Color) -> void:
+	var r := 4.0 + stage * 1.6
+	_disc(img, cx, bottom - r - 1, r, leaf.darkened(0.2))
+	_disc(img, cx - 1, bottom - r - 2, r * 0.82, leaf)
+	_ring(img, cx - 1, bottom - r - 2, r * 0.68, leaf.darkened(0.12))
+	_disc(img, cx - 2, bottom - r - 3, r * 0.5, leaf.lightened(0.18))
+	_ring(img, cx - 2, bottom - r - 3, r * 0.38, leaf.lightened(0.28))
+	_disc(img, cx - 2, bottom - r - 3, r * 0.18, accent)
+	_leaf_blade(img, cx - 4, bottom - 2, -2.7, 6.0, 2.6, leaf.darkened(0.14))
+	_leaf_blade(img, cx + 4, bottom - 2, -0.45, 6.0, 2.6, leaf.darkened(0.14))
+
+
+## 大豆：直立茎、三出复叶、成串豆荚
+static func _soybean(img: Image, cx: int, bottom: int, h: int, stage: int, leaf: Color, accent: Color) -> void:
+	_thick_line(img, cx, bottom - 1, cx, bottom - h, leaf.darkened(0.24), 2)
+	# 顶部冠层
+	_disc(img, cx, bottom - h + 3, 2.8, leaf.lightened(0.1))
+	_disc(img, cx - 2, bottom - h + 4, 2.2, leaf)
+	_disc(img, cx + 2, bottom - h + 4, 2.2, leaf.darkened(0.05))
+	# 三出复叶：每个节点一根侧枝 + 三片小叶
+	for i in range(2):
+		var y := bottom - 14 + i * 5
+		var side := -1 if i % 2 == 0 else 1
+		var bx := cx + side * 5
+		_line(img, cx, y, bx, y - 3, leaf.darkened(0.16))
+		for k in range(3):
+			var ang := -1.35 + float(k) * 1.1
+			var lx := bx + int(cos(ang) * 3.4)
+			var ly := y - 4 + int(sin(ang) * 2.6)
+			_disc(img, lx, ly, 2.4, leaf)
+			_px(img, lx, ly - 1, leaf.lightened(0.14))
+	# 豆荚：成串挂在茎两侧，浅色荚壳 + 豆粒凸起
+	if stage >= 3:
+		var pods := 3 if stage == 3 else 5
+		for p in range(pods):
+			var side := -1 if p % 2 == 0 else 1
+			var px := cx + side * (3 + (p / 2) * 3)
+			var py := bottom - 17 + (p / 2) * 4 + (p % 2) * 2
+			_line(img, cx + side * 1, py - 3, px, py - 2, leaf.darkened(0.1))
+			_ellipse(img, px, py, 2, 4, accent.darkened(0.22))
+			_ellipse(img, px, py, 1, 3, accent)
+			for b in range(3):
+				_px(img, px, py - 2 + b * 2, accent.darkened(0.38))
+			_px(img, px, py - 4, leaf.lightened(0.12))
 
 
 static func _root(img: Image, cx: int, bottom: int, h: int, stage: int, leaf: Color, accent: Color) -> void:
@@ -225,6 +398,27 @@ static func _rosette(img: Image, cx: int, bottom: int, h: int, stage: int, leaf:
 		_disc(img, cx, bottom - r - 3, r * 0.28, accent)
 
 
+static func _leaf_blade(img: Image, cx: int, cy: int, ang: float, length: float, width: float, c: Color) -> void:
+	var steps := maxi(2, int(length))
+	for t in range(steps + 1):
+		var f := float(t) / float(steps)
+		var x := cx + int(cos(ang) * length * f)
+		var y := cy + int(sin(ang) * length * f)
+		var w := maxf(0.6, width * (1.0 - f * 0.55))
+		_disc(img, x, y, w, c)
+		if t % 2 == 0:
+			_px(img, x, y, c.lightened(0.12))
+
+
+static func _ring(img: Image, cx: float, cy: float, r: float, c: Color) -> void:
+	var ri := int(ceil(r))
+	for y in range(int(cy) - ri, int(cy) + ri + 1):
+		for x in range(int(cx) - ri, int(cx) + ri + 1):
+			var d := sqrt(pow(float(x) - cx, 2.0) + pow(float(y) - cy, 2.0))
+			if abs(d - r) < 0.85:
+				_px(img, x, y, c)
+
+
 # ---------------------------------------------------------------- 像素原语
 static func _px(img: Image, x: int, y: int, c: Color) -> void:
 	if x >= 0 and y >= 0 and x < img.get_width() and y < img.get_height():
@@ -254,6 +448,12 @@ static func _line(img: Image, x0: int, y0: int, x1: int, y1: int, c: Color) -> v
 		if e2 <= dx:
 			err += dx
 			y0 += sy
+
+
+static func _thick_line(img: Image, x0: int, y0: int, x1: int, y1: int, c: Color, width: int) -> void:
+	for ox in range(-(width - 1), width):
+		for oy in range(-(width - 1), width):
+			_line(img, x0 + ox, y0 + oy, x1 + ox, y1 + oy, c)
 
 
 static func _disc(img: Image, cx: float, cy: float, r: float, c: Color) -> void:
