@@ -24,6 +24,8 @@ func _ready() -> void:
 	InputManager.slot_selected.connect(_on_slot_selected)
 	GameManager.enter_building_requested.connect(_enter_building)
 	GameManager.camera_refresh_requested.connect(_refresh_camera)
+	# 窗口大小/宽高比变化后重算室内「铺满」缩放，否则拉伸窗口又会露出黑边
+	get_viewport().size_changed.connect(_refresh_camera)
 	TimeManager.season_started.connect(_on_season_started)
 	TimeManager.running = true
 	AudioManager.play_music("music.menu", 1.0)
@@ -459,6 +461,8 @@ func _refresh_camera() -> void:
 
 
 func _apply_camera(inside: bool) -> void:
+	if player == null or not is_instance_valid(player):
+		return
 	var cam: Camera2D = null
 	if player.has_method("get_camera"):
 		cam = player.call("get_camera")
@@ -472,9 +476,12 @@ func _apply_camera(inside: bool) -> void:
 		cam.limit_top = 0
 		cam.limit_right = int(s.x)
 		cam.limit_bottom = int(s.y)
-		# 室内整间屋子进画面：20×11 的标准房间用 1.5 倍，四周都留边、顶墙不被 HUD 切掉；
-		# 扩建后的 house_l2 是 24×11，按宽度自动收一档，避免两边和顶墙被裁
-		var z := clampf(1.5 * 640.0 / maxf(s.x, 1.0), 1.0, 1.5)
+		# 室内铺满屏幕：取两轴里更「大」的那档缩放，让房间把视口整个盖住，
+		# 不再出现四周黑边（旧算法按宽度算，20×11 的房间在 1280×720 下只占中间一块）。
+		# 房间与屏幕宽高比不同时只裁掉最外侧几个像素，门窗、家具、可交互格都在画面内。
+		# 上限 4.0 只是防极端窗口把像素放到不可读；下限 1.2 保证至少比室外近一档。
+		var vp := get_viewport().get_visible_rect().size
+		var z := clampf(maxf(vp.x / maxf(s.x, 1.0), vp.y / maxf(s.y, 1.0)), 1.2, 4.0)
 		cam.zoom = Vector2(z, z)
 	else:
 		cam.limit_left = 0

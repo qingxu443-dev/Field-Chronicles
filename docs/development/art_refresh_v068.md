@@ -90,7 +90,17 @@
 
 截图：`--demo --in-house --shot`（农舍）、`--demo --in-shop --shot`（种子商店）、`--demo --ui-bag --shot`（背包九宫格）。
 
-## 七、已知遗留
+## 七、室内镜头改为铺满屏幕
+
+旧算法 `zoom = clamp(1.5 * 640 / 房间宽, 1.0, 1.5)` 是按「整间屋子进画面」写的，在 1280×720 下 20×11 的房间（640×352）只放大到 1.5 倍，可见范围 853×480 比房间还大，四周就露出大片黑底——截图里那块黑就是这么来的。
+
+改为「铺满」算法：`zoom = max(视口宽 / 房间宽, 视口高 / 房间高)`，两轴取大者，房间必然盖住整个视口；宽高比不一致时只裁掉最外侧十几个像素（两侧墙的外沿），门窗、家具和可交互格全部在画面内。窗口大小变化时通过 `get_viewport().size_changed` 重算，拉伸窗口也不会再露黑边。
+
+验证：`test_d6_integration` 新增两条断言（可见范围 ≤ 房间尺寸、相机边界等于房间尺寸），17 / 0；六间室内逐一真机截图，四角像素采样均落在墙/地板色上，无纯黑。
+
+截图：`docs/development/screenshots/windows_interior_fullscreen_house.png`、`windows_interior_fullscreen_shop.png`。
+
+## 八、已知遗留
 
 - 室内家具是程序化绘制的，风格统一但细节密度低于素材包；后续若要更精致，可把 house 素材包接入 `pack_assets.gd` 的 `INTERIOR_ITEMS`。
 - 新建筑尺寸（160×128）在部分默认落位与道路有轻微重叠，`buildings.json` 的 `default_cell` 未调整。

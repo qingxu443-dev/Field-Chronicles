@@ -38,6 +38,17 @@ func _ready() -> void:
 	_check("室内挂了环境光节点", it.get_node_or_null("EnvLight") != null)
 	_check("环境光颜色不是纯白（时段/炉火已生效）", it._env_light != null)
 
+	# 室内必须铺满屏幕：可见范围不能大于房间，否则四周会露出黑边（旧算法 1.5 倍时就是这样）
+	var cam: Camera2D = main.get("player").call("get_camera") as Camera2D
+	var room_px: Vector2 = it.call("size_px")
+	var visible_px: Vector2 = get_viewport().get_visible_rect().size / cam.zoom
+	_check("室内相机放大到铺满视口（不出黑边）",
+		visible_px.x <= room_px.x + 1.0 and visible_px.y <= room_px.y + 1.0,
+		"可见=%s 房间=%s zoom=%s" % [visible_px, room_px, cam.zoom])
+	_check("室内相机边界等于房间尺寸",
+		cam.limit_right == int(room_px.x) and cam.limit_bottom == int(room_px.y),
+		"%dx%d" % [cam.limit_right, cam.limit_bottom])
+
 	# 点壁炉：状态 + 环境光一起变
 	var before: Color = it._env_light.color
 	TimeManager.total_minutes = 22 * 60
