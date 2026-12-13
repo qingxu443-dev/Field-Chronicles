@@ -207,6 +207,7 @@ func _render_detail() -> void:
 	_add_section("摊位销售", _stall_lines(sections.get("stall_sales", [])))
 	_add_section("农场事件", _event_lines(report.get("highlights", [])))
 	_add_section("昨日交易记录", _transaction_lines(sections.get("transactions", [])))
+	_add_section("数据完整性", _data_quality_lines(report.get("data_quality", {})))
 
 
 func _add_stat(parent: GridContainer, label_text: String, value_text: String) -> void:
