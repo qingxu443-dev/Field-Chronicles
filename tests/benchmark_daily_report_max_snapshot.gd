@@ -5,6 +5,7 @@ extends SceneTree
 const Adapter = preload("res://scripts/daily_report/daily_report_source_adapter_draft.gd")
 const Builder = preload("res://scripts/daily_report/daily_report_builder_draft.gd")
 const Coordinator = preload("res://scripts/daily_report/daily_report_coordinator_draft.gd")
+const Staged = preload("res://scripts/daily_report/daily_report_staged_processor_draft.gd")
 
 var passed := 0
 var failed := 0
@@ -39,8 +40,29 @@ func _initialize() -> void:
 	_check("maximum-volume report has market comparison data", coordinator.get_history()[0].sections.market_changes.size() > 0)
 	_check("maximum-volume report has selected highlights", coordinator.get_history()[0].highlights.size() == 3)
 
+	var staged := Staged.new()
+	var staged_persist := func(_payload: Dictionary) -> Dictionary:
+		return {"ok": true}
+	var staged_start := staged.begin(1, 2880, snapshots, [], staged_persist)
+	_check("staged maximum-volume task starts", bool(staged_start.get("ok", false)))
+	var staged_total_start := Time.get_ticks_usec()
+	var staged_max_step_us := 0
+	var staged_steps := 0
+	var staged_last: Dictionary = {}
+	while staged.is_busy() and staged_steps < 10000:
+		staged_last = staged.process_one_step(16)
+		staged_max_step_us = maxi(staged_max_step_us, int(staged_last.get("last_step_usec", 0)))
+		staged_steps += 1
+		if not bool(staged_last.get("ok", false)):
+			break
+	var staged_total_us := Time.get_ticks_usec() - staged_total_start
+	_check("staged maximum-volume task completes", not staged.is_busy() and String(staged.get_status().stage) == "done")
+	_check("staged output equals synchronous Builder output", staged.get_report() == built.report)
+	_check("staged processor never exceeds batch size", int(staged.get_status().max_items_seen) <= 16)
+
 	print("[daily-report-benchmark] ledger=300 journal=640 trades=200 quotes=512 orders=20")
-	print("[daily-report-benchmark] adapter_us=%d builder_us=%d end_to_end_us=%d" % [adapter_us, builder_us, full_us])
+	print("[daily-report-benchmark] sync_adapter_us=%d sync_builder_us=%d sync_end_to_end_us=%d" % [adapter_us, builder_us, full_us])
+	print("[daily-report-benchmark] staged_total_us=%d staged_max_step_us=%d staged_steps=%d batch_size=16" % [staged_total_us, staged_max_step_us, staged_steps])
 	print("[daily-report-benchmark] PASS %d / FAIL %d" % [passed, failed])
 	quit(0 if failed == 0 else 1)
 
