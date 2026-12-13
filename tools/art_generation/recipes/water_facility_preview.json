@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "recipe_id": "water_facility_preview",
+  "recipe_version": 1,
+  "generator_id": "water_facility",
+  "generator_version": "1.0.0",
+  "profile_id": "cozy_farm",
+  "seed": 20261213,
+  "output_root": "res://artgen_preview/water_facilities",
+  "parameters": {
+    "base_tile_px": 32,
+    "facility_contract_version": 1,
+    "note": "Concept-only sprites aligned to data/buildings.json footprints; runtime ports are not drawn as exact anchors."
+  },
+  "outputs": [
+    "water_pump_preview.png",
+    "water_tank_preview.png",
+    "water_sprinkler_preview.png",
+    "water_pipe_preview.png",
+    "water_valve_preview.png"
+  ]
+}
