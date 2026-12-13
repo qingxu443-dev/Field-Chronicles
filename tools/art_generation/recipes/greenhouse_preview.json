@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "recipe_id": "greenhouse_preview",
+  "recipe_version": 1,
+  "generator_id": "building_sprite",
+  "generator_version": "1.0.0",
+  "profile_id": "cozy_farm",
+  "seed": 20261213,
+  "output_root": "res://artgen_preview/buildings/greenhouse",
+  "parameters": {
+    "asset_type": "greenhouse",
+    "width": 128,
+    "height": 96
+  },
+  "outputs": [
+    "greenhouse_preview.png"
+  ]
+}
