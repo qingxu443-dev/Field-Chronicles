@@ -110,6 +110,7 @@ func _test_invalid_inputs_rejected() -> void:
 	})
 	_check("negative day index rejected", not bool(negative_day.ok))
 	_check("negative generated time rejected", not bool(negative_time.ok))
+	_check("missing source sections are not mistaken for zero activity", not bool(missing_source.ok))
 	_check("invalid source collection rejected", not bool(invalid_array.ok))
 	_check("transaction without ledger delta rejected", not bool(incomplete_transaction.ok))
 	_check("non-dictionary source entry rejected", not bool(invalid_entry.ok))
