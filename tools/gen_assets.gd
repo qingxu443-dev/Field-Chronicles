@@ -657,18 +657,28 @@ func _crop_cell(im: Image, ox: int, oy: int, crop: int, stage: int, info: Dictio
 
 # ---------------------------------------------------------------- objects
 func _gen_objects() -> void:
-	var im := new_img(64 * 6, 64)
-	_tree(im, 0, 0, 3, 2)   # big tree (2x2 tiles)
-	_tree(im, 1, 0, 2, 2)   # medium tree
-	_bush(im, 2, 0)
-	_rock(im, 3, 0, 2)
-	_rock(im, 4, 0, 1)
-	_stump(im, 5, 0)
+	# Runtime/test contract: 6 columns × 4 rows, each cell is a 64px object slot.
+	var im := new_img(64 * 6, 64 * 4)
+	for row in 4:
+		for col in 6:
+			match (row * 6 + col) % 6:
+				0:
+					_tree(im, col, row, 3, 2)
+				1:
+					_tree(im, col, row, 2, 2)
+				2:
+					_bush(im, col, row)
+				3:
+					_rock(im, col, row, 2)
+				4:
+					_rock(im, col, row, 1)
+				5:
+					_stump(im, col, row)
 	save(im, "objects.png")
 
 func _tree(im: Image, cx: int, cy: int, size: int, _sub: int) -> void:
 	var rng := RandomNumberGenerator.new()
-	rng.seed = 300 + cx
+	rng.seed = 300 + cx + cy * 17
 	var ox := cx * 64
 	var oy := cy * 64
 	var cxs := ox + 32
@@ -704,7 +714,7 @@ func _tree(im: Image, cx: int, cy: int, size: int, _sub: int) -> void:
 
 func _bush(im: Image, cx: int, cy: int) -> void:
 	var rng := RandomNumberGenerator.new()
-	rng.seed = 777
+	rng.seed = 777 + cx * 11 + cy * 7
 	var ox := cx * 64
 	var oy := cy * 64
 	disc(im, ox + 32, oy + 46, 14, Color(0, 0, 0, 0.10))
@@ -726,7 +736,7 @@ func _bush(im: Image, cx: int, cy: int) -> void:
 
 func _rock(im: Image, cx: int, cy: int, size: int) -> void:
 	var rng := RandomNumberGenerator.new()
-	rng.seed = 555 + cx
+	rng.seed = 555 + cx + cy * 13
 	var ox := cx * 64
 	var oy := cy * 64
 	var base := Color("#8a8a82")
@@ -976,8 +986,15 @@ func _gen_interior() -> void:
 	var names := _interior_names()
 	if names.is_empty():
 		return
-	var rows := int(ceil(float(names.size()) / float(INTERIOR_COLS)))
-	var im := new_img(INTERIOR_COLS * T, rows * T)
+	var regular_rows := maxi(int(ceil(float(names.size()) / float(INTERIOR_COLS))), 1)
+	var wide_names := [
+		"bed_red", "bed_blue", "sofa_red", "sofa_blue", "rug_red", "rug_blue",
+		"table_wood", "kitchen_counter", "dining_table_set", "piano"
+	]
+	var wide_rows := int(ceil(float(wide_names.size()) / 6.0))
+	# Keep the same 12×9 atlas footprint as the pack pipeline.
+	var atlas_rows := maxi(9, regular_rows + wide_rows)
+	var im := new_img(INTERIOR_COLS * T, atlas_rows * T)
 	var manifest: Dictionary = {}
 	for i in names.size():
 		var nm := String(names[i])
@@ -985,30 +1002,46 @@ func _gen_interior() -> void:
 		var py_y := int(floor(float(i) / float(INTERIOR_COLS))) * T
 		_interior_tile(im, px_x, py_y, nm)
 		manifest[nm] = [px_x, py_y]
+	for i in wide_names.size():
+		var nm: String = wide_names[i]
+		var col := (i % 6) * 2
+		var row := regular_rows + int(i / 6)
+		if row >= atlas_rows:
+			printerr("[gen] wide interior item exceeds atlas: ", nm)
+			continue
+		for half in 2:
+			_interior_tile(im, (col + half) * T, row * T, "%s_wide_%d" % [nm, half])
+		manifest[nm + "#wide"] = [col * T, row * T]
 	save(im, "interior.png")
+	manifest["_meta"] = {"atlas_md5": FileAccess.get_md5("res://art/interior.png"), "version": 3}
 	var f := FileAccess.open("res://art/interior.json", FileAccess.WRITE)
 	if f != null:
 		f.store_string(JSON.stringify(manifest, " "))
 		f.close()
 
-## 收集房间数据里引用到的全部素材名（地板/墙/门/家具/角色/宠物）
+## Collect every room asset name from both interior tiers; the fallback atlas
+## must remain usable even when no licensed packs are installed.
 func _interior_names() -> Array:
 	var out: Dictionary = {}
-	var f := FileAccess.open("res://data/interiors.json", FileAccess.READ)
-	if f == null:
-		return []
-	var data: Variant = JSON.parse_string(f.get_as_text())
-	if typeof(data) != TYPE_DICTIONARY:
-		return []
-	for room_id in (data as Dictionary).keys():
-		var room: Dictionary = data[room_id]
-		for key in ["floor", "wall_top", "wall_face", "door_sprite"]:
-			if room.has(key):
-				out[String(room[key])] = true
-		for p in room.get("props", []):
-			out[String((p as Dictionary).get("name", ""))] = true
+	for path in ["res://data/interiors.json", "res://data/interiors_l2.json"]:
+		var f := FileAccess.open(path, FileAccess.READ)
+		if f == null:
+			continue
+		var data: Variant = JSON.parse_string(f.get_as_text())
+		if typeof(data) != TYPE_DICTIONARY:
+			continue
+		for room_value in (data as Dictionary).values():
+			if typeof(room_value) != TYPE_DICTIONARY:
+				continue
+			var room: Dictionary = room_value
+			for key in ["floor", "wall_top", "wall_face", "door_sprite"]:
+				if room.has(key):
+					out[String(room[key])] = true
+			for prop_value in room.get("props", []):
+				if typeof(prop_value) == TYPE_DICTIONARY:
+					out[String(prop_value.get("name", ""))] = true
 	out.erase("")
-	var list := out.keys()
+	var list: Array = out.keys()
 	list.sort()
 	return list
 
