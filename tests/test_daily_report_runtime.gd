@@ -24,7 +24,7 @@ func _test_snapshot_filters_to_own_day_and_quote_baseline() -> void:
 	_check("ledger keeps only report day", snapshot.get("ledger_entries", []).size() == 2)
 	_check("journal keeps only report day", snapshot.get("journal_entries", []).size() == 1)
 	_check("market trades keep only report day", snapshot.get("market_trade_entries", []).size() == 1)
-	_check("quotes keep previous and report day", snapshot.get("quote_history_entries", []).size() == 2)
+	_check("quotes keep previous and report day", snapshot.get("quote_history_entries", []).size() == 3)
 	_check("order snapshot preserved", snapshot.get("order_views", []).size() == 1)
 
 
@@ -64,6 +64,10 @@ func _test_snapshot_to_staged_report_pipeline() -> void:
 	var sections: Dictionary = report.get("sections", {})
 	_check("historical order snapshot survives pipeline", sections.get("orders_at_generation", []).size() == 1)
 	_check("market quote comparison survives pipeline", sections.get("market_changes", []).size() == 1)
+	if sections.get("market_changes", []).size() == 1:
+		var quote_change: Dictionary = sections.market_changes[0]
+		_check("market quote comparison does not mix shops", int(quote_change.get("previous_unit", -1)) == 10 and int(quote_change.get("current_unit", -1)) == 12 and String(quote_change.get("shop_id", "")) == "seed_shop")
+		_check("market quote comparison preserves shop label", String(quote_change.get("shop_name", "")) == "Seed Shop")
 	_check("journal description appears in report", report.get("highlights", []).size() == 1 and report.highlights[0].display_text == "昨日收获小麦 ×3")
 
 
@@ -96,9 +100,10 @@ func _source_fixture() -> Dictionary:
 			{"day_index": 3, "kind": "stall", "item": "carrot", "count": 5, "money_delta": 50},
 		],
 		"quote_history_entries": [
-			{"day_index": 3, "item_id": "wheat", "side": "sell", "unit": 10, "world_minutes": 5000},
-			{"day_index": 4, "item_id": "wheat", "side": "sell", "unit": 12, "world_minutes": 6500},
-			{"day_index": 2, "item_id": "wheat", "side": "sell", "unit": 8, "world_minutes": 3000},
+			{"day_index": 3, "item_id": "wheat", "shop_id": "seed_shop", "shop_name": "Seed Shop", "side": "sell", "unit": 10, "world_minutes": 5000},
+			{"day_index": 3, "item_id": "wheat", "shop_id": "grain_exchange", "shop_name": "Grain Exchange", "side": "sell", "unit": 99, "world_minutes": 5500},
+			{"day_index": 4, "item_id": "wheat", "shop_id": "seed_shop", "shop_name": "Seed Shop", "side": "sell", "unit": 12, "world_minutes": 6500},
+			{"day_index": 2, "item_id": "wheat", "shop_id": "seed_shop", "shop_name": "Seed Shop", "side": "sell", "unit": 8, "world_minutes": 3000},
 		],
 		"order_views": [
 			{"id": "order_a", "title": "Order A", "status": "IN_PROGRESS", "delivered": 2,
@@ -109,7 +114,7 @@ func _source_fixture() -> Dictionary:
 			"ledger_entries": {"status": "complete", "count": 2, "warning": ""},
 			"journal_entries": {"status": "complete", "count": 1, "warning": ""},
 			"market_trade_entries": {"status": "complete", "count": 1, "warning": ""},
-			"quote_history_entries": {"status": "complete", "count": 2, "warning": ""},
+			"quote_history_entries": {"status": "complete", "count": 4, "warning": ""},
 		},
 	}
 
