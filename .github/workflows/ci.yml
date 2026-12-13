@@ -193,7 +193,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Continue'
-          $exe = (Resolve-Path '.tools\\godot.exe').Path
+          $exe = (Resolve-Path '.tools\godot.exe').Path
           $p = Start-Process -FilePath $exe -ArgumentList @('--headless', '--path', '.', '-s', 'tests/test_artgen_config.gd') -PassThru -NoNewWindow -RedirectStandardOutput 'artgen-config-tests-windows.log' -RedirectStandardError 'artgen-config-tests-windows.err'
           if (-not $p.WaitForExit(60000)) { $p.Kill(); throw 'ARTGEN config tests timeout 60s' }
           Get-Content artgen-config-tests-windows.log -ErrorAction SilentlyContinue
@@ -229,7 +229,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Continue'
-          $exe = (Resolve-Path '.tools\\godot.exe').Path
+          $exe = (Resolve-Path '.tools\godot.exe').Path
           $p = Start-Process -FilePath $exe -ArgumentList @('--headless', '--path', '.', 'res://tests/test_art_assets.tscn', '--quit-after', '600') -PassThru -NoNewWindow -RedirectStandardOutput 'artgen-fallback-tests-windows.log' -RedirectStandardError 'artgen-fallback-tests-windows.err'
           if (-not $p.WaitForExit(180000)) { $p.Kill(); throw 'ARTGEN fallback 美术测试超时 180s' }
           Get-Content artgen-fallback-tests-windows.log -ErrorAction SilentlyContinue
