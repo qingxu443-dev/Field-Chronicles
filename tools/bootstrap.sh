@@ -51,7 +51,16 @@ cat "$PREFLIGHT_LOG"
 rm -f "$PREFLIGHT_LOG"
 
 GENERATOR_LOG="$(mktemp)"
-if [ -d assets/packs ]; then
+REQUIRED_PACKS=(core seasons orchard forest house)
+READY_PACKS=()
+for pack in "${REQUIRED_PACKS[@]}"; do
+  pack_dir="assets/packs/$pack/native"
+  if [ -d "$pack_dir" ] && find "$pack_dir" -type f -iname '*.png' -print -quit | grep -q .; then
+    READY_PACKS+=("$pack")
+  fi
+done
+
+if [ "${#READY_PACKS[@]}" -eq "${#REQUIRED_PACKS[@]}" ]; then
   echo "[bootstrap] 1/2 打包正式素材（assets/packs 已就位）..."
   if ! "$GODOT_BIN" --headless --path "$ROOT" -s tools/pack_assets.gd >"$GENERATOR_LOG" 2>&1; then
     cat "$GENERATOR_LOG"
@@ -60,7 +69,7 @@ if [ -d assets/packs ]; then
     exit 1
   fi
 else
-  echo "[bootstrap] 1/2 生成程序化占位资源（未找到 assets/packs）..."
+  echo "[bootstrap] 1/2 生成程序化占位资源（素材包不完整；已就绪：${READY_PACKS[*]:-无}）..."
   if ! "$GODOT_BIN" --headless --path "$ROOT" -s tools/gen_assets.gd >"$GENERATOR_LOG" 2>&1; then
     cat "$GENERATOR_LOG"
     rm -f "$GENERATOR_LOG"
