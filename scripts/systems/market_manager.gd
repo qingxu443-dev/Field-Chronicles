@@ -980,6 +980,198 @@ func _do_sell(item_id: String, qty: int, tx: String = "") -> Dictionary:
 	return {"ok": true, "message": msg, "gained": gained, "spent": 0, "quote": q, "sold": n}
 
 
+# ---------------------------------------------------------------- 多商品批量交易
+## 把 [{id, qty}] 合并成唯一商品清单；同一商品重复出现按数量相加。
+## 任一数量非法、商品为空，整笔请求直接拒绝。
+func normalize_batch(items: Array) -> Dictionary:
+	var qty_by_id: Dictionary = {}
+	var order: Array = []
+	for raw in items:
+		if typeof(raw) != TYPE_DICTIONARY:
+			return {"ok": false, "message": "批量条目格式不对"}
+		var d: Dictionary = raw
+		var iid := String(d.get("id", ""))
+		var qty := int(d.get("qty", 0))
+		if iid == "":
+			return {"ok": false, "message": "批量条目缺少商品 ID"}
+		if qty <= 0:
+			return {"ok": false, "message": "%s 的数量必须大于 0" % InventoryManager.item_name(iid)}
+		if not qty_by_id.has(iid):
+			qty_by_id[iid] = 0
+			order.append(iid)
+		qty_by_id[iid] = int(qty_by_id[iid]) + qty
+	return {"ok": true, "order": order, "qty": qty_by_id, "message": ""}
+
+
+## 统一预检：营业状态、商品、目录方向、库存/背包、总价、资金/商户周转。
+## 不扣钱、不扣货，可安全用于 UI 预览。
+func preview_batch(items: Array, side: String = "buy") -> Dictionary:
+	var norm := normalize_batch(items)
+	if not bool(norm.get("ok", false)):
+		return _fail(String(norm.get("message", "批量请求无效")))
+	if side != "buy" and side != "sell":
+		return _fail("批量方向只能是 buy 或 sell")
+	var st := shop_status()
+	if not bool(st.get("open", true)):
+		return _fail("%s现在%s，%s" % [shop_name, String(st.get("reason", "闭店")), next_open_text()])
+	var order: Array = norm.get("order", [])
+	var qty_by_id: Dictionary = norm.get("qty", {})
+	var lines: Array = []
+	var total := 0
+	var total_qty := 0
+	for raw_id in order:
+		var iid := String(raw_id)
+		var qty := int(qty_by_id.get(iid, 0))
+		var d := InventoryManager.get_def(iid)
+		var nm := InventoryManager.item_name(iid)
+		if d.is_empty():
+			return _fail("商店没有这件东西：%s" % iid)
+		if not _catalog_allows(iid, side):
+			return _fail("%s 未开放%s" % [nm, "购买" if side == "buy" else "收购"])
+		if side == "buy":
+			if is_sold_out(iid):
+				return _fail("%s 今天已售罄，整笔交易已取消" % nm)
+			var e := stock_entry(iid)
+			if not e.is_empty() and int(e.get("qty", 0)) < qty:
+				return _fail("%s 只剩 %d 件，整笔交易已取消" % [nm, int(e.get("qty", 0))])
+		else:
+			var dtype := String(d.get("type", ""))
+			if dtype != "produce" and dtype != "crafted":
+				return _fail("%s 不在这里收购" % nm)
+			var have := InventoryManager.count_in("bag", iid)
+			if have < qty:
+				return _fail("背包里只有 %d 份%s，整笔交易已取消" % [have, nm])
+		var q := quote(iid, qty, side)
+		if q.is_empty():
+			return _fail("%s 没有有效报价" % nm)
+		var line_total := int(q.get("total", 0))
+		total += line_total
+		total_qty += qty
+		lines.append({"id": iid, "name": nm, "qty": qty, "unit": int(q.get("unit", 0)),
+			"total": line_total, "quote": q})
+	if side == "buy":
+		if not EconomyManager.can_afford(total):
+			return _fail("资金不足：需要 %s" % EconomyManager.format_money(total))
+	else:
+		if total > 0 and shop_funds() < total:
+			return _fail("%s 资金周转不足，暂时收不了这么多" % shop_name)
+	return {"ok": true, "side": side, "lines": lines, "total": total,
+		"total_qty": total_qty, "item_count": lines.size(), "message": ""}
+
+
+## 批量购买：一次扣款、一次交货；任一商品放不下就整笔回滚。
+func buy_batch(items: Array, tx_id: String = "") -> Dictionary:
+	var tx := _tx_id(tx_id)
+	var cached := _tx_lookup(tx)
+	if not cached.is_empty():
+		return cached
+	var p := preview_batch(items, "buy")
+	if not bool(p.get("ok", false)):
+		var bad := _fail(String(p.get("message", "批量购买失败")))
+		bad["tx"] = tx
+		_tx_store(tx, bad)
+		return bad
+	var total := int(p.get("total", 0))
+	if not EconomyManager.spend(total, "market_buy_batch", tx):
+		var no_money := _fail("资金不足：需要 %s" % EconomyManager.format_money(total))
+		no_money["tx"] = tx
+		_tx_store(tx, no_money)
+		return no_money
+	var added: Array = []
+	for raw_line in p.get("lines", []):
+		var line: Dictionary = raw_line
+		var iid := String(line.get("id", ""))
+		var qty := int(line.get("qty", 0))
+		var got := InventoryManager.add_item(iid, qty)
+		if got < qty:
+			if got > 0:
+				InventoryManager.remove_from("bag", iid, got)
+			for raw_a in added:
+				var a: Dictionary = raw_a
+				InventoryManager.remove_from("bag", String(a.get("id", "")), int(a.get("qty", 0)))
+			EconomyManager.earn(total, "market_refund_batch")
+			var res := _fail("背包放不下 %s，整笔交易已取消" % InventoryManager.item_name(iid))
+			res["tx"] = tx
+			_tx_store(tx, res)
+			return res
+		added.append({"id": iid, "qty": qty})
+	for raw_line2 in p.get("lines", []):
+		var line2: Dictionary = raw_line2
+		var e2 := stock_entry(String(line2.get("id", "")))
+		if not e2.is_empty():
+			e2["qty"] = maxi(0, int(e2.get("qty", 0)) - int(line2.get("qty", 0)))
+	_add_shop_funds(total)
+	var msg := "批量买入 %d 种 / %d 件，共 %s" % [int(p.get("item_count", 0)),
+		int(p.get("total_qty", 0)), EconomyManager.format_money(total)]
+	GameManager.notify(msg)
+	_log_batch("buy", p, -total)
+	market_changed.emit()
+	var ok := {"ok": true, "message": msg, "gained": 0, "spent": total,
+		"total": total, "lines": p.get("lines", []), "tx": tx}
+	_tx_store(tx, ok)
+	return ok
+
+
+## 批量出售：先把所有商品从背包扣除，任一失败即回滚；再一次入账、一次回补商户库存。
+func sell_batch(items: Array, tx_id: String = "") -> Dictionary:
+	var tx := _tx_id(tx_id)
+	var cached := _tx_lookup(tx)
+	if not cached.is_empty():
+		return cached
+	var p := preview_batch(items, "sell")
+	if not bool(p.get("ok", false)):
+		var bad := _fail(String(p.get("message", "批量出售失败")))
+		bad["tx"] = tx
+		_tx_store(tx, bad)
+		return bad
+	var removed: Array = []
+	for raw_line in p.get("lines", []):
+		var line: Dictionary = raw_line
+		var iid := String(line.get("id", ""))
+		var qty := int(line.get("qty", 0))
+		var took := InventoryManager.remove_from("bag", iid, qty)
+		if took < qty:
+			for raw_r in removed:
+				var r: Dictionary = raw_r
+				InventoryManager.add_item(String(r.get("id", "")), int(r.get("qty", 0)))
+			if took > 0:
+				InventoryManager.add_item(iid, took)
+			var res := _fail("扣除 %s 失败，整笔交易已取消" % InventoryManager.item_name(iid))
+			res["tx"] = tx
+			_tx_store(tx, res)
+			return res
+		removed.append({"id": iid, "qty": qty})
+	var total := int(p.get("total", 0))
+	if total > 0:
+		EconomyManager.earn(total, "market_sell_batch", tx)
+		_add_shop_funds(-total)
+	for raw_line2 in p.get("lines", []):
+		var line2: Dictionary = raw_line2
+		var e2 := stock_entry(String(line2.get("id", "")))
+		if not e2.is_empty():
+			e2["qty"] = mini(int(e2.get("max", 1)), int(e2.get("qty", 0)) + int(line2.get("qty", 0)))
+	var msg := "批量出售 %d 种 / %d 件，收入 %s" % [int(p.get("item_count", 0)),
+		int(p.get("total_qty", 0)), EconomyManager.format_money(total)]
+	GameManager.notify(msg)
+	_log_batch("sell", p, total)
+	market_changed.emit()
+	var ok := {"ok": true, "message": msg, "gained": total, "spent": 0,
+		"total": total, "lines": p.get("lines", []), "tx": tx}
+	_tx_store(tx, ok)
+	return ok
+
+
+func _log_batch(side: String, preview: Dictionary, money_delta: int) -> void:
+	var lines: Array = []
+	for raw in preview.get("lines", []):
+		var l: Dictionary = raw
+		lines.append({"item": String(l.get("id", "")), "count": int(l.get("qty", 0)),
+			"unit": int(l.get("unit", 0)), "total": int(l.get("total", 0))})
+	_log_trade("shop", "", int(preview.get("total_qty", 0)),
+		{"unit": 0, "total": absi(money_delta), "quote_id": ""}, money_delta,
+		"批量买入" if side == "buy" else "批量出售", lines)
+
+
 # ---------------------------------------------------------------- 收购订单
 func _template(order_id: String) -> Dictionary:
 	for t in templates:
@@ -1573,6 +1765,12 @@ func report(days: int = 7) -> Dictionary:
 		var iid := String(e.get("item", ""))
 		if iid != "":
 			items[iid] = int(items.get(iid, 0)) + int(e.get("count", 0))
+		var batch_lines: Array = e.get("lines", [])
+		for raw_line in batch_lines:
+			var line: Dictionary = raw_line
+			var lid := String(line.get("item", ""))
+			if lid != "":
+				items[lid] = int(items.get(lid, 0)) + int(line.get("count", 0))
 		var kind := String(e.get("kind", "other"))
 		if not by_kind.has(kind):
 			by_kind[kind] = {"count": 0, "income": 0, "expense": 0}
@@ -1604,7 +1802,7 @@ func report(days: int = 7) -> Dictionary:
 
 
 # ---------------------------------------------------------------- 交易日志
-func _log_trade(kind: String, item_id: String, qty: int, q: Dictionary, money_delta: int, result: String) -> void:
+func _log_trade(kind: String, item_id: String, qty: int, q: Dictionary, money_delta: int, result: String, batch_lines: Array = []) -> void:
 	var entry := {
 		"trade_id": "tr_%06d" % (log.size() + 1),
 		"kind": kind,                    # shop / order
@@ -1625,6 +1823,8 @@ func _log_trade(kind: String, item_id: String, qty: int, q: Dictionary, money_de
 		"money_delta": money_delta,
 		"result": result,
 	}
+	if not batch_lines.is_empty():
+		entry["lines"] = batch_lines
 	log.append(entry)
 	if log.size() > LOG_CAP:
 		log = log.slice(log.size() - LOG_CAP, log.size())

@@ -25,6 +25,9 @@ var bag_selected: String = ""      # 背包当前选中的物品（网格点选�
 var _market_category: String = ""   # 市场分类筛选（空 = 全部）
 var _market_cat_ids: Array = []
 var _market_qty: int = 1            # 单商品批量数量，切换筛选不重置
+var _market_cart: Dictionary = {}   # 多商品交易车 item_id -> qty
+var _market_cart_side: String = "buy"
+var _market_cart_token: String = ""
 var _market_history_item: String = ""
 var export_dialog: FileDialog
 var import_dialog: FileDialog
@@ -1665,6 +1668,118 @@ func _on_buy_item(item_id: String, count: int) -> void:
 
 
 ## 行情板：今日报价、库存与收购订单（订单交付只在这里和面板按钮走同一条事务）
+func _build_market_cart(v: VBoxContainer) -> void:
+	v.add_child(HSeparator.new())
+	var side_name := "买入" if _market_cart_side == "buy" else "出售"
+	v.add_child(_section("批量交易车 · %s" % side_name))
+	if _market_cart.is_empty():
+		v.add_child(_hint("在商品行点“加入批次”，可把不同商品放进同一笔交易；每个商品数量可单独调整。"))
+		return
+	var items: Array = []
+	for raw_id in _market_cart.keys():
+		items.append({"id": String(raw_id), "qty": int(_market_cart[raw_id])})
+	var preview := MarketManager.preview_batch(items, _market_cart_side)
+	var by_id: Dictionary = {}
+	for raw_line in preview.get("lines", []):
+		var line: Dictionary = raw_line
+		by_id[String(line.get("id", ""))] = line
+	for raw_id2 in _market_cart.keys():
+		var iid := String(raw_id2)
+		var qty := int(_market_cart[iid])
+		var row := HBoxContainer.new()
+		var nm := _label("%s ×%d" % [InventoryManager.item_name(iid), qty])
+		nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(nm)
+		if by_id.has(iid):
+			var ln: Dictionary = by_id[iid]
+			row.add_child(_label("%s / 件 · 小计 %s" % [
+				EconomyManager.format_money(int(ln.get("unit", 0))),
+				EconomyManager.format_money(int(ln.get("total", 0)))]))
+		var minus := _btn("-1")
+		minus.pressed.connect(_on_market_cart_adjust.bind(iid, -1))
+		row.add_child(minus)
+		var plus := _btn("+1")
+		plus.pressed.connect(_on_market_cart_adjust.bind(iid, 1))
+		row.add_child(plus)
+		var rm := _btn("移除")
+		rm.pressed.connect(_on_market_cart_remove.bind(iid))
+		row.add_child(rm)
+		v.add_child(row)
+	if bool(preview.get("ok", false)):
+		v.add_child(_hint("共 %d 种 / %d 件，合计 %s。提交前会按同一份报价重新校验资金、库存与背包。" % [
+			int(preview.get("item_count", 0)), int(preview.get("total_qty", 0)),
+			EconomyManager.format_money(int(preview.get("total", 0)))]))
+	else:
+		v.add_child(_hint("当前不能提交：%s" % String(preview.get("message", "预检失败"))))
+	var actions := HBoxContainer.new()
+	var commit := _btn("提交批量%s" % side_name)
+	commit.disabled = not bool(preview.get("ok", false))
+	commit.pressed.connect(_on_market_cart_commit)
+	actions.add_child(commit)
+	var clear := _btn("清空交易车")
+	clear.pressed.connect(_on_market_cart_clear)
+	actions.add_child(clear)
+	v.add_child(actions)
+
+
+func _market_cart_touch() -> void:
+	_market_cart_token = "cart_%d_%d" % [Time.get_ticks_msec(), randi() % 100000]
+
+
+func _on_market_cart_add(item_id: String, qty: int, side: String) -> void:
+	if qty <= 0:
+		return
+	if not _market_cart.is_empty() and side != _market_cart_side:
+		_market_cart.clear()
+		GameManager.notify("买入与出售不能混在同一笔批次，已切换为%s" % ("买入" if side == "buy" else "出售"))
+	_market_cart_side = side
+	_market_cart[item_id] = int(_market_cart.get(item_id, 0)) + qty
+	_market_cart_touch()
+	_rebuild()
+
+
+func _on_market_cart_adjust(item_id: String, delta: int) -> void:
+	var next := int(_market_cart.get(item_id, 0)) + delta
+	if next <= 0:
+		_market_cart.erase(item_id)
+	else:
+		_market_cart[item_id] = next
+	_market_cart_touch()
+	_rebuild()
+
+
+func _on_market_cart_remove(item_id: String) -> void:
+	_market_cart.erase(item_id)
+	_market_cart_touch()
+	_rebuild()
+
+
+func _on_market_cart_clear() -> void:
+	_market_cart.clear()
+	_market_cart_token = ""
+	_rebuild()
+
+
+func _on_market_cart_commit() -> void:
+	var items: Array = []
+	for raw_id in _market_cart.keys():
+		items.append({"id": String(raw_id), "qty": int(_market_cart[raw_id])})
+	if items.is_empty():
+		return
+	var res: Dictionary
+	if _market_cart_side == "buy":
+		res = MarketManager.buy_batch(items, _market_cart_token)
+	else:
+		res = MarketManager.sell_batch(items, _market_cart_token)
+	if bool(res.get("ok", false)):
+		_market_cart.clear()
+		_market_cart_token = ""
+		_rebuild()
+	else:
+		GameManager.notify(String(res.get("message", "批量交易失败")))
+		_rebuild()
+
+
 func _build_market() -> void:
 	title.text = "行情与收购 · %s · 资金 %s" % [MarketManager.shop_name, EconomyManager.format_money()]
 	var v := _make_scroll()
@@ -1726,6 +1841,7 @@ func _build_market() -> void:
 	v.add_child(filter_row)
 	if _market_category != "":
 		v.add_child(_hint("当前筛选：%s；切换分类不会清空数量。" % String(MARKET_CATEGORY_NAMES.get(_market_category, _market_category))))
+	_build_market_cart(v)
 
 	if not MarketManager.is_buyer_shop():
 		v.add_child(_section("今日行情 · %s（%s）" % [MarketManager.shop_name, TimeManager.get_date_string()]))
@@ -1752,6 +1868,10 @@ func _build_market() -> void:
 				b0.disabled = sold_out
 				b0.pressed.connect(_on_buy_item.bind(iid, _market_qty))
 				acts.add_child(b0)
+				var cb0 := _btn("加入批次")
+				cb0.disabled = sold_out
+				cb0.pressed.connect(_on_market_cart_add.bind(iid, _market_qty, "buy"))
+				acts.add_child(cb0)
 				var hb := _btn("历史")
 				hb.pressed.connect(_on_market_history.bind(iid))
 				acts.add_child(hb)
@@ -1768,6 +1888,10 @@ func _build_market() -> void:
 				b.disabled = sold_out
 				b.pressed.connect(_on_buy_item.bind(iid, _market_qty))
 				row.add_child(b)
+				var cb := _btn("加入批次")
+				cb.disabled = sold_out
+				cb.pressed.connect(_on_market_cart_add.bind(iid, _market_qty, "buy"))
+				row.add_child(cb)
 				var hb2 := _btn("历史")
 				hb2.pressed.connect(_on_market_history.bind(iid))
 				row.add_child(hb2)
@@ -1804,6 +1928,9 @@ func _build_market() -> void:
 		var sb := _btn("卖 %d" % _market_qty)
 		sb.pressed.connect(_on_sell_item.bind(iid_sell, _market_qty))
 		rs.add_child(sb)
+		var scb := _btn("加入批次")
+		scb.pressed.connect(_on_market_cart_add.bind(iid_sell, _market_qty, "sell"))
+		rs.add_child(scb)
 		v.add_child(rs)
 	if sellable == 0:
 		v.add_child(_hint("背包里暂时没有可出售的农产品或加工品。"))

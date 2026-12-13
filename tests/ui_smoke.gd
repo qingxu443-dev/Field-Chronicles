@@ -113,6 +113,22 @@ func _ready() -> void:
 	_check("行情面板显示报价历史", market_text.contains("报价历史"), market_text.substr(0, 200))
 	_check("行情面板显示合同信用", market_text.contains("合同信用与追偿"), market_text.substr(0, 240))
 	_check("行情面板显示雇员与补货", market_text.contains("雇员与自动补货"), market_text.substr(0, 240))
+	_check("行情面板显示批量交易车", market_text.contains("批量交易车"), market_text.substr(0, 240))
+	_check("行情面板有加入批次入口", market_text.contains("加入批次"), market_text.substr(0, 240))
+	var add_btn := _find_button(panels.get("body"), "加入批次")
+	_check("找到加入批次按钮", add_btn != null)
+	if add_btn != null:
+		add_btn.emit_signal("pressed")
+		await get_tree().process_frame
+		var cart_text := _all_text(panels.get("body"))
+		_check("加入后交易车显示合计", cart_text.contains("合计"), cart_text.substr(0, 240))
+		_check("加入后出现提交按钮", cart_text.contains("提交批量买入"), cart_text.substr(0, 240))
+		var clear_btn := _find_button(panels.get("body"), "清空交易车")
+		_check("找到清空交易车按钮", clear_btn != null)
+		if clear_btn != null:
+			clear_btn.emit_signal("pressed")
+			await get_tree().process_frame
+			_check("清空后回到空交易车", _all_text(panels.get("body")).contains("在商品行点"), "")
 	_check("切换收购站", MarketManager.select_shop("grain_exchange"))
 	panels.call("_rebuild")
 	await get_tree().process_frame
@@ -284,6 +300,13 @@ func _all_buttons(node: Node) -> Array:
 			out.append(c)
 		out.append_array(_all_buttons(c))
 	return out
+
+
+func _find_button(node: Node, text: String) -> Button:
+	for b in _all_buttons(node):
+		if String((b as Button).text) == text:
+			return b
+	return null
 
 
 func _toast_texts(box: Node) -> Array:

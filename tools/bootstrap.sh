@@ -65,6 +65,7 @@ if [ "$RUN_TESTS" = 1 ]; then
   "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_household.tscn
   "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_contract.tscn
   "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_market_patch.tscn
+  "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_market_batch.tscn
   "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_production_chain.tscn
   "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_economy_simulation.tscn
   "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_environment.tscn
@@ -80,6 +81,7 @@ if [ "$RUN_TESTS" = 1 ]; then
   fi
   "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_construction.tscn
   "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_npc_identity.tscn
+  "$GODOT_BIN" --headless --path "$ROOT" --script res://tests/test_artgen_config.gd
   "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_tools.tscn
   "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_simulation_batch_time.tscn
   "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_facility_registry.tscn

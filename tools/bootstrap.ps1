@@ -72,6 +72,7 @@ if ($Test) {
     & $exe --headless --path $root res://tests/test_journal.tscn
     & $exe --headless --path $root res://tests/test_pet.tscn
     & $exe --headless --path $root res://tests/test_market.tscn
+    & $exe --headless --path $root res://tests/test_market_batch.tscn
     & $exe --headless --path $root res://tests/test_environment.tscn
     Write-Host "[bootstrap] 运行设置中心测试 ..."
     & $exe --headless --path $root res://tests/test_settings.tscn
@@ -93,6 +94,7 @@ if ($Test) {
     & $exe --headless --path $root res://tests/test_construction.tscn
     Write-Host "[bootstrap] 运行 NPC 身份与家庭关系测试 ..."
     & $exe --headless --path $root res://tests/test_npc_identity.tscn
+    & $exe --headless --path $root --script res://tests/test_artgen_config.gd
     Write-Host "[bootstrap] 运行工具耐久与水壶测试 ..."
     & $exe --headless --path $root res://tests/test_tools.tscn
     Write-Host "[bootstrap] 运行批量时间统一测试 ..."

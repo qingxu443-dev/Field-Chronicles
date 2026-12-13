@@ -88,7 +88,6 @@ Godot：4.7.2 stable
 
 ## 5. 明确未完成
 
-- 多商品整批原子交易；当前只有单商品数量交易。
 - Android 真机/模拟器验收；当前只有窄屏布局代码与 Windows/Linux headless。
 - Windows 人工逐按钮点测（买卖、订单交付、存档读档）；当前完成实际启动/面板渲染与 headless 自动化，不等同人工点测。
 - 雇员的实际经营效果（服务容量/排队/效率）与雇佣/解雇 UI。
@@ -106,3 +105,11 @@ Godot：4.7.2 stable
 - 合同单价、日供货量、违约金：`data/contracts.json`
 - 家庭工资、预算、需求：`data/households.json`
 - 批发折扣、批发行资金：`data/market.json`
+
+## 7. 多商品批量交易（本次完成）
+
+- 服务层：`MarketManager.normalize_batch/preview_batch/buy_batch/sell_batch`，统一预检、一次结算、任一失败整笔回滚、同 `tx` 幂等；交易日志用 `lines` 记录每行商品，报表按商品聚合且整批只计 1 笔交易。
+- UI：市场面板新增“批量交易车”，支持加入批次、加减数量、移除、清空；方向变更清空旧车，预检失败禁用提交并显示原因，提交 token 防双击重复结算。
+- 自动化：`tests/test_market_batch.gd` 52/0；`ui_smoke` 80/0（新增交易车渲染、加入、清空断言）；`test_market` 125/0、`test_market_patch` 43/0、`test_market_multi_shop` 32/0 回归通过；`test_artgen_config` 18/0。
+- 注册：`test_market_batch` 与 `test_artgen_config` 已加入 `tools/bootstrap.sh` / `tools/bootstrap.ps1`。
+- 未完成：Windows 交易车 GUI 点测与截图；Android 真机验收；批量交易与合同退款的组合场景仍待补测。
