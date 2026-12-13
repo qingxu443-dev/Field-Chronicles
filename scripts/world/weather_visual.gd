@@ -40,6 +40,7 @@ var fog_far: Sprite2D
 var fog_near: Sprite2D
 var veil: Sprite2D
 var flash_sprite: Sprite2D
+var bolt: Line2D
 
 var _density: float = 0.0      # 平滑后的降水密度 0..1
 var _wind: float = 0.0
@@ -341,6 +342,17 @@ func _build_layers() -> void:
 	flash_sprite.visible = false
 	add_child(flash_sprite)
 
+	# 闪电主干：折线，而不是整屏白。静态截图里也能一眼看出"打闪"
+	bolt = Line2D.new()
+	bolt.width = 5.0
+	bolt.default_color = Color(1, 1, 1, 0.0)
+	bolt.joint_mode = Line2D.LINE_JOINT_SHARP
+	bolt.begin_cap_mode = Line2D.LINE_CAP_ROUND
+	bolt.end_cap_mode = Line2D.LINE_CAP_ROUND
+	bolt.z_index = 91
+	bolt.visible = false
+	add_child(bolt)
+
 	_wind = float(wind_conf.get("dir", 1.0))
 	_next_flash = _rng.randf_range(float(light.get("interval_min", 4.0)), float(light.get("interval_max", 11.0)))
 	# 截图机位：--lightning 让第一道闪电尽快出现并保持亮度，便于在静态截图里验收
@@ -531,8 +543,6 @@ func _layout(view: Vector2, center: Vector2) -> void:
 		fog_far.position = center + Vector2(sin(_time * 0.021) * view.x * 0.18, 0)
 		fog_far.scale = Vector2(view.x * 1.6, view.y * 1.6) / 64.0
 		fog_far.modulate.a = _fog * float(fog_far.get_meta("alpha_scale", 0.55))
-		if OS.get_cmdline_args().has("--fogdbg"):
-			print("[fog] far a=%.3f fog=%.3f scale=%s pos=%s" % [fog_far.modulate.a, _fog, str(fog_far.scale), str(fog_far.position)])
 	if fog_near != null:
 		fog_near.position = center + Vector2(sin(_time * 0.013 + 1.7) * view.x * 0.22, -view.y * 0.06)
 		fog_near.scale = Vector2(view.x * 2.1, view.y * 2.1) / 64.0
@@ -551,6 +561,7 @@ func _update_lightning(delta: float) -> void:
 	var lc: Dictionary = cfg.get("lightning", {})
 	_next_flash = _rng.randf_range(float(lc.get("interval_min", 4.0)), float(lc.get("interval_max", 11.0)))
 	_flash_t = 0.0
+	_spawn_bolt()
 	flash_fired.emit()
 	# 雷声与闪光分离：延迟后播放；没有素材条目时静默跳过（不谎报有音频）
 	var sfx := String(lc.get("thunder_sfx", ""))
@@ -562,22 +573,42 @@ func _update_lightning(delta: float) -> void:
 				AudioManager.play_sfx(sfx))
 
 
+func _spawn_bolt() -> void:
+	if bolt == null:
+		return
+	var view := _view_size()
+	var center := _camera_center(view)
+	bolt.clear_points()
+	var x := center.x + _rng.randf_range(-view.x * 0.25, view.x * 0.25)
+	var y := center.y - view.y * 0.55
+	bolt.add_point(Vector2(x, y))
+	for i in 7:
+		x += _rng.randf_range(-view.x * 0.045, view.x * 0.045)
+		y += view.y * 0.5 / 7.0
+		bolt.add_point(Vector2(x, y))
+
+
 func _update_flash(delta: float) -> void:
 	if flash_sprite == null:
 		return
 	if _flash_t < 0.0:
 		flash_sprite.visible = false
+		if bolt != null:
+			bolt.visible = false
+			bolt.default_color.a = 0.0
 		_flash_alpha = 0.0
 		return
 	var lc: Dictionary = cfg.get("lightning", {})
 	var hold := float(lc.get("hold", 0.09))
 	var glow := float(lc.get("afterglow", 0.26))
-	var peak := float(lc.get("peak", 0.5))
+	var peak := maxf(float(lc.get("peak", 0.3)), 0.001)
 	_flash_t += delta
 	if debug_flash_hold:
-		_flash_alpha = peak
+		# 截图机位：停在「余光」亮度而不是峰值，否则整屏发白、看不出场景
+		_flash_alpha = peak * 0.55
 		flash_sprite.visible = true
 		flash_sprite.modulate.a = _flash_alpha
+		_apply_bolt_alpha(_flash_alpha / peak)
 		return
 	if _flash_t <= hold:
 		_flash_alpha = peak
@@ -588,6 +619,15 @@ func _update_flash(delta: float) -> void:
 		_flash_alpha = 0.0
 	flash_sprite.visible = _flash_alpha > 0.001
 	flash_sprite.modulate.a = _flash_alpha
+	_apply_bolt_alpha(_flash_alpha / peak)
+
+
+## 闪电主干保持满亮度一小段，随后随余光一起淡出
+func _apply_bolt_alpha(k: float) -> void:
+	if bolt == null:
+		return
+	bolt.visible = k > 0.02
+	bolt.default_color.a = clampf(k * 1.6, 0.0, 1.0)
 
 
 # ---------------------------------------------------------------- 事件

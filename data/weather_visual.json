@@ -47,7 +47,7 @@
   "lightning": {
     "interval_min": 4.0,
     "interval_max": 11.0,
-    "peak": 0.5,
+    "peak": 0.20,
     "hold": 0.09,
     "afterglow": 0.26,
     "thunder_sfx": "sfx.weather.thunder",

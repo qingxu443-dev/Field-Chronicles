@@ -12,6 +12,7 @@
 | Kenney UI Audio | CC0 1.0 | Kenney (kenney.nl) |
 | SpritePilot Sound Effects | CC0 1.0 | SpritePilot |
 | SFXMint ui-soft (free part) | CC0 1.0 | SFXMint |
+| 100 CC0 SFX（OpenGameArt） | CC0 1.0 | rubberduck |
 
 Cozy Sound Sampler (Free) 为自定义授权：允许在游戏/应用/视频中内嵌使用（含商业），
 禁止把素材文件本身作为素材包再分发或转售；本项目仅将其作为游戏内嵌资源使用。
@@ -75,5 +76,19 @@ Cozy Sound Sampler (Free) 为自定义授权：允许在游戏/应用/视频中�
 | `sfx.animal.cat` | Cozy Sound Sampler (Free) | pet_cat_meow.ogg | `audio/imported/cozy_sound_sampler/sfx/animal/cat_meow.ogg` | `0a3422b387c02250` |
 | `sfx.animal.dog` | Cozy Sound Sampler (Free) | pet_dog_bark_small.ogg | `audio/imported/cozy_sound_sampler/sfx/animal/dog_bark.ogg` | `9ab68d4549551f94` |
 | `sfx.animal.pet` | Cozy Sound Sampler (Free) | fantasy_creature_happy.ogg | `audio/imported/cozy_sound_sampler/sfx/animal/creature_happy.ogg` | `d518b339a6220ef9` |
+| `sfx.weather.thunder` | 100 CC0 SFX（OpenGameArt） | sfx100v2_thunder_01.ogg | `audio/sfx_thunder_cc0.ogg` | `8a4f1dee9995…` |
+
+## 2026-12-13 新增：雷声（天气视觉 1.0）
+
+- 作者 / 上传者：**rubberduck**（OpenGameArt 账号）
+- 资源页：<https://opengameart.org/content/100-cc0-sfx-2>
+- 许可：**CC0 1.0 Universal**，页面 License(s) 标注为 `CC0`
+- 许可原文：<https://creativecommons.org/publicdomain/zero/1.0/>
+- 获取方式：公开页面直接下载 `sfx_100_v2.zip`（2,367,871 字节），从包内单独取出
+  `sfx100v2_thunder_01.ogg`（51,493 字节）另存为 `audio/sfx_thunder_cc0.ogg`。
+- 未整包入库，只保留实际使用的单个文件；CC0 允许商业使用、修改与再分发，无需署名
+  （此处仍记录作者以备追溯）。
+- 用途：雷暴天气下闪光后延迟 0.35s 播放；`sfx.weather.thunder`。
+- 说明：该文件为 OpenGameArt 公开下载所得，不涉及个人购买凭证。
 
 占位音频生成器保留在 `tools/gen_audio_placeholders.py`，仅在正式素材缺失时用于离线自测；发布构建不应引用占位文件。

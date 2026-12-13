@@ -256,14 +256,31 @@ func _test_determinism() -> void:
 
 # ---------------------------------------------------------------- 12 音频边界
 func _test_audio_boundary() -> void:
-	print("[W12] 雷声素材缺失时静默，不伪造资源")
+	print("[W12] 雷声素材与闪光强度边界")
 	var lc: Dictionary = cfg.get("lightning", {})
 	var sfx := String(lc.get("thunder_sfx", ""))
 	_check("配置声明了雷声接口 id", sfx != "")
-	_check("雷声接口当前在清单中不存在（静默而非假播放）", not AudioManager.has_entry(sfx), sfx)
+	_check("雷声素材已登记到清单", AudioManager.has_entry(sfx), sfx)
+	_check("雷声文件实际存在", ResourceLoader.exists("res://audio/sfx_thunder_cc0.ogg"))
+	_check("雷声为 CC0 授权", _manifest_license(sfx) == "CC0 1.0", _manifest_license(sfx))
 	_check("雨声素材存在，雨天叠层可用", AudioManager.has_entry("amb.rain"))
 	var storm_sec = lc.get("interval_min", 4.0)
 	_check("闪电间隔有上下限配置", float(storm_sec) > 0.0 and float(lc.get("interval_max", 11.0)) > float(storm_sec))
+	# 闪光峰值过高会整屏发白（截图反馈过一次）：留一条回归断言
+	_check("闪光峰值不超过 0.35", float(lc.get("peak", 1.0)) <= 0.35, "%.2f" % float(lc.get("peak", 1.0)))
+
+
+func _manifest_license(id: String) -> String:
+	var f := FileAccess.open("res://data/audio_manifest.json", FileAccess.READ)
+	if f == null:
+		return ""
+	var d: Variant = JSON.parse_string(f.get_as_text())
+	if typeof(d) != TYPE_DICTIONARY:
+		return ""
+	for e in (d as Dictionary).get("entries", []):
+		if String((e as Dictionary).get("id", "")) == id:
+			return String((e as Dictionary).get("license_name", ""))
+	return ""
 
 
 # ---------------------------------------------------------------- 13 设置项

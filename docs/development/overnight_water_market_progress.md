@@ -257,3 +257,12 @@
 - 已实现：雨/雪/雾/雨幕/雷暴闪光/风/环境光/质量档/暂停冻结/音频叠加/HUD 雪天显示。
 - 自动化测试通过 + Windows 实机截图通过。
 - Android 待验收；按规格「Android 未跑则整体未完成」，本模块标注为 Windows 完成、Android 待验收。
+
+### 2026-12-13 增补：雷声素材与闪光过曝修复（HEAD `a081d78` 之后）
+
+- 新增 CC0 雷声：`audio/sfx_thunder_cc0.ogg`（51,493 字节），来自 OpenGameArt
+  《100 CC0 SFX》<https://opengameart.org/content/100-cc0-sfx-2>，作者 rubberduck，CC0 1.0；
+  已登记进 `audio/THIRD_PARTY_AUDIO.md` 与 `data/audio_manifest.json`（`sfx.weather.thunder`）。
+- 雷暴闪光峰值 0.5 → 0.20（整屏发白问题），并新增折线闪电主干（Line2D），静态截图也能看出打闪。
+- `--lightning` 调试机位改为停在余光亮度，不再整屏白。
+- `test_weather_visual` 增至 71 项：新增雷声已登记 / CC0 授权 / 文件存在、闪光峰值 ≤0.35 三条断言。

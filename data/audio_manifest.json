@@ -1156,6 +1156,27 @@
       "review_status": "approved",
       "notes": "抚摸回应",
       "sha256": "d518b339a6220ef9ea7056cb2c3bded30e3d2511387d4b656a722c8d60496d0a"
+    },
+    {
+      "id": "sfx.weather.thunder",
+      "path": "res://audio/sfx_thunder_cc0.ogg",
+      "type": "sfx",
+      "bus": "SFX",
+      "loop": false,
+      "base_volume_db": -11.0,
+      "max_instances": 2,
+      "cooldown_seconds": 1.5,
+      "pitch_min": 0.94,
+      "pitch_max": 1.06,
+      "source_pack": "100 CC0 SFX (OpenGameArt)",
+      "source_filename": "sfx100v2_thunder_01.ogg",
+      "license_status": "verified",
+      "license_name": "CC0 1.0",
+      "license_evidence": "res://audio/THIRD_PARTY_AUDIO.md",
+      "attribution": "rubberduck (OpenGameArt)",
+      "review_status": "approved",
+      "notes": "雷暴延迟雷声；来自 CC0 音效包，已解包单个 ogg 入库",
+      "sha256": "8a4f1dee999546b363f989eff92174375eeae7c241dc9beaa0892fb131ef12a9"
     }
   ]
 }
