@@ -44,27 +44,43 @@ func _load_defs() -> void:
 	stable_generation = int(d.get("stable_generation", 4))
 
 
+func _base_variety(crop_id: String) -> Dictionary:
+	var id := BASE_PREFIX + crop_id
+	var name := String(CropManager.get_def(crop_id).get("name", crop_id))
+	return {
+		"id": id,
+		"crop_id": crop_id,
+		"name": name + "·原种",
+		"generation": 0,
+		"parents": [],
+		"lineage": [id],
+		"loci": base_genotype.duplicate(true),
+		"created_day": 0,
+		"stable": true,
+		"founder": true,
+	}
+
+
 func reset_new_game() -> void:
 	_factor_cache.clear()
 	varieties.clear()
 	active_by_crop.clear()
 	for crop_id in CropManager.order:
-		var id := BASE_PREFIX + crop_id
-		var name := String(CropManager.get_def(crop_id).get("name", crop_id))
-		varieties[id] = {
-			"id": id,
-			"crop_id": crop_id,
-			"name": name + "·原种",
-			"generation": 0,
-			"parents": [],
-			"lineage": [id],
-			"loci": base_genotype.duplicate(true),
-			"created_day": 0,
-			"stable": true,
-			"founder": true,
-		}
-		active_by_crop[crop_id] = id
+		var v := _base_variety(crop_id)
+		varieties[String(v["id"])] = v
+		active_by_crop[crop_id] = String(v["id"])
 	varieties_changed.emit()
+
+
+## 迁移专用：只生成原种，绝不复制当前局已育成品种。
+func base_serialize() -> Dictionary:
+	var arr: Array = []
+	var active: Dictionary = {}
+	for crop_id in CropManager.order:
+		var v := _base_variety(crop_id)
+		arr.append(v)
+		active[crop_id] = String(v["id"])
+	return {"schema_version": SCHEMA_VERSION, "varieties": arr, "active_by_crop": active}
 
 
 func variety(id: String) -> Dictionary:

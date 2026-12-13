@@ -370,7 +370,7 @@ func _migrate_19_to_20(data: Dictionary) -> Dictionary:
 func _migrate_18_to_19(data: Dictionary) -> Dictionary:
 	var out: Dictionary = data.duplicate(true)
 	if not out.has("breeding"):
-		out["breeding"] = BreedingManager.serialize()
+		out["breeding"] = BreedingManager.base_serialize()
 	out["version"] = 19
 	return out
 
