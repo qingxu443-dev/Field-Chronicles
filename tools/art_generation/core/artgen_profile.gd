@@ -1,4 +1,5 @@
 extends RefCounted
+class_name ArtgenProfile
 ## Typed access layer for validated ARTGEN Profile dictionaries.
 ## Schema v1 is the only supported profile format. Migration is explicit, never silent.
 
@@ -18,7 +19,7 @@ static func create(profile_data: Variant) -> Dictionary:
 	var errors: Array[String] = ConfigLoader.validate_profile(profile_data)
 	if not errors.is_empty():
 		return {"ok": false, "errors": errors}
-	return {"ok": true, "profile": new(profile_data), "errors": []}
+	return {"ok": true, "profile": ArtgenProfile.new(profile_data), "errors": []}
 
 
 func get_profile_id() -> String:
