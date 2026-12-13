@@ -81,21 +81,18 @@ static func validate(request: Dictionary, source_manifest: Dictionary, staging_r
 		var expected_height := int(deliverable.get("height", 0))
 		if image.get_width() != expected_width or image.get_height() != expected_height:
 			errors.append("%s dimensions are %dx%d; expected %dx%d." % [asset_id, image.get_width(), image.get_height(), expected_width, expected_height])
-		if not image.has_alpha():
-			errors.append("%s PNG has no alpha channel." % asset_id)
-		else:
-			var transparent_pixels := 0
-			var nontransparent_pixels := 0
-			for y in image.get_height():
-				for x in image.get_width():
-					if image.get_pixel(x, y).a < 0.01:
-						transparent_pixels += 1
-					else:
-						nontransparent_pixels += 1
-			if transparent_pixels == 0:
-				errors.append("%s has an alpha channel but no transparent pixels." % asset_id)
-			if nontransparent_pixels == 0:
-				errors.append("%s is fully transparent." % asset_id)
+		var transparent_pixels := 0
+		var nontransparent_pixels := 0
+		for y in image.get_height():
+			for x in image.get_width():
+				if image.get_pixel(x, y).a < 0.01:
+					transparent_pixels += 1
+				else:
+					nontransparent_pixels += 1
+		if transparent_pixels == 0:
+			errors.append("%s has no effective transparent pixels (alpha channel may be absent)." % asset_id)
+		if nontransparent_pixels == 0:
+			errors.append("%s is fully transparent." % asset_id)
 		var expected_hash := str(record.get("sha256", "")).to_lower()
 		var actual_hash := _sha256(normalized_path)
 		if expected_hash.length() != 64 or actual_hash != expected_hash:
