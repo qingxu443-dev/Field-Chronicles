@@ -1,0 +1,136 @@
+# ARTGEN：AI 美术生成工具快速使用说明
+
+> 当前状态：P1.1 独立开发分支。本文描述仓库中已经存在的工具，不把规划中的能力写成已实现功能。
+
+## 1. 能力边界
+
+ARTGEN 是 Godot 项目内的配置驱动美术生成工具链。AI 可以通过修改 Profile / Recipe JSON、调用 Godot 命令行、读取生成清单与预览结果来参与素材生产。
+
+当前 P1.1 已注册的生成器只有：
+
+- `terrain_atlas`：生成四季地形图集，每张 8×4 格、单格 32px，即 256×128 PNG。
+
+当前不应宣称已经支持自动生成完整建筑、家具、角色、作物动画或 UI 图集。旧版 `tools/gen_assets.gd` 仍可生成更广泛的程序化占位图集，但它属于旧式固定脚本，不等同于 P1.1 的通用 Recipe 生成器。
+
+## 2. 首次初始化
+
+先安装与项目匹配的 Godot 4.7.2，并在仓库根目录执行：
+
+### Windows
+
+```powershell
+pwsh -File tools/bootstrap.ps1
+```
+
+### Linux / macOS
+
+```bash
+bash tools/bootstrap.sh
+```
+
+初始化会先执行一次 Godot 编辑器扫描，建立干净克隆所需的全局脚本类缓存，再生成资源并导入。
+
+正式素材打包需要五套本地授权素材包都已放入以下目录，且每个目录至少包含 PNG：
+
+- `assets/packs/core/native/`
+- `assets/packs/seasons/native/`
+- `assets/packs/orchard/native/`
+- `assets/packs/forest/native/`
+- `assets/packs/house/native/`
+
+素材原件受授权限制，不要把这些原始素材提交到仓库或重新分发。五套素材未全部就绪时，初始化脚本会使用 `tools/gen_assets.gd` 生成程序化占位资源。
+
+## 3. 运行 ARTGEN Recipe
+
+默认 Recipe：
+
+`tools/art_generation/recipes/terrain_preview_default.json`
+
+默认风格配置：
+
+`tools/art_generation/profiles/cozy_farm.json`
+
+在仓库根目录运行：
+
+```bash
+godot --headless --path . -s tools/art_generation/artgen_runner.gd
+```
+
+指定 Recipe：
+
+```bash
+godot --headless --path . -s tools/art_generation/artgen_runner.gd -- --recipe res://tools/art_generation/recipes/terrain_preview_default.json
+```
+
+查看参数：
+
+```bash
+godot --headless --path . -s tools/art_generation/artgen_runner.gd -- --help
+```
+
+生成结果写入 `res://artgen_preview/terrain/`，包含四季 PNG 与 `artgen_manifest.json`。清单记录生成器、Recipe、Profile、固定随机种子、图集尺寸及每张图片的 MD5。
+
+## 4. 查看预览
+
+先完成初始化与资源导入，再运行：
+
+```bash
+godot --path . res://tools/art_generation/artgen_preview_board.tscn
+```
+
+当前预览板主要用于检查项目既有图集与水设施占位素材；它不是完整的 ARTGEN 图像编辑器，也不会自动将预览图替换进游戏。
+
+## 5. 配置修改规则
+
+### Profile：风格配置
+
+Profile 定义基础格尺寸、调色板、轮廓模式、对比度、阴影层数、纹理密度、像素簇尺度和四季颜色覆盖。
+
+编辑时：
+- 保持 JSON 格式有效。
+- 颜色使用 `#RRGGBB` 或 `#RRGGBBAA`。
+- 整数型尺寸字段必须是整数值。
+- 不要随意改变图集格数或尺寸；这可能破坏游戏现有的图集坐标约定。
+
+### Recipe：生成任务
+
+Recipe 定义生成器 ID/版本、关联 Profile、固定随机种子、参数、输出目录与文件名。
+
+编辑时：
+- 使用固定的非负整数 seed，确保可以复现。
+- 输出目录必须位于 `res://artgen_preview/` 下。
+- 输出文件名使用小写字母、数字、下划线，并以 `.png` 结尾。
+- 不要把输出目录改成 `res://art/`。预览生成与正式游戏资源替换必须是两个独立步骤。
+- 生成器 ID 必须已在 `artgen_runner.gd` 的 allowlist 中注册。
+
+## 6. AI 标准工作流程
+
+1. 阅读本说明、目标图集的现有 manifest、对应 Profile / Recipe，以及游戏中引用该图集的代码。
+2. 明确目标尺寸、格数、透明背景规则、图集坐标、风格和用途。
+3. 复制或新增 Profile / Recipe，不直接覆盖已有默认配置。
+4. 运行配置校验与生成测试。
+5. 执行 Recipe，检查 PNG 尺寸、透明像素、重复生成 MD5 和 manifest。
+6. 打开预览场景检查视觉结果；不能只凭脚本退出码判断美术质量。
+7. 若需要进入正式游戏，先提出独立的资源接入变更：更新正式图集、manifest、引用坐标和回归测试；不得把预览目录直接复制覆盖正式资源。
+8. 汇报变更文件、命令、测试结果、预览路径和仍未解决的问题。
+
+## 7. 常用验证命令
+
+```bash
+godot --headless --path . -s tests/test_artgen_config.gd
+godot --headless --path . -s tests/test_artgen_runner.gd
+```
+
+CI 还会执行默认 Recipe、预览板冒烟和 Windows/Linux 相关检查。CI 通过只代表自动化检查通过，不代表已完成 Windows 编辑器 GUI 或 Android 真机验收。
+
+## 8. 可直接交给 AI 的任务提示词
+
+> 请使用 Field Chronicles 仓库中的 ARTGEN 工具链完成指定美术任务。先阅读 `docs/art/ARTGEN_AI_QUICKSTART.md`、现有 asset manifest、Profile、Recipe 和目标图集的代码引用。不要另起一套互不兼容的绘图脚本。先在 `artgen_preview/` 生成预览，保持固定 seed，验证尺寸、透明度、manifest 与重复生成一致性，并打开预览场景检查视觉效果。未经单独授权，不要覆盖 `art/` 正式图集，不要修改主线，不要把未实现的生成器能力写成已完成。最终汇报改动、测试证据、预览位置和限制。
+
+## 9. 当前明确限制
+
+- P1.1 Recipe runner 当前只注册 `terrain_atlas`。
+- Profile 中部分风格字段目前是规范/校验字段，生成器尚未全部消费；当前地形生成主要使用调色板、季节覆盖和 seed。
+- 预览板是检查场景，不是可视化图层编辑器。
+- 程序化输出仍需人工判断轮廓、材质、重复纹理、边缘接缝和实际游戏内观感。
+- 目前未由本次代码写入操作证明 Windows GUI 或 Android 真机验收通过。
