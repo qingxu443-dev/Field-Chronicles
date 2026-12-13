@@ -11,6 +11,7 @@ const Storage = preload("res://scripts/daily_report/daily_report_storage_draft.g
 
 var _history: Array = []
 var _last_generated_day_index: int = -1
+var _is_processing: bool = false
 
 
 ## 仅当 payload 成功解码时替换当前状态；失败时保留原状态。
@@ -40,6 +41,25 @@ func restore(payload: Variant) -> Dictionary:
 ## persist_callback(payload) 必须原子写入完整日报 payload，成功后返回 true 或 {ok:true}。
 ## 若回调失败，当前日报不会推进内存历史/水位；此前已成功持久化的日报保留。
 func process_day_settled(
+	new_day_index: int,
+	generated_at_world_minutes: int,
+	snapshot_provider: Callable,
+	persist_callback: Callable
+) -> Dictionary:
+	if _is_processing:
+		return _result(false, 0, -1, "already_processing", _last_generated_day_index)
+	_is_processing = true
+	var result := _process_day_settled_internal(
+		new_day_index,
+		generated_at_world_minutes,
+		snapshot_provider,
+		persist_callback
+	)
+	_is_processing = false
+	return result
+
+
+func _process_day_settled_internal(
 	new_day_index: int,
 	generated_at_world_minutes: int,
 	snapshot_provider: Callable,
