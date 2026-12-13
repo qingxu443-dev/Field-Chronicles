@@ -41,6 +41,7 @@ var _committed_history: Array = []
 var _failed_reason := ""
 var _is_busy := false
 var _last_step_usec := 0
+var _last_step_stage := "idle"
 var _max_step_usec := 0
 var _total_steps := 0
 var _max_items_seen := 0
@@ -113,6 +114,7 @@ func process_one_step(max_items: int = 16) -> Dictionary:
 		return _status(false, _failed_reason)
 	var batch_size := clampi(max_items, 1, 256)
 	var started := Time.get_ticks_usec()
+	_last_step_stage = _stage
 	var processed := 0
 	var result_reason := "progress"
 
@@ -457,6 +459,7 @@ func _status(ok: bool, reason: String) -> Dictionary:
 		"source_stage_index": _stage_index,
 		"build_stage_index": _build_index,
 		"last_step_usec": _last_step_usec,
+		"last_step_stage": _last_step_stage,
 		"max_step_usec": _max_step_usec,
 		"total_steps": _total_steps,
 		"max_items_seen": _max_items_seen,
