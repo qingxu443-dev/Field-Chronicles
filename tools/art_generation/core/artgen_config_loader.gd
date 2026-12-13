@@ -55,7 +55,7 @@ static func validate_profile(value: Variant) -> Array[String]:
 	_check_int_range(profile.get("base_tile_px"), 8, 128, "base_tile_px", errors)
 	_check_int_range(profile.get("large_object_cell_px"), 8, 256, "large_object_cell_px", errors)
 
-	if typeof(profile.get("base_tile_px")) == TYPE_INT and typeof(profile.get("large_object_cell_px")) == TYPE_INT:
+	if _is_integer_number(profile.get("base_tile_px")) and _is_integer_number(profile.get("large_object_cell_px")):
 		var tile_px: int = profile["base_tile_px"]
 		var object_px: int = profile["large_object_cell_px"]
 		if tile_px > 0 and object_px % tile_px != 0:
@@ -178,8 +178,17 @@ static func _check_semver(value: Variant, label: String, errors: Array[String]) 
 		errors.append("%s must use semantic version format (for example 1.0.0)." % label)
 
 
+static func _is_integer_number(value: Variant) -> bool:
+	if typeof(value) == TYPE_INT:
+		return true
+	if typeof(value) != TYPE_FLOAT:
+		return false
+	var number := float(value)
+	return is_finite(number) and is_equal_approx(number, roundf(number))
+
+
 static func _check_int_range(value: Variant, minimum: int, maximum: int, label: String, errors: Array[String]) -> void:
-	if typeof(value) != TYPE_INT or int(value) < minimum or int(value) > maximum:
+	if not _is_integer_number(value) or int(value) < minimum or int(value) > maximum:
 		errors.append("%s must be an integer from %d to %d." % [label, minimum, maximum])
 
 
