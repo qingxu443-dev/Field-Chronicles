@@ -22,6 +22,7 @@ func _run() -> void:
 	_test_currency_format(panel)
 	_test_event_text_and_mobile_scroll(panel)
 	_test_transaction_signs(panel)
+	_test_data_quality_warning(panel)
 	panel.queue_free()
 	print("[daily-report-panel] PASS %d / FAIL %d" % [passed, failed])
 	quit(0 if failed == 0 else 1)
