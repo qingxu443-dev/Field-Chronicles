@@ -13,6 +13,8 @@ var sprite: Sprite2D
 var camera: Camera2D
 var selected_tool: int = 0
 var selected_seed: String = ""
+## 当前选中的肥料物品 ID（与种子互斥；由工具栏肥料槽设置）
+var selected_fertilizer: String = ""
 var use_cooldown: float = 0.0
 var _was_moving := false
 var _step_timer := 0.0
@@ -392,6 +394,9 @@ func _tool_sickle(cell: Vector2i) -> void:
 
 
 func _tool_seed(cell: Vector2i) -> void:
+	if selected_fertilizer != "":
+		_tool_fertilize(cell)
+		return
 	var c := SoilManager.get_cell(cell)
 	if c == null or not c.tilled:
 		GameManager.notify("需要先用锄头开垦土地")
@@ -434,6 +439,36 @@ func _tool_seed(cell: Vector2i) -> void:
 	if miss != "":
 		extra = " · 土壤缺%s，这一茬会变慢" % SoilManager.nutrient_name(miss)
 	GameManager.notify("播下了%s%s" % [def.get("name", crop_id), extra])
+
+
+## 施肥：只对已开垦的地生效，一袋一种，按物品 def 的 nutrient 字典补 N/P/K
+func _tool_fertilize(cell: Vector2i) -> void:
+	var c := SoilManager.get_cell(cell)
+	if c == null or not c.tilled:
+		GameManager.notify("只能给开垦过的田垄施肥")
+		return
+	if selected_fertilizer == "":
+		return
+	var def := InventoryManager.get_def(selected_fertilizer)
+	var nut: Dictionary = def.get("nutrient", {})
+	if nut.is_empty():
+		GameManager.notify("这袋东西不能当肥料用")
+		return
+	if not InventoryManager.has_item(selected_fertilizer, 1):
+		GameManager.notify("背包里没有%s了" % def.get("name", selected_fertilizer))
+		selected_fertilizer = ""
+		GameManager.hud.call("refresh_toolbar")
+		return
+	var res := SoilManager.add_nutrients(cell, float(nut.get("n", 0.0)), float(nut.get("p", 0.0)), float(nut.get("k", 0.0)))
+	if not bool(res.get("ok", false)):
+		GameManager.notify("这块地现在施不了肥")
+		return
+	InventoryManager.remove_item(selected_fertilizer, 1)
+	GameManager.notify("施了%s：氮 %.0f / 磷 %.0f / 钾 %.0f" % [
+		def.get("name", selected_fertilizer), float(res.get("n", 0.0)), float(res.get("p", 0.0)), float(res.get("k", 0.0))])
+	if InventoryManager.get_count(selected_fertilizer) <= 0:
+		selected_fertilizer = ""
+	GameManager.hud.call("refresh_toolbar")
 
 
 func _first_seed_in_bag() -> String:
@@ -563,9 +598,18 @@ func _update_prompt() -> void:
 
 func set_tool(index: int) -> void:
 	selected_tool = clampi(index, 0, ToolStateService.order.size() - 1)
-	# 切回工具时清掉指定的种子，避免“锄头 + 小麦种子”这种混合状态
+	# 切回工具时清掉指定的种子/肥料，避免“锄头 + 小麦种子”这种混合状态
 	selected_seed = ""
+	selected_fertilizer = ""
 	HotbarService.select("tool", ToolStateService.tool_id_for_index(selected_tool))
+	GameManager.hud.call("refresh_toolbar")
+
+
+## 选中一袋肥料：强制切到种子袋工具位，与种子选择互斥
+func set_fertilizer(item_id: String) -> void:
+	selected_fertilizer = item_id
+	selected_seed = ""
+	selected_tool = maxi(0, ToolStateService.index_for_tool("tool_seed_bag"))
 	GameManager.hud.call("refresh_toolbar")
 
 
@@ -575,6 +619,7 @@ func get_camera() -> Camera2D:
 
 func set_seed(crop_id: String) -> void:
 	selected_seed = crop_id
+	selected_fertilizer = ""
 	selected_tool = maxi(0, ToolStateService.index_for_tool("tool_seed_bag"))
 	var sid := HotbarService.seed_of_crop(crop_id)
 	if sid != "":

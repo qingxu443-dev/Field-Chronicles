@@ -62,6 +62,11 @@
                 "restock": 10
             },
             {
+                "item": "seed_soybean",
+                "max": 30,
+                "restock": 18
+            },
+            {
                 "item": "pet_food_kibble",
                 "max": 20,
                 "restock": 10
@@ -75,6 +80,11 @@
                 "item": "stone",
                 "max": 12,
                 "restock": 6
+            },
+            {
+                "item": "compost",
+                "max": 20,
+                "restock": 10
             }
         ],
         "kind": "seller"

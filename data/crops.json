@@ -255,5 +255,29 @@
       {"name": "卷心", "at": 0.66},
       {"name": "成熟", "at": 1.0}
     ]
+  },
+  {
+    "id": "soybean",
+    "name": "大豆",
+    "variety": "青大豆",
+    "art": 8,
+    "season": [1, 2],
+    "grow_days": 5.5,
+    "water_need": 0.42,
+    "family": "legume",
+    "nutrients": {"n": 4, "p": 9, "k": 12},
+    "fix_n": 7,
+    "temp_min": 12.0,
+    "temp_max": 30.0,
+    "yield": [2, 4],
+    "sell_price": 20,
+    "seed_price": 12,
+    "stages": [
+      {"name": "播种", "at": 0.0},
+      {"name": "发芽", "at": 0.12},
+      {"name": "分枝", "at": 0.35},
+      {"name": "结荚", "at": 0.65},
+      {"name": "成熟", "at": 1.0}
+    ]
   }
 ]

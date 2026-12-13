@@ -89,7 +89,7 @@ func _test_crop_contract() -> void:
 		if (c.get("stages", []) as Array).size() < 3:
 			problems.append("%s 生长阶段不足 3 段" % cid)
 	_check("作物 id 无重复", ids.size() == _unique(ids).size(), str(ids))
-	_check("11 种作物字段齐备", crops.size() == 11 and problems.is_empty(), str(problems))
+	_check("12 种作物字段齐备", crops.size() == 12 and problems.is_empty(), str(problems))
 
 	# 运行时物品 ID 派生规则：seed_<crop_id> / crop_<crop_id>，必须能被库存系统解析
 	var unresolved: Array = []

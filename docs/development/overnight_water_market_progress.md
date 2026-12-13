@@ -448,3 +448,12 @@
 - 未做：肥料物品/施肥动作/UI（`add_nutrients` 已留口）、堆肥、绿肥、根系深度、病害、品质、豆科固氮。
 - 新增 `tests/test_soil_nutrients.tscn` 34 项；回归 0 失败：runner 173、production 75、market 142、contract 40、migration 37、batches 65、containers 89、kitchen 55、ui_smoke 93、batch_time 19、harvester 37、irrigation 56、greenhouse 37、seed_drill 52、interaction 82、tools 85。
 - 详见 `docs/development/soil_nutrients_v1.md`。
+
+
+## 第二十阶段：P4 大豆 + 堆肥闭环（2026-12-13）
+
+- 新作物大豆（`soybean`，豆科，夏秋两季，5.5 天）：吸收 N4/P9/K12，整季固氮 +7，净增氮 3；收获记录 `legume` 茬口，后茬 +8%。
+- 新物品堆肥（40 金，种子商店每天 10 袋）：一袋 N/P/K 各 +8，上限 100；接口 `SoilManager.add_nutrients` 落地。
+- 工具栏在种子槽后新增肥料槽，点选后种子袋动作变施肥；与种子/工具互斥，未开垦拒绝、无库存拒绝、用完自动取消选中。
+- 美术：作物图集扩到 9 列（大豆 5 阶段 + 第 6 行补位），物品图标扩到 8×6 并补 8 个缺失 id（大豆种子/产物、堆肥、玉米粉、果酱、果泥、两种果干）。
+- 测试：soil_nutrients 45、fertilizer 16；回归 tests/tools 85、ui_smoke 93、runner 173、market 142、datacontract 40、art_assets 67，全通过。

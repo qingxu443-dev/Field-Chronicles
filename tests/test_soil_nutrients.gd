@@ -28,6 +28,9 @@ func _ready() -> void:
 	_test_serialize_roundtrip()
 	_test_legacy_save()
 	_test_floor()
+	_test_soybean()
+	_test_legume_rotation()
+	_test_compost_item()
 	print("-------------------------------------")
 	for l in lines:
 		print(l)
@@ -68,8 +71,8 @@ func _test_crop_data() -> void:
 		if fam == "" or nut.is_empty() or not nut.has("n") or not nut.has("p") or not nut.has("k"):
 			ok = false
 		families[fam] = true
-	_check("11 个现有作物都有科属与 N/P/K 吸收量", ok and CropManager.order.size() == 11, "ids=%d" % CropManager.order.size())
-	_check("现有作物覆盖 6 个科属", families.size() == 6, str(families.keys()))
+	_check("12 个作物（含大豆）都有科属与 N/P/K 吸收量", ok and CropManager.order.size() == 12, "ids=%d" % CropManager.order.size())
+	_check("现有作物覆盖 7 个科属", families.size() == 7, str(families.keys()))
 	_check("硬粒小麦与小麦同科（可互相轮作参照）",
 		String(CropManager.get_def("wheat_durum").get("family", "")) == "cereal")
 
@@ -253,3 +256,44 @@ func _test_floor() -> void:
 	SoilManager.consume_growth(c, def, 1.0)
 	_check("零养分扣完不为负", c.n == 0.0 and c.p == 0.0 and c.k == 0.0)
 	_check("零养分生长仍有 0.35 下限", is_equal_approx(SoilManager.nutrient_factor(c, def), SoilManager.NUTRIENT_MIN_FACTOR))
+
+
+func _test_soybean() -> void:
+	var d: Dictionary = CropManager.get_def("soybean")
+	_check("大豆归豆科", String(d.get("family", "")) == "legume", str(d.get("family", "")))
+	_check("大豆带固氮量", float(d.get("fix_n", 0.0)) == 7.0)
+	_check("大豆有 5 个生长阶段", (d.get("stages", []) as Array).size() == 5)
+	var c := _cell(0)
+	c.tilled = true
+	SoilManager.set_nutrients(c.cell, 50, 50, 50)
+	SoilManager.consume_growth(c, d, 1.0)
+	_check("大豆整季净增氮（固氮 7 > 吸收 4）", is_equal_approx(c.n, 53.0), "n=%.2f" % c.n)
+	_check("大豆整季仍消耗磷钾", is_equal_approx(c.p, 41.0) and is_equal_approx(c.k, 38.0),
+		"p=%.2f k=%.2f" % [c.p, c.k])
+
+
+func _test_legume_rotation() -> void:
+	var c := _cell(1)
+	var wheat: Dictionary = CropManager.get_def("wheat")
+	c.rotation = ["legume"]
+	_check("豆科茬口后种禾本科 +8%",
+		is_equal_approx(SoilManager.rotation_factor_for(c, wheat), SoilManager.ROTATION_AFTER_LEGUME))
+	c.rotation = ["legume", "legume"]
+	_check("豆科连茬后再种豆科仍吃连作惩罚",
+		is_equal_approx(SoilManager.rotation_factor_for(c, CropManager.get_def("soybean")), SoilManager.ROTATION_MONO))
+	SoilManager.set_crop(c.cell, "soybean", 1)
+	c.growth = 1.0
+	SoilManager.clear_crop(c.cell)
+	_check("收获大豆后记录 legume 茬口", String(c.last_family) == "legume")
+
+
+func _test_compost_item() -> void:
+	var d := InventoryManager.get_def("compost")
+	_check("堆肥是肥料类物品", String(d.get("type", "")) == "fertilizer", str(d.get("type", "")))
+	var nut: Dictionary = d.get("nutrient", {})
+	_check("堆肥补氮磷钾各 8", int(nut.get("n", 0)) == 8 and int(nut.get("p", 0)) == 8 and int(nut.get("k", 0)) == 8)
+	var c := _cell(2)
+	c.tilled = true
+	SoilManager.set_nutrients(c.cell, 30, 30, 30)
+	var res := SoilManager.add_nutrients(c.cell, 8, 8, 8)
+	_check("施肥接口生效", bool(res.get("ok", false)) and is_equal_approx(c.n, 38.0))

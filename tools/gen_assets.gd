@@ -422,14 +422,17 @@ const CROP_ART := [
 	{"form": "low", "leaf": "#4a8a42", "accent": "#cf3f46"},    # 5 草莓
 	{"form": "vine", "leaf": "#4f7a34", "accent": "#d97a2b"},   # 6 南瓜
 	{"form": "rosette", "leaf": "#7ab85c", "accent": "#a8d67a"},# 7 生菜
+	{"form": "bush", "leaf": "#4d8a3f", "accent": "#a9cf62"},   # 8 大豆（豆荚浅绿）
 ]
 
 func _gen_crops() -> void:
-	var im := new_img(T * 8, T * 5)
-	for c in 8:
+	var im := new_img(T * 9, T * 6)
+	for c in CROP_ART.size():
 		var info: Dictionary = CROP_ART[c]
 		for s in 5:
 			_crop_cell(im, c * T, s * T, c, s, info)
+		# 第 6 行沿用成熟帧：图集固定 6 行，避免测试/UI 取到空瓦片
+		im.blit_rect(im, Rect2i(c * T, 4 * T, T, T), Vector2i(c * T, 5 * T))
 	save(im, "crops.png")
 
 func _crop_cell(im: Image, ox: int, oy: int, crop: int, stage: int, info: Dictionary) -> void:

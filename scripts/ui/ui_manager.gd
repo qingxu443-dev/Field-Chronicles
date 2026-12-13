@@ -526,9 +526,11 @@ func refresh_toolbar() -> void:
 	var player = GameManager.player
 	var selected_tool := 0
 	var selected_seed := ""
+	var selected_fertilizer := ""
 	if player != null:
 		selected_tool = int(player.get("selected_tool"))
 		selected_seed = String(player.get("selected_seed"))
+		selected_fertilizer = String(player.get("selected_fertilizer"))
 
 	# 1–4 固定工具：顺序与 ID 来自 ToolStateService / data/tools.json
 	for i in ToolStateService.order.size():
@@ -567,6 +569,22 @@ func refresh_toolbar() -> void:
 		b2.pressed.connect(func(): select_hotbar(slot_index))
 		toolbar.add_child(b2)
 		count += 1
+
+	# 肥料槽：只显示背包里现有的肥料，排在种子之后；与种子互斥，选中后种子袋动作变成施肥
+	var fert_index := 0
+	for entry in InventoryManager.list_bag():
+		var fdef: Dictionary = entry["def"]
+		if String(fdef.get("type", "")) != "fertilizer":
+			continue
+		var fid := String(entry["id"])
+		if int(entry["count"]) <= 0:
+			continue
+		var fert_sel := (selected_fertilizer == fid and selected_seed == "")
+		var fb := _tool_slot(item_icon(fid), String(fdef.get("name", fid)), "", fert_sel, int(entry["count"]))
+		var fidx := ToolStateService.order.size() + count + fert_index
+		fb.pressed.connect(func(): select_hotbar(fidx))
+		toolbar.add_child(fb)
+		fert_index += 1
 
 
 # ---------------------------------------------------------------- 工具栏切换
@@ -608,6 +626,19 @@ func hotbar_entries() -> Array:
 			"desc": seed_desc(crop_id),
 			"icon": crop_icon(int(def.get("art", 0))),
 		})
+	for entry in InventoryManager.list_bag():
+		var fdef: Dictionary = entry["def"]
+		if String(fdef.get("type", "")) != "fertilizer" or int(entry["count"]) <= 0:
+			continue
+		var nut: Dictionary = fdef.get("nutrient", {})
+		out.append({
+			"kind": "fertilizer",
+			"id": String(entry["id"]),
+			"name": String(fdef.get("name", "肥料")),
+			"desc": "氮 +%d / 磷 +%d / 钾 +%d\n选中后对已开垦的地使用种子袋动作施肥" % [
+				int(float(nut.get("n", 0.0))), int(float(nut.get("p", 0.0))), int(float(nut.get("k", 0.0)))],
+			"icon": item_icon(String(entry["id"])),
+		})
 	return out
 
 
@@ -642,11 +673,16 @@ func current_hotbar_index(entries: Array) -> int:
 	if GameManager.player != null:
 		tool = int(GameManager.player.get("selected_tool"))
 		seed = String(GameManager.player.get("selected_seed"))
+	var fert := ""
+	if GameManager.player != null:
+		fert = String(GameManager.player.get("selected_fertilizer"))
 	for i in entries.size():
 		var e: Dictionary = entries[i]
 		if String(e["kind"]) == "tool" and int(e["index"]) == tool and seed == "":
 			return i
 		if String(e["kind"]) == "seed" and tool == 3 and String(e.get("crop", "")) == seed:
+			return i
+		if String(e["kind"]) == "fertilizer" and tool == 3 and String(e.get("id", "")) == fert and seed == "":
 			return i
 	return 0
 
@@ -662,6 +698,8 @@ func select_hotbar(index: int) -> void:
 	if GameManager.player != null:
 		if String(e["kind"]) == "tool":
 			GameManager.player.call("set_tool", int(e["index"]))
+		elif String(e["kind"]) == "fertilizer":
+			GameManager.player.call("set_fertilizer", String(e.get("id", "")))
 		else:
 			GameManager.player.call("set_seed", String(e.get("crop", "")))
 	refresh_toolbar()

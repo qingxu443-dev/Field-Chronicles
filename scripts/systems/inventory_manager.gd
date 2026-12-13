@@ -94,6 +94,9 @@ func _build_item_defs() -> void:
 				# 加工成品（果酱/果泥/果干）需要保质期参与腐败结算
 				if s.has("shelf_hours"):
 					special_def["shelf_hours"] = float(s.get("shelf_hours", 24.0))
+				# 肥料：保留 nutrient 字典，施肥动作按它补 N/P/K
+				if s.has("nutrient"):
+					special_def["nutrient"] = (s.get("nutrient", {}) as Dictionary).duplicate()
 				item_defs[String(s["id"])] = special_def
 			# D6：室内可摆放家具（背包物品，摆进房间后转为房间状态）
 			for s in data.get("furniture", []):

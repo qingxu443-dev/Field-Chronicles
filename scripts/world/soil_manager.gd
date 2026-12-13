@@ -20,6 +20,8 @@ const NUTRIENT_MIN_FACTOR := 0.35
 const FALLOW_REGEN_PER_MIN := 0.0006
 ## 轮作系数（候选值）：换科 +4%，连作同科 -8%，连续两茬同科 -15%
 const ROTATION_DIFFERENT := 1.04
+## 上一茬是豆科：后茬 +8%
+const ROTATION_AFTER_LEGUME := 1.08
 const ROTATION_SAME := 0.92
 const ROTATION_MONO := 0.85
 const ROTATION_HISTORY_CAP := 3
@@ -270,6 +272,9 @@ func rotation_factor_for(c: SoilCell, def: Dictionary) -> float:
 		return 1.0
 	var last := String(c.rotation[c.rotation.size() - 1])
 	if last != fam:
+		# 豆科茬口额外养地：后茬统一 +8%
+		if last == "legume":
+			return ROTATION_AFTER_LEGUME
 		return ROTATION_DIFFERENT
 	# 连续两茬同科：更重的连作惩罚
 	if c.rotation.size() >= 2 and String(c.rotation[c.rotation.size() - 2]) == fam:
@@ -283,7 +288,8 @@ func consume_growth(c: SoilCell, def: Dictionary, delta_growth: float) -> void:
 	if need.is_empty() or delta_growth <= 0.0:
 		return
 	var d := clampf(delta_growth, 0.0, 1.0)
-	c.n = clampf(c.n - float(need.get("n", 0.0)) * d, 0.0, NUTRIENT_MAX)
+	var fix := float(def.get("fix_n", 0.0))
+	c.n = clampf(c.n - float(need.get("n", 0.0)) * d + fix * d, 0.0, NUTRIENT_MAX)
 	c.p = clampf(c.p - float(need.get("p", 0.0)) * d, 0.0, NUTRIENT_MAX)
 	c.k = clampf(c.k - float(need.get("k", 0.0)) * d, 0.0, NUTRIENT_MAX)
 
