@@ -8,6 +8,8 @@ on:
       - "scripts/daily_report/**"
       - "tests/test_daily_report_history.gd"
       - "tests/test_daily_report_builder.gd"
+      - "scripts/daily_report/daily_report_source_adapter_draft.gd"
+      - "tests/test_daily_report_adapter.gd"
       - ".github/workflows/daily-report-foundation.yml"
   workflow_dispatch:
 
@@ -32,3 +34,4 @@ jobs:
           GODOT=/tmp/godot/Godot_v4.7.2-stable_linux.x86_64
           "$GODOT" --headless --path . --script res://tests/test_daily_report_history.gd
           "$GODOT" --headless --path . --script res://tests/test_daily_report_builder.gd
+          "$GODOT" --headless --path . --script res://tests/test_daily_report_adapter.gd
