@@ -103,6 +103,7 @@ func _on_kitchen_changed() -> void:
 func _on_daily_reports_changed() -> void:
 	if visible and mode == "daily_report" and _daily_report_view != null:
 		_daily_report_view.set_reports(DailyReportManager.get_history(), DailyReportManager.current_orders())
+		_daily_report_view.set_processing_status(DailyReportManager.processing_status())
 
 
 func _build_shell() -> void:
@@ -1069,6 +1070,7 @@ func _build_daily_report() -> void:
 		_daily_report_view.report_selected.connect(_on_daily_report_selected)
 	_daily_report_view.visible = true
 	_daily_report_view.set_reports(DailyReportManager.get_history(), DailyReportManager.current_orders())
+	_daily_report_view.set_processing_status(DailyReportManager.processing_status())
 	_daily_report_view.open()
 
 
