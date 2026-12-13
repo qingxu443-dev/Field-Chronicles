@@ -44,7 +44,38 @@ static func _validate_snapshots(snapshots: Dictionary) -> bool:
 		for entry in snapshots[key]:
 			if not entry is Dictionary:
 				return false
+	if not snapshots.has("source_quality") or not snapshots.source_quality is Dictionary:
+		return false
+	var quality_keys := ["ledger_entries", "journal_entries", "market_trade_entries", "quote_history_entries"]
+	for key in quality_keys:
+		if not snapshots.source_quality.has(key) or not snapshots.source_quality[key] is Dictionary:
+			return false
+		var status := String(snapshots.source_quality[key].get("status", ""))
+		if status not in ["complete", "partial", "unknown"]:
+			return false
+		if snapshots.source_quality[key].has("count") and int(snapshots.source_quality[key].count) < 0:
+			return false
 	return true
+
+
+static func _build_data_quality(source_quality: Dictionary) -> Dictionary:
+	var sources: Dictionary = {}
+	var warnings: Array = []
+	var overall_status := "complete"
+	for key in source_quality:
+		var item: Dictionary = source_quality[key].duplicate(true)
+		sources[key] = item
+		if String(item.get("status", "unknown")) != "complete":
+			overall_status = "partial"
+			var warning := String(item.get("warning", ""))
+			if warning == "":
+				warning = "%s 数据来源未能确认完整性。" % String(key)
+			warnings.append(warning)
+	return {
+		"status": overall_status,
+		"sources": sources,
+		"warnings": warnings,
+	}
 
 
 static func _map_transactions(entries: Array) -> Array:
