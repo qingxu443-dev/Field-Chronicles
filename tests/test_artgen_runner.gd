@@ -23,6 +23,7 @@ func _initialize() -> void:
 	_test_registry_and_output_validation()
 	_test_machine_readable_run_report()
 	_test_crop_atlas_preview()
+	_test_water_facility_previews()
 	print("======== ARTGEN runner tests: %d passed / %d failed ========" % [_passed, _failed])
 	quit(1 if _failed > 0 else 0)
 
@@ -169,7 +170,7 @@ func _test_building_recipes_generate_transparent_previews() -> void:
 
 func _test_registry_and_output_validation() -> void:
 	var ids := Registry.get_generator_ids()
-	_check("registry exposes all allowlisted generators", ids == ["building_sprite", "crop_atlas", "terrain_atlas"])
+	_check("registry exposes all allowlisted generators", ids == ["building_sprite", "crop_atlas", "terrain_atlas", "water_facility"])
 	var inputs := _load_inputs()
 	if not inputs.get("ok", false):
 		_check("registry validation inputs load", false, str(inputs.get("errors", [])))
@@ -242,3 +243,45 @@ func _test_crop_atlas_preview() -> void:
 	_check("crop atlas is deterministic", repeat.get("ok", false) and repeat["outputs"][0]["md5"] == output["md5"])
 	var production := "res://art/crops.png"
 	_check("crop preview remains isolated from production path", String(output["path"]).begins_with("res://artgen_preview/") and String(output["path"]) != "res://art/crops.png")
+
+
+func _test_water_facility_previews() -> void:
+	var profile_result: Dictionary = ConfigLoader.load_profile(PROFILE_PATH)
+	var recipe_result: Dictionary = ConfigLoader.load_recipe("res://tools/art_generation/recipes/water_facility_preview.json")
+	_check("water facility profile and recipe validate", profile_result.get("ok", false) and recipe_result.get("ok", false), str([profile_result.get("errors", []), recipe_result.get("errors", [])]))
+	if not profile_result.get("ok", false) or not recipe_result.get("ok", false):
+		return
+	var profile: Dictionary = profile_result["data"]
+	var recipe: Dictionary = recipe_result["data"]
+	var first: Dictionary = Registry.generate(profile, recipe)
+	_check("water facility generator succeeds", first.get("ok", false), str(first.get("errors", [])))
+	if not first.get("ok", false):
+		return
+	var second: Dictionary = Registry.generate(profile, recipe)
+	_check("water facility output passes shared validation", OutputValidator.validate(first, recipe).is_empty())
+	var expected_ids := ["water_pump", "water_tank", "water_sprinkler", "water_pipe", "water_valve"]
+	var outputs: Array = first.get("outputs", [])
+	_check("five water facility previews are generated", outputs.size() == 5)
+	if outputs.size() != 5:
+		return
+	var repeat_outputs: Array = second.get("outputs", [])
+	for index in outputs.size():
+		var output: Dictionary = outputs[index]
+		var expected_size := 64 if expected_ids[index] == "water_tank" else 32
+		_check("water facility identity is correct: " + expected_ids[index], output.get("facility_id") == expected_ids[index])
+		_check("water facility dimensions match footprint: " + expected_ids[index], output.get("width") == expected_size and output.get("height") == expected_size)
+		_check("water facility retains transparent pixels: " + expected_ids[index], int(output.get("transparent_pixels", 0)) > 0)
+		_check("water facility output is isolated: " + expected_ids[index], String(output.get("path", "")).begins_with("res://artgen_preview/"))
+		var absolute_path := ProjectSettings.globalize_path(String(output.get("path", "")))
+		var image := Image.new()
+		_check("water facility PNG loads: " + expected_ids[index], image.load(absolute_path) == OK)
+		if index < repeat_outputs.size():
+			_check("water facility output is deterministic: " + expected_ids[index], output.get("md5") == repeat_outputs[index].get("md5"))
+	var manifest_path := ProjectSettings.globalize_path(String(first.get("manifest_path", "")))
+	_check("water facility manifest exists", FileAccess.file_exists(manifest_path))
+	var manifest: Variant = JSON.parse_string(FileAccess.get_file_as_string(manifest_path)) if FileAccess.file_exists(manifest_path) else null
+	_check("water facility manifest records all five facilities", typeof(manifest) == TYPE_DICTIONARY and manifest.get("facility_ids", []).size() == 5)
+	var unsafe_recipe: Dictionary = recipe.duplicate(true)
+	unsafe_recipe["output_root"] = "res://art/"
+	var unsafe_result: Dictionary = Registry.generate(profile, unsafe_recipe)
+	_check("water facility generator rejects production output path", not unsafe_result.get("ok", false))
