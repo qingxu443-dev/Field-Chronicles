@@ -1,0 +1,97 @@
+name: Android APK
+
+on:
+  push:
+    branches:
+      - "feat/**"
+      - "dev"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-apk-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  GODOT_VERSION: "4.7.2"
+  JAVA_VERSION: "17"
+
+jobs:
+  android-debug:
+    name: Export Android debug APK
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK packages
+        run: |
+          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+          echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$ANDROID_HOME" >> "$GITHUB_ENV"
+
+      - name: Install Godot and Android export templates
+        run: |
+          set -euo pipefail
+          mkdir -p .tools "$HOME/.local/share/godot/export_templates/4.7.2.stable"
+          curl -fsSL --retry 3 --retry-delay 5 \
+            -o /tmp/godot.zip \
+            "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          install "/tmp/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64" .tools/godot
+          chmod +x .tools/godot
+          curl -fsSL --retry 3 --retry-delay 5 \
+            -o /tmp/templates.tpz \
+            "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
+          mkdir -p /tmp/godot-templates
+          unzip -q /tmp/templates.tpz -d /tmp/godot-templates
+          cp -a /tmp/godot-templates/templates/. "$HOME/.local/share/godot/export_templates/4.7.2.stable/"
+          .tools/godot --version
+          test -f "$HOME/.local/share/godot/export_templates/4.7.2.stable/android_debug.apk"
+
+      - name: Create temporary Android debug signing key
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.android"
+          keytool -genkeypair -v \
+            -keystore "$HOME/.android/debug.keystore" \
+            -storepass android -keypass android \
+            -alias androiddebugkey \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -dname "CN=Android Debug,O=Android,C=US"
+
+      - name: Scan and import project
+        run: |
+          set -euo pipefail
+          .tools/godot --headless --editor --path . --quit
+
+      - name: Export debug APK
+        run: |
+          set -euo pipefail
+          mkdir -p build/android
+          .tools/godot --headless --path . --export-debug "Android" build/android/FieldChronicles.apk
+          test -s build/android/FieldChronicles.apk
+          file build/android/FieldChronicles.apk
+          sha256sum build/android/FieldChronicles.apk | tee build/android/SHA256SUMS.txt
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: FieldChronicles-Android-debug-${{ github.sha }}
+          path: |
+            build/android/FieldChronicles.apk
+            build/android/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 30
