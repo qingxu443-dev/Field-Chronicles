@@ -320,7 +320,14 @@ func _transaction_lines(raw: Variant) -> Array:
 
 
 func _money(amount: int) -> String:
-	return "%d 榆叶" % amount
+	var value := absi(amount)
+	var crowns := int(value / 100)
+	var leaves := value % 100
+	if crowns > 0 and leaves > 0:
+		return "%d 榆冠 %02d 榆叶" % [crowns, leaves]
+	if crowns > 0:
+		return "%d 榆冠" % crowns
+	return "%d 榆叶" % leaves
 
 
 func _copy_dicts(raw: Array, limit: int) -> Array:
