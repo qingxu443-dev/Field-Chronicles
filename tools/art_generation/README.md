@@ -26,7 +26,7 @@ The baseline scene displays whichever output the local bootstrap selected: `tool
 
 ## P1.0: Profile and Recipe configuration
 
-P1.0 introduces strict JSON loading and validation only. It does **not** execute a generator yet.
+P1.0 introduced strict JSON loading and validation only; execution arrived in P1.1–P1.4 below.
 
 - Loader: `tools/art_generation/core/artgen_config_loader.gd`
 - Initial profile: `tools/art_generation/profiles/cozy_farm.json`
@@ -41,7 +41,7 @@ godot --headless --path . -s tests/test_artgen_config.gd
 
 The loader rejects missing/unknown fields, invalid IDs and versions, invalid HEX colors, out-of-range visual values, unsupported schema versions, missing fixed seeds, duplicate output names, and output paths outside `res://artgen_preview/`.
 
-The example recipe uses the planned `terrain_atlas` generator ID as a configuration contract. No terrain generator is registered or invoked by P1.0. Do not treat the recipe as an executable generation command.
+The example recipe uses the `terrain_atlas` generator ID; it became executable in P1.1–P1.4.
 
 ## Safety and compatibility
 
@@ -55,7 +55,7 @@ The example recipe uses the planned `terrain_atlas` generator ID as a configurat
 ## P1.1–P1.4: executable preview pipeline
 
 - `core/visual_profile.gd`: typed accessors for tile size, palette, season overrides and texture values.
-- `core/generator_registry.gd`: explicit allowlist. Only `terrain_atlas` `1.0.0` is registered; recipe-provided script paths are never executed.
+- `core/generator_registry.gd`: explicit allowlist. `terrain_atlas` `1.0.0` and `crop_atlas` `1.0.0` are registered; recipe-provided script paths are never executed.
 - `generators/terrain_atlas_generator.gd`: deterministic 8×4 seasonal terrain atlas preview at 32 px tiles.
 - `core/artgen_executor.gd`: validates recipe/profile cross-reference, resolves the generator, generates with the fixed seed, writes atomically under `res://artgen_preview/`, validates PNG signature/dimensions/size, and writes `generation_report.json`.
 - `tools/artgen_run.gd`: CLI entry point.
@@ -74,7 +74,31 @@ godot --headless --path . -s tests/test_artgen_pipeline.gd
 
 `artgen_preview/` is git-ignored. The executor never writes `res://art/`; a successful preview is not a production art replacement or visual acceptance.
 
+## P1.5: atlas manifest, crop preview and review board
+
+Implemented in this stage, still preview-only:
+
+- `core/atlas_manifest.gd`: validates an atlas manifest (cell size, rows/columns, one frame per cell, unique frame ids, no near-empty frames, input hashes).
+- `generators/crop_atlas_generator.gd`: reads `data/crops.json` and generates all 12 crops × 5 stages at 32 px (`crop_<id>:<stage>` frame ids). The input file SHA-256 is recorded in the manifest.
+- `recipes/crops_preview_default.json`: fixed seed `20261214`, output `res://artgen_preview/crops/crops_preview.png`.
+- `artgen_baseline.tscn`: restored P0 visual baseline board (command above now works).
+- `artgen_review.tscn`: side-by-side review board — current `art/crops.png` left, ARTGEN preview right, with grid and frame count. Read-only.
+
+Run crop preview and review:
+
+```sh
+godot --headless --path . -s tools/artgen_run.gd -- res://tools/art_generation/recipes/crops_preview_default.json
+godot --path . res://tools/art_generation/artgen_review.tscn
+```
+
+The executor also writes `atlas_manifest.json` beside the preview and embeds its path, SHA-256 and frame count in `generation_report.json`. Crop tests:
+
+```sh
+godot --headless --path . -s tests/test_artgen_crops.gd
+```
+
 ## Remaining stages
 
-1. P1.5: broader generators, manifest promotion, and explicit human approval before replacing runtime textures.
-2. Windows/Linux CI regression for generated preview hashes.
+1. Promotion: explicit human approval, atomic replacement of `art/`, backup/rollback, and `data/art_manifest.json` provenance. Not implemented.
+2. More generators (buildings and missing item icons) after the crop pipeline is visually accepted.
+3. Windows/Linux CI regression for generated preview hashes and a guard that `art/` is unchanged.

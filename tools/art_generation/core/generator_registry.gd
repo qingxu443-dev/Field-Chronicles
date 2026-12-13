@@ -2,10 +2,15 @@ extends RefCounted
 ## ARTGEN GeneratorRegistry —— 只允许显式白名单生成器，不接受脚本路径或表达式。
 
 const TerrainAtlas = preload("res://tools/art_generation/generators/terrain_atlas_generator.gd")
+const CropAtlas = preload("res://tools/art_generation/generators/crop_atlas_generator.gd")
 
 const ENTRIES := {
 	"terrain_atlas": {
 		"script": TerrainAtlas,
+		"version": "1.0.0",
+	},
+	"crop_atlas": {
+		"script": CropAtlas,
 		"version": "1.0.0",
 	},
 }

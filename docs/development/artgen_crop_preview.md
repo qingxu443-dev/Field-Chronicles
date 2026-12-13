@@ -1,0 +1,54 @@
+# ARTGEN 作物预览 v1（P1.5 第一批）
+
+日期：2026-12-14　范围：只做预览，不替换 `art/`
+
+## 做了什么
+
+1. **恢复 P0 基线展示台**：`tools/art_generation/artgen_baseline.gd/.tscn` 从远端 `ec6d1dd` 取回，README 里的命令现在能直接运行。
+2. **新增图集帧表契约**：`core/atlas_manifest.gd` 校验格子尺寸、行列、每格一帧、帧 id 唯一、坐标不越界、近乎空白帧和输入哈希。执行器把帧表写到预览目录的 `atlas_manifest.json`，并把路径、SHA-256、帧数写进 `generation_report.json`。
+3. **新增作物生成器**：`generators/crop_atlas_generator.gd`（`crop_atlas` `1.0.0`），读取 `data/crops.json`，生成 12 个品种 × 5 阶段，共 60 帧，帧 id 为 `crop_<id>:<stage>`。
+4. **新增评审板**：`artgen_review.tscn`，左列当前 `art/crops.png`，右列 ARTGEN 预览，叠格子线，显示帧数与输入哈希。
+5. **测试**：新增 `tests/test_artgen_crops.gd` 35 项，覆盖配方、白名单、执行、60 帧、输入哈希、确定性、篡改检测、生产目录隔离、两个场景可加载。
+
+## 运行
+
+```sh
+# 1. 生成预览
+godot --headless --path . -s tools/artgen_run.gd -- res://tools/art_generation/recipes/crops_preview_default.json
+
+# 2. 打开并排评审板
+godot --path . res://tools/art_generation/artgen_review.tscn
+
+# 3. 测试
+godot --headless --path . -s tests/test_artgen_config.gd
+godot --headless --path . -s tests/test_artgen_pipeline.gd
+godot --headless --path . -s tests/test_artgen_crops.gd
+```
+
+产物：
+
+- `res://artgen_preview/crops/crops_preview.png`：384×160，12 列 × 5 行，每格 32px
+- `res://artgen_preview/crops/atlas_manifest.json`：60 帧、输入数据哈希、seed
+- `res://artgen_preview/crops/generation_report.json`：输出尺寸/字节/SHA-256/帧表信息
+
+## 验收口径
+
+- 12 品种 × 5 阶段全部有内容，无空白帧、无重复帧 id、无越界坐标。
+- 同一 seed 二次生成逐字节一致。
+- `art/crops.png`、`art/terrain.png` 在生成前后哈希不变。
+- 帧表里的 `inputs[0].sha256` 必须等于当前 `data/crops.json` 的哈希；数据改了要重新生成。
+
+机器验收通过不等于视觉验收。评审板只回答“轮廓是否像对应作物、阶段变化是否看得出、同科是否撞脸、透明边缘是否干净”，最终要人眼确认。
+
+## 这一版没做
+
+- 提升：没有写 `art/`、没有备份/回滚、没有更新 `data/art_manifest.json` 的溯源字段。
+- 建筑、物品图标生成器。
+- Windows/Linux CI 的预览哈希回归与 `art/` 零改动守卫。
+- 作物生成器使用内置的品种色板；没有从 profile 扩展出每科/每品种的配色配置。
+
+## 已知风险
+
+- 预览美术是程序化占位，风格与现有像素图集不完全一致；评审板就是为此存在。
+- 生成器直接读 `data/crops.json`，属于隐式输入；已用输入哈希锁定当前版本，但新增作物后必须重跑。
+- `artgen_preview/` 被 git 忽略，预览只在本机可复现；需要留档时应另存截图或报告。

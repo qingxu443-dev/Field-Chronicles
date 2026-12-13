@@ -1,0 +1,275 @@
+extends RefCounted
+## crop_atlas 1.0.0 —— 读取 data/crops.json，生成 12 品种 × 5 阶段的作物预览图集。
+## 只写 ARTGEN 预览目录；输出附 atlas manifest（帧 id=crop_<id>:<stage>）。
+
+const GENERATOR_ID := "crop_atlas"
+const GENERATOR_VERSION := "1.0.0"
+const CROPS_PATH := "res://data/crops.json"
+const STAGE_COUNT := 5
+
+const STYLES := {
+	"wheat": ["tall", "#8f9d45", "#d8bb56"],
+	"corn": ["tall", "#5d8f3a", "#e0c65a"],
+	"potato": ["root", "#4f7f38", "#c9a76a"],
+	"carrot": ["root", "#5b934a", "#d9732f"],
+	"tomato": ["bush", "#417a3a", "#cf4a3a"],
+	"strawberry": ["low", "#4a8a42", "#cf3f46"],
+	"pumpkin": ["vine", "#4f7a34", "#d97a2b"],
+	"lettuce": ["rosette", "#7ab85c", "#a8d67a"],
+	"wheat_durum": ["tall", "#9a9a46", "#d9b74f"],
+	"tomato_cherry": ["bush", "#39703a", "#d94a3a"],
+	"lettuce_ice": ["rosette", "#6fae56", "#b9dfa0"],
+	"soybean": ["bush", "#4d8a3f", "#a9cf62"],
+}
+const FAMILY_FORMS := {
+	"cereal": "tall", "solanaceous": "bush", "root": "root",
+	"rosaceous": "low", "cucurbit": "vine", "leafy": "rosette", "legume": "bush",
+}
+
+
+static func version() -> String:
+	return GENERATOR_VERSION
+
+
+## 返回 {"ok", "images", "manifest", "width", "height", "errors"}
+static func generate(recipe: Dictionary, profile_data: Dictionary) -> Dictionary:
+	var raw := FileAccess.get_file_as_string(CROPS_PATH)
+	var parsed: Variant = JSON.parse_string(raw)
+	if typeof(parsed) != TYPE_ARRAY:
+		return {"ok": false, "images": {}, "errors": ["data/crops.json 无法解析"]}
+	var crops: Array = parsed
+	if crops.is_empty():
+		return {"ok": false, "images": {}, "errors": ["data/crops.json 没有作物"]}
+	var params: Dictionary = recipe.get("parameters", {})
+	var stage_count := clampi(int(params.get("stage_count", STAGE_COUNT)), 1, STAGE_COUNT)
+	var profile_script = preload("res://tools/art_generation/core/visual_profile.gd")
+	var profile = profile_script.new(profile_data)
+	var tile := profile.tile_px()
+	var cols := crops.size()
+	var rows := stage_count
+	var image := Image.create(cols * tile, rows * tile, false, Image.FORMAT_RGBA8)
+	image.fill(Color(0, 0, 0, 0))
+	var frames: Array = []
+	for ci in range(cols):
+		var crop: Dictionary = crops[ci]
+		var cid := String(crop.get("id", ""))
+		var stages: Array = crop.get("stages", [])
+		var style: Array = _style_for(cid, String(crop.get("family", "")))
+		for stage in range(stage_count):
+			var ox := ci * tile
+			var oy := stage * tile
+			_draw_crop(image, ox, oy, tile, style, stage, cid)
+			frames.append({
+				"id": "crop_%s:%d" % [cid, stage],
+				"col": ci,
+				"row": stage,
+				"crop_id": cid,
+				"stage": stage,
+				"stage_name": String((stages[stage] as Dictionary).get("name", "")) if stage < stages.size() else "",
+			})
+	var output := String((recipe.get("outputs", ["crops_preview.png"]) as Array)[0])
+	var manifest := {
+		"schema_version": 1,
+		"recipe_id": String(recipe.get("recipe_id", "")),
+		"recipe_version": int(recipe.get("recipe_version", 1)),
+		"generator_id": GENERATOR_ID,
+		"generator_version": GENERATOR_VERSION,
+		"profile_id": String(profile_data.get("profile_id", "")),
+		"seed": int(recipe.get("seed", -1)),
+		"inputs": [{"path": CROPS_PATH, "sha256": FileAccess.get_sha256(CROPS_PATH)}],
+		"atlases": [{
+			"file": output,
+			"width": cols * tile,
+			"height": rows * tile,
+			"cell": {"w": tile, "h": tile},
+			"columns": cols,
+			"rows": rows,
+			"frames": frames,
+		}],
+	}
+	return {"ok": true, "images": {output: image}, "manifest": manifest,
+		"width": cols * tile, "height": rows * tile, "errors": []}
+
+
+static func _style_for(cid: String, family: String) -> Array:
+	if STYLES.has(cid):
+		return STYLES[cid]
+	return [String(FAMILY_FORMS.get(family, "bush")), "#4f8a3f", "#cfb45a"]
+
+
+static func _draw_crop(img: Image, ox: int, oy: int, tile: int, style: Array, stage: int, cid: String) -> void:
+	var form := String(style[0])
+	var leaf := Color(String(style[1]))
+	var accent := Color(String(style[2]))
+	var cx := ox + tile / 2
+	var bottom := oy + tile - 4
+	var heights := [3, 9, 15, 20, 25]
+	var h: int = heights[clampi(stage, 0, 4)]
+	_disc(img, cx, bottom, 3.0, Color(0, 0, 0, 0.10))
+	if stage == 0:
+		_seed_row(img, cx, bottom, leaf, accent)
+		return
+	match form:
+		"tall":
+			_tall(img, cx, bottom, h, stage, leaf, accent, cid)
+		"root":
+			_root(img, cx, bottom, h, stage, leaf, accent)
+		"bush":
+			_bush(img, cx, bottom, h, stage, leaf, accent, cid)
+		"low":
+			_low(img, cx, bottom, h, stage, leaf, accent)
+		"vine":
+			_vine(img, cx, bottom, h, stage, leaf, accent)
+		"rosette":
+			_rosette(img, cx, bottom, h, stage, leaf, accent)
+		_:
+			_bush(img, cx, bottom, h, stage, leaf, accent, cid)
+
+
+static func _seed_row(img: Image, cx: int, bottom: int, leaf: Color, accent: Color) -> void:
+	for i in range(3):
+		var x := cx - 9 + i * 7
+		var y := bottom - 7 + (i % 2) * 3
+		_ellipse(img, x, y, 3, 4, accent.darkened(0.08))
+		_ellipse(img, x, y, 2, 2, accent.lightened(0.18))
+	_px(img, cx, bottom - 13, leaf)
+	_px(img, cx, bottom - 14, leaf.lightened(0.15))
+
+
+static func _tall(img: Image, cx: int, bottom: int, h: int, stage: int, leaf: Color, accent: Color, cid: String) -> void:
+	for k in range(2):
+		var sx := cx - 2 + k * 4
+		_line(img, sx, bottom - 1, sx, bottom - h, leaf.darkened(0.18))
+		for i in range(2, h - 2, 3):
+			var side := -1 if i % 2 == 0 else 1
+			var lw := 2 + int(float(i) / float(maxi(h, 1)) * 3.0)
+			for j in range(lw):
+				_px(img, sx + side * (1 + j), bottom - i, leaf.lightened(0.06))
+	if stage >= 3:
+		if cid == "corn":
+			_ellipse(img, cx + 2, bottom - h + 4, 2, 5, accent)
+			_px(img, cx + 2, bottom - h + 3, accent.lightened(0.2))
+		else:
+			for e in range(2 if stage == 3 else 4):
+				var ey := bottom - h + e * 4 + 2
+				_rect(img, cx - 1 + (e % 2) * 4, ey, 2, 4, accent)
+				_px(img, cx - 1 + (e % 2) * 4, ey - 1, accent.lightened(0.18))
+
+
+static func _root(img: Image, cx: int, bottom: int, h: int, stage: int, leaf: Color, accent: Color) -> void:
+	for i in range(5):
+		var a := -1.1 + float(i) * 0.55
+		var lx := cx + int(sin(a) * (4.0 + stage))
+		var ly := bottom - 6 - int(float(i % 3) * 2.0) - stage
+		_line(img, cx, bottom - 2, lx, ly, leaf.darkened(0.15))
+		_px(img, lx, ly - 1, leaf)
+		if stage >= 3:
+			_px(img, lx + 1, ly, leaf.lightened(0.12))
+	if stage >= 3:
+		var rr := 2.0 + (stage - 3) * 2.2
+		_disc(img, cx, bottom - 2, rr, accent)
+		_px(img, cx - 1, bottom - 2 - int(rr), accent.lightened(0.3))
+		_px(img, cx, bottom - 1, accent.darkened(0.18))
+
+
+static func _bush(img: Image, cx: int, bottom: int, h: int, stage: int, leaf: Color, accent: Color, cid: String) -> void:
+	var r := 4.0 + stage * 1.5
+	_disc(img, cx, bottom - h * 0.55, r, leaf.darkened(0.12))
+	_disc(img, cx - 1, bottom - h * 0.62, r * 0.78, leaf)
+	_disc(img, cx - 2, bottom - h * 0.70, r * 0.5, leaf.lightened(0.14))
+	if stage >= 3:
+		if cid == "soybean":
+			for p in range(3 if stage == 3 else 6):
+				var px := cx - int(r) + 3 + p * 4
+				var py := bottom - h * 0.5 + (p % 2) * 4
+				_ellipse(img, px, py, 1, 3, accent)
+				_px(img, px, py, accent.lightened(0.28))
+		else:
+			for f in range(2 if stage == 3 else 5):
+				var fx := cx - int(r) + 3 + (f * 5) % maxi(1, int(r) * 2 - 3)
+				var fy := bottom - h * 0.5 + (f % 3) * 4 - 2
+				_disc(img, fx, fy, 1.6, accent)
+				_px(img, fx - 1, fy - 1, accent.lightened(0.3))
+
+
+static func _low(img: Image, cx: int, bottom: int, h: int, stage: int, leaf: Color, accent: Color) -> void:
+	var r := 3.0 + stage * 1.3
+	_disc(img, cx, bottom - 3, r, leaf.darkened(0.15))
+	_disc(img, cx - 1, bottom - 4, r * 0.7, leaf)
+	if stage >= 3:
+		for f in range(3 if stage == 3 else 6):
+			var fx := cx - int(r) + 2 + (f * 4) % maxi(1, int(r) * 2 - 2)
+			var fy := bottom - 2 + (f % 2) * 3
+			_disc(img, fx, fy, 1.5, accent)
+			_px(img, fx, fy - 1, accent.lightened(0.35))
+
+
+static func _vine(img: Image, cx: int, bottom: int, h: int, stage: int, leaf: Color, accent: Color) -> void:
+	for i in range(5):
+		var vx := cx - 9 + i * 4
+		_line(img, cx, bottom - 2, vx, bottom - 5, leaf.darkened(0.2))
+		_disc(img, vx, bottom - 6, 2.0 + stage * 0.5, leaf)
+	if stage >= 3:
+		var rr := 3.0 + (stage - 3) * 3.0
+		_disc(img, cx, bottom - int(rr * 0.5) - 2, rr, accent)
+		_disc(img, cx - 1, bottom - int(rr * 0.5) - 3, rr * 0.5, accent.lightened(0.16))
+		_px(img, cx, bottom - int(rr * 0.5) - 3 - int(rr), leaf.darkened(0.2))
+
+
+static func _rosette(img: Image, cx: int, bottom: int, h: int, stage: int, leaf: Color, accent: Color) -> void:
+	var r := 3.0 + stage * 1.7
+	_disc(img, cx, bottom - r - 1, r, leaf.darkened(0.18))
+	_disc(img, cx, bottom - r - 2, r * 0.75, leaf)
+	_disc(img, cx - 1, bottom - r - 3, r * 0.45, leaf.lightened(0.18))
+	if stage == 4:
+		_disc(img, cx, bottom - r - 3, r * 0.28, accent)
+
+
+# ---------------------------------------------------------------- 像素原语
+static func _px(img: Image, x: int, y: int, c: Color) -> void:
+	if x >= 0 and y >= 0 and x < img.get_width() and y < img.get_height():
+		img.set_pixel(x, y, c)
+
+
+static func _rect(img: Image, x: int, y: int, w: int, h: int, c: Color) -> void:
+	for yy in range(maxi(0, y), mini(img.get_height(), y + h)):
+		for xx in range(maxi(0, x), mini(img.get_width(), x + w)):
+			img.set_pixel(xx, yy, c)
+
+
+static func _line(img: Image, x0: int, y0: int, x1: int, y1: int, c: Color) -> void:
+	var dx := absi(x1 - x0)
+	var sx := 1 if x0 < x1 else -1
+	var dy := -absi(y1 - y0)
+	var sy := 1 if y0 < y1 else -1
+	var err := dx + dy
+	while true:
+		_px(img, x0, y0, c)
+		if x0 == x1 and y0 == y1:
+			break
+		var e2 := 2 * err
+		if e2 >= dy:
+			err += dy
+			x0 += sx
+		if e2 <= dx:
+			err += dx
+			y0 += sy
+
+
+static func _disc(img: Image, cx: float, cy: float, r: float, c: Color) -> void:
+	var ri := int(ceil(r))
+	for y in range(int(cy) - ri, int(cy) + ri + 1):
+		for x in range(int(cx) - ri, int(cx) + ri + 1):
+			var dx := float(x) - cx
+			var dy := float(y) - cy
+			if dx * dx + dy * dy <= r * r:
+				_px(img, x, y, c)
+
+
+static func _ellipse(img: Image, x: int, y: int, rx: int, ry: int, c: Color) -> void:
+	for yy in range(y - ry, y + ry + 1):
+		for xx in range(x - rx, x + rx + 1):
+			var nx := float(xx - x) / float(maxi(1, rx))
+			var ny := float(yy - y) / float(maxi(1, ry))
+			if nx * nx + ny * ny <= 1.0:
+				_px(img, xx, yy, c)

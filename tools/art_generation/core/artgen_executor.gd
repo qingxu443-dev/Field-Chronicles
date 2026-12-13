@@ -5,8 +5,10 @@ extends RefCounted
 
 const ConfigLoader = preload("res://tools/art_generation/core/artgen_config_loader.gd")
 const Registry = preload("res://tools/art_generation/core/generator_registry.gd")
+const AtlasManifest = preload("res://tools/art_generation/core/atlas_manifest.gd")
 const PROFILE_DIR := "res://tools/art_generation/profiles"
 const REPORT_NAME := "generation_report.json"
+const MANIFEST_NAME := "atlas_manifest.json"
 const SCHEMA_VERSION := 1
 
 
@@ -80,6 +82,27 @@ static func execute(recipe_path: String, profile_path: String = "") -> Dictionar
 	if not errors.is_empty():
 		return _fail("output_invalid", errors, recipe_path)
 
+	var manifest: Dictionary = gen_result.get("manifest", {}) as Dictionary
+	var manifest_info: Dictionary = {}
+	if not manifest.is_empty():
+		var manifest_errors := AtlasManifest.validate(manifest, images)
+		if not manifest_errors.is_empty():
+			return _fail("manifest_invalid", manifest_errors, recipe_path)
+		for raw_atlas in manifest.get("atlases", []):
+			if typeof(raw_atlas) == TYPE_DICTIONARY:
+				var atlas: Dictionary = raw_atlas
+				var f := String(atlas.get("file", ""))
+				atlas["sha256"] = FileAccess.get_sha256(global_root.path_join(f))
+		manifest["generated_at_unix"] = int(Time.get_unix_time_from_system())
+		var manifest_path := global_root.path_join(MANIFEST_NAME)
+		if not _write_text_atomic(manifest_path, JSON.stringify(manifest, "  ")):
+			return _fail("manifest_write_failed", ["无法写入 %s" % manifest_path], recipe_path)
+		manifest_info = {
+			"path": output_root.path_join(MANIFEST_NAME),
+			"sha256": FileAccess.get_sha256(manifest_path),
+			"frame_count": AtlasManifest.frame_count(manifest),
+		}
+
 	var report := {
 		"schema_version": SCHEMA_VERSION,
 		"status": "ok",
@@ -95,6 +118,8 @@ static func execute(recipe_path: String, profile_path: String = "") -> Dictionar
 		"generated_at_unix": int(Time.get_unix_time_from_system()),
 		"note": "预览生成报告，不代表正式美术验收；未写入 res://art/。",
 	}
+	if not manifest_info.is_empty():
+		report["manifest"] = manifest_info
 	var report_path := global_root.path_join(REPORT_NAME)
 	var report_text := JSON.stringify(report, "  ")
 	var tmp := report_path + ".tmp"
@@ -146,6 +171,15 @@ static func _write_atomic(image: Image, global_path: String) -> bool:
 	if FileAccess.file_exists(global_path):
 		DirAccess.remove_absolute(global_path)
 	return DirAccess.rename_absolute(tmp, global_path) == OK
+
+
+static func _write_text_atomic(path: String, text: String) -> bool:
+	var tmp := path + ".tmp"
+	if not _write_text(tmp, text):
+		return false
+	if FileAccess.file_exists(path):
+		DirAccess.remove_absolute(path)
+	return DirAccess.rename_absolute(tmp, path) == OK
 
 
 static func _write_text(path: String, text: String) -> bool:

@@ -108,6 +108,7 @@ if [ "$RUN_TESTS" = 1 ]; then
   "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_water_valve.tscn
   "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_water_diagnostics.tscn
   "$GODOT_BIN" --headless --path "$ROOT" --script res://tests/test_artgen_pipeline.gd
+  "$GODOT_BIN" --headless --path "$ROOT" --script res://tests/test_artgen_crops.gd
   "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_facility_interaction.tscn
   "$GODOT_BIN" --headless --path "$ROOT" res://tests/bench_water_scale.tscn
 fi
