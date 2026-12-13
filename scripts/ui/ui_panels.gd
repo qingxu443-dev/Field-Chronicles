@@ -1,4 +1,6 @@
 extends Control
+
+const DAILY_REPORT_PANEL_SCRIPT := preload("res://scripts/daily_report/daily_report_panel_draft.gd")
 ## 面板容器：背包 / 仓库 / 商店 / 农事手册 / 厨房 / 暂停 / 存档读档
 ## 同一个面板按 mode 重建内容，避免多套界面重复代码
 
@@ -35,6 +37,7 @@ var _market_cart_token: String = ""
 var _market_history_item: String = ""
 var export_dialog: FileDialog
 var import_dialog: FileDialog
+var _daily_report_view: Control
 
 
 func setup(host_ref: CanvasLayer) -> void:
@@ -50,6 +53,8 @@ func setup(host_ref: CanvasLayer) -> void:
 		vp.size_changed.connect(_on_viewport_resized)
 	if not KitchenManager.task_changed.is_connected(_on_kitchen_changed):
 		KitchenManager.task_changed.connect(_on_kitchen_changed)
+	if not DailyReportManager.reports_changed.is_connected(_on_daily_reports_changed):
+		DailyReportManager.reports_changed.connect(_on_daily_reports_changed)
 
 
 func _on_viewport_resized() -> void:
@@ -93,6 +98,12 @@ func _layout_frame() -> void:
 func _on_kitchen_changed() -> void:
 	if visible and mode == "kitchen":
 		call_deferred("_rebuild")
+
+
+func _on_daily_reports_changed() -> void:
+	if visible and mode == "daily_report" and _daily_report_view != null:
+		_daily_report_view.set_reports(DailyReportManager.get_history(), DailyReportManager.current_orders())
+		_daily_report_view.set_processing_status(DailyReportManager.processing_status())
 
 
 func _build_shell() -> void:
@@ -173,6 +184,10 @@ func open(new_mode: String) -> void:
 func close() -> void:
 	if not visible:
 		return
+	if _daily_report_view != null:
+		_daily_report_view.visible = false
+	dim.visible = true
+	frame.visible = true
 	AudioManager.play_ui("ui.close")
 	if mode == "codex":
 		AudioManager.play_sfx("sfx.interior.book_close")
@@ -191,6 +206,10 @@ func _rebuild() -> void:
 
 # ---------------------------------------------------------------- 构建
 func _build() -> void:
+	if _daily_report_view != null:
+		_daily_report_view.visible = false
+	dim.visible = true
+	frame.visible = true
 	for c in body.get_children():
 		c.queue_free()
 	match mode:
@@ -203,6 +222,7 @@ func _build() -> void:
 		"craft": _build_craft()
 		"codex": _build_codex()
 		"journal": _build_journal()
+		"daily_report": _build_daily_report()
 		"research": _build_research()
 		"pet": _build_pet()
 		"kitchen": _build_kitchen()
@@ -994,6 +1014,8 @@ func _build_codex() -> void:
 
 func _build_journal() -> void:
 	title.text = "农场日记"
+	var report_button := _btn_wide("每日报表 · 未读 %d" % DailyReportManager.unread_count(), func(): open("daily_report"))
+	body.add_child(report_button)
 	var bar := HBoxContainer.new()
 	body.add_child(bar)
 	var filters := [["", "全部"], ["plant", "播种"], ["harvest", "收获"], ["season", "季节"],
@@ -1035,6 +1057,31 @@ func _build_journal() -> void:
 	v.add_child(_hint("　".join(PackedStringArray(parts))))
 	var rb := _btn_wide("查看研究", func(): open("research"))
 	v.add_child(rb)
+
+
+func _build_daily_report() -> void:
+	dim.visible = false
+	frame.visible = false
+	if _daily_report_view == null:
+		_daily_report_view = DAILY_REPORT_PANEL_SCRIPT.new()
+		_daily_report_view.name = "DailyReportView"
+		add_child(_daily_report_view)
+		_daily_report_view.close_requested.connect(_on_daily_report_close_requested)
+		_daily_report_view.report_selected.connect(_on_daily_report_selected)
+	_daily_report_view.visible = true
+	_daily_report_view.set_reports(DailyReportManager.get_history(), DailyReportManager.current_orders())
+	_daily_report_view.set_processing_status(DailyReportManager.processing_status())
+	_daily_report_view.open()
+
+
+func _on_daily_report_close_requested() -> void:
+	close()
+
+
+func _on_daily_report_selected(day_index: int) -> void:
+	DailyReportManager.mark_read(day_index)
+	if _daily_report_view != null:
+		_daily_report_view.set_reports(DailyReportManager.get_history(), DailyReportManager.current_orders())
 
 
 func _build_research() -> void:

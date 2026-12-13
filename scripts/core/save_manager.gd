@@ -19,7 +19,7 @@ signal saved(slot: int)
 signal deleted(slot: int)
 signal loaded(slot: int)
 
-const SAVE_VERSION := 17
+const SAVE_VERSION := 18
 ## 支持从哪些旧版本迁移（低于此版本一律当 v1 处理）
 const MIN_MIGRATABLE_VERSION := 1
 const SAVE_DIR := "user://saves"
@@ -28,6 +28,9 @@ const SLOT_COUNT := 4
 const REQUIRED_KEYS := ["calendar", "economy", "inventory", "soil", "buildings"]
 ## 单槽位允许的最大字节数（正常存档远小于此值，用于拒绝异常文件）
 const MAX_SLOT_BYTES := 64 * 1024 * 1024
+
+## 多个 day_started 在同一批量时间推进中触发时，只排入一次自动存档。
+var _day_autosave_queued := false
 
 ## 稳定错误码（UI 按 code 分支，不解析中文文案）
 const CODE_OK := "OK"
@@ -66,10 +69,18 @@ func _ready() -> void:
 
 
 func _on_day_started(_day_index: int) -> void:
-	# 自动保存：仅在有世界与玩家时
+	# DailyReportManager 会在 day_settled 冻结本日快照；延迟保存会包含 pending_jobs。
+	if GameManager.world != null and GameManager.player != null and not _day_autosave_queued:
+		_day_autosave_queued = true
+		call_deferred("_save_day_autosave")
+
+
+func _save_day_autosave() -> void:
+	if not _day_autosave_queued:
+		return
+	_day_autosave_queued = false
 	if GameManager.world != null and GameManager.player != null:
-		# 延迟到当日其他 day_started 监听器（市场合同、家庭结算）之后，避免自动存档截到结算前状态。
-		call_deferred("save_game", 0, true)
+		save_game(0, true)
 
 
 # ---------------------------------------------------------------- 结果与槽位校验
@@ -112,7 +123,7 @@ func has_save(slot: int) -> bool:
 
 # ---------------------------------------------------------------- 收集状态
 ## 收集全部可存档状态
-func _collect() -> Dictionary:
+func _collect(daily_report_override: Dictionary = {}) -> Dictionary:
 	var player_pos := {"x": 0.0, "y": 0.0}
 	if GameManager.player != null:
 		# 在室内存档时记录进屋前的室外位置，读档后回到门口而不是室内的坐标
@@ -158,6 +169,8 @@ func _collect() -> Dictionary:
 		# D18：工具耐久 / 水壶水量 / 快捷栏种子引用与当前选择（唯一权威状态在各自服务里）
 		"tool_states": ToolStateService.serialize(),
 		"hotbar": HotbarService.serialize(),
+		# DR-17：最近五份日报、已读状态与可恢复的结算快照队列。
+		"daily_reports": daily_report_override.duplicate(true) if not daily_report_override.is_empty() else DailyReportManager.serialize(),
 		# 容器数据块（D3）：数量与旧 inventory 块一致，额外记录来源/品质元信息、预留与产出批次
 		"containers": InventoryManager.serialize_containers(),
 		"batches": {},
@@ -308,6 +321,8 @@ func _migrate_step(data: Dictionary, from_version: int) -> Dictionary:
 			out = _migrate_15_to_16(out)
 		16:
 			out = _migrate_16_to_17(out)
+		17:
+			out = _migrate_17_to_18(out)
 	return out
 
 
@@ -333,6 +348,22 @@ func _migrate_16_to_17(data: Dictionary) -> Dictionary:
 	p["version"] = 2
 	out["production"] = p
 	out["version"] = 17
+	return out
+
+
+## v17 → v18：新增日报数据块。旧档不补造历史日报，只把水位设为当前已结束日。
+func _migrate_17_to_18(data: Dictionary) -> Dictionary:
+	var out: Dictionary = data.duplicate(true)
+	if not out.has("daily_reports"):
+		var calendar: Dictionary = out.get("calendar", {}) if out.get("calendar", {}) is Dictionary else {}
+		var current_day := int(calendar.get("day_index", 0))
+		out["daily_reports"] = {
+			"storage_version": 1,
+			"last_generated_day_index": maxi(current_day - 1, -1),
+			"reports": [],
+			"pending_jobs": [],
+		}
+	out["version"] = 18
 	return out
 
 
@@ -434,7 +465,25 @@ func delete_slot(slot: int) -> Dictionary:
 func save_game(slot: int, silent: bool = false) -> Dictionary:
 	if not _is_valid_slot(slot):
 		return _res(false, CODE_INVALID_SLOT, "存档槽位不合法（%d）" % slot, {"slot": slot})
-	return _write_slot(slot, _collect(), silent)
+	var result := _write_slot(slot, _collect(), silent)
+	if slot == 0 and bool(result.get("ok", false)):
+		_day_autosave_queued = false
+	return result
+
+
+## 日报事务专用：将候选日报历史与待处理队列写入自动存档槽。
+## 只有原子写入成功，DailyReportManager 才会推进内存水位并移除待处理任务。
+func save_daily_report_payload(payload: Dictionary) -> Dictionary:
+	for key in ["storage_version", "last_generated_day_index", "reports", "pending_jobs"]:
+		if not payload.has(key):
+			return _res(false, CODE_DATA_INVALID, "日报存档块缺少字段：%s" % key, {"key": key})
+	if not payload.reports is Array or not payload.pending_jobs is Array:
+		return _res(false, CODE_DATA_INVALID, "日报存档块结构无效")
+	var data := _collect(payload)
+	var result := _write_slot(0, data, true)
+	if bool(result.get("ok", false)):
+		_day_autosave_queued = false
+	return result
 
 
 ## 供导入/迁移使用：把已解码校验的数据写到指定槽位（保留事务备份与回滚）
@@ -692,7 +741,7 @@ func validate_save_data(data: Dictionary) -> Dictionary:
 			return _res(false, CODE_DATA_INVALID, "资金字段类型错误")
 		if float(eco["money"]) < 0.0 or float(eco["money"]) > 1000000000.0:
 			return _res(false, CODE_DATA_INVALID, "资金数值越界")
-	for optional in ["containers", "room_state", "weather", "kitchen", "batches", "npcs", "journal", "codex", "research", "pets", "market", "environment", "construction", "crafting", "workshop", "production", "world_objects", "tool_states", "hotbar", "water", "facility_operations"]:
+	for optional in ["containers", "room_state", "weather", "kitchen", "batches", "npcs", "journal", "codex", "research", "pets", "market", "environment", "construction", "crafting", "workshop", "production", "world_objects", "tool_states", "hotbar", "water", "facility_operations", "daily_reports"]:
 		if data.has(optional) and typeof(data[optional]) != TYPE_DICTIONARY:
 			return _res(false, CODE_DATA_INVALID, "存档数据块类型错误：%s" % optional, {"key": optional})
 	return _res(true, CODE_OK, "")
@@ -764,6 +813,10 @@ func apply_save_data(data: Dictionary) -> Dictionary:
 	# D18：工具状态与快捷栏（必须在 InventoryManager 之后，种子引用要按真实背包校验）
 	ToolStateService.deserialize(data.get("tool_states", {}))
 	HotbarService.deserialize(data.get("hotbar", {}))
+	# DR-17：日报块为可选兼容数据；损坏时不阻止主存档加载，也不伪造历史。
+	var report_restore: Dictionary = DailyReportManager.restore(data.get("daily_reports", {}), TimeManager.day_index)
+	if not bool(report_restore.get("ok", false)):
+		push_warning("[daily-report] 存档日报块未能恢复：%s" % String(report_restore.get("reason", "unknown")))
 	GameManager.touch_mode = bool(data.get("touch_mode", false))
 	var p: Dictionary = data.get("player", {})
 	if GameManager.player != null:
@@ -914,6 +967,7 @@ func start_new_game() -> void:
 	PetManager.reset_new_game()
 	# D10：新游戏恢复商店满库存、清空订单与交易日志
 	MarketManager.reset()
+	DailyReportManager.reset_new_game()
 	# D11：新游戏灯全亮、农舍未扩建
 	InteriorEnvironment.reset()
 	# D19：新游戏工坊回到 W0（未建成时不谈等级，建成后即为 W0）
