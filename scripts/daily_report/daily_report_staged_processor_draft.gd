@@ -26,6 +26,9 @@ var _history: Array = []
 var _persist_callback: Callable
 var _source: Dictionary = {}
 var _quote_latest: Dictionary = {}
+var _quote_keys: Array = []
+var _quote_finalize_cursor := 0
+var _quote_changes: Array = []
 var _section_keys := ["transactions", "harvests", "stall_sales", "market_changes", "events", "orders"]
 var _build_index := 0
 var _build_keys := ["transactions", "harvests", "stall_sales", "market_changes", "events", "orders"]
@@ -34,6 +37,7 @@ var _highlights_seen: Dictionary = {}
 var _highlight_candidates: Array = []
 var _report: Dictionary = {}
 var _pending_payload: Dictionary = {}
+var _committed_history: Array = []
 var _failed_reason := ""
 var _is_busy := false
 var _last_step_usec := 0
@@ -63,7 +67,7 @@ func begin(
 	_report_day_index = report_day_index
 	_generated_at_world_minutes = generated_at_world_minutes
 	_snapshots = snapshots.duplicate(false)
-	_history = history.duplicate(true)
+	_history = history.duplicate(false)
 	_persist_callback = persist_callback
 	_source = {
 		"transactions": [],
@@ -75,6 +79,14 @@ func begin(
 		"data_quality": {},
 	}
 	_quote_latest.clear()
+	_quote_keys.clear()
+	_quote_finalize_cursor = 0
+	_quote_changes.clear()
+	_committed_history.clear()
+	var quality_seed := Adapter.adapt(report_day_index, _empty_snapshot_for("", []))
+	if not bool(quality_seed.get("ok", false)):
+		return _status(false, "invalid_source_quality")
+	_source.data_quality = quality_seed.source.data_quality.duplicate(true)
 	_stage = "adapt"
 	_stage_index = 0
 	_cursor = 0
@@ -109,6 +121,8 @@ func process_one_step(max_items: int = 16) -> Dictionary:
 			processed = _process_adapt_batch(batch_size)
 		"quotes":
 			processed = _process_quote_batch(batch_size)
+		"quote_finalize":
+			processed = _process_quote_finalize_batch(batch_size)
 		"build":
 			processed = _process_build_batch(batch_size)
 		"assemble":
