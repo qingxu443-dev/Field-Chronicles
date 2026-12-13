@@ -12,7 +12,7 @@ const JOB_STATUSES := [
 	"rework"
 ]
 const TRANSITIONS := {
-	"pending_generation": ["generated", "rework"],
+	"pending_generation": ["generated", "validation_failed", "rework"],
 	"generated": ["validation_failed", "awaiting_review", "rework"],
 	"validation_failed": ["generated", "rework"],
 	"awaiting_review": ["approved", "rework"],
