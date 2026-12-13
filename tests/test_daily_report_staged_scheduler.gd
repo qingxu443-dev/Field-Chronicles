@@ -56,8 +56,8 @@ func _snapshot(day_index: int, size: int = 6) -> Dictionary:
 		})
 		trades.append({"kind": "stall", "day_index": day_index, "item": "crop_%d" % i, "count": 1, "money_delta": 20, "quote": {"unit": 20}, "trade_id": "trade_%d_%d" % [day_index, i]})
 		orders.append({"id": "order_%d" % i, "title": "Order", "status": "IN_PROGRESS", "delivered": 1, "need": 3, "remaining": 2, "deadline_day": day_index + 2, "days_left": 2})
-	quotes.append({"day_index": maxi(0, day_index - 1), "item_id": "crop_%d" % i, "side": "sell", "unit": 18, "world_minutes": maxi(0, day_index - 1) * 1440 + 100})
-	quotes.append({"day_index": day_index, "item_id": "crop_%d" % i, "side": "sell", "unit": 20, "world_minutes": day_index * 1440 + 100})
+		quotes.append({"day_index": maxi(0, day_index - 1), "item_id": "crop_%d" % i, "side": "sell", "unit": 18, "world_minutes": maxi(0, day_index - 1) * 1440 + 100})
+		quotes.append({"day_index": day_index, "item_id": "crop_%d" % i, "side": "sell", "unit": 20, "world_minutes": day_index * 1440 + 100})
 	return {
 		"ledger_entries": ledger,
 		"journal_entries": journal,
@@ -119,7 +119,7 @@ func _test_multi_day_queue_runs_across_steps() -> void:
 	var scheduler = _scheduler()
 	var queued := _enqueue(scheduler, 5)
 	_check("multi-day backlog is queued without reading snapshots", bool(queued.ok) and provider_calls.is_empty())
-	_check("four completed dates are pending", int(queued.pending_days) == 5)
+	_check("five completed dates are pending", int(queued.pending_days) == 5)
 	var calls := _drain(scheduler, 3)
 	_check("all dates complete using many staged steps", not scheduler.has_pending_work() and calls > 5)
 	_check("historical snapshots requested in chronological order", provider_calls == [0, 1, 2, 3, 4])
@@ -227,7 +227,7 @@ func _test_staged_output_matches_sync_builder() -> void:
 		return {"ok": true}
 	scheduler.enqueue_day_settled(1, 1440, provider, persist)
 	_drain(scheduler, 3)
-	var actual := scheduler.get_history()[0]
+	var actual: Dictionary = scheduler.get_history()[0]
 	_check("scheduled report preserves synchronous builder content", actual.get("summary", {}) == expected.report.get("summary", {}) and actual.get("sections", {}) == expected.report.get("sections", {}))
 	_check("stored report has stable daily id", String(actual.get("report_id", "")) == "daily_report:0")
 	_check("storage payload uses current version and watermark", int(persisted.payload.get("storage_version", -1)) == 1 and int(persisted.payload.get("last_generated_day_index", -1)) == 0)
