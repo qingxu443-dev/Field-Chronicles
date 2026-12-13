@@ -167,6 +167,16 @@ jobs:
           }
           if ($failed.Count -gt 0) { throw ("Windows 套件失败: " + ($failed -join ',')) }
 
+      - name: Windows ARTGEN preview suites
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $exe = (Resolve-Path '.tools\godot.exe').Path
+          & $exe --headless --path . --script res://tests/test_artgen_config.gd
+          if ($LASTEXITCODE -ne 0) { throw 'ARTGEN config 测试失败' }
+          & $exe --headless --path . --script res://tests/test_artgen_pipeline.gd
+          if ($LASTEXITCODE -ne 0) { throw 'ARTGEN pipeline 测试失败' }
+
       - name: Upload Windows logs
         if: always()
         uses: actions/upload-artifact@v4
