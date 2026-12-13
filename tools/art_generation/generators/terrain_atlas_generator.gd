@@ -38,7 +38,7 @@ static func generate(profile: Dictionary, recipe: Dictionary) -> Dictionary:
 		var overrides: Dictionary = seasonal.get(season, {})
 		for key in overrides:
 			colors[key] = overrides[key]
-		var image := _build_atlas(colors, seed_value + index * 100003)
+		var image := _build_atlas(colors, seed_value + index * 100003, profile)
 		var filename := String(names[index])
 		var absolute_path := output_dir.path_join(filename)
 		var save_error := image.save_png(absolute_path)
@@ -75,7 +75,15 @@ static func generate(profile: Dictionary, recipe: Dictionary) -> Dictionary:
 	return {"ok": true, "outputs": outputs, "manifest_path": output_root.path_join("artgen_manifest.json")}
 
 
-static func _build_atlas(colors: Dictionary, seed_value: int) -> Image:
+static func _build_atlas(colors: Dictionary, seed_value: int, profile: Dictionary) -> Image:
+	var outline_mode := String(profile.get("outline_mode", "soft_dark"))
+	var contrast := String(profile.get("contrast", "medium"))
+	var shading_steps := clampi(int(profile.get("shading_steps", 3)), 2, 4)
+	var texture_density := clampf(float(profile.get("texture_density", 0.35)), 0.0, 1.0)
+	var cluster_scale := clampi(int(profile.get("pixel_cluster_scale", 2)), 1, 4)
+	var variation_strength := 0.012 if contrast == "low" else (0.045 if contrast == "high" else 0.025)
+	var highlight_strength := 0.10 if shading_steps == 2 else (0.22 if shading_steps == 3 else 0.32)
+	var shadow_strength := 0.10 if shading_steps == 2 else (0.20 if shading_steps == 3 else 0.30)
 	var image := Image.create(TILE_PX * 8, TILE_PX * 4, false, Image.FORMAT_RGBA8)
 	var grass := Color(String(colors.get("grass", "#6D9C48")))
 	var soil := Color(String(colors.get("soil", "#7D5C3E")))
@@ -118,14 +126,14 @@ static func _build_atlas(colors: Dictionary, seed_value: int) -> Image:
 			var base: Color = bases.get(kind, grass)
 			var rng := RandomNumberGenerator.new()
 			rng.seed = absi(seed_value + row * 97 + column * 7919)
-			_paint_tile(image, column * TILE_PX, row * TILE_PX, kind, base, highlight, shadow, rng)
+			_paint_tile(image, column * TILE_PX, row * TILE_PX, kind, base, highlight, shadow, rng, outline_mode, texture_density, cluster_scale, variation_strength, highlight_strength, shadow_strength)
 	return image
 
 
-static func _paint_tile(image: Image, ox: int, oy: int, kind: String, base: Color, highlight: Color, shadow: Color, rng: RandomNumberGenerator) -> void:
+static func _paint_tile(image: Image, ox: int, oy: int, kind: String, base: Color, highlight: Color, shadow: Color, rng: RandomNumberGenerator, outline_mode: String, texture_density: float, cluster_scale: int, variation_strength: float, highlight_strength: float, shadow_strength: float) -> void:
 	for y in TILE_PX:
 		for x in TILE_PX:
-			var variation := rng.randf_range(-0.025, 0.025)
+			var variation := rng.randf_range(-variation_strength, variation_strength)
 			var color := Color(
 				clampf(base.r + variation, 0.0, 1.0),
 				clampf(base.g + variation, 0.0, 1.0),
@@ -135,11 +143,13 @@ static func _paint_tile(image: Image, ox: int, oy: int, kind: String, base: Colo
 			image.set_pixel(ox + x, oy + y, color)
 
 	if kind in ["grass", "tall_grass", "grass_light", "grass_soft", "flower_grass", "sparse_grass", "forest"]:
-		var tuft_count := 10 if kind == "tall_grass" else (3 if kind == "sparse_grass" else 6)
+		var base_tuft_count := 10 if kind == "tall_grass" else (3 if kind == "sparse_grass" else 6)
+		var tuft_count := int(round(float(base_tuft_count) * texture_density / 0.35)) if texture_density > 0.0 else 0
+		tuft_count = clampi(tuft_count, 0, 24)
 		for i in tuft_count:
-			var x := rng.randi_range(2, 29)
-			var y := rng.randi_range(3, 28)
-			image.set_pixel(ox + x, oy + y, highlight if i % 3 == 0 else shadow)
+			var x := clampi(int(round(float(rng.randi_range(2, 29)) / cluster_scale)) * cluster_scale, 2, 29)
+			var y := clampi(int(round(float(rng.randi_range(3, 28)) / cluster_scale)) * cluster_scale, 3, 28)
+			image.set_pixel(ox + x, oy + y, base.lightened(highlight_strength) if i % 3 == 0 else base.darkened(shadow_strength))
 			if kind == "tall_grass":
 				image.set_pixel(ox + x, oy + maxi(1, y - 1), highlight)
 		if kind in ["flower_grass", "flower"]:
@@ -150,16 +160,16 @@ static func _paint_tile(image: Image, ox: int, oy: int, kind: String, base: Colo
 		for y in [7, 18, 26]:
 			var start := rng.randi_range(2, 12)
 			for x in range(start, mini(start + 8, 30)):
-				image.set_pixel(ox + x, oy + y, highlight.darkened(0.12))
+				image.set_pixel(ox + x, oy + y, base.lightened(highlight_strength * 0.55))
 	elif kind in ["soil", "tilled", "path", "path_edge", "shore", "sand"]:
 		for y in range(5, 30, 7):
 			for x in range(4, 30, 9):
-				image.set_pixel(ox + x + rng.randi_range(-1, 1), oy + y, shadow.lightened(0.12))
+				image.set_pixel(ox + x + rng.randi_range(-1, 1), oy + y, base.darkened(shadow_strength * 0.65))
 	elif kind in ["stone", "stone_path"]:
 		for y in [10, 22]:
 			for x in range(3, 30, 10):
-				image.set_pixel(ox + x, oy + y, highlight)
-				image.set_pixel(ox + x + 1, oy + y, shadow)
+				image.set_pixel(ox + x, oy + y, base.lightened(highlight_strength))
+				image.set_pixel(ox + x + 1, oy + y, base.darkened(shadow_strength))
 	elif kind == "bridge":
 		for y in range(4, 32, 7):
 			for x in range(32):
@@ -168,10 +178,18 @@ static func _paint_tile(image: Image, ox: int, oy: int, kind: String, base: Colo
 		for point in [Vector2i(8, 9), Vector2i(23, 20), Vector2i(16, 26)]:
 			image.set_pixel(ox + point.x, oy + point.y, highlight)
 
-	# A restrained one-pixel edge gives the atlas a readable tile boundary in previews.
-	for x in TILE_PX:
-		image.set_pixel(ox + x, oy, base.darkened(0.12))
-		image.set_pixel(ox + x, oy + TILE_PX - 1, base.darkened(0.12))
-	for y in TILE_PX:
-		image.set_pixel(ox, oy + y, base.darkened(0.12))
-		image.set_pixel(ox + TILE_PX - 1, oy + y, base.darkened(0.12))
+	# Optional tile-edge treatment is controlled by the selected profile.
+	if outline_mode == "soft_dark":
+		var edge_color := base.darkened(0.16)
+		for x in TILE_PX:
+			image.set_pixel(ox + x, oy, edge_color)
+			image.set_pixel(ox + x, oy + TILE_PX - 1, edge_color)
+		for y in TILE_PX:
+			image.set_pixel(ox, oy + y, edge_color)
+			image.set_pixel(ox + TILE_PX - 1, oy + y, edge_color)
+	elif outline_mode == "selective":
+		var edge_color := base.darkened(0.08)
+		for x in range(4, TILE_PX - 4):
+			image.set_pixel(ox + x, oy + TILE_PX - 1, edge_color)
+		for y in range(4, TILE_PX - 4):
+			image.set_pixel(ox, oy + y, edge_color)
