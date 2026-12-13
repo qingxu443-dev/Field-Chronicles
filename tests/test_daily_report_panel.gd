@@ -92,6 +92,7 @@ func _test_current_orders_are_live_separate_data(panel: Control) -> void:
 func _test_currency_format(panel: Control) -> void:
 	_check("currency uses crowns and leaves consistently", panel._money(128) == "1 榆冠 28 榆叶")
 	_check("whole crown omits zero leaves", panel._money(200) == "2 榆冠")
+	_check("negative net cash flow keeps its minus sign", panel._money(-135) == "-1 榆冠 35 榆叶")
 
 
 func _test_event_text_and_mobile_scroll(panel: Control) -> void:
