@@ -18,6 +18,8 @@ func _initialize() -> void:
 	_test_pause_resume_preserves_stage()
 	_test_snapshot_failure_retry()
 	_test_persist_failure_retry()
+	_test_ambiguous_persist_is_idempotent()
+	_test_restart_resumes_from_saved_watermark()
 	_test_queue_extension_and_duplicate_enqueue()
 	_test_restore_clears_runtime_queue()
 	_test_five_report_retention()
@@ -178,6 +180,55 @@ func _test_persist_failure_retry() -> void:
 	_check("persist failure retry resumes staged persist phase", bool(retry.ok) and bool(resumed.ok) and tail_calls >= 0 and scheduler.get_last_generated_day_index() == 1)
 	_check("failed report is retried idempotently before next date", persist_calls == [0, 0, 1])
 
+
+
+func _test_ambiguous_persist_is_idempotent() -> void:
+	_reset_fixtures()
+	var scheduler = _scheduler()
+	var durable_ids: Dictionary = {}
+	var calls := 0
+	var persist := func(payload: Dictionary) -> Dictionary:
+		calls += 1
+		var reports: Array = payload.get("reports", [])
+		var report_id := String(reports[0].get("report_id", "")) if not reports.is_empty() else ""
+		if not durable_ids.has(report_id):
+			durable_ids[report_id] = true
+			if calls == 1:
+				# 模拟存档已落盘，但调用方未收到成功确认。
+				return {"ok": false, "reason": "ack_lost"}
+		return {"ok": true}
+	scheduler.enqueue_day_settled(1, 1440, Callable(self, "_provide"), persist)
+	var guard := 0
+	while not bool(scheduler.get_status().awaiting_retry) and guard < 1000:
+		scheduler.process_one_step(16)
+		guard += 1
+	var retry := scheduler.retry()
+	var result := scheduler.process_one_step(16)
+	_check("ambiguous persistence acknowledgement requires explicit retry", bool(retry.ok) and bool(result.ok) and String(result.reason) == "completed")
+	_check("idempotent persistence stores one stable report id", durable_ids.size() == 1 and durable_ids.has("daily_report:0"))
+	_check("ambiguous persistence safely repeats callback once", calls == 2 and scheduler.get_last_generated_day_index() == 0)
+
+
+func _test_restart_resumes_from_saved_watermark() -> void:
+	_reset_fixtures()
+	var first_scheduler = _scheduler()
+	var saved := {"payload": {}}
+	var persist := func(payload: Dictionary) -> Dictionary:
+		saved.payload = payload
+		persist_calls.append(int(payload.get("last_generated_day_index", -1)))
+		return {"ok": true}
+	first_scheduler.enqueue_day_settled(3, 4320, Callable(self, "_provide"), persist)
+	var guard := 0
+	while first_scheduler.get_last_generated_day_index() < 0 and guard < 1000:
+		first_scheduler.process_one_step(16)
+		guard += 1
+	var restored_scheduler = _scheduler()
+	var restored := restored_scheduler.restore(saved.payload)
+	var queued := restored_scheduler.enqueue_day_settled(3, 4320, Callable(self, "_provide"), Callable(self, "_persist"))
+	_drain(restored_scheduler, 16)
+	_check("saved payload restores completed watermark", bool(restored.ok) and restored_scheduler.get_last_generated_day_index() == 2)
+	_check("restart only regenerates dates after durable watermark", bool(queued.ok) and provider_calls == [0, 1, 2] and persist_calls == [0, 1, 2])
+	_check("restart leaves exactly one report per day", restored_scheduler.get_history().size() == 3)
 
 func _test_queue_extension_and_duplicate_enqueue() -> void:
 	_reset_fixtures()
