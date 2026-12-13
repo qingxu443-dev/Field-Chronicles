@@ -1230,7 +1230,7 @@ func _food_row(item_id: String, count: int) -> HBoxContainer:
 func _build_facility() -> void:
 	title.text = "设施管理 · 水利"
 	var v := _make_scroll()
-	v.add_child(_hint("按住 E 操作水泵；松手停止。阀门可按 E 开关；右键/R 旋转预览，Esc 取消放置。"))
+	v.add_child(_hint("按住 E 操作水泵；松手停止。水泵可切到自动模式：田间缺水或水箱低于 35% 时自行启动，田间不缺水且水箱满 95% 时停机。阀门按 E 开关；右键/R 旋转预览，Esc 取消放置。"))
 	v.add_child(_section("建造水利设施"))
 	for def_id in WATER_DEF_IDS:
 		if BuildingManager.defs.has(def_id):
@@ -1414,6 +1414,15 @@ func _workshop_station_row(r: Dictionary) -> Control:
 	return row
 
 
+func _on_toggle_pump_auto(instance_id: String, currently_auto: bool) -> void:
+	var r := WaterNetwork.command_device(instance_id, "set_pump_auto", {"auto": not currently_auto})
+	if bool(r.get("ok", false)):
+		GameManager.notify("水泵已切到自动模式，田间缺水或水箱见底时自行启动" if not currently_auto else "水泵已切回手动模式")
+	else:
+		GameManager.notify(String(r.get("message", "切换失败")))
+	_rebuild()
+
+
 func _on_toggle_facility_enabled(instance_id: String, currently_enabled: bool) -> void:
 	var r := FacilityAdmin.set_enabled(instance_id, not currently_enabled)
 	GameManager.notify(String(r.get("message", "状态切换失败")))
@@ -1493,7 +1502,17 @@ func _facility_instance_row(inst: FacilityInstance) -> Control:
 	info.add_child(_hint("网络：%s" % (_short_network(nid) if nid != "" else "未接入")))
 	match role:
 		"pump":
-			info.add_child(_hint("手动泵：%s · 需在现场按住 E" % ("运行中" if WaterNetwork.pump_active(iid) else "未运行")))
+			var auto_on := WaterNetwork.pump_auto(iid)
+			var reason := WaterNetwork.pump_auto_reason(iid)
+			var state_text := "运行中" if WaterNetwork.pump_active(iid) else "未运行"
+			if auto_on:
+				info.add_child(_hint("自动模式：%s%s" % [
+					state_text, " · " + reason if reason != "" else ""]))
+			else:
+				info.add_child(_hint("手动泵：%s · 需在现场按住 E" % state_text))
+			var auto_btn := _btn("切到手动" if auto_on else "开启自动")
+			auto_btn.pressed.connect(_on_toggle_pump_auto.bind(iid, auto_on))
+			row.add_child(auto_btn)
 		"tank":
 			var st := WaterNetwork.get_device_connection_state(iid)
 			info.add_child(_hint("储水 %.2f / %.2f WU · 进水 %s · 出水 %s" % [

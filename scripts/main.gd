@@ -100,7 +100,7 @@ func _bootstrap() -> void:
 			print("[site] %s -> %s" % [pid, str(ConstructionManager.site_info(pid))])
 	if _has_arg("--facility-ui"):
 		# 调试机位：摆一组水利设施并打开设施面板，用于 UI 截图验收
-		BuildingManager.force_place_facility("water_pump", Vector2i(2, 8), 0)
+		var demo_pump := BuildingManager.force_place_facility("water_pump", Vector2i(2, 8), 0)
 		BuildingManager.force_place_facility("water_valve", Vector2i(3, 8), 0)
 		BuildingManager.force_place_facility("water_tank", Vector2i(8, 7), 0)
 		BuildingManager.force_place_facility("water_sprinkler", Vector2i(11, 10), 2)
@@ -110,6 +110,14 @@ func _bootstrap() -> void:
 		WaterNetwork.sync_all()
 		FacilityNetwork.sync_all()
 		WaterNetwork.rebuild_dirty_components()
+		# 自动灌溉截图机位：把演示水泵切到自动，面板上就能看到“自动模式”与原因文案。
+		if _has_arg("--auto-pump"):
+			WaterNetwork.set_pump_auto(demo_pump, true)
+			# 跑一个 tick，让面板显示真实的自动判定结果（开机原因），而不是空白的“未运行”。
+			WaterNetwork.settle_tick({
+				"tick_minutes": 10,
+				"world_minutes": TimeManager.get_world_minutes_total(),
+			})
 		player.position = WorldManager.cell_to_world(Vector2i(3, 10))
 		hud.call("open_panel", "facility")
 	var cam := player.get_node_or_null("Camera2D") as Camera2D
@@ -414,6 +422,18 @@ func _report_fps() -> void:
 
 
 func _capture_and_quit() -> void:
+	await get_tree().process_frame
+	if _has_arg("--panel-bottom") or _has_arg("--panel-scroll"):
+		# 截图辅助：滚动面板到指定位置（--panel-scroll=0.4），不带值时拉到底。
+		var ratio := 1.0
+		for a in OS.get_cmdline_user_args() + OS.get_cmdline_args():
+			if String(a).begins_with("--panel-scroll="):
+				ratio = clampf(float(String(a).split("=")[1]), 0.0, 1.0)
+		var panels: Control = hud.get("panels")
+		if panels != null:
+			for sc in panels.find_children("*", "ScrollContainer", true, false):
+				var bar := (sc as ScrollContainer).get_v_scroll_bar()
+				(sc as ScrollContainer).scroll_vertical = int(bar.max_value * ratio)
 	await get_tree().create_timer(1.2).timeout
 	await RenderingServer.frame_post_draw
 	var img := get_viewport().get_texture().get_image()

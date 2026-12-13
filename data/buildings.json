@@ -163,7 +163,14 @@
       "pump_mwu_per_tick": 9000,
       "source_id": "source_farm_well",
       "source_range": 2,
-      "manual": true
+      "manual": true,
+      "automation": {
+        "auto_available": true,
+        "auto_default": false,
+        "low_ratio": 0.35,
+        "high_ratio": 0.95,
+        "balance_note": "低/高水位阈值是待平衡参数，等待经济与灌溉节奏校准"
+      }
     },
     "save_policy": "instance",
     "performance_class": "water"

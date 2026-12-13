@@ -325,3 +325,12 @@
 - 测试：`test_claim_terminal` 36/0；market 125、market_patch 43、runner 156、save_safety 80、ui_smoke 93 全 0 失败。
 - Windows：`--quit-after 600` 窗口启动 exit 0，无 SCRIPT ERROR。
 - 未完成：不支持部分放弃、坏账未进报表 UI、无玩家侧申诉、ci.yml 未登记、Android 未验收。
+
+### 2026-12-13 自动灌溉（第七阶段）
+
+- 水泵新增 `auto` 模式：每个 10 分钟 tick 结算前判定，田间有缺水格或网络水位 < 35% 时启动，不缺水且水位 ≥ 95% 时停机，区间内滞回保持原状态。
+- 阈值写在 `data/buildings.json` → `water_pump.water.automation`（35% / 95% 标注为**待平衡参数**），可通过 `WaterNetwork.set_pump_auto()` 或 `command_device("set_pump_auto")` 开关。
+- 设施停用、耐久不足、水源失效三类硬门控直接停机，原因经 `pump_auto_reason()` 显示在设施管理面板与工坊台账；切回手动会立刻停机。
+- 水网存档 v2 → v3（`pump_states.<id>.auto`），老档缺字段按手动读入，不会因读档把泵点着。
+- 测试：`test_irrigation_auto` 56/0；water_network 68、water_save 28、water_valve 44、water_diagnostics 47、scheduler_facility 44、facility_durability 28、facility_interaction 25 全 0 失败。
+- 未完成：自动泵不耗油不耗电（动力设施未做）、水源无上限、无按天配额、无自动播种/收获、无 Windows 人工截图、ci.yml 未登记、Android 未验收。详见 `irrigation_auto_v1.md`。

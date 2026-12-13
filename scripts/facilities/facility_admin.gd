@@ -43,7 +43,12 @@ static func _water_detail(inst: FacilityInstance) -> String:
 	var role := WaterNetwork.device_role(inst)
 	match role:
 		"pump":
-			return "手动泵 · %s" % ("运行中" if WaterNetwork.pump_active(inst.instance_id) else "未运行")
+			var mode := "自动" if WaterNetwork.pump_auto(inst.instance_id) else "手动"
+			var running := "运行中" if WaterNetwork.pump_active(inst.instance_id) else "未运行"
+			var reason := WaterNetwork.pump_auto_reason(inst.instance_id)
+			if mode == "自动" and reason != "":
+				return "%s泵 · %s · %s" % [mode, running, reason]
+			return "%s泵 · %s" % [mode, running]
 		"tank":
 			var st := WaterNetwork.get_device_connection_state(inst.instance_id)
 			return "储水 %.2f / %.2f WU · 进水%s · 出水%s" % [
