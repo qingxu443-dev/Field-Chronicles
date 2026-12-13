@@ -22,6 +22,7 @@ var _atlas: Texture2D = null
 var _rects: Dictionary = {}
 var _atlas_meta: Dictionary = {}
 var _atlas_mismatch := false
+var _atlas_warned := false
 var _tile_set: TileSet = null
 var _interactables: Array = []
 ## D6：房间状态（家具 / 环境光）
@@ -98,7 +99,8 @@ func build(id: String) -> bool:
 	_build_walls()
 	_build_props()
 	_build_door()
-	if _atlas_mismatch:
+	if _atlas_mismatch and not _atlas_warned:
+		_atlas_warned = true
 		GameManager.notify("室内素材版本不一致：图集和清单不是同一次打包，建议整包重装")
 	_build_bounds()
 	_apply_room_state()
@@ -167,13 +169,21 @@ func _load_atlas() -> bool:
 		# 宽版家具（键名带 #wide）是 64×32 的整块图，不是一块 32×32 瓦片
 		var w := T * 2 if key.ends_with("#wide") else T
 		_rects[key] = Rect2(int(p[0]), int(p[1]), w, T)
-	# 图集指纹校验：png 和 json 必须来自同一次打包
+	# 图集指纹校验：png 和 json 必须来自同一次打包。
+	# 导出包里 png 已被转成 .ctex，FileAccess.get_md5 读到的不是源文件，必然不等，
+	# 所以只在编辑器里跑；运行时改用尺寸校验，避免手机上误报“素材版本不一致”。
 	var expect := String(_atlas_meta.get("atlas_md5", ""))
-	if expect != "":
+	if expect != "" and not OS.has_feature("template"):
 		var actual := FileAccess.get_md5(ATLAS_PATH)
 		_atlas_mismatch = actual != expect
 		if _atlas_mismatch:
 			push_error("[interior] 室内图集与清单版本不一致（png=%s / json=%s），请整包重装 art/ 目录" % [actual, expect])
+	var expect_size: Array = _atlas_meta.get("atlas_size", [])
+	if (not expect_size.is_empty()) and _atlas != null:
+		var tex_size := _atlas.get_size()
+		if int(expect_size[0]) != int(tex_size.x) or int(expect_size[1]) != int(tex_size.y):
+			_atlas_mismatch = true
+			push_error("[interior] 室内图集尺寸与清单不符（%s vs %s）" % [str(tex_size), str(expect_size)])
 	return true
 
 

@@ -54,6 +54,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		var mb := event as InputEventMouseButton
 		if mb.button_index == MOUSE_BUTTON_LEFT:
 			if mb.pressed:
+				if _touch_blocked(mb.position):
+					return
 				hold("use_tool")
 			else:
 				release("use_tool")
@@ -88,6 +90,16 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 ## 触屏“点一下”类动作：只发一次 pressed，不制造按住状态。
+## 触屏时摇杆区域会模拟出鼠标事件，这里把它挡掉，避免“移动”被当成“使用工具”。
+func _touch_blocked(pos: Vector2) -> bool:
+	if not (GameManager.touch_mode or DisplayServer.is_touchscreen_available()):
+		return false
+	var hud: Object = GameManager.hud
+	if hud == null or not hud.has_method("touch_blocks_world"):
+		return false
+	return bool(hud.call("touch_blocks_world", pos))
+
+
 func press(action: String) -> void:
 	action_pressed.emit(action)
 

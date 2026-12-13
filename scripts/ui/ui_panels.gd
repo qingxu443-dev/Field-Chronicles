@@ -37,12 +37,54 @@ var import_dialog: FileDialog
 func setup(host_ref: CanvasLayer) -> void:
 	host = host_ref
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	position = Vector2.ZERO
-	size = Vector2(1280, 720)
+	# 铺满视口：手机是 20:9 之类的宽屏，写死 1280×720 会只剩中间一块、四周留黑边
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	visible = false
 	_build_shell()
+	_fit_viewport()
+	var vp := get_viewport()
+	if vp != null and not vp.size_changed.is_connected(_on_viewport_resized):
+		vp.size_changed.connect(_on_viewport_resized)
 	if not KitchenManager.task_changed.is_connected(_on_kitchen_changed):
 		KitchenManager.task_changed.connect(_on_kitchen_changed)
+
+
+func _on_viewport_resized() -> void:
+	_fit_viewport()
+	if visible:
+		_layout_frame()
+
+
+## 遮罩铺满视口，面板居中并可随屏幕尺寸伸缩（2.2:1 的宽屏也能完整显示）
+func _fit_viewport() -> void:
+	if get_parent() is Control and (get_parent() as Control).size.x > 0:
+		# 挂在 UIRoot 下时跟着 UIRoot 走（它已扣掉刘海/手势条的安全区）
+		set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	if dim != null:
+		dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_layout_frame()
+
+
+## 可用的 UI 矩形：优先用父级（已扣安全区），没有父级就退回视口
+func _ui_rect_size() -> Vector2:
+	if get_parent() is Control:
+		var p := (get_parent() as Control).size
+		if p.x > 0 and p.y > 0:
+			return p
+	return get_viewport_rect().size
+
+
+func _layout_frame() -> void:
+	if frame == null:
+		return
+	var vp := _ui_rect_size()
+	var min_w := 936.0
+	var min_h := 560.0
+	var w := clampf(vp.x * 0.94, minf(min_w, vp.x), 1180.0)
+	var h := clampf(vp.y * 0.94, minf(min_h, vp.y), 700.0)
+	frame.custom_minimum_size = Vector2(min_w, min_h)
+	frame.size = Vector2(w, h)
+	frame.position = ((vp - Vector2(w, h)) * 0.5).round()
 
 
 func _on_kitchen_changed() -> void:
@@ -53,10 +95,10 @@ func _on_kitchen_changed() -> void:
 func _build_shell() -> void:
 	dim = ColorRect.new()
 	dim.color = Color(0.04, 0.05, 0.04, 0.55)
-	dim.position = Vector2.ZERO
-	dim.size = size
 	dim.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(dim)
+	# 遮罩必须铺满整个 UI 区，否则宽屏上右半边世界还是亮的，看着像"弹窗贴边"
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 	frame = PanelContainer.new()
 	frame.position = Vector2(172, 62)
@@ -103,6 +145,7 @@ func open(new_mode: String) -> void:
 	if visible and new_mode == mode:
 		close()
 		return
+	_fit_viewport()
 	var was_visible := visible
 	mode = new_mode
 	visible = true

@@ -17,6 +17,9 @@ var _late_remind_minute: int = -1
 
 func _ready() -> void:
 	randomize()
+	# 安卓：尽量让游戏铺满整块屏幕（内容仍会按安全区让开刘海和系统栏）
+	if OS.has_feature("android"):
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
 	_build_world()
 	_build_ui()
 	_bootstrap()
@@ -30,6 +33,11 @@ func _ready() -> void:
 	TimeManager.running = true
 	AudioManager.play_music("music.menu", 1.0)
 	AudioManager.set_ambience("menu", 1.0)
+	if _has_arg("--touch"):
+		# 桌面截图验收触屏 UI：强制打开摇杆与按钮
+		GameManager.touch_mode = true
+		if hud != null:
+			hud.call("set_touch_mode", true)
 	if OS.get_cmdline_user_args().has("--demo") or OS.get_cmdline_args().has("--demo"):
 		_setup_demo()
 	if _has_arg("--ui-market") or OS.get_environment("FC_UI_MARKET") == "1":
@@ -186,6 +194,9 @@ func _on_action(action: String) -> void:
 			if bool(r.get("ok", false)):
 				hud.call("update_hud")
 				hud.call("refresh_toolbar")
+		"cancel_placement":
+			if _placement_active():
+				facility_placement.call("cancel")
 		"cancel":
 			if _placement_active():
 				facility_placement.call("rotate_preview", 1)

@@ -143,10 +143,46 @@ func apply_visual_prefs() -> void:
 func _build_root() -> void:
 	root = Control.new()
 	root.name = "UIRoot"
-	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.theme = theme_res
 	add_child(root)
+	_apply_safe_area()
+	var vp := get_viewport()
+	if vp != null and not vp.size_changed.is_connected(_apply_safe_area):
+		vp.size_changed.connect(_apply_safe_area)
+
+
+## 刘海屏/挖孔屏/手势条：把整个 HUD 收进安全区，按钮不会被系统栏压住。
+## 桌面端没有这类问题，直接归零。
+func _apply_safe_area() -> void:
+	if root == null:
+		return
+	var ins := _safe_insets()
+	root.offset_left = ins.x
+	root.offset_top = ins.y
+	root.offset_right = -ins.z
+	root.offset_bottom = -ins.w
+
+
+func _safe_insets() -> Vector4:
+	if not (OS.has_feature("android") or OS.has_feature("ios")):
+		return Vector4.ZERO
+	var win := Vector2(DisplayServer.window_get_size())
+	var safe := DisplayServer.get_display_safe_area()
+	var vp := get_viewport().get_visible_rect().size
+	if win.x <= 0.0 or win.y <= 0.0 or safe.size.x <= 0 or vp.x <= 0.0:
+		return Vector4.ZERO
+	var sx := vp.x / win.x
+	var sy := vp.y / win.y
+	var left := maxf(float(safe.position.x) * sx, 0.0)
+	var top := maxf(float(safe.position.y) * sy, 0.0)
+	var right := maxf((win.x - float(safe.end.x)) * sx, 0.0)
+	var bottom := maxf((win.y - float(safe.end.y)) * sy, 0.0)
+	# 兜底：安全区读数异常（比如整屏都被判成不安全）时不缩进
+	if left + right >= vp.x * 0.5 or top + bottom >= vp.y * 0.5:
+		return Vector4.ZERO
+	return Vector4(left, top, right, bottom)
 
 
 func _build_top_bar() -> void:
@@ -311,6 +347,13 @@ func _build_panels() -> void:
 func toggle_map() -> void:
 	if map_view != null:
 		map_view.call("toggle")
+
+
+## 供 InputManager 判断：这点坐标是不是落在摇杆上（触屏移动不该触发用工具）
+func touch_blocks_world(pos: Vector2) -> bool:
+	if touch != null and touch.has_method("blocks_world_click"):
+		return bool(touch.call("blocks_world_click", pos))
+	return false
 
 
 func set_touch_mode(v: bool) -> void:
