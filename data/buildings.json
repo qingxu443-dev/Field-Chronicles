@@ -712,7 +712,7 @@
     "capabilities": [
       "processing"
     ],
-    "default_enabled": true,
+    "default_enabled": false,
     "save_policy": "instance",
     "simulation_profile": {
       "batch": true,
@@ -746,7 +746,7 @@
       "processing"
     ],
     "output_capacity": 20,
-    "default_enabled": true,
+    "default_enabled": false,
     "save_policy": "instance",
     "_note": "P3 保存加工：贴图暂借风车占位；生产由 ProductionManager 统一负责"
   },
@@ -772,7 +772,7 @@
       "processing"
     ],
     "output_capacity": 20,
-    "default_enabled": true,
+    "default_enabled": false,
     "save_policy": "instance",
     "_note": "P3 保存加工：贴图暂借风车占位；生产由 ProductionManager 统一负责"
   }
