@@ -206,7 +206,6 @@ func _test_ambiguous_persist_is_idempotent() -> void:
 	var result := scheduler.process_one_step(16)
 	_check("ambiguous persistence acknowledgement requires explicit retry", bool(retry.ok) and bool(result.ok) and String(result.reason) == "completed")
 	_check("idempotent persistence stores one stable report id", durable_ids.size() == 1 and durable_ids.has("daily_report:0"))
-	print("[daily-report-staged-scheduler-debug] ambiguous calls=%d watermark=%d result=%s" % [int(call_state.count), scheduler.get_last_generated_day_index(), result])
 	_check("ambiguous persistence safely repeats callback once", int(call_state.count) == 2 and scheduler.get_last_generated_day_index() == 0)
 
 
