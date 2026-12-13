@@ -9,6 +9,8 @@ func _initialize() -> void:
 	_gen_terrain()
 	_gen_soil()
 	_gen_crops()
+	_gen_item_icons()
+	_gen_shadows()
 	_gen_objects()
 	_gen_buildings()
 	_gen_player()
@@ -425,12 +427,142 @@ const CROP_ART := [
 ]
 
 func _gen_crops() -> void:
-	var im := new_img(T * 8, T * 5)
+	# Six rows are the shared crop-stage contract used by the runtime and art tests.
+	var im := new_img(T * 8, T * 6)
 	for c in 8:
 		var info: Dictionary = CROP_ART[c]
-		for s in 5:
+		for s in 6:
 			_crop_cell(im, c * T, s * T, c, s, info)
 	save(im, "crops.png")
+
+## Fallback inventory icons: deliberately simple, but every item/crop/seed ID
+## receives a stable atlas coordinate so clean clones remain fully navigable.
+func _gen_item_icons() -> void:
+	var ids: Array[String] = []
+	var items: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/items.json"))
+	if typeof(items) == TYPE_DICTIONARY:
+		for group in items.values():
+			for item in group:
+				var item_id := String(item.get("id", ""))
+				if not item_id.is_empty() and not ids.has(item_id):
+					ids.append(item_id)
+	var crops: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/crops.json"))
+	if typeof(crops) == TYPE_ARRAY:
+		for crop in crops:
+			var crop_id := String(crop.get("id", ""))
+			for prefix in ["crop_", "seed_"]:
+				var key := prefix + crop_id
+				if not crop_id.is_empty() and not ids.has(key):
+					ids.append(key)
+	var im := new_img(T * 8, T * 5)
+	var manifest: Dictionary = {}
+	for i in ids.size():
+		var col := i % 8
+		var row := int(i / 8)
+		_draw_fallback_item_icon(im, col * T, row * T, ids[i], i)
+		manifest[ids[i]] = [col * T, row * T]
+	save(im, "item_icons.png")
+	var file := FileAccess.open("res://art/item_icons.json", FileAccess.WRITE)
+	if file != null:
+		file.store_string(JSON.stringify(manifest, " "))
+		file.close()
+	else:
+		printerr("[gen] failed to write item_icons.json")
+
+func _draw_fallback_item_icon(im: Image, ox: int, oy: int, key: String, index: int) -> void:
+	var palette: Array[Color] = [
+		Color("#c98d4c"), Color("#d7b65e"), Color("#719b56"), Color("#b95d4e"),
+		Color("#8b765c"), Color("#7c9eaa"), Color("#a77b9b"), Color("#c7a77c")
+	]
+	var main: Color = palette[index % palette.size()]
+	var shade := main.darkened(0.28)
+	var light := main.lightened(0.24)
+	# Small ground shadow gives even the fallback icons a consistent baseline.
+	disc(im, ox + 16, oy + 27, 8, Color(0.08, 0.07, 0.05, 0.18))
+	if key.begins_with("seed_"):
+		for n in 5:
+			var sx := ox + 10 + (n % 3) * 5
+			var sy := oy + 13 + int(n / 3) * 6
+			disc(im, sx, sy, 2.0, main)
+			px(im, sx - 1, sy - 1, light)
+	elif key.begins_with("crop_"):
+		var crop_id := key.trim_prefix("crop_")
+		if crop_id.contains("lettuce"):
+			disc(im, ox + 16, oy + 16, 9, shade)
+			disc(im, ox + 15, oy + 14, 7, main)
+			disc(im, ox + 12, oy + 12, 3, light)
+		elif crop_id.contains("strawberry"):
+			for n in 3:
+				disc(im, ox + 10 + n * 6, oy + 17, 4, main)
+				px(im, ox + 10 + n * 6, oy + 12, Color("#5d8c45"))
+		elif crop_id.contains("tomato"):
+			disc(im, ox + 16, oy + 17, 8, main)
+			line(im, ox + 16, oy + 10, ox + 16, oy + 7, Color("#5d8c45"))
+			line(im, ox + 16, oy + 11, ox + 11, oy + 9, Color("#5d8c45"))
+		elif crop_id.contains("carrot"):
+			disc(im, ox + 16, oy + 12, 5, Color("#5d8c45"))
+			for n in 8:
+				px(im, ox + 13 + int(n / 3), oy + 16 + n, main.darkened(float(n) * 0.015))
+		else:
+			disc(im, ox + 16, oy + 17, 7, main)
+			disc(im, ox + 13, oy + 14, 3, light)
+			line(im, ox + 16, oy + 10, ox + 18, oy + 7, Color("#5d8c45"))
+	else:
+		match key:
+			"coin":
+				disc(im, ox + 16, oy + 16, 9, Color("#b78127"))
+				disc(im, ox + 16, oy + 15, 7, Color("#edc65d"))
+				rect(im, ox + 15, oy + 10, 2, 11, Color("#b78127"))
+			"hoe", "sickle", "watering_can":
+				line(im, ox + 12, oy + 25, ox + 19, oy + 8, Color("#805333"))
+				line(im, ox + 13, oy + 25, ox + 20, oy + 8, Color("#b17a45"))
+				rect(im, ox + 17, oy + 7, 9, 3, Color("#aeb8bb"))
+			"crate":
+				rect(im, ox + 7, oy + 10, 18, 16, main)
+				rect(im, ox + 7, oy + 10, 18, 3, light)
+				line(im, ox + 8, oy + 12, ox + 24, oy + 25, shade)
+				line(im, ox + 8, oy + 25, ox + 24, oy + 12, shade)
+			"timber", "plank":
+				rect(im, ox + 6, oy + 12, 20, 10, main)
+				rect(im, ox + 7, oy + 13, 18, 2, light)
+				line(im, ox + 9, oy + 20, ox + 22, oy + 20, shade)
+			"stone":
+				disc(im, ox + 16, oy + 17, 9, shade)
+				disc(im, ox + 14, oy + 14, 6, main)
+				px(im, ox + 12, oy + 12, light)
+			"flour", "seed_bag":
+				rect(im, ox + 9, oy + 11, 14, 15, Color("#d9c69f"))
+				rect(im, ox + 11, oy + 9, 10, 3, Color("#a8895f"))
+				rect(im, ox + 12, oy + 16, 8, 2, main)
+			"bread":
+				disc(im, ox + 16, oy + 18, 9, Color("#b97a3d"))
+				disc(im, ox + 15, oy + 15, 7, Color("#e3b56c"))
+			"jam":
+				rect(im, ox + 10, oy + 12, 12, 14, Color("#a84c55"))
+				rect(im, ox + 9, oy + 10, 14, 4, Color("#d8c6a1"))
+				rect(im, ox + 13, oy + 16, 6, 5, Color("#d98783"))
+			_:
+				rect(im, ox + 9, oy + 10, 14, 15, main)
+				rect(im, ox + 10, oy + 11, 12, 3, light)
+				rect(im, ox + 13, oy + 16, 6, 5, shade)
+
+func _gen_shadows() -> void:
+	var building := new_img(128, 48)
+	_draw_soft_ellipse(building, 64, 24, 62, 22, Color(0.05, 0.07, 0.04, 0.42))
+	save(building, "shadow_building.png")
+	var prop := new_img(32, 16)
+	_draw_soft_ellipse(prop, 16, 8, 15, 7, Color(0.05, 0.07, 0.04, 0.34))
+	save(prop, "shadow_prop.png")
+
+func _draw_soft_ellipse(im: Image, cx: int, cy: int, rx: int, ry: int, color: Color) -> void:
+	for y in range(cy - ry, cy + ry + 1):
+		for x in range(cx - rx, cx + rx + 1):
+			var nx := float(x - cx) / float(maxi(rx, 1))
+			var ny := float(y - cy) / float(maxi(ry, 1))
+			var d := nx * nx + ny * ny
+			if d <= 1.0:
+				var edge_fade := 1.0 - smoothstep(0.55, 1.0, d)
+				px(im, x, y, Color(color.r, color.g, color.b, color.a * edge_fade))
 
 func _crop_cell(im: Image, ox: int, oy: int, crop: int, stage: int, info: Dictionary) -> void:
 	var rng := RandomNumberGenerator.new()
