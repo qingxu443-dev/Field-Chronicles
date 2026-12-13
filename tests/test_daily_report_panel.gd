@@ -20,6 +20,7 @@ func _run() -> void:
 	_test_selection_and_refresh(panel)
 	_test_current_orders_are_live_separate_data(panel)
 	_test_currency_format(panel)
+	_test_event_text_and_mobile_scroll(panel)
 	panel.queue_free()
 	print("[daily-report-panel] PASS %d / FAIL %d" % [passed, failed])
 	quit(0 if failed == 0 else 1)
@@ -90,3 +91,14 @@ func _test_current_orders_are_live_separate_data(panel: Control) -> void:
 func _test_currency_format(panel: Control) -> void:
 	_check("currency uses crowns and leaves consistently", panel._money(128) == "1 榆冠 28 榆叶")
 	_check("whole crown omits zero leaves", panel._money(200) == "2 榆冠")
+
+
+func _test_event_text_and_mobile_scroll(panel: Control) -> void:
+	var lines := panel._event_lines([
+		{"message_key": "harvest_first", "display_text": "第一次收获番茄 ×4"},
+		{"message_key": "research_done"},
+	])
+	_check("journal description is displayed as readable text", String(lines[0]) == "第一次收获番茄 ×4")
+	_check("unknown event safely falls back to its message key", String(lines[1]) == "research_done")
+	_check("report list has its own scroll container", panel._sidebar_scroll is ScrollContainer)
+	_check("detail view has horizontal scrolling disabled", panel._detail_scroll.horizontal_scroll_mode == ScrollContainer.SCROLL_MODE_DISABLED)
