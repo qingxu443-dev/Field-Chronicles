@@ -108,6 +108,18 @@ func _test_event_text_and_mobile_scroll(panel: Control) -> void:
 	_check("detail view has horizontal scrolling disabled", panel._detail_scroll.horizontal_scroll_mode == ScrollContainer.SCROLL_MODE_DISABLED)
 
 
+func _test_data_quality_warning(panel: Control) -> void:
+	var lines: Array = panel._data_quality_lines({
+		"status": "partial",
+		"sources": {
+			"market_trade_entries": {"status": "partial", "count": 200, "warning": "市场交易日志达到容量上限，较早记录可能缺失。"},
+		},
+		"warnings": ["市场交易日志达到容量上限，较早记录可能缺失。"],
+	})
+	_check("capacity warning is visible in report data quality section", lines.size() == 1 and String(lines[0]).contains("较早记录可能缺失"))
+	_check("unknown data quality never claims no missing data", String(panel._data_quality_lines({})[0]).contains("未知"))
+
+
 func _test_transaction_signs(panel: Control) -> void:
 	var lines: Array = panel._transaction_lines([
 		{"reason": "stall_sale", "delta_alf": 128},
