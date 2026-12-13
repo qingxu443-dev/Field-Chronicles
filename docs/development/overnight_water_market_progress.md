@@ -197,3 +197,32 @@
 | Windows 本地 GUI | 工具通道异常，未执行 | 待实机验收 |
 | Windows CI headless | run 49061091980（27e469c）：boot + 全量 Linux/Windows 均通过；Windows 5 核心套件 111/0 | 通过 |
 | Android 实机 | 无 SDK/设备 | 待实机验收 |
+
+
+## 2026-12-13 续开发补记（HEAD `b96d06e`）
+
+### 已完成并推送
+
+- 多商品批量交易：`29210b4`，`test_market_batch` 52/0。
+- 雇员每日服务吞吐：`ac76e2c`，`test_market_service` 25/0。
+- 合同宽限/利息/争议/信用恢复/连续履约：`72dd4d4`，`test_contract_dispute` 31/0。
+- 工坊管理站：`6308305`，`test_workshop_station` 30/0。
+- 设施耐久、日磨损、故障停机、检修材料、工坊生产联动：`b3757f4`，`test_facility_durability` 28/0。
+- 水网 12 类统一诊断：`7df3ee3`，`test_water_diagnostics` 47/0。
+- ARTGEN 预览生成管线：`638eaea`，`test_artgen_config` 18/0、`test_artgen_pipeline` 46/0。
+- 全量 Linux bootstrap（`--skip-art`）：退出码 0；新增耐久、水网诊断、ARTGEN 输出确定性测试。
+- Windows CI run 49074791585（`638eaea`）：Linux 与 Windows 作业均成功；Windows 16 个核心套件全部 0 失败，boot smoke 通过。
+- Windows CI run（`b96d06e`）：已加入 ARTGEN 两套脚本测试，结果见 GitHub Actions。
+
+### 仍未完成
+
+- **Windows 本地 GUI 实机：未执行。** 本机 PowerShell、Read、Glob、omni_device_use 均返回 `agent_id is present...` / `agent_id_on_legacy_route`，没有命令或 GUI 操作实际执行；不能把 Windows CI headless 声称成本地 GUI 通过。
+- Android：`export_presets.cfg` 已有 Android preset（0.6.8 / code 68），但无 SDK/设备，未导出 APK、未真机验收。
+- 多水源压力/优先级、管道堵塞事件源、ARTGEN 更多生成器与正式素材审批。
+- 经济/耐久/水网数值仍为集中配置的待平衡参数。
+
+### 验收口径
+
+- 自动化通过：上述全部套件，以及 Linux/Windows CI。
+- Windows 实机（本地 GUI）：未通过（工具通道阻塞）。
+- Android 实机：未开始。
