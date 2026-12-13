@@ -30,6 +30,7 @@ static func adapt(report_day_index: int, snapshots: Dictionary) -> Dictionary:
 			"market_changes": market_changes,
 			"events": events,
 			"orders": _map_orders(orders),
+			"data_quality": _build_data_quality(snapshots.source_quality),
 		},
 		"reason": "adapted",
 	}
