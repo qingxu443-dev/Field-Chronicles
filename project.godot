@@ -31,6 +31,7 @@ FacilitySimulationService="*res://scripts/facilities/facility_simulation_service
 WaterNetwork="*res://scripts/water/water_network.gd"
 ConstructionManager="*res://scripts/systems/construction_manager.gd"
 CraftingManager="*res://scripts/systems/crafting_manager.gd"
+WorkshopManager="*res://scripts/systems/workshop_manager.gd"
 FacilityDurability="*res://scripts/facilities/facility_durability.gd"
 GameManager="*res://scripts/core/game_manager.gd"
 SimulationScheduler="*res://scripts/core/simulation_scheduler.gd"

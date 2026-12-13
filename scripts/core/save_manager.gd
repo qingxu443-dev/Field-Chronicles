@@ -19,7 +19,7 @@ signal saved(slot: int)
 signal deleted(slot: int)
 signal loaded(slot: int)
 
-const SAVE_VERSION := 14
+const SAVE_VERSION := 15
 ## 支持从哪些旧版本迁移（低于此版本一律当 v1 处理）
 const MIN_MIGRATABLE_VERSION := 1
 const SAVE_DIR := "user://saves"
@@ -148,6 +148,8 @@ func _collect() -> Dictionary:
 		"environment": InteriorEnvironment.serialize(),
 		# D12：施工订单（备料/施工中/已完成）+ 工坊加工队列与待领取成品
 		"construction": ConstructionManager.serialize(),
+		# 工坊阶段（W0–W4）：只有等级这一份权威状态，施工记录仍由 construction 块保存
+		"workshop": WorkshopManager.serialize(),
 		"crafting": CraftingManager.serialize(),
 		# D16：野外树石的已清理格子（捡走的石头、清掉的树不会重新长出来）
 		"world_objects": WorldObjectManager.serialize(),
@@ -298,6 +300,18 @@ func _migrate_step(data: Dictionary, from_version: int) -> Dictionary:
 			out = _migrate_12_to_13(out)
 		13:
 			out = _migrate_13_to_14(out)
+		14:
+			out = _migrate_14_to_15(out)
+	return out
+
+
+## v14 → v15：补 workshop 块（工坊阶段 W0–W4）。老档按「工坊还在 W0」初始化；
+## 如果老档已经完成了升级工程，ConstructionManager.reconcile() 会把等级补上来，不重置。
+func _migrate_14_to_15(data: Dictionary) -> Dictionary:
+	var out: Dictionary = data.duplicate(true)
+	if not out.has("workshop"):
+		out["workshop"] = {"version": 1, "level": 0}
+	out["version"] = 15
 	return out
 
 
@@ -647,7 +661,7 @@ func validate_save_data(data: Dictionary) -> Dictionary:
 			return _res(false, CODE_DATA_INVALID, "资金字段类型错误")
 		if float(eco["money"]) < 0.0 or float(eco["money"]) > 1000000000.0:
 			return _res(false, CODE_DATA_INVALID, "资金数值越界")
-	for optional in ["containers", "room_state", "weather", "kitchen", "batches", "npcs", "journal", "codex", "research", "pets", "market", "environment", "construction", "crafting", "world_objects", "tool_states", "hotbar", "water", "facility_operations"]:
+	for optional in ["containers", "room_state", "weather", "kitchen", "batches", "npcs", "journal", "codex", "research", "pets", "market", "environment", "construction", "crafting", "workshop", "world_objects", "tool_states", "hotbar", "water", "facility_operations"]:
 		if data.has(optional) and typeof(data[optional]) != TYPE_DICTIONARY:
 			return _res(false, CODE_DATA_INVALID, "存档数据块类型错误：%s" % optional, {"key": optional})
 	return _res(true, CODE_OK, "")
@@ -710,6 +724,8 @@ func apply_save_data(data: Dictionary) -> Dictionary:
 	# D12：施工订单与加工队列（老档没有时为空，并把已扩建/已落位的工程补记为完工）
 	WorldObjectManager.deserialize(data.get("world_objects", {}))
 	ConstructionManager.deserialize(data.get("construction", {}))
+	# 工坊等级必须先于施工对账读入，reconcile 只做「只前进」的补齐
+	WorkshopManager.deserialize(data.get("workshop", {}))
 	ConstructionManager.reconcile()
 	CraftingManager.deserialize(data.get("crafting", {}))
 	# D18：工具状态与快捷栏（必须在 InventoryManager 之后，种子引用要按真实背包校验）
@@ -867,6 +883,8 @@ func start_new_game() -> void:
 	MarketManager.reset()
 	# D11：新游戏灯全亮、农舍未扩建
 	InteriorEnvironment.reset()
+	# D19：新游戏工坊回到 W0（未建成时不谈等级，建成后即为 W0）
+	WorkshopManager.reset()
 	InventoryManager.add_item("seed_wheat", 6)
 	InventoryManager.add_item("seed_carrot", 4)
 	InventoryManager.add_item("seed_lettuce", 4)

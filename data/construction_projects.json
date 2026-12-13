@@ -126,6 +126,37 @@
         ]
       },
       "worker": "artisan"
+    },
+    {
+      "id": "workshop_upgrade_w1",
+      "name": "木工区",
+      "category": "workshop",
+      "desc": "在工坊里加一张木工工作台和锯架，解锁木箱与木凳这类成件木活。成本与工期为待平衡参数。",
+      "cost": 800,
+      "materials": [
+        {
+          "item": "timber",
+          "need": 10
+        },
+        {
+          "item": "plank",
+          "need": 4
+        }
+      ],
+      "difficulty": "D1",
+      "base_days": 1.0,
+      "workload": 1,
+      "material_tier": 1,
+      "min_days": 1,
+      "max_days": 2,
+      "requires": [
+        "workshop_build"
+      ],
+      "effect": {
+        "type": "workshop_upgrade",
+        "level": 1
+      },
+      "worker": "artisan"
     }
   ]
 }

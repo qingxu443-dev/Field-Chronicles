@@ -156,6 +156,8 @@ func _build() -> void:
 		"save": _build_save()
 		"facility": _build_facility()
 		"workshop_station": _build_workshop_station()
+		"workshop_upgrade": _build_workshop_upgrade()
+		"workshop_craft": _build_workshop_craft()
 		"water_diagnostics": _build_water_diagnostics()
 		"dialogue": _build_dialogue()
 
@@ -523,6 +525,8 @@ func _build_expand() -> void:
 		"农舍（东厢）" if int(st.get("level", 0)) >= 1 else "农舍",
 		int(cur[0]), int(cur[1]), int(st.get("level", 0)), int(st.get("max_level", 1)),
 		InteriorEnvironment.theme_name()]))
+	if BuildingManager.is_placed("workshop"):
+		v.add_child(_hint("工坊阶段：%s · 升级工程也在下面的施工订单里（木工区、石材区……）" % WorkshopManager.level_label()))
 
 	v.add_child(HSeparator.new())
 	v.add_child(_section("施工订单"))
@@ -674,9 +678,114 @@ func _on_claim_refunds() -> void:
 func _build_craft() -> void:
 	title.text = "工坊 · 木工台"
 	var v := _make_scroll()
+	_craft_body(v)
+
+
+## 工坊管理站的「材料加工」页签：同一份木工台内容，入口不同
+func _build_workshop_craft() -> void:
+	title.text = "工坊管理站 · 材料加工"
+	var v := _make_scroll()
+	v.add_child(_workshop_tabs("craft"))
+	_craft_body(v)
+
+
+## 工坊页签：设施台账 / 工坊升级 / 材料加工 / 施工订单
+func _workshop_tabs(active: String) -> Control:
+	var hb := HBoxContainer.new()
+	hb.add_theme_constant_override("separation", 6)
+	var tabs := [
+		["facility", "设施台账", "workshop_station"],
+		["upgrade", "工坊升级", "workshop_upgrade"],
+		["craft", "材料加工", "workshop_craft"],
+	]
+	for raw in tabs:
+		var row: Array = raw
+		var b := _btn(String(row[1]))
+		var on := String(row[0]) == active
+		b.disabled = on
+		b.pressed.connect(func() -> void:
+			mode = String(row[2])
+			_rebuild())
+		hb.add_child(b)
+	var sp := Control.new()
+	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hb.add_child(sp)
+	var eb := _btn("施工订单")
+	eb.pressed.connect(func() -> void:
+		mode = "expand"
+		_rebuild())
+	hb.add_child(eb)
+	return hb
+
+
+## 工坊升级：当前阶段 + W0–W4 阶段表 + 可接的升级工程
+func _build_workshop_upgrade() -> void:
+	title.text = "工坊管理站 · 工坊升级"
+	var v := _make_scroll()
+	v.add_child(_workshop_tabs("upgrade"))
 	if not BuildingManager.is_placed("workshop"):
-		body.add_child(_empty_state("工坊还没建好", "在「扩建与工坊」里接下工坊工程，备好 %s 和木料×18 就能动工。" % EconomyManager.format_money(1500)))
+		v.add_child(_empty_state("工坊还没建好", "先在「扩建与工坊」里接下工坊工程：备好材料、开工、等工期结束。"))
 		return
+	v.add_child(_section("当前阶段"))
+	v.add_child(_hint("阶段：%s" % WorkshopManager.level_label()))
+	var stations := WorkshopManager.unlocked_stations()
+	if not stations.is_empty():
+		v.add_child(_hint("已解锁设备：%s" % "、".join(stations)))
+	var nxt := WorkshopManager.level + 1
+	if WorkshopManager.stage_def(nxt).is_empty():
+		v.add_child(_hint("已经是当前配置的最高阶段。"))
+	else:
+		v.add_child(_hint("下一阶段：W%d %s" % [nxt, WorkshopManager.level_name(nxt)]))
+
+	v.add_child(HSeparator.new())
+	v.add_child(_section("阶段表"))
+	for raw in WorkshopManager.stage_list():
+		var st: Dictionary = raw
+		var lv := int(st.get("level", 0))
+		var card := PanelContainer.new()
+		card.theme_type_variation = "SlotCard"
+		var cv := VBoxContainer.new()
+		cv.add_theme_constant_override("separation", 3)
+		card.add_child(cv)
+		var head := HBoxContainer.new()
+		head.add_child(_label("W%d %s" % [lv, String(st.get("name", ""))], 18))
+		var sp := Control.new()
+		sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		head.add_child(sp)
+		var state := "当前阶段" if lv == WorkshopManager.level else ("已完成" if lv < WorkshopManager.level else "未解锁")
+		if not bool(st.get("enabled", false)):
+			state = "暂未开放"
+		head.add_child(_label(state, 15))
+		cv.add_child(head)
+		cv.add_child(_hint(String(st.get("desc", ""))))
+		var unlocks: Array = []
+		for rid in st.get("recipes", []):
+			unlocks.append(String(CraftingManager.recipe(String(rid)).get("name", rid)))
+		if not unlocks.is_empty():
+			cv.add_child(_hint("新增配方：%s" % "、".join(unlocks)))
+		if not bool(st.get("enabled", false)):
+			cv.add_child(_hint("未开放原因：%s" % String(st.get("locked_reason", ""))))
+		v.add_child(card)
+
+	v.add_child(HSeparator.new())
+	v.add_child(_section("升级工程"))
+	var any := false
+	for pid in ConstructionManager.project_order:
+		var eff: Dictionary = ConstructionManager.project(String(pid)).get("effect", {})
+		if String(eff.get("type", "")) != "workshop_upgrade":
+			continue
+		any = true
+		v.add_child(_project_card(String(pid)))
+	if not any:
+		v.add_child(_hint("当前没有可接的工坊升级工程。"))
+
+
+## 木工台主体：工坊面板与管理站「材料加工」共用
+func _craft_body(v: Node) -> void:
+	if not BuildingManager.is_placed("workshop"):
+		v.add_child(_empty_state("工坊还没建好", "在「扩建与工坊」里接下工坊工程，备好 %s 和木料×18 就能动工。" % EconomyManager.format_money(1500)))
+		return
+	v.add_child(_hint("当前阶段：%s（在「工坊升级」里提升阶段可解锁更多配方）" % WorkshopManager.level_label()))
 	v.add_child(_section("木工台"))
 	v.add_child(_hint(CraftingManager.progress_text()))
 	var queue := CraftingManager.queue_size()
@@ -1205,6 +1314,7 @@ func _water_issue_card(issue: Dictionary) -> Control:
 func _build_workshop_station() -> void:
 	title.text = "工坊管理站 · 设施台账"
 	var v := _make_scroll()
+	v.add_child(_workshop_tabs("facility"))
 	v.add_child(_hint("管理站在工坊规划桌旁：这里统一查看设施状态、位置、网络、产能与统计，并可停用/启用或检修。"))
 	var st := FacilityAdmin.stats()
 	v.add_child(_section("总览"))

@@ -58,7 +58,26 @@ func is_unlocked(rid: String) -> bool:
 	if r.is_empty():
 		return false
 	var need := String(r.get("requires_building", ""))
-	return need == "" or BuildingManager.is_placed(need)
+	if need != "" and not BuildingManager.is_placed(need):
+		return false
+	# 工坊阶段门槛（W1 木工区之后才有成件木活）
+	if WorkshopManager != null and not WorkshopManager.recipe_level_ok(r):
+		return false
+	return true
+
+
+## 为什么这个配方现在做不了：给 UI 显示具体原因，而不是只有灰按钮
+func lock_reason(rid: String) -> String:
+	var r := recipe(rid)
+	if r.is_empty():
+		return "没有这个配方"
+	var need := String(r.get("requires_building", ""))
+	if need != "" and not BuildingManager.is_placed(need):
+		return "得先盖好工坊"
+	if WorkshopManager != null and not WorkshopManager.recipe_level_ok(r):
+		return "需要工坊升级到 W%d（%s）" % [
+			int(r.get("requires_level", 0)), WorkshopManager.level_name(int(r.get("requires_level", 0)))]
+	return ""
 
 
 func active_task() -> Dictionary:
@@ -84,7 +103,8 @@ func can_start(rid: String) -> Dictionary:
 	if r.is_empty():
 		return {"ok": false, "message": "没有这个配方"}
 	if not is_unlocked(rid):
-		return {"ok": false, "message": "得先盖好工坊"}
+		var why := lock_reason(rid)
+		return {"ok": false, "message": why if why != "" else "这个配方现在做不了"}
 	var rb := String(r.get("requires_building", ""))
 	if rb != "" and not FacilityDurability.is_building_operational(rb):
 		return {"ok": false, "message": "%s当前停用或故障，先到工坊管理站检修" % rb}

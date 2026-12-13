@@ -266,3 +266,14 @@
 - 雷暴闪光峰值 0.5 → 0.20（整屏发白问题），并新增折线闪电主干（Line2D），静态截图也能看出打闪。
 - `--lightning` 调试机位改为停在余光亮度，不再整屏白。
 - `test_weather_visual` 增至 71 项：新增雷声已登记 / CC0 授权 / 文件存在、闪光峰值 ≤0.35 三条断言。
+
+### 2026-12-13 工坊升级 W0–W4（第一阶段）
+
+- 新增 `data/workshop_upgrades.json`（W0–W4 阶段表）与 `WorkshopManager`（autoload）：
+  等级只前进，完工由 `ConstructionManager._complete()` 的 `workshop_upgrade` 效果推进。
+- 施工工程新增 `workshop_upgrade_w1`（木工区）：800 ALF + 木料×10 + 木板×4，D1 → 1800 分钟。
+- 配方加 `requires_level`；新增「做木凳」（木板×2 → 木凳×1，需 W1）。`lock_reason()` 分开说明「没建工坊」与「需要 W1」。
+- 工坊管理站新增页签：设施台账 / 工坊升级 / 材料加工 / 施工订单；木工台内容抽 `_craft_body` 复用。
+- 存档升至 **v15**（`workshop` 块 + `_migrate_14_to_15`），读档顺序先等级后施工对账。
+- 测试：`test_workshop_upgrade` 76/0；回归 construction 83、migration 35、save_safety 80、ui_smoke 93、runner 156、market 125 等全 0 失败。
+- 未完成：W2 石材区 / W3 金属区 / W4 精密工区只有配置与缺口说明（缺石砖、铁锭、玻璃链），不接单；设备无产能加成；Android 未验收；`ci.yml` 仍因 PAT 缺 workflow scope 推不上去。
