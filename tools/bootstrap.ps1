@@ -47,11 +47,21 @@ Remove-Item "$root\bootstrap-preflight.log","$root\bootstrap-preflight.err" -Err
 
 $generatorLog = "$root\bootstrap-generator.log"
 $generatorErr = "$root\bootstrap-generator.err"
-if (Test-Path "$root\assets\packs") {
+$requiredPackNames = @("core", "seasons", "orchard", "forest", "house")
+$readyPackNames = @()
+foreach ($packName in $requiredPackNames) {
+    $packPath = Join-Path $root ("assets\packs\" + $packName + "\native")
+    if ((Test-Path $packPath) -and (Get-ChildItem -Path $packPath -Filter "*.png" -File -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1)) {
+        $readyPackNames += $packName
+    }
+}
+$hasCompletePacks = ($readyPackNames.Count -eq $requiredPackNames.Count)
+
+if ($hasCompletePacks) {
     Write-Host "[bootstrap] 1/2 打包正式素材（assets/packs 已就位）..."
     $gen = Start-Process -FilePath $exe -ArgumentList @("--headless", "--path", $root, "-s", "tools/pack_assets.gd") -PassThru -NoNewWindow -RedirectStandardOutput $generatorLog -RedirectStandardError $generatorErr
 } else {
-    Write-Host "[bootstrap] 1/2 生成程序化占位资源（未找到 assets/packs）..."
+    Write-Host ("[bootstrap] 1/2 生成程序化占位资源（素材包不完整；已就绪 " + ($readyPackNames -join ",") + "）...")
     $gen = Start-Process -FilePath $exe -ArgumentList @("--headless", "--path", $root, "-s", "tools/gen_assets.gd") -PassThru -NoNewWindow -RedirectStandardOutput $generatorLog -RedirectStandardError $generatorErr
 }
 if (-not $gen.WaitForExit(180000)) { $gen.Kill(); throw "美术资源生成超时 180s" }
