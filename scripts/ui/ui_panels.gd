@@ -49,6 +49,8 @@ func setup(host_ref: CanvasLayer) -> void:
 		vp.size_changed.connect(_on_viewport_resized)
 	if not KitchenManager.task_changed.is_connected(_on_kitchen_changed):
 		KitchenManager.task_changed.connect(_on_kitchen_changed)
+	if not DailyReportManager.reports_changed.is_connected(_on_daily_reports_changed):
+		DailyReportManager.reports_changed.connect(_on_daily_reports_changed)
 
 
 func _on_viewport_resized() -> void:
@@ -87,6 +89,11 @@ func _layout_frame() -> void:
 	frame.custom_minimum_size = Vector2(min_w, min_h)
 	frame.size = Vector2(w, h)
 	frame.position = ((vp - Vector2(w, h)) * 0.5).round()
+
+
+func _on_daily_reports_changed() -> void:
+	if visible and mode == "daily_report" and _daily_report_view != null:
+		_daily_report_view.set_reports(DailyReportManager.get_history(), DailyReportManager.current_orders())
 
 
 func _on_kitchen_changed() -> void:
