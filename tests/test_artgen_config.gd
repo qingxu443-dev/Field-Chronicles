@@ -10,6 +10,7 @@ func _initialize() -> void:
 	_test_valid_profile_and_recipe()
 	_test_profile_rejects_unknown_fields()
 	_test_profile_rejects_invalid_palette()
+	_test_integer_validation_accepts_integral_json_numbers()
 	_test_recipe_rejects_unsafe_output_root()
 	_test_recipe_rejects_duplicate_outputs()
 	_test_recipe_rejects_unfixed_seed()
@@ -38,6 +39,16 @@ func _test_profile_rejects_invalid_palette() -> void:
 	var data: Dictionary = result["data"].duplicate(true)
 	data["palette"]["grass"] = "green"
 	_check("profile rejects invalid HEX colors", not ConfigLoader.validate_profile(data).is_empty())
+
+
+func _test_integer_validation_accepts_integral_json_numbers() -> void:
+	var profile := ConfigLoader.load_profile("res://tools/art_generation/profiles/cozy_farm.json")
+	var data: Dictionary = profile["data"].duplicate(true)
+	for key in ["schema_version", "profile_version", "base_tile_px", "large_object_cell_px", "shading_steps", "pixel_cluster_scale"]:
+		data[key] = float(data[key])
+	_check("integral JSON numbers are accepted", ConfigLoader.validate_profile(data).is_empty())
+	data["base_tile_px"] = 32.5
+	_check("fractional numbers are rejected for integer fields", not ConfigLoader.validate_profile(data).is_empty())
 
 
 func _test_recipe_rejects_unsafe_output_root() -> void:
