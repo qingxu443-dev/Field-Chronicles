@@ -2,11 +2,16 @@ extends RefCounted
 ## Deterministic terrain atlas generator used by ARTGEN's allowlisted runner.
 ## Writes only beneath the recipe's validated artgen_preview output root.
 
+const ProfileModel = preload("res://tools/art_generation/core/artgen_profile.gd")
 const TILE_PX := 32
 const GENERATOR_ID := "terrain_atlas"
 const GENERATOR_VERSION := "1.0.0"
 
 static func generate(profile: Dictionary, recipe: Dictionary) -> Dictionary:
+	var profile_result: Dictionary = ProfileModel.create(profile)
+	if not profile_result.get("ok", false):
+		return {"ok": false, "errors": profile_result.get("errors", [])}
+	var profile_model = profile_result["profile"]
 	var parameters: Dictionary = recipe.get("parameters", {})
 	var columns := int(parameters.get("atlas_columns", 8))
 	var rows := int(parameters.get("atlas_rows", 4))
@@ -23,8 +28,6 @@ static func generate(profile: Dictionary, recipe: Dictionary) -> Dictionary:
 	if mkdir_error != OK and mkdir_error != ERR_ALREADY_EXISTS:
 		return {"ok": false, "errors": ["Could not create preview directory: %s" % error_string(mkdir_error)]}
 
-	var palette: Dictionary = profile.get("palette", {})
-	var seasonal: Dictionary = profile.get("seasonal_palette_overrides", {})
 	var seed_value := int(recipe.get("seed", 0))
 	var outputs: Array[Dictionary] = []
 	var names: Array = recipe.get("outputs", [])
@@ -34,10 +37,7 @@ static func generate(profile: Dictionary, recipe: Dictionary) -> Dictionary:
 
 	for index in seasons.size():
 		var season: String = String(seasons[index])
-		var colors := palette.duplicate(true)
-		var overrides: Dictionary = seasonal.get(season, {})
-		for key in overrides:
-			colors[key] = overrides[key]
+		var colors: Dictionary = profile_model.get_palette(season)
 		var image := _build_atlas(colors, seed_value + index * 100003, profile)
 		var filename := String(names[index])
 		var absolute_path := output_dir.path_join(filename)
@@ -58,19 +58,14 @@ static func generate(profile: Dictionary, recipe: Dictionary) -> Dictionary:
 		"generator_version": GENERATOR_VERSION,
 		"recipe_id": recipe.get("recipe_id", ""),
 		"recipe_version": recipe.get("recipe_version", 0),
-		"profile_id": profile.get("profile_id", ""),
-		"profile_version": profile.get("profile_version", 0),
+		"profile_id": profile_model.get_profile_id(),
+		"profile_version": profile_model.get_profile_version(),
+		"profile_schema_version": profile_model.get_schema_version(),
 		"seed": seed_value,
 		"tile_px": TILE_PX,
 		"atlas_columns": columns,
 		"atlas_rows": rows,
-		"style": {
-			"outline_mode": profile.get("outline_mode", "soft_dark"),
-			"contrast": profile.get("contrast", "medium"),
-			"shading_steps": profile.get("shading_steps", 3),
-			"texture_density": profile.get("texture_density", 0.35),
-			"pixel_cluster_scale": profile.get("pixel_cluster_scale", 2)
-		},
+		"style": profile_model.get_style(),
 		"outputs": outputs
 	}
 	var manifest_path := output_dir.path_join("artgen_manifest.json")
