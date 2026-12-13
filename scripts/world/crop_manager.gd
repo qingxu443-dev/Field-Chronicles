@@ -105,15 +105,17 @@ func temperature_factor(def: Dictionary, temp: float) -> float:
 func moisture_factor(cell_obj, def: Dictionary) -> float:
 	var need := float(def.get("water_need", 0.45))
 	var ratio: float = float(cell_obj.moisture) / maxf(need, 0.05)
+	var base := 1.0
 	if ratio < 0.35:
-		return 0.2
-	if ratio < 0.7:
-		return 0.55
-	if ratio < 1.0:
-		return 0.85
-	if cell_obj.moisture > 0.96 and cell_obj.soil_type == "clay":
-		return 0.8
-	return 1.0
+		base = 0.2
+	elif ratio < 0.7:
+		base = 0.55
+	elif ratio < 1.0:
+		base = 0.85
+	elif cell_obj.moisture > 0.96 and cell_obj.soil_type == "clay":
+		base = 0.8
+	var wf := float(cell_obj.variety_water_factor) if cell_obj != null else 1.0
+	return minf(base * wf, 1.05)
 
 
 ## 单个格子本次 tick 的生长增量（0..1 的生长进度）
@@ -127,7 +129,8 @@ func growth_delta(cell_obj, def: Dictionary, minutes: float, temp: float) -> flo
 	# P4：生长速度由 N/P/K 最缺项决定，再叠加轮作系数；旧的单一 fertility 只留给存档兼容
 	var nf := SoilManager.nutrient_factor(cell_obj, def)
 	var rf := SoilManager.rotation_factor_for(cell_obj, def)
-	return minutes * rate * tf * mf * sf * nf * rf
+	var bf := float(cell_obj.variety_growth_factor) if cell_obj != null else 1.0
+	return minutes * rate * tf * mf * sf * nf * rf * bf
 
 
 ## 集中生长：返回发生阶段变化的格子列表
@@ -167,9 +170,14 @@ func harvest(cell_obj, silent: bool = false) -> Dictionary:
 	var hi := int(y[1])
 	var nutrient := SoilManager.nutrient_factor(cell_obj, def)
 	var scale := clampf((0.75 + 0.35 * cell_obj.fertility) * (0.8 + 0.2 * nutrient), 0.6, 1.4)
+	var crop_id := String(cell_obj.crop_id)
+	var variety_id := String(cell_obj.variety_id) if cell_obj != null else ""
+	scale *= float(cell_obj.variety_yield_factor) if cell_obj != null else 1.0
 	var amount := maxi(1, int(round(randf_range(float(lo), float(hi)) * scale)))
-	var item := get_produce_item(cell_obj.crop_id)
+	var item := get_produce_item(crop_id)
 	SoilManager.clear_crop(cell_obj.cell)
+	# 收割时小概率自然授粉，给种子谱系增加新后代
+	BreedingManager.harvest_pollination(crop_id, variety_id)
 	if not silent:
 		AudioManager.play_sfx("sfx.farming.harvest")
 	return {"item": item, "amount": amount}

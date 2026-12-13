@@ -497,3 +497,15 @@
 - 备份：`docs/development/backups/artgen_20261214_buildings/`、`artgen_20261214_item_icons.png`；素材清单记录 ARTGEN 来源与 SHA-256。
 - 测试：art_assets 67、artgen_generators 41、artgen_crops 45、config 18、pipeline 46，全部通过。
 - 未提升：基础设施 12 个候选仍为预览，待占地/旋转适配。
+
+## 第二十五阶段：P4b 育种与种子谱系（2026-12-14）
+
+- 新增 `data/breeding.json`：4 个基因位点（长势 `vigor`、产量 `yield`、耐旱 `water`、耐储 `keeping`），小写为基础等位基因，大写每个拷贝按位点系数叠加。
+- 新增 Autoload `BreedingManager`：每种作物生成稳定原种 `base:<crop_id>`；支持自交留种、同作物人工杂交、自然授粉、突变、世代/品种上限与当前品种切换。
+- 性状真正进入模拟：播种时把当前品种的长势/耐旱/产量系数写进 `SoilCell`，`CropManager.growth_delta()`、`moisture_factor()`、`harvest()` 直接使用；换品种只影响下一茬，不追溯已种下的作物。
+- 收割时 8% 概率触发自然授粉；每次最多 24 个品种、6 代，超出拒绝新增，不删除旧谱系。
+- 存档从 v18 升到 v19：新增 `breeding` 块（品种、亲本、谱系、位点、当前品种）；`soil.cells[]` 新增 `var` 品种 ID；老档迁移只生成原种，不伪造已育成品种；老地块缺 `var` 时回填当前品种。
+- UI：农场日记新增“种子谱系”入口；面板显示每作物当前品种、最近 6 个谱系、性状百分比、稳定/分离状态，可设为当前、选 A/B 杂交、自交留种、尝试自然授粉。
+- 测试：`tests/test_breeding.tscn` 44/0；UI 冒烟 103/0（新增入口与自交）；回归 0 失败：contract 44、migration 47、save_safety 80、runner 173、soil_nutrients 45、production 75、market 142、batches 65、containers 89、kitchen 55。
+- 性能：300 株 × 10 天模拟 5821 ms（阈值 6500），品种性状使用地块缓存，未引入逐帧字典重算。
+- 未做：耐储系数尚未接入批次腐败；育种成果与研究/图鉴/市场报价的联动；品种命名与删除管理；Android 真机验收。

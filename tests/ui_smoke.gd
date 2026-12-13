@@ -23,12 +23,31 @@ func _ready() -> void:
 	_check("工具栏有槽位", toolbar.get_child_count() >= 4, "children=%d" % toolbar.get_child_count())
 
 	var panels: Control = hud.get("panels")
-	for mode in ["inventory", "warehouse", "shop", "market", "expand", "codex", "journal", "research", "pet", "kitchen", "pause", "settings", "save", "facility", "workshop_station", "water_diagnostics"]:
+	for mode in ["inventory", "warehouse", "shop", "market", "expand", "codex", "journal", "breeding", "research", "pet", "kitchen", "pause", "settings", "save", "facility", "workshop_station", "water_diagnostics"]:
 		hud.call("open_panel", mode)
 		await get_tree().process_frame
 		_check("面板可打开: %s" % mode, panels.visible)
 		panels.call("close")
 		await get_tree().process_frame
+
+	# 农场日记提供种子谱系入口；面板内可直接自交留种。
+	hud.call("open_panel", "journal")
+	await get_tree().process_frame
+	var breed_button := _find_button(panels.get("body"), "种子谱系 · %d 个品种" % BreedingManager.varieties.size())
+	_check("农场日记提供种子谱系入口", breed_button != null)
+	if breed_button != null:
+		var before := BreedingManager.varieties.size()
+		breed_button.emit_signal("pressed")
+		await get_tree().process_frame
+		_check("种子谱系标题正确", String(panels.get("title").text).contains("种子谱系"))
+		var self_btn := _find_button(panels.get("body"), "自交留种")
+		_check("谱系面板有自交按钮", self_btn != null)
+		if self_btn != null:
+			self_btn.emit_signal("pressed")
+			await get_tree().process_frame
+			_check("自交新增品种", BreedingManager.varieties.size() > before)
+	panels.call("close")
+	await get_tree().process_frame
 
 	# 农舍书桌打开农场日记后，可主动进入每日报表；日报不会自动弹出。
 	# 注入一份只用于 UI 冒烟的历史报告，验证生成时订单快照与当前订单分栏展示。

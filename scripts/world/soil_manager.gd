@@ -55,6 +55,10 @@ class SoilCell:
 	var p: float = 55.0
 	var k: float = 60.0
 	var crop_id: String = ""
+	var variety_id: String = ""
+	var variety_growth_factor: float = 1.0
+	var variety_water_factor: float = 1.0
+	var variety_yield_factor: float = 1.0
 	var growth: float = 0.0
 	var planted_day: int = 0
 	var last_crop: String = ""
@@ -193,11 +197,17 @@ func apply_irrigation(cell: Vector2i, requested_mwu: int, tick_id: int = -1) -> 
 	}
 
 
-func set_crop(cell: Vector2i, crop_id: String, day: int) -> void:
+func set_crop(cell: Vector2i, crop_id: String, day: int, variety_id: String = "") -> void:
 	var c: SoilCell = get_cell(cell)
 	if c == null:
 		return
 	c.crop_id = crop_id
+	c.variety_id = variety_id
+	if c.variety_id == "" and crop_id != "":
+		c.variety_id = BreedingManager.active_variety(crop_id)
+	c.variety_growth_factor = BreedingManager.growth_multiplier(c.variety_id)
+	c.variety_water_factor = BreedingManager.water_multiplier(c.variety_id)
+	c.variety_yield_factor = BreedingManager.yield_multiplier(c.variety_id)
 	c.growth = 0.0
 	c.planted_day = day
 	cell_changed.emit(cell)
@@ -215,6 +225,10 @@ func clear_crop(cell: Vector2i, keep_fertility: bool = false) -> void:
 			c.rotation.pop_front()
 	c.last_crop = c.crop_id
 	c.crop_id = ""
+	c.variety_id = ""
+	c.variety_growth_factor = 1.0
+	c.variety_water_factor = 1.0
+	c.variety_yield_factor = 1.0
 	c.growth = 0.0
 	if not keep_fertility:
 		c.fertility = clampf(c.fertility - 0.08, 0.35, 1.25)
@@ -370,6 +384,7 @@ func serialize() -> Dictionary:
 			"lf": c.last_family,
 			"rot": c.rotation,
 			"id": c.crop_id,
+			"var": c.variety_id,
 			"g": snappedf(c.growth, 0.0001),
 			"pd": c.planted_day,
 			"lc": c.last_crop,
@@ -418,6 +433,12 @@ func deserialize(d: Dictionary) -> void:
 		while c.rotation.size() > ROTATION_HISTORY_CAP:
 			c.rotation.pop_front()
 		c.crop_id = String(e.get("id", ""))
+		c.variety_id = String(e.get("var", ""))
+		if c.variety_id == "" and c.crop_id != "":
+			c.variety_id = BreedingManager.active_variety(c.crop_id)
+		c.variety_growth_factor = BreedingManager.growth_multiplier(c.variety_id)
+		c.variety_water_factor = BreedingManager.water_multiplier(c.variety_id)
+		c.variety_yield_factor = BreedingManager.yield_multiplier(c.variety_id)
 		c.growth = float(e.get("g", 0.0))
 		c.planted_day = int(e.get("pd", 0))
 		c.last_crop = String(e.get("lc", ""))

@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "note": "P4b 育种候选数值；等位基因小写为基础，大写为提高。数值为开发侧候选，可在平衡阶段调整。",
+  "loci": [
+    {"id": "vigor", "name": "长势", "alleles": ["v", "V"], "per_copy": 0.04, "trait": "growth"},
+    {"id": "yield", "name": "产量", "alleles": ["y", "Y"], "per_copy": 0.06, "trait": "yield"},
+    {"id": "water", "name": "耐旱", "alleles": ["w", "W"], "per_copy": 0.05, "trait": "water"},
+    {"id": "keeping", "name": "耐储", "alleles": ["k", "K"], "per_copy": 0.10, "trait": "keeping"}
+  ],
+  "base_genotype": {"vigor": ["v", "v"], "yield": ["y", "y"], "water": ["w", "w"], "keeping": ["k", "k"]},
+  "mutation_chance": 0.03,
+  "natural_cross_chance": 0.08,
+  "max_varieties": 24,
+  "max_generation": 6,
+  "stable_generation": 4
+}

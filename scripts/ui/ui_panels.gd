@@ -38,6 +38,8 @@ var _market_history_item: String = ""
 var export_dialog: FileDialog
 var import_dialog: FileDialog
 var _daily_report_view: Control
+var _breed_a: String = ""          # 育种：杂交父本 A
+var _breed_b: String = ""          # 育种：杂交父本 B
 
 
 func setup(host_ref: CanvasLayer) -> void:
@@ -222,6 +224,7 @@ func _build() -> void:
 		"craft": _build_craft()
 		"codex": _build_codex()
 		"journal": _build_journal()
+		"breeding": _build_breeding()
 		"daily_report": _build_daily_report()
 		"research": _build_research()
 		"pet": _build_pet()
@@ -1016,6 +1019,8 @@ func _build_journal() -> void:
 	title.text = "农场日记"
 	var report_button := _btn_wide("每日报表 · 未读 %d" % DailyReportManager.unread_count(), func(): open("daily_report"))
 	body.add_child(report_button)
+	var breed_button := _btn_wide("种子谱系 · %d 个品种" % BreedingManager.varieties.size(), func(): open("breeding"))
+	body.add_child(breed_button)
 	var bar := HBoxContainer.new()
 	body.add_child(bar)
 	var filters := [["", "全部"], ["plant", "播种"], ["harvest", "收获"], ["season", "季节"],
@@ -1057,6 +1062,120 @@ func _build_journal() -> void:
 	v.add_child(_hint("　".join(PackedStringArray(parts))))
 	var rb := _btn_wide("查看研究", func(): open("research"))
 	v.add_child(rb)
+
+
+
+func _build_breeding() -> void:
+	title.text = "种子谱系 · %d 个品种" % BreedingManager.varieties.size()
+	body.add_child(_hint("每个作物可指定一个当前品种；品种的长势/产量/耐旱会直接进入下一茬的生长与收获。谱系与当前选择随存档保存。"))
+	var bar := HBoxContainer.new()
+	body.add_child(bar)
+	var a_txt := "父本 A：%s" % _breed_name(_breed_a)
+	var b_txt := "父本 B：%s" % _breed_name(_breed_b)
+	bar.add_child(_hint(a_txt))
+	bar.add_child(_hint("　"))
+	bar.add_child(_hint(b_txt))
+	var cross_btn := _btn("杂交 A×B")
+	cross_btn.disabled = _breed_a == "" or _breed_b == ""
+	cross_btn.pressed.connect(_on_breed_cross)
+	bar.add_child(cross_btn)
+	var v := _make_scroll()
+	for crop_id in CropManager.order:
+		var cname := String(CropManager.get_def(crop_id).get("name", crop_id))
+		var active := BreedingManager.active_variety(crop_id)
+		v.add_child(_section("%s · 当前「%s」" % [cname, _breed_name(active)]))
+		var list: Array = BreedingManager.varieties_for_crop(crop_id)
+		for i in range(mini(list.size(), 6)):
+			var var_d: Dictionary = list[i]
+			var vid := String(var_d.get("id", ""))
+			var row := HBoxContainer.new()
+			row.add_theme_constant_override("separation", 6)
+			var mark := "●" if vid == active else "○"
+			var tl := _label("%s %s" % [mark, String(var_d.get("name", vid))], 15)
+			tl.custom_minimum_size = Vector2(170, 0)
+			row.add_child(tl)
+			var traits := _label(_breed_trait_text(vid), 14)
+			traits.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			traits.add_theme_color_override("font_color", Color("#6e6252"))
+			row.add_child(traits)
+			if vid != active:
+				var use := _btn("设为当前")
+				use.pressed.connect(func(): _on_breed_active(vid))
+				row.add_child(use)
+			var sel_a := _btn("选A")
+			sel_a.pressed.connect(func(): _breed_a = vid; _rebuild())
+			row.add_child(sel_a)
+			var sel_b := _btn("选B")
+			sel_b.pressed.connect(func(): _breed_b = vid; _rebuild())
+			row.add_child(sel_b)
+			v.add_child(row)
+		if list.size() > 6:
+			v.add_child(_hint("…… 还有 %d 个品种" % (list.size() - 6)))
+		var acts := HBoxContainer.new()
+		v.add_child(acts)
+		var self_btn := _btn("自交留种")
+		self_btn.pressed.connect(func(): _on_breed_self(active))
+		acts.add_child(self_btn)
+		var nat_btn := _btn("尝试自然授粉")
+		nat_btn.pressed.connect(func(): _on_breed_natural(crop_id, active))
+		acts.add_child(nat_btn)
+		v.add_child(_hint("当前品种：%s" % _breed_trait_text(active)))
+
+
+func _breed_name(variety_id: String) -> String:
+	if variety_id == "":
+		return "未选"
+	var v := BreedingManager.variety(variety_id)
+	return String(v.get("name", variety_id)) if not v.is_empty() else variety_id
+
+
+func _breed_trait_text(variety_id: String) -> String:
+	var t := BreedingManager.trait_summary(variety_id)
+	var parts: Array = []
+	for key in [["growth", "长势"], ["yield", "产量"], ["water", "耐旱"], ["keeping", "耐储"]]:
+		var pct := int(round((float(t.get(key[0], 1.0)) - 1.0) * 100.0))
+		if pct != 0:
+			parts.append("%s %+d%%" % [key[1], pct])
+	if parts.is_empty():
+		parts.append("基础性状")
+	var stable := "稳定" if bool(t.get("stable", false)) else "分离"
+	return "第%d代 · %s · %s" % [int(t.get("generation", 0)), stable, "，".join(PackedStringArray(parts))]
+
+
+func _on_breed_active(vid: String) -> void:
+	var r := BreedingManager.set_active(vid)
+	if bool(r.get("ok", false)):
+		GameManager.notify("当前品种已切换为「%s」" % _breed_name(vid))
+	_rebuild()
+
+
+func _on_breed_self(vid: String) -> void:
+	var r := BreedingManager.self_pollinate(vid)
+	if bool(r.get("ok", false)):
+		GameManager.notify("自交留种成功：%s" % _breed_name(String((r.get("variety", {}) as Dictionary).get("id", ""))))
+	else:
+		GameManager.notify("留种失败：%s" % String(r.get("reason", "")))
+	_rebuild()
+
+
+func _on_breed_natural(crop_id: String, vid: String) -> void:
+	var r := BreedingManager.natural_pollinate(crop_id, vid, false)
+	if bool(r.get("ok", false)):
+		GameManager.notify("自然授粉成功：%s" % _breed_name(String((r.get("variety", {}) as Dictionary).get("id", ""))))
+	else:
+		GameManager.notify("这次没有授粉成功，明天再试试")
+	_rebuild()
+
+
+func _on_breed_cross() -> void:
+	var r := BreedingManager.cross(_breed_a, _breed_b)
+	if bool(r.get("ok", false)):
+		GameManager.notify("杂交成功：%s" % _breed_name(String((r.get("variety", {}) as Dictionary).get("id", ""))))
+		_breed_a = ""
+		_breed_b = ""
+	else:
+		GameManager.notify("杂交失败：%s" % String(r.get("reason", "")))
+	_rebuild()
 
 
 func _build_daily_report() -> void:

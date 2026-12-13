@@ -303,7 +303,7 @@ func _test_time_entry_point() -> void:
 
 # ---------------------------------------------------------------- 存档块
 func _test_save_blocks() -> void:
-	_check("存档版本 >= 15", SaveManager.SAVE_VERSION >= 15, "%d" % SaveManager.SAVE_VERSION)
+	_check("存档版本 >= 19", SaveManager.SAVE_VERSION >= 19, "%d" % SaveManager.SAVE_VERSION)
 	var required: Array = SaveManager.REQUIRED_KEYS
 	for key in ["calendar", "economy", "inventory", "soil", "buildings"]:
 		_check("必需存档块 %s 仍在" % key, required.has(key))
@@ -313,6 +313,12 @@ func _test_save_blocks() -> void:
 	_check("存档含 crafting 生产队列", fresh.has("crafting"), str(fresh.get("crafting", {}).keys()))
 	_check("存档含 kitchen 制作队列", fresh.has("kitchen"), str(fresh.get("kitchen", {}).keys()))
 	_check("存档含 production 加工队列", fresh.has("production"), str(fresh.get("production", {}).keys()))
+	_check("存档含 breeding 育种谱系", fresh.has("breeding"), str(fresh.get("breeding", {}).keys()))
+	var breed_data: Variant = _load("res://data/breeding.json")
+	_check("育种数据可解析", typeof(breed_data) == TYPE_DICTIONARY)
+	if typeof(breed_data) == TYPE_DICTIONARY:
+		_check("育种位点不少于 4", (breed_data.get("loci", []) as Array).size() >= 4)
+		_check("原种 ID 前缀固定", BreedingManager.active_variety("wheat") == "base:wheat")
 
 
 # ---------------------------------------------------------------- 工具

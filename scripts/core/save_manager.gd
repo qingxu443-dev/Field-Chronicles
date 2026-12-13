@@ -19,7 +19,7 @@ signal saved(slot: int)
 signal deleted(slot: int)
 signal loaded(slot: int)
 
-const SAVE_VERSION := 18
+const SAVE_VERSION := 19
 ## 支持从哪些旧版本迁移（低于此版本一律当 v1 处理）
 const MIN_MIGRATABLE_VERSION := 1
 const SAVE_DIR := "user://saves"
@@ -137,6 +137,7 @@ func _collect(daily_report_override: Dictionary = {}) -> Dictionary:
 		"economy": EconomyManager.serialize(),
 		"inventory": InventoryManager.serialize(),
 		"kitchen": KitchenManager.serialize(),
+		"breeding": BreedingManager.serialize(),
 		"soil": SoilManager.serialize(),
 		"buildings": BuildingManager.serialize(),
 		# P6/P8：水网账本、泵/箱/阀状态与设施建设操作幂等窗口
@@ -323,6 +324,8 @@ func _migrate_step(data: Dictionary, from_version: int) -> Dictionary:
 			out = _migrate_16_to_17(out)
 		17:
 			out = _migrate_17_to_18(out)
+		18:
+			out = _migrate_18_to_19(out)
 	return out
 
 
@@ -348,6 +351,15 @@ func _migrate_16_to_17(data: Dictionary) -> Dictionary:
 	p["version"] = 2
 	out["production"] = p
 	out["version"] = 17
+	return out
+
+
+## v18 → v19：新增育种谱系块。旧档只生成当前作物的原种，不伪造已育成品种。
+func _migrate_18_to_19(data: Dictionary) -> Dictionary:
+	var out: Dictionary = data.duplicate(true)
+	if not out.has("breeding"):
+		out["breeding"] = BreedingManager.serialize()
+	out["version"] = 19
 	return out
 
 
@@ -741,7 +753,7 @@ func validate_save_data(data: Dictionary) -> Dictionary:
 			return _res(false, CODE_DATA_INVALID, "资金字段类型错误")
 		if float(eco["money"]) < 0.0 or float(eco["money"]) > 1000000000.0:
 			return _res(false, CODE_DATA_INVALID, "资金数值越界")
-	for optional in ["containers", "room_state", "weather", "kitchen", "batches", "npcs", "journal", "codex", "research", "pets", "market", "environment", "construction", "crafting", "workshop", "production", "world_objects", "tool_states", "hotbar", "water", "facility_operations", "daily_reports"]:
+	for optional in ["containers", "room_state", "weather", "kitchen", "batches", "npcs", "journal", "codex", "research", "pets", "market", "environment", "construction", "crafting", "workshop", "production", "world_objects", "tool_states", "hotbar", "water", "facility_operations", "daily_reports", "breeding"]:
 		if data.has(optional) and typeof(data[optional]) != TYPE_DICTIONARY:
 			return _res(false, CODE_DATA_INVALID, "存档数据块类型错误：%s" % optional, {"key": optional})
 	return _res(true, CODE_OK, "")
@@ -773,6 +785,8 @@ func apply_save_data(data: Dictionary) -> Dictionary:
 		return v
 	TimeManager.deserialize(data.get("calendar", {}))
 	WeatherManager.deserialize(data.get("weather", {}))
+	# P4b：育种谱系必须先于地块恢复，老地块才能回填当前品种 ID
+	BreedingManager.deserialize(data.get("breeding", {}))
 	SoilManager.deserialize(data.get("soil", {}))
 	InventoryManager.deserialize(data.get("inventory", {}))
 	InventoryManager.deserialize_containers(data.get("containers", {}))
@@ -968,6 +982,8 @@ func start_new_game() -> void:
 	# D10：新游戏恢复商店满库存、清空订单与交易日志
 	MarketManager.reset()
 	DailyReportManager.reset_new_game()
+	# P4b：新游戏回到每种作物的原种，清空已育成谱系
+	BreedingManager.reset_new_game()
 	# D11：新游戏灯全亮、农舍未扩建
 	InteriorEnvironment.reset()
 	# D19：新游戏工坊回到 W0（未建成时不谈等级，建成后即为 W0）

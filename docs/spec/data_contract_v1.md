@@ -67,11 +67,11 @@
 - `GameManager.paused` 或 `is_ui_blocking()` 为真时冻结时间并清空零头；`set_suspended(true/false)` 对应 Android 切后台/回前台，后台时长不补算。
 - 睡眠：`< 06:00` 睡到当日 06:00，其余睡到次日 06:00。
 
-## 5. 存档块（v18）
+## 5. 存档块（v19）
 
-- `SAVE_VERSION = 18`（v15→v16 补 `production` 空队列；v16→v17 加工块升 v2 补 `buffers`；v17→v18 新增 `daily_reports`，都不动旧库存与生产队列），`REQUIRED_KEYS = [calendar, economy, inventory, soil, buildings]`，缺任一键拒绝读取、不覆盖原档。
+- `SAVE_VERSION = 19`（v15→v16 补 `production` 空队列；v16→v17 加工块升 v2 补 `buffers`；v17→v18 新增 `daily_reports`；v18→v19 新增 `breeding` 谱系块，都不动旧库存与生产队列），`REQUIRED_KEYS = [calendar, economy, inventory, soil, buildings]`，缺任一键拒绝读取、不覆盖原档。
 - 全量块：`calendar / weather / economy / inventory / kitchen / soil / buildings / water / facility_operations / room_state / npcs / journal / codex / research / pets / market / households / environment / construction / workshop / crafting / production / daily_reports / world_objects / tool_states / hotbar / containers / batches / player / touch_mode`。
-- `soil.cells[]` 单格字段：`c`(坐标) `t`(开垦) `s`(土种) `m`(湿度) `f`(旧肥力) `n/p/k`(N/P/K 指数点) `lf`(上一茬科属) `rot`(最近 3 茬科属) `id`(作物) `g`(生长) `pd`(播种日) `lc`(上一茬作物)；老档缺 `n/p/k/lf/rot` 时按土种底肥与 `lc` 补齐。
+- `soil.cells[]` 单格字段：`c`(坐标) `t`(开垦) `s`(土种) `m`(湿度) `f`(旧肥力) `n/p/k`(N/P/K 指数点) `lf`(上一茬科属) `rot`(最近 3 茬科属) `id`(作物) `var`(品种 ID) `g`(生长) `pd`(播种日) `lc`(上一茬作物)；老档缺 `n/p/k/lf/rot` 时按土种底肥与 `lc` 补齐；老档缺 `var` 时回填该作物当前品种 ID。
 - 迁移函数按 `vN → vN+1` 单步纯函数实现，必须幂等；新增字段一律"缺则补默认值"，不擅改旧数值。
 
 ## 6. 当前已知缺口（不影响 P0/P1，留给后续阶段）
@@ -80,11 +80,29 @@
 |---|---|---|
 | 加工设施独立生产队列 | 磨坊/果酱作坊/干燥机已落地，含输出槽与完成待取；腌渍、品质继承、副产品、能源扣费未做 | P3 余项 |
 | 土壤 N/P/K 与肥料 | `soil.cells[]` 已有 `n/p/k/lf/rot`（指数点 0–100，向后兼容）；均衡堆肥与施肥动作已做，单一养分肥/绿肥未做 | P4 |
-| 育种谱系 | 无品种/亲本字段 | P4b |
+| 育种谱系 | 已有 4 个基因位点、原种/自交/杂交/自然授粉、谱系与当前品种；畜牧/市场联动未做 | P4b 余项 |
 | 畜牧/宠物经济 | `pets` 只有亲密度与表现 | P5 |
 
 
-## 7. 日报数据块（v18 新增，可选块）
+## 7. 育种数据块（v19 新增，可选块）
+
+`breeding` 保存品种谱系与每种作物的当前播种品种，缺少此块的旧存档在迁移时只生成原种：
+
+```
+{
+  schema_version: 1,
+  varieties: [
+    { id, crop_id, name, generation, parents:[a,b], lineage:[...], loci:{位点:[等位基因,等位基因]}, created_day, stable, founder? }
+  ],
+  active_by_crop: { crop_id: variety_id }
+}
+```
+
+- 原种 ID 固定为 `base:<crop_id>`；其他品种 ID 为 `<crop_id>:<n>`，只增不改。
+- 位点当前为 `vigor/yield/water/keeping`，大写等位基因按 `data/breeding.json` 的 `per_copy` 叠加；长势/产量/耐旱在播种时写入地块，收获后清空。
+- 品种上限 24、世代上限 6，均为候选数值；超出时拒绝新增，不删除旧品种。
+
+## 8. 日报数据块（v18 新增，可选块）
 
 `daily_reports` 不参与 P1 业务数据 ID、库存、设施端口或经济规则；它是一个独立的只读历史摘要与待处理任务块。缺少此块的旧存档可正常读取。
 
