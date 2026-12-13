@@ -287,6 +287,11 @@ func _setup_demo() -> void:
 		TimeManager.apply_preview(12 * 60)
 	elif OS.get_cmdline_user_args().has("--dusk") or OS.get_cmdline_args().has("--dusk"):
 		TimeManager.apply_preview(18 * 60 + 30)
+	elif _has_arg("--dawn"):
+		TimeManager.apply_preview(6 * 60 + 9)
+	if _has_arg("--storm"):
+		WeatherManager.weather = WeatherManager.Kind.STORM
+		WeatherManager.weather_changed.emit()
 	# 季节机位：--spring / --summer / --autumn / --winter 取四季地表
 	for pair in [["--spring", 0], ["--summer", 1], ["--autumn", 2], ["--winter", 3]]:
 		if _has_arg(String(pair[0])):

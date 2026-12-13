@@ -11,6 +11,7 @@ var spy_modes: Array = []
 
 const SLOT := 2
 const INTERIOR := preload("res://scripts/world/interior_world.gd")
+const FARM := preload("res://scripts/world/farm_world.gd")
 
 
 func _ready() -> void:
@@ -140,6 +141,16 @@ func _test_ambient() -> void:
 	_check("雨天比晴天暗", rain.r < sunny.r, "%.2f vs %.2f" % [rain.r, sunny.r])
 	_check("雨天窗色更冷", InteriorEnvironment.window_tint().b < 1.0 + 0.06)
 	WeatherManager.weather = WeatherManager.Kind.SUNNY
+
+	# 室外晨光：6:09 不应被昼夜/雨天压成灰暗
+	var dawn_rain: Color = FARM.ambient_light_color(6.15, true)
+	var dawn_clear: Color = FARM.ambient_light_color(6.15, false)
+	var noon_out: Color = FARM.ambient_light_color(12.0, false)
+	var night_out: Color = FARM.ambient_light_color(2.0, false)
+	_check("清晨 6:09 雷雨仍足够明亮", dawn_rain.r >= 0.80, "r=%.2f" % dawn_rain.r)
+	_check("清晨 6:09 晴天比雷雨亮", dawn_clear.r > dawn_rain.r + 0.05, "%.2f vs %.2f" % [dawn_clear.r, dawn_rain.r])
+	_check("正午室外全亮", is_equal_approx(noon_out.r, 1.0), str(noon_out))
+	_check("凌晨室外仍暗", night_out.r < 0.55, "r=%.2f" % night_out.r)
 
 
 # ---------------------------------------------------------------- E3
