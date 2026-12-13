@@ -119,6 +119,19 @@ jobs:
             exit 1
           fi
 
+      - name: Test AI production import dry-run planner
+        run: |
+          set -euo pipefail
+          if ! timeout 60 .tools/godot --headless --path . -s tests/test_artgen_ai_production_importer.gd > artgen-ai-production-importer-tests.log 2>&1; then
+            cat artgen-ai-production-importer-tests.log
+            exit 1
+          fi
+          cat artgen-ai-production-importer-tests.log
+          if grep -qE 'SCRIPT ERROR|Parse Error|Failed to load|\\[FAIL\\]' artgen-ai-production-importer-tests.log; then
+            echo "AI production importer tests emitted an error" >&2
+            exit 1
+          fi
+
       - name: Execute default recipe
         run: |
           set -euo pipefail
