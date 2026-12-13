@@ -94,6 +94,17 @@ jobs:
             exit 1
           fi
 
+      - name: ARTGEN fallback art suite
+        run: |
+          set -euo pipefail
+          LOG=artgen-fallback-tests.log
+          .tools/godot --headless --path . res://tests/test_art_assets.tscn > "$LOG" 2>&1 || { cat "$LOG"; exit 1; }
+          cat "$LOG"
+          if grep -qE 'SCRIPT ERROR|Parse Error|Failed to load' "$LOG"; then
+            echo "ARTGEN fallback art suite contains script/parse/load errors" >&2
+            exit 1
+          fi
+
       - name: Upload CI logs
         if: always()
         uses: actions/upload-artifact@v4
@@ -174,6 +185,18 @@ jobs:
           Get-Content artgen-baseline-windows.err -ErrorAction SilentlyContinue
           if ($p.ExitCode -ne 0) { throw "ARTGEN baseline 场景检查失败，退出码 $($p.ExitCode)" }
           if ((Select-String -Path artgen-baseline-windows.log,artgen-baseline-windows.err -Pattern 'SCRIPT ERROR|Parse Error|Failed to load' -ErrorAction SilentlyContinue)) { throw 'ARTGEN baseline 日志包含脚本/解析/加载错误' }
+
+      - name: Windows ARTGEN fallback art suite
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $exe = (Resolve-Path '.tools\\godot.exe').Path
+          $p = Start-Process -FilePath $exe -ArgumentList @('--headless', '--path', '.', 'res://tests/test_art_assets.tscn') -PassThru -NoNewWindow -RedirectStandardOutput 'artgen-fallback-tests-windows.log' -RedirectStandardError 'artgen-fallback-tests-windows.err'
+          if (-not $p.WaitForExit(180000)) { $p.Kill(); throw 'ARTGEN fallback 美术测试超时 180s' }
+          Get-Content artgen-fallback-tests-windows.log -ErrorAction SilentlyContinue
+          Get-Content artgen-fallback-tests-windows.err -ErrorAction SilentlyContinue
+          if ($p.ExitCode -ne 0) { throw "ARTGEN fallback 美术测试失败，退出码 $($p.ExitCode)" }
+          if ((Select-String -Path artgen-fallback-tests-windows.log,artgen-fallback-tests-windows.err -Pattern 'SCRIPT ERROR|Parse Error|Failed to load' -ErrorAction SilentlyContinue)) { throw 'ARTGEN fallback 美术测试日志包含脚本/解析/加载错误' }
 
       - name: Windows core suites
         shell: pwsh
