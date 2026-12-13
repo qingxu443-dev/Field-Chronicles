@@ -154,9 +154,15 @@ CI 还会执行默认 Recipe、预览板冒烟和 Windows/Linux 相关检查。C
 
 > 请使用 Field Chronicles 仓库中的 ARTGEN 工具链完成指定美术任务。先阅读 `docs/art/ARTGEN_AI_QUICKSTART.md`、现有 asset manifest、Profile、Recipe 和目标图集的代码引用。不要另起一套互不兼容的绘图脚本。先在 `artgen_preview/` 生成预览，保持固定 seed，验证尺寸、透明度、manifest 与重复生成一致性，并打开预览场景检查视觉效果。未经单独授权，不要覆盖 `art/` 正式图集，不要修改主线，不要把未实现的生成器能力写成已完成。最终汇报改动、测试证据、预览位置和限制。
 
+## 13. AI 图像生成任务（P1.8）
+
+AI 图像生成接入规范见 `docs/art/ARTGEN_P1.8_AI_IMAGE_PIPELINE.md`。首个室内素材任务模板为 `tools/art_generation/ai_requests/house_interior_set_v1.json`。
+
+注意：当前只是 provider-neutral 请求协议和任务模板，尚未接入在线图像生成 API。模板不会自行生成 PNG，也不会修改正式素材。外部生成的图片必须进入 `artgen_preview/ai_import/<request_id>/`，附带来源清单，经尺寸、透明度、哈希和人工视觉审核后，才能进入独立的正式素材接入流程。
+
 ## 12. 当前明确限制
 
-- Recipe runner 当前注册 `terrain_atlas`、`building_sprite`、`crop_atlas` 与 `water_facility`。
+- AI 图像生成：P1.8 已建立供应商无关的任务协议和室内素材模板；模型 API、自动生成、自动重试与费用记录均未实现。\n- Recipe runner 当前注册 `terrain_atlas`、`building_sprite`、`crop_atlas` 与 `water_facility`。
 - Profile 的统一读取模型为 `tools/art_generation/core/artgen_profile.gd`；当前只支持 schema v1，暂不提供自动迁移。
 - 生成器注册与分发统一由 `tools/art_generation/core/artgen_generator_registry.gd` 管理；新增生成器必须在此显式注册并声明版本。
 - Runner 在成功退出前会运行共享输出检查，验证预览目录路径、Recipe 声明、PNG 可读性、尺寸和 MD5。每次有效 Recipe 执行会在 `res://artgen_preview/reports/` 写入机器可读 JSON 报告。
