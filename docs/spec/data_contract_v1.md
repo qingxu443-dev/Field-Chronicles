@@ -67,10 +67,10 @@
 - `GameManager.paused` 或 `is_ui_blocking()` 为真时冻结时间并清空零头；`set_suspended(true/false)` 对应 Android 切后台/回前台，后台时长不补算。
 - 睡眠：`< 06:00` 睡到当日 06:00，其余睡到次日 06:00。
 
-## 5. 存档块（v17）
+## 5. 存档块（v18）
 
-- `SAVE_VERSION = 17`（v15→v16 补 `production` 空队列；v16→v17 加工块升 v2 补 `buffers`，都不动旧库存），`REQUIRED_KEYS = [calendar, economy, inventory, soil, buildings]`，缺任一键拒绝读取、不覆盖原档。
-- 全量块：`calendar / weather / economy / inventory / kitchen / soil / buildings / water / facility_operations / room_state / npcs / journal / codex / research / pets / market / households / environment / construction / workshop / crafting / production / world_objects / tool_states / hotbar / containers / batches / player / touch_mode`。
+- `SAVE_VERSION = 18`（v15→v16 补 `production` 空队列；v16→v17 加工块升 v2 补 `buffers`；v17→v18 新增 `daily_reports`，都不动旧库存与生产队列），`REQUIRED_KEYS = [calendar, economy, inventory, soil, buildings]`，缺任一键拒绝读取、不覆盖原档。
+- 全量块：`calendar / weather / economy / inventory / kitchen / soil / buildings / water / facility_operations / room_state / npcs / journal / codex / research / pets / market / households / environment / construction / workshop / crafting / production / daily_reports / world_objects / tool_states / hotbar / containers / batches / player / touch_mode`。
 - `soil.cells[]` 单格字段：`c`(坐标) `t`(开垦) `s`(土种) `m`(湿度) `f`(旧肥力) `n/p/k`(N/P/K 指数点) `lf`(上一茬科属) `rot`(最近 3 茬科属) `id`(作物) `g`(生长) `pd`(播种日) `lc`(上一茬作物)；老档缺 `n/p/k/lf/rot` 时按土种底肥与 `lc` 补齐。
 - 迁移函数按 `vN → vN+1` 单步纯函数实现，必须幂等；新增字段一律"缺则补默认值"，不擅改旧数值。
 
@@ -82,3 +82,37 @@
 | 土壤 N/P/K 与肥料 | `soil.cells[]` 已有 `n/p/k/lf/rot`（指数点 0–100，向后兼容）；均衡堆肥与施肥动作已做，单一养分肥/绿肥未做 | P4 |
 | 育种谱系 | 无品种/亲本字段 | P4b |
 | 畜牧/宠物经济 | `pets` 只有亲密度与表现 | P5 |
+
+
+## 7. 日报数据块（v18 新增，可选块）
+
+`daily_reports` 不参与 P1 业务数据 ID、库存、设施端口或经济规则；它是一个独立的只读历史摘要与待处理任务块。缺少此块的旧存档可正常读取。
+
+结构：
+
+```
+{
+  storage_version: 1,
+  last_generated_day_index: int,
+  reports: [最多 5 份日报，按 day_index 倒序],
+  pending_jobs: [
+    {
+      day_index,
+      generated_at_world_minutes,
+      snapshots
+    }
+  ]
+}
+```
+
+规则：
+
+1. 报告 ID 固定为 `daily_report:<day_index>`；同一游戏日最多一份，历史最多保留五份。
+2. 日报生成目标日为 `day_settled(new_day_index)` 的 `new_day_index - 1`。`day_settled` 必须在 `day_started` 全部同步监听器返回后发出。
+3. 每份 pending job 在结算当刻冻结对应游戏日的账本、日记、摊位交易、前一日/报告日报价与订单快照。不能在后续帧用当前订单状态冒充历史订单状态。
+4. 日报按阶段跨帧处理。持久化回调必须把报告历史、水位与剩余 pending jobs 作为同一候选块原子写入；写入成功才提交内存历史并移除任务。
+5. 生成失败时保留任务并可重试；应用重启后从存档 pending_jobs 恢复，不重复生成已提交日期。
+6. v17 及更早存档迁移时不伪造历史日报：初始化空 reports/pending_jobs，并将水位设为 `calendar.day_index - 1`，只从下一次真实结算开始生成。
+7. 报价比较键为商户、商品、报价方向与游戏日；不同商户的报价不得互相比较。
+8. 报告保存生成时订单快照；查看时的当前活动订单单独实时读取，不回写旧报告。
+9. 数据源达到各自保留上限时标记 partial；不能将缺失记录补成 0。
