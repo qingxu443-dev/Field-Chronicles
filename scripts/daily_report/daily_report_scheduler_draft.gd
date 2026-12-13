@@ -209,6 +209,7 @@ func cancel_current_day() -> Dictionary:
 		_active_day_index = -1
 		_active_persist_callback = Callable()
 		_last_error = ""
+		_awaiting_retry = false
 	return cancelled
 
 
@@ -287,3 +288,8 @@ func _result(ok: bool, reason: String) -> Dictionary:
 		"last_generated_day_index": _last_generated_day_index,
 		"pending_days": maxi(0, _pending_target_day_index - _next_day_index + 1) if has_pending_work() else 0,
 	}
+
+
+func get_storage_payload() -> Dictionary:
+	var serialized := Storage.serialize(_history, _last_generated_day_index)
+	return serialized.payload.duplicate(true) if bool(serialized.get("ok", false)) else {}
