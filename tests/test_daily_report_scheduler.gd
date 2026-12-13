@@ -23,6 +23,7 @@ func _initialize() -> void:
 	_test_restart_restores_watermark()
 	_test_long_run_120_days()
 	_test_persist_idempotency_after_ambiguous_failure()
+	_test_reentrant_callbacks_are_rejected()
 	_test_invalid_arguments()
 	print("[daily-report-scheduler] PASS %d / FAIL %d" % [passed, failed])
 	quit(0 if failed == 0 else 1)
@@ -270,6 +271,21 @@ func _test_persist_idempotency_after_ambiguous_failure() -> void:
 	var completed := _drain_until_day_complete(scheduler, 0)
 	_check("idempotent retry succeeds after first write may already exist", bool(retry.ok) and bool(completed.ok) and persistent_reports.size() == 1 and persist_calls.size() == 2)
 
+
+
+func _test_reentrant_callbacks_are_rejected() -> void:
+	_reset()
+	var scheduler = _new_scheduler()
+	var nested := {"process": {}, "enqueue": {}}
+	var provider := func(_day_index: int) -> Dictionary:
+		nested.process = scheduler.process_one_batch()
+		nested.enqueue = scheduler.enqueue_day_settled(2, 2880, Callable(self, "_provide"), Callable(self, "_persist"))
+		return {"ok": true, "snapshots": _snapshots()}
+	scheduler.enqueue_day_settled(1, 1440, provider, Callable(self, "_persist"))
+	var outer := scheduler.process_one_batch()
+	_check("nested process call is rejected while snapshot provider runs", bool(outer.ok) and String(nested.process.get("reason", "")) == "already_processing")
+	_check("nested queue mutation is rejected while snapshot provider runs", String(nested.enqueue.get("reason", "")) == "already_processing")
+	_check("outer snapshot transaction continues normally", bool(outer.ok) and scheduler.is_day_in_progress())
 
 func _test_invalid_arguments() -> void:
 	_reset()
