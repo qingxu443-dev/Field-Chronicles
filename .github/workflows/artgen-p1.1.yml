@@ -91,6 +91,19 @@ jobs:
             fi
           done
 
+      - name: Execute crop preview recipe
+        run: |
+          set -euo pipefail
+          if ! timeout 60 .tools/godot --headless --path . --quit-after 2 -s tools/art_generation/artgen_runner.gd -- --recipe res://tools/art_generation/recipes/crop_preview_default.json > artgen-crop-preview.log 2>&1; then
+            cat artgen-crop-preview.log
+            exit 1
+          fi
+          cat artgen-crop-preview.log
+          if grep -qE 'SCRIPT ERROR|Parse Error|Failed to load' artgen-crop-preview.log; then
+            echo "Crop recipe emitted a script/parse/load error" >&2
+            exit 1
+          fi
+
       - name: Preview board smoke
         run: |
           set -euo pipefail
@@ -112,5 +125,6 @@ jobs:
           path: |
             artgen_preview/terrain/*
             artgen_preview/buildings/**/*
+            artgen_preview/crops/**/*
             artgen-*.log
           if-no-files-found: warn
