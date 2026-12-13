@@ -352,3 +352,13 @@
 - 测试 `test_seed_drill` 52/0；回归 power_sources / irrigation_auto / water_network / water_save / facility_* / scheduler_facility / interaction / environment / construction / save_safety / migration / art_assets / d6_integration / tools / batches / ui_smoke 全部 0 失败。
 - 截图 `seed_drill_field.png`、`seed_drill_panel.png`；文档 `docs/development/seed_drill_v1.md`。
 - 未完成：料斗/容器装种子、自动收割、数值平衡、正式美术。
+
+### 2026-12-13 自动收割机（第十阶段）
+
+- 新增 `harvester` 建筑（1×1，木料5/石料2/木板4，可旋转，前方 5×3 覆盖，每 tick 6 格，动力需求 4000）。
+- `scripts/farm/harvester_service.gd` 注册为 `farm_harvest` 模块；只收 `growth >= 0.999` 的成熟作物，产物进背包；`CropManager.harvest` 增加 `silent` 参数，批量收割不再逐格叠音效。
+- 面板「已建设施」补收割机行（上次收几格 + 原因 + 动力百分比），建造板块与播种机同组。
+- 测试 `test_harvester` 37/0；回归 seed_drill / power_sources / irrigation_auto / water_* / facility_* / scheduler_facility / interaction / environment / construction / save_safety / migration / art_assets / d6_integration / tools / batches / economy_simulation / ui_smoke 全部 0 失败。
+- 截图 `harvester_field.png`、`harvester_panel.png`；文档 `docs/development/harvester_v1.md`。
+- 顺手修截图辅助：`--panel-scroll` 等布局结算后再滚，`=1.0` 直接拉到底。
+- 至此“播种—灌溉—收割”三段自动链打通；未完成：自动开垦、粮桶装仓、按行情挑作物、正式美术。

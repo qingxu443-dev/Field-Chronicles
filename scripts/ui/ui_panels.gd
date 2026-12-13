@@ -17,7 +17,7 @@ var pending_import: Dictionary = {}  # 导入预览/确认
 var pending_export_slot: int = -1
 var pending_demolish: String = ""   # 设施拆除二次确认
 const WATER_DEF_IDS := ["water_pump", "water_tank", "water_sprinkler", "water_pipe", "water_valve", "windmill", "water_wheel"]
-const AUTOMATION_DEF_IDS := ["seed_drill"]
+const AUTOMATION_DEF_IDS := ["seed_drill", "harvester"]
 const MARKET_CATEGORY_NAMES := {
 	"produce": "农产品", "seed": "种子", "crafted": "加工品", "tools": "工具",
 	"furniture": "家具", "special": "其他",
@@ -1262,6 +1262,7 @@ func _build_facility() -> void:
 			if bool(snap.get("ok", false)):
 				v.add_child(_network_card(snap))
 
+
 	v.add_child(_section("已建设施"))
 	var any := false
 	for inst in BuildingManager.instances:
@@ -1525,18 +1526,28 @@ func _facility_instance_row(inst: FacilityInstance) -> Control:
 	if role == "":
 		var farm_def: Variant = def.get("farm_automation", {})
 		if farm_def is Dictionary and not (farm_def as Dictionary).is_empty():
-			var status := SeedDrillService.status(iid)
-			info.add_child(_hint("播种：%s · 背包种子 %d · 上次 %d 格" % [
-				String(CropManager.get_def(String(status.get("crop_id", ""))).get("name", "未设置")),
-				int(status.get("seeds", 0)), int(status.get("planted_last_tick", 0))]))
-			if String(status.get("reason", "")) != "":
-				info.add_child(_hint(String(status.get("reason", ""))))
-			var power_ratio := float(status.get("power_ratio", 1.0))
-			if power_ratio < 0.999:
-				info.add_child(_hint("动力 %.0f%%" % (power_ratio * 100.0)))
-			var cycle := _btn("换作物")
-			cycle.pressed.connect(_on_cycle_drill_crop.bind(iid))
-			row.add_child(cycle)
+			var action := String((farm_def as Dictionary).get("action", "plant"))
+			if action == "harvest":
+				var hstatus := HarvesterService.status(iid)
+				info.add_child(_hint("收割：上次 %d 格" % int(hstatus.get("harvested_last_tick", 0))))
+				if String(hstatus.get("reason", "")) != "":
+					info.add_child(_hint(String(hstatus.get("reason", ""))))
+				var hpower := float(hstatus.get("power_ratio", 1.0))
+				if hpower < 0.999:
+					info.add_child(_hint("动力 %.0f%%" % (hpower * 100.0)))
+			else:
+				var status := SeedDrillService.status(iid)
+				info.add_child(_hint("播种：%s · 背包种子 %d · 上次 %d 格" % [
+					String(CropManager.get_def(String(status.get("crop_id", ""))).get("name", "未设置")),
+					int(status.get("seeds", 0)), int(status.get("planted_last_tick", 0))]))
+				if String(status.get("reason", "")) != "":
+					info.add_child(_hint(String(status.get("reason", ""))))
+				var power_ratio := float(status.get("power_ratio", 1.0))
+				if power_ratio < 0.999:
+					info.add_child(_hint("动力 %.0f%%" % (power_ratio * 100.0)))
+				var cycle := _btn("换作物")
+				cycle.pressed.connect(_on_cycle_drill_crop.bind(iid))
+				row.add_child(cycle)
 	match role:
 		"pump":
 			var auto_on := WaterNetwork.pump_auto(iid)

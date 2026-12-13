@@ -60,6 +60,7 @@ func _build_ui() -> void:
 
 
 var _demo_drill_id: String = ""
+var _demo_harvester_id: String = ""
 
 func _bootstrap() -> void:
 	var slot := GameManager.pending_load_slot
@@ -102,6 +103,8 @@ func _bootstrap() -> void:
 			print("[site] %s -> %s" % [pid, str(ConstructionManager.site_info(pid))])
 	if _has_arg("--seed-drill") and not _has_arg("--facility-ui"):
 		_setup_seed_drill_demo()
+	if _has_arg("--harvester") and not _has_arg("--facility-ui"):
+		_setup_harvester_demo()
 	if _has_arg("--facility-ui"):
 		# 调试机位：摆一组水利设施并打开设施面板，用于 UI 截图验收
 		var demo_pump := BuildingManager.force_place_facility("water_pump", Vector2i(2, 8), 0)
@@ -130,6 +133,9 @@ func _bootstrap() -> void:
 				"tick_minutes": 10,
 				"world_minutes": TimeManager.get_world_minutes_total(),
 			})
+		# 收割机机位放在最后摆，设施列表里它就排在末尾，截图滚到底就能看到
+		if _has_arg("--harvester"):
+			_setup_harvester_demo()
 		player.position = WorldManager.cell_to_world(Vector2i(3, 10))
 		hud.call("open_panel", "facility")
 	var cam := player.get_node_or_null("Camera2D") as Camera2D
@@ -230,6 +236,24 @@ func _process(_delta: float) -> void:
 
 
 ## 调试/演示：铺一块田并种上不同阶段的作物，用于截图与人工验证
+## 调试/演示：田南边一台收割机 + 一台风车（耐久拉满），覆盖范围内的作物强制成熟
+func _setup_harvester_demo() -> void:
+	var harvester := BuildingManager.force_place_facility("harvester", Vector2i(16, 19), 0)
+	# 两台晴天风车共 6300 动力 ≥ 4000 需求，截图里就是满速收 6 格
+	var mills := [
+		BuildingManager.force_place_facility("windmill", Vector2i(13, 21), 0),
+		BuildingManager.force_place_facility("windmill", Vector2i(16, 21), 0),
+	]
+	for iid in [harvester] + mills:
+		var machine := BuildingManager.get_instance(iid)
+		if machine != null:
+			machine.configuration["durability"] = 100000
+			machine.configuration["durability_max"] = 100000
+	WaterNetwork.sync_all()
+	FacilityNetwork.sync_all()
+	_demo_harvester_id = harvester
+
+
 ## 调试/演示：田北边一台播种机 + 一台风车（耐久拉满），供截图与人工验收
 func _setup_seed_drill_demo() -> void:
 	var drill := BuildingManager.force_place_facility("seed_drill", Vector2i(16, 9), 2)
@@ -271,17 +295,26 @@ func _setup_demo() -> void:
 						var c := SoilManager.get_cell(cell)
 						var jitter := float(absi(dx * 17 + dy * 29 + seed) % 9) / 100.0 - 0.04
 						c.growth = clampf(base + jitter, 0.06, 1.0)
+	if _demo_harvester_id != "" and BuildingManager.get_instance(_demo_harvester_id) != null:
+		var hv := BuildingManager.get_instance(_demo_harvester_id)
+		for cell in HarvesterService.coverage_cells(hv):
+			var c := SoilManager.get_cell(cell)
+			if c != null and String(c.crop_id) != "":
+				c.growth = 1.0
+		HarvesterService.run_once(hv)
 	if _demo_drill_id != "" and BuildingManager.get_instance(_demo_drill_id) != null:
 		for sy in range(10, 12):
 			for sx in range(15, 18):
 				SoilManager.set_crop(Vector2i(sx, sy), "", 0)
 		SeedDrillService.run_once(BuildingManager.get_instance(_demo_drill_id))
-		# 面板是在演示田铺好之前建的，重开一次才能显示刚播下的结果
-		if _has_arg("--facility-ui") and hud != null:
-			hud.call("open_panel", "facility")
-			hud.call("open_panel", "facility")
+	# 面板是在演示田铺好之前建的，收/播都跑完再重开一次，才能显示这一 tick 的结果
+	if _has_arg("--facility-ui") and (_demo_harvester_id != "" or _demo_drill_id != "") and hud != null:
+		hud.call("open_panel", "facility")
+		hud.call("open_panel", "facility")
 	world.call("refresh_all_visuals")
 	player.position = WorldManager.cell_to_world(Vector2i(rect.position.x + 5, rect.position.y + 8))
+	if _has_arg("--harvest-view"):
+		player.position = WorldManager.cell_to_world(Vector2i(16, 21))
 	if _has_arg("--drill-view"):
 		# 播种机机位：站在田北边，能看到播种机与刚播下的三行苗
 		player.position = WorldManager.cell_to_world(Vector2i(16, 12))
@@ -473,11 +506,14 @@ func _capture_and_quit() -> void:
 			if String(a).begins_with("--panel-scroll="):
 				ratio = clampf(float(String(a).split("=")[1]), 0.0, 1.0)
 		var panels: Control = hud.get("panels")
+		# 先等一帧布局结算，否则 max_value 还是旧值，滚不到底
+		await get_tree().create_timer(0.6).timeout
 		if panels != null:
 			for sc in panels.find_children("*", "ScrollContainer", true, false):
 				var bar := (sc as ScrollContainer).get_v_scroll_bar()
-				(sc as ScrollContainer).scroll_vertical = int(bar.max_value * ratio)
-	await get_tree().create_timer(1.2).timeout
+				(sc as ScrollContainer).scroll_vertical = 1 << 20 if ratio >= 1.0 else int(bar.max_value * ratio)
+		await get_tree().create_timer(0.3).timeout
+	await get_tree().create_timer(1.0).timeout
 	await RenderingServer.frame_post_draw
 	var img := get_viewport().get_texture().get_image()
 	var path := "res://art/screenshot_%s.png" % Time.get_datetime_string_from_system().replace(":", "-").replace("T", "_")

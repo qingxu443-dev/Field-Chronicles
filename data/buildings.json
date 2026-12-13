@@ -519,7 +519,7 @@
       "kind": "wind",
       "output_per_tick": 9000,
       "range": 4,
-      "wind_base": 0.30,
+      "wind_base": 0.3,
       "wind_gain": 1.0,
       "max_factor": 1.15,
       "balance_note": "9000 动力/tick、风力映射 0.30+风强、半径 4 格均为待平衡参数"
@@ -627,6 +627,66 @@
         "range_from_machine": 4
       },
       "balance_note": "每 tick 3 格、动力需求 3000、半径 4 格均为待平衡参数；种子从背包扣，不做种子箱"
+    },
+    "save_policy": "instance",
+    "performance_class": "water"
+  },
+  {
+    "id": "harvester",
+    "name": "收割机",
+    "category": "production",
+    "rotation_policy": "free",
+    "max_instances": 0,
+    "sprite": "res://art/water_placeholders/harvester_placeholder.png",
+    "size": [
+      1,
+      1
+    ],
+    "interact": "",
+    "prompt": "",
+    "show_orientation": true,
+    "default_enabled": false,
+    "capabilities": [
+      "can_rotate"
+    ],
+    "placement_rules": {
+      "allow_adjacent": true,
+      "allow_farm_edge": true
+    },
+    "build_cost": {
+      "timber": 5,
+      "stone": 2,
+      "plank": 4
+    },
+    "ports": [
+      {
+        "port_id": "power_in",
+        "resource_type": "power",
+        "direction": "input",
+        "local_anchor": [
+          0,
+          0
+        ],
+        "facing": 0
+      }
+    ],
+    "simulation_profile": {
+      "module": "farm_harvest",
+      "update": "tick",
+      "interval_minutes": 10,
+      "priority": 6,
+      "sleepable": false,
+      "batch": true
+    },
+    "farm_automation": {
+      "action": "harvest",
+      "coverage_pattern": "front_5x3",
+      "cells_per_tick": 6,
+      "power": {
+        "demand_per_tick": 4000,
+        "range_from_machine": 4
+      },
+      "balance_note": "每 tick 6 格、动力需求 4000、覆盖 5x3、半径 4 格均为待平衡参数；产物直接进背包，不做粮桶"
     },
     "save_policy": "instance",
     "performance_class": "water"

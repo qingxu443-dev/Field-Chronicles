@@ -150,7 +150,8 @@ func grow_pass(minutes: float, temp: float) -> Array:
 
 
 ## 收获结算：返回 {"item": String, "amount": int}
-func harvest(cell_obj) -> Dictionary:
+## silent=true 时不播收割音效（自动收割机一次收多格，逐格响会叠成噪声）。
+func harvest(cell_obj, silent: bool = false) -> Dictionary:
 	if cell_obj == null or cell_obj.crop_id == "" or cell_obj.growth < 0.999:
 		return {}
 	var def := get_def(cell_obj.crop_id)
@@ -161,7 +162,8 @@ func harvest(cell_obj) -> Dictionary:
 	var amount := maxi(1, int(round(randf_range(float(lo), float(hi)) * scale)))
 	var item := get_produce_item(cell_obj.crop_id)
 	SoilManager.clear_crop(cell_obj.cell)
-	AudioManager.play_sfx("sfx.farming.harvest")
+	if not silent:
+		AudioManager.play_sfx("sfx.farming.harvest")
 	return {"item": item, "amount": amount}
 
 
