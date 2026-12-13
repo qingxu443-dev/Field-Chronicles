@@ -119,11 +119,10 @@ Every successful run now requires all declared outputs to pass the shared valida
 
 ## Existing limitations and next stages
 
-1. P1.4: formal generator registry interface, shared output validator, and machine-readable generation report.
-2. P1.5: interactive visual comparison board for preview vs current production atlases.
-3. P1.6: additional facility, crop, furniture and UI generators after their runtime asset contracts are inspected.
-4. P1.7: Windows/Linux CI plus a documented manual visual acceptance process.
-5. P2: optional external AI image generation adapter. External model output must be treated as an untrusted source image, validated and normalized before entering the game's asset pipeline.
+1. P1.5: interactive visual comparison board for preview vs current production atlases.
+2. P1.6: additional facility, crop, furniture and UI generators after their runtime asset contracts are inspected.
+3. P1.7: Windows/Linux CI plus a documented manual visual acceptance process.
+4. P2: optional external AI image generation adapter. External model output must be treated as an untrusted source image, validated and normalized before entering the game's asset pipeline.
 
 ## Acceptance boundaries
 
