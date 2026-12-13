@@ -29,6 +29,9 @@ const REQUIRED_KEYS := ["calendar", "economy", "inventory", "soil", "buildings"]
 ## 单槽位允许的最大字节数（正常存档远小于此值，用于拒绝异常文件）
 const MAX_SLOT_BYTES := 64 * 1024 * 1024
 
+## 多个 day_settled 在同一 advance_minutes 调用栈内发生时，只排入一次自动存档。
+var _day_autosave_queued := false
+
 ## 稳定错误码（UI 按 code 分支，不解析中文文案）
 const CODE_OK := "OK"
 const CODE_INVALID_SLOT := "INVALID_SLOT"
@@ -66,10 +69,17 @@ func _ready() -> void:
 
 
 func _on_day_started(_day_index: int) -> void:
-	# 自动保存：仅在有世界与玩家时
+	# 自动保存：日报管理器会在后续 day_settled 信号中先冻结该日快照。
+	# call_deferred 在当前 advance_minutes 调用栈结束后执行，因此会一并保存待处理队列。
+	if GameManager.world != null and GameManager.player != null and not _day_autosave_queued:
+		_day_autosave_queued = true
+		call_deferred("_save_day_autosave")
+
+
+func _save_day_autosave() -> void:
+	_day_autosave_queued = false
 	if GameManager.world != null and GameManager.player != null:
-		# 延迟到当日其他 day_started 监听器（市场合同、家庭结算）之后，避免自动存档截到结算前状态。
-		call_deferred("save_game", 0, true)
+		save_game(0, true)
 
 
 # ---------------------------------------------------------------- 结果与槽位校验
