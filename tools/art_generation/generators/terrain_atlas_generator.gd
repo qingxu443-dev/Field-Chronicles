@@ -246,7 +246,7 @@ static func _draw_path_or_sand(image: Image, ox: int, oy: int, base: Color, ligh
 static func _draw_stone(image: Image, ox: int, oy: int, base: Color, light: Color, dark: Color, rng: RandomNumberGenerator, path_variant: bool) -> void:
 	var block_rows := [0, 11, 22, 32]
 	for row_index in 3:
-		var y := block_rows[row_index]
+		var y: int = int(block_rows[row_index])
 		var offset := 0 if row_index % 2 == 0 else 7
 		for block in 3:
 			var x := offset + block * 11
