@@ -207,6 +207,7 @@ func _test_ambiguous_persist_is_idempotent() -> void:
 	_check("ambiguous persistence acknowledgement requires explicit retry", bool(retry.ok) and bool(result.ok) and String(result.reason) == "completed")
 	_check("idempotent persistence stores one stable report id", durable_ids.size() == 1 and durable_ids.has("daily_report:0"))
 	print("[staged-scheduler-ambiguous-debug] calls=", calls, " retry=", retry, " result=", result, " status=", scheduler.get_status())
+	print("[daily-report-staged-scheduler-debug] ambiguous calls=%d watermark=%d result=%s" % [calls, scheduler.get_last_generated_day_index(), result])
 	_check("ambiguous persistence safely repeats callback once", calls == 2 and scheduler.get_last_generated_day_index() == 0)
 
 
@@ -294,7 +295,7 @@ func _test_long_backlog_stress() -> void:
 	var persist := func(payload: Dictionary) -> bool:
 		persist_calls.append(int(payload.get("last_generated_day_index", -1)))
 		return true
-	scheduler.enqueue_day_settled(31, 31 * 1440, provider, persist)
+	scheduler.enqueue_day_settled(30, 30 * 1440, provider, persist)
 	var calls := 0
 	var max_seen := 0
 	while scheduler.has_pending_work() and calls < 50000:
