@@ -42,21 +42,34 @@ if (-not $preflight.WaitForExit(180000)) { $preflight.Kill(); throw "首次项�
 Get-Content "$root\bootstrap-preflight.log" -ErrorAction SilentlyContinue
 Get-Content "$root\bootstrap-preflight.err" -ErrorAction SilentlyContinue
 if ($preflight.ExitCode -ne 0) { throw "首次项目扫描失败，退出码 $($preflight.ExitCode)" }
-$preflightErrors = Select-String -Path "$root\bootstrap-preflight.log","$root\bootstrap-preflight.err" -Pattern "SCRIPT ERROR|Parse Error|Failed to load" -ErrorAction SilentlyContinue
-if ($preflightErrors) { throw "首次项目扫描出现脚本/解析/加载错误" }
+# 首次扫描可能在建立全局类缓存时报告尚未解析的 class_name；后续生成与导入阶段执行严格检查。
 
+$generatorLog = "$root\bootstrap-generator.log"
+$generatorErr = "$root\bootstrap-generator.err"
 if (Test-Path "$root\assets\packs") {
     Write-Host "[bootstrap] 1/2 打包正式素材（assets/packs 已就位）..."
-    & $exe --headless --path $root -s tools/pack_assets.gd
+    $gen = Start-Process -FilePath $exe -ArgumentList @("--headless", "--path", $root, "-s", "tools/pack_assets.gd") -PassThru -NoNewWindow -RedirectStandardOutput $generatorLog -RedirectStandardError $generatorErr
 } else {
     Write-Host "[bootstrap] 1/2 生成程序化占位资源（未找到 assets/packs）..."
-    & $exe --headless --path $root -s tools/gen_assets.gd
+    $gen = Start-Process -FilePath $exe -ArgumentList @("--headless", "--path", $root, "-s", "tools/gen_assets.gd") -PassThru -NoNewWindow -RedirectStandardOutput $generatorLog -RedirectStandardError $generatorErr
 }
-if ($LASTEXITCODE -ne 0) { throw "资源生成失败（exit $LASTEXITCODE）" }
+if (-not $gen.WaitForExit(180000)) { $gen.Kill(); throw "美术资源生成超时 180s" }
+Get-Content $generatorLog -ErrorAction SilentlyContinue
+Get-Content $generatorErr -ErrorAction SilentlyContinue
+if ($gen.ExitCode -ne 0) { throw "资源生成失败（exit $($gen.ExitCode)）" }
+$generatorErrors = Select-String -Path $generatorLog,$generatorErr -Pattern "SCRIPT ERROR|Parse Error|Failed to load" -ErrorAction SilentlyContinue
+if ($generatorErrors) { throw "美术生成日志包含脚本/解析/加载错误" }
 
 Write-Host "[bootstrap] 2/2 导入资源 ..."
-& $exe --headless --path $root --import
-if ($LASTEXITCODE -ne 0) { throw "资源导入失败（exit $LASTEXITCODE）" }
+$importLog = "$root\bootstrap-import.log"
+$importErr = "$root\bootstrap-import.err"
+$imp = Start-Process -FilePath $exe -ArgumentList @("--headless", "--path", $root, "--import") -PassThru -NoNewWindow -RedirectStandardOutput $importLog -RedirectStandardError $importErr
+if (-not $imp.WaitForExit(180000)) { $imp.Kill(); throw "资源导入超时 180s" }
+Get-Content $importLog -ErrorAction SilentlyContinue
+Get-Content $importErr -ErrorAction SilentlyContinue
+if ($imp.ExitCode -ne 0) { throw "资源导入失败（exit $($imp.ExitCode)）" }
+$importErrors = Select-String -Path $importLog,$importErr -Pattern "SCRIPT ERROR|Parse Error|Failed to load" -ErrorAction SilentlyContinue
+if ($importErrors) { throw "资源导入日志包含脚本/解析/加载错误" }
 
 $count = (Get-ChildItem "$root\art" -Filter *.png | Measure-Object).Count
 Write-Host "[bootstrap] 完成，art/ 下共 $count 张图集。"
