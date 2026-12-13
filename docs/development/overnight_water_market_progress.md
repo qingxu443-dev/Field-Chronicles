@@ -228,18 +228,32 @@
 - Windows 实机（本地 GUI）：启动与主场景渲染通过；面板人工点测未完成。
 - Android 实机：未开始。
 
+## 2026-12-13 天气视觉表现层（HEAD `91bc0c7`）
 
-## 2026-12-13 15:00 版本基线纠正（`6c5fd1f`）
+### 已完成并推送
 
-- 发现本机 `FieldChronicles-dev` 实际是 `425e5fc` 的导出副本，只覆盖了 3 个修改文件，**不是最新完整版本**；此前用它得到的截图只能证明局部代码，不代表 HEAD。
-- 已提交晨光修复 `6c5fd1f`，并从该提交重新导出完整工程 `FieldChronicles-latest`。
-- 最新完整工程在 Windows 本机 `test_environment` 为 **79/0**；GUI 截图 `docs/development/screenshots/windows_dawn_storm.png`，为 **06:09 雷雨**。
-- 完整导出必须补生成美术并重新导入，否则 `art/*.png` 缺失会导致黑底。
+- 新增 `scripts/world/weather_visual.gd` + `data/weather_visual.json`：雨线/水花/雪/雾/雨幕/闪电/风，纯表现层，只读天气。
+- `FarmWorld` 挂载表现层；`ambient_light_color()` 增加可选天气参数（阴 -0.06 / 雨 -0.08 / 雷 -0.14），两参调用保持兼容。
+- 设置新增 `visual.weather_quality`（低/中/高）与 `accessibility.weather_flash`；设置面板支持 int 档位滑杆。
+- 雷暴环境音叠一层 `amb.wind`；雷声走 `has_entry` 探测，`sfx.weather.thunder` 素材不存在时静默。
+- 新增 `tests/test_weather_visual.tscn`：68 项断言，覆盖规格 §9 全部十条（启停、上上限、风映射、无残留、不改湿度、SoilManager 结算、不盖 UI、暂停冻结、可复现、低档降载）。
+- 文档 `docs/development/weather_visual_v1.md` + 六张 Windows 实机截图（晴/多云薄雾/雨/雪/雷暴低档/闪光）。
 
-## 2026-12-13 16:00 户外美术重制（v0.6.8）
+### 测试结果
 
-- 问题：`art/*.png` 是 `gen_assets.gd` 生成的纯色块占位图，加上全天叠灰蓝环境光，导致「代码最新但画面发暗、像老版本」。
-- 处理：新增 `tools/pack_world_art.py`，用 Pixel Top-down Farm Tileset 合成 terrain（含四季）/soil/crops/objects/6 栋建筑/item_icons；河岸改为程序化水-沙过渡；`ambient_light_color()` 改为白天纯白 + 晨昏暖光；`_setup_demo()` 改为 4×4 地块轮作。
-- 素材许可与来源见 `docs/development/art_refresh_v068.md`；原始素材包不入库，只入库合成后的游戏图集（`.gitignore` 已放开对应白名单）。
-- 验证：`test_runner` 156/0、`ui_smoke` 93/0、`test_environment` 81/0、`test_water_network` 68/0、`test_market_patch` 43/0、`test_construction` 83/0、`test_interaction` 78/0、`test_tools` 81/0；`test_art_assets` 53/7，7 条均为室内/玩家/UI 的历史遗留失败。
-- 遗留：室内图集、玩家立绘、UI 九宫格仍是旧风格；`gen_assets.gd` 仍会覆盖新图集，改造前不要在构建流程中重跑。
+- `test_weather_visual` 68 / 0。
+- 全量回归：test_runner 156、ui_smoke 93、test_environment 81、test_water_network 68、test_market_patch 43、test_construction 83、test_interaction 78、test_tools 81、test_art_assets 60、test_d6_integration 19、test_audio 920、test_settings 59，全部 0 失败。
+
+### 未完成 / 待办
+
+- **`.github/workflows/ci.yml` 未能推送**：当前 PAT 缺少 `workflow` scope，GitHub 返回 403 `refusing to allow a Personal Access Token to create or update workflow`。本地已把 `test_weather_visual` 加入 Windows 核心套件列表，需要具备 workflow 权限的令牌或手动提交。
+- 雷声素材缺失（需新增授权记录后才能补）。
+- 雨强分档、雾层 3–4 层、树冠/灌木差异化风摆未做。
+- 雪对补湿的影响规则未定（当前仍按降雨补湿，阈值 1℃ 为待平衡参数）。
+- Android 未构建 APK、未真机验收。
+
+### 验收口径
+
+- 已实现：雨/雪/雾/雨幕/雷暴闪光/风/环境光/质量档/暂停冻结/音频叠加/HUD 雪天显示。
+- 自动化测试通过 + Windows 实机截图通过。
+- Android 待验收；按规格「Android 未跑则整体未完成」，本模块标注为 Windows 完成、Android 待验收。
