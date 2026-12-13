@@ -48,6 +48,7 @@ func _sample_report(day: int, read: bool = false) -> Dictionary:
 			"stall_sales": [{"item_id": "tomato", "quantity": 3, "money_delta": 90}],
 		},
 		"highlights": [{"message_key": "harvest_first", "display_text": "首次收获番茄"}],
+		"data_quality": {"status": "complete", "sources": {}, "warnings": []},
 	}
 
 
