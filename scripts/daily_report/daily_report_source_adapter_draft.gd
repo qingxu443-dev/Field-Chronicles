@@ -151,7 +151,7 @@ static func _map_journal_events(entries: Array, descriptions: Variant) -> Array:
 	for entry in entries:
 		if not entry.has("day_index"):
 			continue
-		var event_id := String(entry.get("journal_event_id", entry.get("daily_key", "")))
+		var event_id := String(entry.get("daily_key", entry.get("journal_event_id", "")))
 		var message_key := String(entry.get("summary_key", ""))
 		if event_id == "" or message_key == "":
 			continue
