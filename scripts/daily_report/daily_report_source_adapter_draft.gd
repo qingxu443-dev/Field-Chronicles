@@ -149,6 +149,8 @@ static func _map_market_changes(entries: Array, report_day_index: int) -> Array:
 	var out: Array = []
 	for key in latest_by_day:
 		var parts := String(key).split("|")
+		if parts.size() != 3 or int(parts[2]) != report_day_index:
+			continue
 		var item_id := parts[0]
 		var side := parts[1]
 		var current: Dictionary = latest_by_day[key]
