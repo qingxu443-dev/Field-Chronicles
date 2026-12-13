@@ -81,7 +81,7 @@ static func load_batch(batch_id: String) -> Dictionary:
 	return {"ok": true, "batch": parsed, "errors": []}
 
 
-static func update_job(batch_id: String, deliverable_id: String, next_status: String, note: String = "", validation_errors: Array = []) -> Dictionary:
+static func update_job(batch_id: String, deliverable_id: String, next_status: String, note: String = "", validation_errors: Array = [], source_sha256: String = "") -> Dictionary:
 	if not JOB_STATUSES.has(next_status):
 		return {"ok": false, "errors": ["Unknown job status: %s" % next_status]}
 	var loaded := load_batch(batch_id)
@@ -100,6 +100,8 @@ static func update_job(batch_id: String, deliverable_id: String, next_status: St
 		job["status"] = next_status
 		job["review_note"] = note
 		job["validation_errors"] = validation_errors.duplicate()
+		if not source_sha256.is_empty():
+			job["source_sha256"] = source_sha256.to_lower()
 		job["updated_at"] = Time.get_datetime_string_from_system(true, true)
 		batch["jobs"][index] = job
 		break
