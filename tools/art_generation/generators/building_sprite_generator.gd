@@ -2,11 +2,16 @@ extends RefCounted
 ## Deterministic, transparent single-sprite generator for ARTGEN building previews.
 ## Outputs are concept previews, not production atlas entries.
 
+const ProfileModel = preload("res://tools/art_generation/core/artgen_profile.gd")
 const GENERATOR_ID := "building_sprite"
 const GENERATOR_VERSION := "1.0.0"
 const SUPPORTED_TYPES := ["greenhouse", "cellar_hatch", "porch"]
 
 static func generate(profile: Dictionary, recipe: Dictionary) -> Dictionary:
+	var profile_result: Dictionary = ProfileModel.create(profile)
+	if not profile_result.get("ok", false):
+		return {"ok": false, "errors": profile_result.get("errors", [])}
+	var profile_model = profile_result["profile"]
 	var parameters: Dictionary = recipe.get("parameters", {})
 	var asset_type := String(parameters.get("asset_type", ""))
 	var width := int(parameters.get("width", 128))
@@ -23,16 +28,16 @@ static func generate(profile: Dictionary, recipe: Dictionary) -> Dictionary:
 	if mkdir_error != OK and mkdir_error != ERR_ALREADY_EXISTS:
 		return {"ok": false, "errors": ["Could not create preview directory: %s" % error_string(mkdir_error)]}
 
-	var palette: Dictionary = profile.get("palette", {})
-	var wood := Color(String(palette.get("wood", "#9A6B42")))
-	var stone := Color(String(palette.get("stone", "#8B8B83")))
-	var leaf := Color(String(palette.get("leaf", "#4F8F3A")))
+	var wood: Color = profile_model.get_palette_color("wood", Color("#9A6B42"))
+	var stone: Color = profile_model.get_palette_color("stone", Color("#8B8B83"))
+	var leaf: Color = profile_model.get_palette_color("leaf", Color("#4F8F3A"))
 	var glass := Color("#A9D8D0")
-	var highlight := Color(String(palette.get("highlight", "#E8CC72")))
-	var shadow := Color(String(palette.get("shadow", "#3B3329")))
-	var outline_mode := String(profile.get("outline_mode", "soft_dark"))
-	var contrast := String(profile.get("contrast", "medium"))
-	var shading_steps := clampi(int(profile.get("shading_steps", 3)), 2, 4)
+	var highlight: Color = profile_model.get_palette_color("highlight", Color("#E8CC72"))
+	var shadow: Color = profile_model.get_palette_color("shadow", Color("#3B3329"))
+	var style: Dictionary = profile_model.get_style()
+	var outline_mode := String(style["outline_mode"])
+	var contrast := String(style["contrast"])
+	var shading_steps := clampi(int(style["shading_steps"]), 2, 4)
 	if outline_mode == "none":
 		shadow = shadow.lerp(wood, 0.58)
 	elif outline_mode == "selective":
@@ -65,14 +70,10 @@ static func generate(profile: Dictionary, recipe: Dictionary) -> Dictionary:
 	var manifest := {
 		"manifest_schema_version": 1, "generator_id": GENERATOR_ID,
 		"generator_version": GENERATOR_VERSION, "recipe_id": recipe.get("recipe_id", ""),
-		"recipe_version": recipe.get("recipe_version", 0), "profile_id": profile.get("profile_id", ""),
-		"profile_version": profile.get("profile_version", 0), "seed": int(recipe.get("seed", 0)),
-		"style": {
-			"outline_mode": profile.get("outline_mode", "soft_dark"),
-			"contrast": profile.get("contrast", "medium"),
-			"shading_steps": profile.get("shading_steps", 3),
-			"pixel_cluster_scale": profile.get("pixel_cluster_scale", 2)
-		},
+		"recipe_version": recipe.get("recipe_version", 0), "profile_id": profile_model.get_profile_id(),
+		"profile_version": profile_model.get_profile_version(),
+		"profile_schema_version": profile_model.get_schema_version(), "seed": int(recipe.get("seed", 0)),
+		"style": style,
 		"parameters": parameters, "outputs": [output],
 		"notice": "Concept preview only; not approved for production integration."
 	}
