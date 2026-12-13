@@ -402,20 +402,30 @@ func _assemble_report() -> void:
 		"data_quality": _source.data_quality.duplicate(true),
 		"is_read": false,
 	}
-	var appended := History.append_report(_history, _report)
-	if not bool(appended.get("ok", false)):
-		_failed_reason = "history_append_failed"
-		return
-	var serialized := Storage.serialize(appended.history, _report_day_index)
-	if not bool(serialized.get("ok", false)):
-		_failed_reason = "serialize_failed"
-		return
-	_pending_payload = serialized.payload.duplicate(true)
+	_report["report_id"] = "daily_report:%d" % _report_day_index
+	var next_history := _history.duplicate(false)
+	for existing in next_history:
+		if existing is Dictionary and int(existing.get("day_index", -1)) == _report_day_index:
+			_failed_reason = "duplicate_day"
+			return
+	next_history.append(_report)
+	next_history.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return int(a.get("day_index", -1)) > int(b.get("day_index", -1))
+	)
+	if next_history.size() > Storage.MAX_REPORTS:
+		next_history.resize(Storage.MAX_REPORTS)
+	var newest_day := int(next_history[0].get("day_index", -1)) if not next_history.is_empty() else -1
+	_pending_payload = {
+		"storage_version": Storage.STORAGE_VERSION,
+		"last_generated_day_index": maxi(_report_day_index, newest_day),
+		"reports": next_history.duplicate(false),
+	}
+	_committed_history = next_history
 	_stage = "persist"
 
 
 func _persist_report() -> bool:
-	var persisted: Variant = _persist_callback.call(_pending_payload.duplicate(true))
+	var persisted: Variant = _persist_callback.call(_pending_payload)
 	var success := false
 	if persisted is bool:
 		success = bool(persisted)
@@ -424,6 +434,7 @@ func _persist_report() -> bool:
 	if not success:
 		_failed_reason = "persist_failed"
 		return false
+	_history = _committed_history.duplicate(false)
 	_stage = "done"
 	_is_busy = false
 	return true
