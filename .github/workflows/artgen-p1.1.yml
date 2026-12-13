@@ -76,6 +76,21 @@ jobs:
             exit 1
           fi
 
+      - name: Execute building preview recipes
+        run: |
+          set -euo pipefail
+          for recipe in greenhouse_preview cellar_hatch_preview porch_preview; do
+            if ! timeout 60 .tools/godot --headless --path . --quit-after 2 -s tools/art_generation/artgen_runner.gd -- --recipe "res://tools/art_generation/recipes/${recipe}.json" > "artgen-${recipe}.log" 2>&1; then
+              cat "artgen-${recipe}.log"
+              exit 1
+            fi
+            cat "artgen-${recipe}.log"
+            if grep -qE 'SCRIPT ERROR|Parse Error|Failed to load' "artgen-${recipe}.log"; then
+              echo "Building recipe emitted a script/parse/load error" >&2
+              exit 1
+            fi
+          done
+
       - name: Preview board smoke
         run: |
           set -euo pipefail
@@ -96,5 +111,6 @@ jobs:
           name: artgen-p1.1-preview
           path: |
             artgen_preview/terrain/*
+            artgen_preview/buildings/**/*
             artgen-*.log
           if-no-files-found: warn
