@@ -6,6 +6,7 @@ const Adapter = preload("res://scripts/daily_report/daily_report_source_adapter_
 const Builder = preload("res://scripts/daily_report/daily_report_builder_draft.gd")
 const Coordinator = preload("res://scripts/daily_report/daily_report_coordinator_draft.gd")
 const Staged = preload("res://scripts/daily_report/daily_report_staged_processor_draft.gd")
+const StagedScheduler = preload("res://scripts/daily_report/daily_report_staged_scheduler_draft.gd")
 
 var passed := 0
 var failed := 0
@@ -60,9 +61,30 @@ func _initialize() -> void:
 	_check("staged output equals synchronous Builder output", staged.get_report() == built.report)
 	_check("staged processor never exceeds batch size", int(staged.get_status().max_items_seen) <= 16)
 
+	var multi_scheduler = StagedScheduler.new()
+	var multi_provider := func(day_index: int) -> Dictionary:
+		return {"ok": true, "snapshots": _build_max_snapshot_for_day(day_index)}
+	var multi_persist := func(_payload: Dictionary) -> bool: return true
+	var multi_queued := multi_scheduler.enqueue_day_settled(6, 6 * 1440, multi_provider, multi_persist)
+	_check("five-day maximum-volume catch-up queues", bool(multi_queued.get("ok", false)))
+	var multi_start := Time.get_ticks_usec()
+	var multi_steps := 0
+	var multi_max_step_us := 0
+	while multi_scheduler.has_pending_work() and multi_steps < 20000:
+		var multi_result: Dictionary = multi_scheduler.process_one_step(16)
+		multi_max_step_us = maxi(multi_max_step_us, int(multi_scheduler.get_status().get("last_step_usec", 0)))
+		multi_steps += 1
+		if not bool(multi_result.get("ok", false)):
+			break
+	var multi_total_us := Time.get_ticks_usec() - multi_start
+	_check("five-day maximum-volume catch-up completes", not multi_scheduler.has_pending_work() and multi_scheduler.get_last_generated_day_index() == 5)
+	_check("five-day catch-up retains only five reports", multi_scheduler.get_history().size() == 5)
+	_check("five-day catch-up yields over bounded frame steps", multi_steps > 5 and multi_steps < 20000)
+
 	print("[daily-report-benchmark] ledger=300 journal=640 trades=200 quotes=512 orders=20")
 	print("[daily-report-benchmark] sync_adapter_us=%d sync_builder_us=%d sync_end_to_end_us=%d" % [adapter_us, builder_us, full_us])
 	print("[daily-report-benchmark] staged_total_us=%d staged_max_step_us=%d staged_steps=%d batch_size=16" % [staged_total_us, staged_max_step_us, staged_steps])
+	print("[daily-report-benchmark] five_day_catchup_total_us=%d max_scheduler_step_us=%d steps=%d" % [multi_total_us, multi_max_step_us, multi_steps])
 	print("[daily-report-benchmark] PASS %d / FAIL %d" % [passed, failed])
 	quit(0 if failed == 0 else 1)
 
@@ -159,3 +181,21 @@ func _build_empty_snapshot() -> Dictionary:
 			"quote_history_entries": {"status": "complete", "count": 0},
 		},
 	}
+
+
+func _build_max_snapshot_for_day(day_index: int) -> Dictionary:
+	var snapshot := _build_max_snapshot().duplicate(true)
+	for key in ["ledger_entries", "journal_entries", "market_trade_entries"]:
+		for entry in snapshot[key]:
+			entry["day_index"] = day_index
+	for entry in snapshot.order_views:
+		entry["deadline_day"] = day_index + 3
+		entry["days_left"] = 3
+	var quotes: Array = []
+	for i in range(256):
+		var item_id := "crop_%d" % i
+		var previous_day := maxi(0, day_index - 1)
+		quotes.append({"day_index": previous_day, "item_id": item_id, "side": "sell", "unit": 20, "world_minutes": previous_day * 1440 + 100})
+		quotes.append({"day_index": day_index, "item_id": item_id, "side": "sell", "unit": 21, "world_minutes": day_index * 1440 + 200})
+	snapshot["quote_history_entries"] = quotes
+	return snapshot
