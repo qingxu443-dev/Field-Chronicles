@@ -71,7 +71,7 @@ godot --headless --path . -s tests/test_artgen_config.gd
 godot --headless --path . -s tests/test_artgen_runner.gd
 ```
 
-The first executable generator produces four 8×4 atlases (256×128 px each), applies the profile palette and seasonal grass overrides, uses a fixed recipe seed, and writes `artgen_manifest.json` with output dimensions and MD5 checksums. Repeating the same recipe/profile/seed must produce identical hashes.
+The first executable generator produces four 8×4 atlases (256×128 px each), applies the profile palette and seasonal overrides, uses profile texture density and pixel-cluster scale, and uses a fixed recipe seed, and writes `artgen_manifest.json` with output dimensions and MD5 checksums. Repeating the same recipe/profile/seed must produce identical hashes.
 
 Open the read-only seasonal preview board after generation:
 
