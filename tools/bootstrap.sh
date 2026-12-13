@@ -64,6 +64,8 @@ if [ "$RUN_TESTS" = 1 ]; then
   "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_market_multi_shop.tscn
   "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_household.tscn
   "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_contract.tscn
+  "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_production_chain.tscn
+  "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_economy_simulation.tscn
   "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_environment.tscn
   "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_settings.tscn
   "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_audio.tscn
