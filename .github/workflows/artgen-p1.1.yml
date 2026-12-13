@@ -44,7 +44,7 @@ jobs:
         run: .tools/godot --headless --path . -s tests/test_artgen_runner.gd
 
       - name: Execute default recipe
-        run: .tools/godot --headless --path . -s tools/art_generation/artgen_runner.gd
+        run: timeout 120 .tools/godot --headless --path . -s tools/art_generation/artgen_runner.gd --quit-after 2
 
       - name: Upload preview atlases and manifest
         if: always()
