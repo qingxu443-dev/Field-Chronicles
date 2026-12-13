@@ -17,6 +17,7 @@ on:
       - "tests/test_daily_report_coordinator.gd"
       - "tests/test_daily_report_scheduler.gd"
       - "tests/test_daily_report_staged_processor.gd"
+      - "tests/test_daily_report_staged_scheduler.gd"
       - "tests/benchmark_daily_report_max_snapshot.gd"
       - ".github/workflows/daily-report-foundation.yml"
   workflow_dispatch:
@@ -51,6 +52,7 @@ jobs:
           cp tests/test_daily_report_coordinator.gd "$TEST_PROJECT/tests/"
           cp tests/test_daily_report_scheduler.gd "$TEST_PROJECT/tests/"
           cp tests/test_daily_report_staged_processor.gd "$TEST_PROJECT/tests/"
+          cp tests/test_daily_report_staged_scheduler.gd "$TEST_PROJECT/tests/"
           cp tests/benchmark_daily_report_max_snapshot.gd "$TEST_PROJECT/tests/"
           cat > "$TEST_PROJECT/project.godot" <<'EOF'
           config_version=5
@@ -67,4 +69,5 @@ jobs:
           "$GODOT" --headless --path "$TEST_PROJECT" --script res://tests/test_daily_report_coordinator.gd
           "$GODOT" --headless --path "$TEST_PROJECT" --script res://tests/test_daily_report_scheduler.gd
           "$GODOT" --headless --path "$TEST_PROJECT" --script res://tests/test_daily_report_staged_processor.gd
+          "$GODOT" --headless --path "$TEST_PROJECT" --script res://tests/test_daily_report_staged_scheduler.gd
           "$GODOT" --headless --path "$TEST_PROJECT" --script res://tests/benchmark_daily_report_max_snapshot.gd
