@@ -72,12 +72,12 @@
       "asset_id": "art.crops",
       "path": "res://art/crops.png",
       "kind": "atlas",
-      "source_package": "Field-Chronicles 项目内生成/整理",
-      "author": "Field-Chronicles 项目",
+      "source_package": "ARTGEN crop_atlas 1.0.0",
+      "author": "ARTGEN",
       "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
       "license_ref": "project-generated",
       "status": "approved",
-      "note": "由项目占位美术管线生成或整理；不是第三方素材包导入。"
+      "note": "由 ARTGEN crop_atlas 1.0.0 生成并经 2026-12-14 人工视觉验收；seed 20261214，输出 SHA-256 8ff98754bd451dc16b879da4dbb4864f2dcd2e6569f6f193ba9236ce408cbeb6；旧图备份见 docs/development/backups/crops_before_artgen_20261214.png。"
     },
     {
       "asset_id": "art.cursor",

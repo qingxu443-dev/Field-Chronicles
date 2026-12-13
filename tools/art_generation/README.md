@@ -97,8 +97,40 @@ The executor also writes `atlas_manifest.json` beside the preview and embeds its
 godot --headless --path . -s tests/test_artgen_crops.gd
 ```
 
+## P2.0: crop promotion
+
+The crop preview was visually accepted on 2026-12-14 and promoted to the runtime atlas:
+
+- `recipes/crops_official_default.json` uses `layout: "art_slots"`, `rows: 6`; it merges crop variants by the `art` column in `data/crops.json`, preserving the runtime 9×6 contract.
+- Stage rows 0–4 are 播种/幼苗/生长/结果/成熟; row 5 is a non-empty 收割后 stubble frame so the runtime 6-row atlas and no-empty-cell tests stay valid.
+- Each cell is drawn into its own 32×32 canvas before blitting, preventing tall plants or shadows from leaking into neighboring frames.
+- `art/crops.png` was replaced atomically; the pre-promotion image is kept at `docs/development/backups/crops_before_artgen_20261214.png`.
+- `data/art_manifest.json` `art.crops` now records the ARTGEN source, seed and output SHA-256.
+- Run:
+
+```sh
+godot --headless --path . -s tools/artgen_run.gd -- res://tools/art_generation/recipes/crops_official_default.json
+```
+
+## P2.1: building and item icon previews
+
+Added two preview-only generators (they do not write `res://art/`):
+
+- `building_atlas` `1.0.0`: reads `data/buildings.json`, draws the six main buildings at 160×128 into a 3×2 preview; distinct roofs, doors, signs and props per building.
+- `item_icon_atlas` `1.0.0`: reads `art/item_icons.json` and preserves its 8×6 cell coordinates; crop produce icons reuse the promoted mature crop frame, seeds/tools/food/materials/furniture are drawn by category, and empty cells use corner marks.
+- Recipes: `buildings_preview_default.json`, `item_icons_preview_default.json`.
+- Tests: `tests/test_artgen_generators.gd`.
+
+```sh
+godot --headless --path . -s tools/artgen_run.gd -- res://tools/art_generation/recipes/buildings_preview_default.json
+godot --headless --path . -s tools/artgen_run.gd -- res://tools/art_generation/recipes/item_icons_preview_default.json
+godot --headless --path . -s tests/test_artgen_generators.gd
+```
+
+Review images: `docs/development/screenshots/artgen_buildings_preview.png`, `artgen_items_preview.png`.
+
 ## Remaining stages
 
-1. Promotion: explicit human approval, atomic replacement of `art/`, backup/rollback, and `data/art_manifest.json` provenance. Not implemented.
-2. More generators (buildings and missing item icons) after the crop pipeline is visually accepted.
-3. Windows/Linux CI regression for generated preview hashes and a guard that `art/` is unchanged.
+1. Building and item-icon promotion: these two generators are preview-only; no runtime atlas replacement yet.
+2. More coverage: infrastructure/water placeholder buildings and remaining special item icons.
+3. Windows/Linux CI regression for generated preview hashes and a guard that `art/` is unchanged outside promotion.

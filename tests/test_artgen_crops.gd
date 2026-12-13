@@ -11,6 +11,9 @@ const AtlasManifest = preload("res://tools/art_generation/core/atlas_manifest.gd
 const RECIPE := "res://tools/art_generation/recipes/crops_preview_default.json"
 const OUTPUT := "res://artgen_preview/crops/crops_preview.png"
 const MANIFEST := "res://artgen_preview/crops/atlas_manifest.json"
+const OFFICIAL_RECIPE := "res://tools/art_generation/recipes/crops_official_default.json"
+const OFFICIAL_OUTPUT := "res://artgen_preview/crops_official/crops_official.png"
+const OFFICIAL_MANIFEST := "res://artgen_preview/crops_official/atlas_manifest.json"
 
 var passed := 0
 var failed := 0
@@ -21,6 +24,7 @@ func _initialize() -> void:
 	_test_registry()
 	_test_execute()
 	_test_manifest()
+	_test_official_layout()
 	_test_input_hash()
 	_test_deterministic()
 	_test_manifest_tamper()
@@ -100,6 +104,36 @@ func _test_manifest() -> void:
 	if image.get_width() > 0:
 		var errors := AtlasManifest.validate(man, {String(atlas.get("file", "")): image})
 		_check("manifest 校验通过（无空白帧）", errors.is_empty(), str(errors))
+
+
+func _test_official_layout() -> void:
+	var cfg := ConfigLoader.load_recipe(OFFICIAL_RECIPE)
+	_check("正式作物配方通过校验", bool(cfg.get("ok", false)), str(cfg.get("errors", [])))
+	var result := Executor.execute(OFFICIAL_RECIPE)
+	_check("正式作物图集执行成功", bool(result.get("ok", false)), str(result.get("errors", [])))
+	if not bool(result.get("ok", false)):
+		return
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(OFFICIAL_MANIFEST))
+	_check("正式 manifest 可解析", typeof(parsed) == TYPE_DICTIONARY)
+	if typeof(parsed) != TYPE_DICTIONARY:
+		return
+	var man: Dictionary = parsed
+	var atlas: Dictionary = (man.get("atlases", [{}]) as Array)[0]
+	_check("正式图集 9 列 6 行", int(atlas.get("columns", 0)) == 9 and int(atlas.get("rows", 0)) == 6)
+	_check("正式图集 288×192", int(atlas.get("width", 0)) == 288 and int(atlas.get("height", 0)) == 192)
+	var frames: Array = atlas.get("frames", [])
+	_check("正式图集 54 帧", frames.size() == 54, str(frames.size()))
+	_check("最后一帧为大豆收割后",
+		String((frames[frames.size() - 1] as Dictionary).get("id", "")) == "crop_soybean:harvested")
+	var ids := {}
+	for f in frames:
+		ids[String((f as Dictionary).get("id", ""))] = true
+	_check("54 个正式帧 id 唯一", ids.size() == 54, str(ids.size()))
+	var image := Image.new()
+	_check("正式图集可解码", image.load_png_from_buffer(FileAccess.get_file_as_bytes(OFFICIAL_OUTPUT)) == OK)
+	if image.get_width() > 0:
+		var errors := AtlasManifest.validate(man, {String(atlas.get("file", "")): image})
+		_check("正式 manifest 校验通过", errors.is_empty(), str(errors))
 
 
 func _test_input_hash() -> void:

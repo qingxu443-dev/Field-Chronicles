@@ -45,27 +45,59 @@ static func generate(recipe: Dictionary, profile_data: Dictionary) -> Dictionary
 	var profile_script = preload("res://tools/art_generation/core/visual_profile.gd")
 	var profile = profile_script.new(profile_data)
 	var tile := profile.tile_px()
-	var cols := crops.size()
+	var layout := String(params.get("layout", "all"))
+	var art_slots := layout == "art_slots"
+	var slots: Array = []
+	var cols := 0
 	var rows := stage_count
+	if art_slots:
+		# 正式图集按 data/crops.json 的 art 列号合并变种，保持 9×6 运行时契约。
+		var by_art: Dictionary = {}
+		var max_art := -1
+		for crop in crops:
+			var art := int((crop as Dictionary).get("art", -1))
+			if art < 0:
+				continue
+			if not by_art.has(art):
+				by_art[art] = crop
+			max_art = maxi(max_art, art)
+		if max_art < 0:
+			return {"ok": false, "images": {}, "errors": ["crops.json 没有 art 列号"]}
+		cols = max_art + 1
+		for i in range(cols):
+			if not by_art.has(i):
+				return {"ok": false, "images": {}, "errors": ["art 列号缺档：%d" % i]}
+			slots.append(by_art[i])
+		rows = clampi(int(params.get("rows", stage_count + 1)), stage_count, 8)
+	else:
+		slots = crops
+		cols = crops.size()
 	var image := Image.create(cols * tile, rows * tile, false, Image.FORMAT_RGBA8)
 	image.fill(Color(0, 0, 0, 0))
 	var frames: Array = []
 	for ci in range(cols):
-		var crop: Dictionary = crops[ci]
+		var crop: Dictionary = slots[ci]
 		var cid := String(crop.get("id", ""))
 		var stages: Array = crop.get("stages", [])
 		var style: Array = _style_for(cid, String(crop.get("family", "")))
-		for stage in range(stage_count):
+		for stage in range(rows):
 			var ox := ci * tile
 			var oy := stage * tile
-			_draw_crop(image, ox, oy, tile, style, stage, cid)
+			# 每格先画在独立画布，避免高株/影子跨格污染相邻帧
+			var cell := Image.create(tile, tile, false, Image.FORMAT_RGBA8)
+			cell.fill(Color(0, 0, 0, 0))
+			if stage < stage_count:
+				_draw_crop(cell, 0, 0, tile, style, stage, cid)
+			else:
+				_draw_stubble(cell, 0, 0, tile, style)
+			image.blit_rect(cell, Rect2i(0, 0, tile, tile), Vector2i(ox, oy))
 			frames.append({
-				"id": "crop_%s:%d" % [cid, stage],
+				"id": "crop_%s:%s" % [cid, str(stage) if stage < stage_count else "harvested"],
 				"col": ci,
 				"row": stage,
 				"crop_id": cid,
-				"stage": stage,
-				"stage_name": String((stages[stage] as Dictionary).get("name", "")) if stage < stages.size() else "",
+				"stage": mini(stage, stage_count - 1),
+				"stage_name": String((stages[stage] as Dictionary).get("name", "")) if stage < stages.size() else "收割后",
 			})
 	var output := String((recipe.get("outputs", ["crops_preview.png"]) as Array)[0])
 	var manifest := {
@@ -327,6 +359,22 @@ static func _soybean(img: Image, cx: int, bottom: int, h: int, stage: int, leaf:
 			for b in range(3):
 				_px(img, px, py - 2 + b * 2, accent.darkened(0.38))
 			_px(img, px, py - 4, leaf.lightened(0.12))
+
+
+## 正式图集第 6 行：收割后的残茬，保证每格非空且语义明确。
+static func _draw_stubble(img: Image, ox: int, oy: int, tile: int, style: Array) -> void:
+	var leaf := Color(String(style[1]))
+	var accent := Color(String(style[2]))
+	var cx := ox + tile / 2
+	var bottom := oy + tile - 4
+	_disc(img, cx, bottom, 4.0, Color(0.45, 0.33, 0.20, 0.16))
+	for i in range(3):
+		var x := cx - 5 + i * 5
+		_rect(img, x, bottom - 4 - (i % 2), 1, 4 + (i % 2), Color("#8a6a3f"))
+		_px(img, x, bottom - 5 - (i % 2), accent.darkened(0.2))
+	for i in range(4):
+		_px(img, cx - 6 + i * 4, bottom - 2 + (i % 2), leaf.darkened(0.15))
+	_px(img, cx + 6, bottom - 3, leaf.darkened(0.2))
 
 
 static func _root(img: Image, cx: int, bottom: int, h: int, stage: int, leaf: Color, accent: Color) -> void:

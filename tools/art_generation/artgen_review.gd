@@ -23,7 +23,7 @@ func _ready() -> void:
 	bg.color = Color("#d8d0bd")
 	add_child(bg)
 	_label("FIELD CHRONICLES / ARTGEN 作物预览评审板", Vector2(40, 26), 22, INK)
-	_label("左：当前正式 art/crops.png（9×6）　右：ARTGEN 预览（12 品种 × 5 阶段）　只读，不替换正式资源",
+	_label("左：当前正式 art/crops.png（9×6，已提升）　右：ARTGEN 预览（12 品种 × 5 阶段）　只读展示",
 		Vector2(42, 60), 12, MUTED)
 	_load_crop_names()
 	_panel(_left_rect, "当前正式图集")
@@ -150,7 +150,7 @@ func _draw_footer() -> void:
 			Vector2(672, 488), 11, MUTED)
 	_label("评审要点：轮廓是否像对应作物、5 个阶段是否看得出变化、同科作物是否撞脸、透明边缘是否干净。",
 		Vector2(40, 548), 12, INK)
-	_label("这张板只读 artgen_preview；正式 art/crops.png 不会被修改。满意后才进入提升流程。",
+	_label("这张板只读；正式 art/crops.png 已由 ARTGEN 的 9×6 验收版替换，旧图留档在 docs/development/backups。",
 		Vector2(40, 574), 11, MUTED)
 
 

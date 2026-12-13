@@ -3,6 +3,8 @@ extends RefCounted
 
 const TerrainAtlas = preload("res://tools/art_generation/generators/terrain_atlas_generator.gd")
 const CropAtlas = preload("res://tools/art_generation/generators/crop_atlas_generator.gd")
+const BuildingAtlas = preload("res://tools/art_generation/generators/building_atlas_generator.gd")
+const ItemIconAtlas = preload("res://tools/art_generation/generators/item_icon_atlas_generator.gd")
 
 const ENTRIES := {
 	"terrain_atlas": {
@@ -11,6 +13,14 @@ const ENTRIES := {
 	},
 	"crop_atlas": {
 		"script": CropAtlas,
+		"version": "1.0.0",
+	},
+	"building_atlas": {
+		"script": BuildingAtlas,
+		"version": "1.0.0",
+	},
+	"item_icon_atlas": {
+		"script": ItemIconAtlas,
 		"version": "1.0.0",
 	},
 }

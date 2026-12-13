@@ -54,9 +54,16 @@ godot --headless --path . -s tests/test_artgen_crops.gd
 
 新增像素原语 `_leaf_blade`（锥形叶片）、`_ring`（同心层环）、`_thick_line`（粗茎）。验收图见 `docs/development/screenshots/artgen_crops_compare_7.png`（七种问题作物 × 5 阶段放大 3 倍）。
 
-## 验收结论
+## 验收与提升结论
 
-2026-12-14 用户确认七种问题作物“都可以了”，本轮预览定稿。正式 `art/` 未替换，后续提升需另开阶段。
+2026-12-14 用户确认七种问题作物“都可以了”。随后按“先升级”指令把验收版提升为正式图集：
+
+- 新增 `crops_official_default.json`（`layout: art_slots`、6 行），按 `data/crops.json` 的 `art` 列号合并变种，输出 `288×192` 的 9×6 图集。
+- 第 6 行绘制“收割后”残茬，满足运行时 6 行契约与“每格非空”校验。
+- 每格先画在独立 32×32 画布再拼图，修复草莓影子跨格压在下一帧顶部的问题。
+- `art/crops.png` 已原子替换；旧图备份 `docs/development/backups/crops_before_artgen_20261214.png`。
+- `data/art_manifest.json` 的 `art.crops` 记录 ARTGEN 来源、seed `20261214` 与输出 SHA-256。
+- 正式美术测试 67 项通过；旧图可用 `git checkout` 或备份文件回滚。
 
 ## 这一版没做
 

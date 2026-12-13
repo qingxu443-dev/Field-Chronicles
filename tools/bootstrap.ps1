@@ -91,6 +91,7 @@ if ($Test) {
     & $exe --headless --path $root --script res://tests/test_artgen_pipeline.gd
     Write-Host "[bootstrap] ARTGEN 作物图集与帧表测试 ..."
     & $exe --headless --path $root --script res://tests/test_artgen_crops.gd
+    & $exe --headless --path $root --script res://tests/test_artgen_generators.gd
     & $exe --headless --path $root res://tests/test_environment.tscn
     Write-Host "[bootstrap] 运行设置中心测试 ..."
     & $exe --headless --path $root res://tests/test_settings.tscn

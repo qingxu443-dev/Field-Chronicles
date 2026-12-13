@@ -467,3 +467,15 @@
 - 用户验收：“我觉得都可以了”。本轮只定稿预览版，未替换正式 `art/`，符合当前最小默认范围。
 - 回归 0 失败：artgen_crops 35、artgen_config 18、artgen_pipeline 46、art_assets 67；验收图 `artgen_crops_compare_7.png`、`artgen_review_crops.png`。
 - 未做：正式图提升/回滚、建筑与物品图标生成器、CI 预览哈希回归与 `art/` 零改动守卫。
+
+
+## 第二十二阶段：ARTGEN 正式作物提升 + 建筑/物品生成器（2026-12-14）
+
+- 正式作物：新增 `crops_official_default` 配方（`layout: art_slots`、6 行），按 `art` 列号合并 12 个品种为 9 列，输出 `288×192`；第 6 行补“收割后”残茬，保持运行时 9×6 契约。
+- 修复跨格污染：每格先画在独立 32×32 画布再拼回图集，草莓影子不再压到下一帧顶部。
+- 提升：`art/crops.png` 原子替换，旧图备份 `docs/development/backups/crops_before_artgen_20261214.png`；`data/art_manifest.json` 记录 ARTGEN 来源、seed 与 SHA-256。
+- 新生成器 `building_atlas` 1.0.0：6 栋主建筑 480×256（3×2，160×128/格），屋顶/门窗/招牌按用途区分。
+- 新生成器 `item_icon_atlas` 1.0.0：8×6、256×192，保留 44 个正式映射坐标；作物产物复用正式成熟帧，种子/工具/食材/建材/家具分类绘制，空槽四角标记。
+- 测试 0 失败：artgen_crops 45、artgen_generators 28、artgen_config 18、artgen_pipeline 46、art_assets 67。
+- 验收图：`artgen_buildings_preview.png`、`artgen_items_preview.png`、`artgen_review_crops.png`。
+- 未做：建筑/物品图标的正式提升、基础设施占位图、CI 预览哈希回归与 `art/` 零改动守卫。
