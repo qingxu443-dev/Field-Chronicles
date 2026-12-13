@@ -23,7 +23,7 @@ static func generate(profile: Dictionary, recipe: Dictionary) -> Dictionary:
 		return {"ok": false, "errors": ["Could not create preview directory: %s" % error_string(err)]}
 	var image := Image.create(8 * TILE, 6 * TILE, false, Image.FORMAT_RGBA8)
 	image.fill(Color(0, 0, 0, 0))
-	var palette := model.get_palette("spring")
+	var palette: Dictionary = model.get_palette("spring")
 	var leaf := Color(String(palette.get("leaf", "#4F8F3A")))
 	var stem := leaf.darkened(0.24)
 	var colors := [
