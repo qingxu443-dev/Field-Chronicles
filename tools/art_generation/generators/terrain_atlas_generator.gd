@@ -33,7 +33,7 @@ static func generate(profile: Dictionary, recipe: Dictionary) -> Dictionary:
 		return {"ok": false, "errors": ["Recipe must declare exactly four seasonal output filenames."]}
 
 	for index in seasons.size():
-		var season := seasons[index]
+		var season: String = String(seasons[index])
 		var colors := palette.duplicate(true)
 		var overrides: Dictionary = seasonal.get(season, {})
 		for key in overrides:
