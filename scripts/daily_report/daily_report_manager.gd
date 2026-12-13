@@ -202,8 +202,8 @@ func _source_quality(economy: Node, journal: Node, market: Node) -> Dictionary:
 	if journal != null:
 		var events: Variant = journal.get("events")
 		var daily: Variant = journal.get("daily")
-		var event_count := events.size() if events is Array else 0
-		var daily_count := daily.size() if daily is Dictionary else 0
+		var event_count: int = events.size() if events is Array else 0
+		var daily_count: int = daily.size() if daily is Dictionary else 0
 		journal_count = event_count + daily_count
 		journal_status = "partial" if event_count >= JOURNAL_EVENT_LIMIT or daily_count >= JOURNAL_DAILY_LIMIT else "complete"
 		journal_warning = "农场日记达到保留上限，日报可能缺少较早事件。" if journal_status == "partial" else ""
