@@ -1,0 +1,88 @@
+extends SceneTree
+
+const ConfigLoader = preload("res://tools/art_generation/core/artgen_config_loader.gd")
+const TerrainGenerator = preload("res://tools/art_generation/generators/terrain_atlas_generator.gd")
+
+const PROFILE_PATH := "res://tools/art_generation/profiles/cozy_farm.json"
+const RECIPE_PATH := "res://tools/art_generation/recipes/terrain_preview_default.json"
+
+var _passed := 0
+var _failed := 0
+
+
+func _initialize() -> void:
+	_test_default_recipe_generates_all_seasons()
+	_test_generation_is_deterministic()
+	_test_output_stays_in_preview_root()
+	print("======== ARTGEN runner tests: %d passed / %d failed ========" % [_passed, _failed])
+	quit(1 if _failed > 0 else 0)
+
+
+func _load_inputs() -> Dictionary:
+	var profile_result: Dictionary = ConfigLoader.load_profile(PROFILE_PATH)
+	var recipe_result: Dictionary = ConfigLoader.load_recipe(RECIPE_PATH)
+	if not profile_result.get("ok", false) or not recipe_result.get("ok", false):
+		return {"ok": false, "errors": [profile_result.get("errors", []), recipe_result.get("errors", [])]}
+	return {"ok": true, "profile": profile_result["data"], "recipe": recipe_result["data"]}
+
+
+func _test_default_recipe_generates_all_seasons() -> void:
+	var inputs := _load_inputs()
+	_check("profile and recipe validate", inputs["ok"], str(inputs.get("errors", [])))
+	if not inputs["ok"]:
+		return
+	var result: Dictionary = TerrainGenerator.generate(inputs["profile"], inputs["recipe"])
+	_check("terrain generation succeeds", result.get("ok", false), str(result.get("errors", [])))
+	if not result.get("ok", false):
+		return
+	var outputs: Array = result.get("outputs", [])
+	_check("four seasonal atlases are generated", outputs.size() == 4)
+	for output in outputs:
+		var absolute_path := ProjectSettings.globalize_path(String(output["path"]))
+		var image := Image.new()
+		var load_error := image.load(absolute_path)
+		_check("generated PNG loads: " + String(output["filename"]), load_error == OK)
+		if load_error == OK:
+			_check("atlas dimensions are 256×128: " + String(output["filename"]), image.get_width() == 256 and image.get_height() == 128)
+		_check("output has checksum: " + String(output["filename"]), not String(output.get("md5", "")).is_empty())
+	_check("manifest is written", FileAccess.file_exists(ProjectSettings.globalize_path(String(result.get("manifest_path", "")))))
+
+
+func _test_generation_is_deterministic() -> void:
+	var inputs := _load_inputs()
+	if not inputs["ok"]:
+		_check("determinism inputs validate", false, str(inputs.get("errors", [])))
+		return
+	var first: Dictionary = TerrainGenerator.generate(inputs["profile"], inputs["recipe"])
+	var second: Dictionary = TerrainGenerator.generate(inputs["profile"], inputs["recipe"])
+	if not first.get("ok", false) or not second.get("ok", false):
+		_check("repeat generation succeeds", false)
+		return
+	var first_outputs: Array = first["outputs"]
+	var second_outputs: Array = second["outputs"]
+	var hashes_match := first_outputs.size() == second_outputs.size()
+	for index in mini(first_outputs.size(), second_outputs.size()):
+		if first_outputs[index]["md5"] != second_outputs[index]["md5"]:
+			hashes_match = false
+	_check("same profile and seed produce identical output hashes", hashes_match)
+
+
+func _test_output_stays_in_preview_root() -> void:
+	var inputs := _load_inputs()
+	if not inputs["ok"]:
+		return
+	var result: Dictionary = TerrainGenerator.generate(inputs["profile"], inputs["recipe"])
+	if not result.get("ok", false):
+		_check("preview output generation succeeds", false, str(result.get("errors", [])))
+		return
+	for output in result.get("outputs", []):
+		_check("output path remains in preview root", String(output["path"]).begins_with("res://artgen_preview/"))
+
+
+func _check(label: String, condition: bool, detail: String = "") -> void:
+	if condition:
+		_passed += 1
+		print("[PASS] ", label)
+	else:
+		_failed += 1
+		printerr("[FAIL] ", label, " ", detail)
