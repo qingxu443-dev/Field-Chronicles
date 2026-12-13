@@ -11,6 +11,11 @@ const ALLOWED_GENERATORS := ["terrain_atlas"]
 
 
 func _initialize() -> void:
+	var user_args := OS.get_cmdline_user_args()
+	if user_args.has("--help"):
+		_print_help()
+		quit(0)
+		return
 	var recipe_path := _argument_value("--recipe", DEFAULT_RECIPE)
 	if recipe_path == "--help":
 		_print_help()
