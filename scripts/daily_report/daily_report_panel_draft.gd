@@ -201,6 +201,7 @@ func _render_detail() -> void:
 	_add_stat(stats, "摊位售出", "%d 份" % int(summary.get("stall_sold_quantity", 0)))
 
 	var sections: Dictionary = report.get("sections", {}) if report.get("sections", {}) is Dictionary else {}
+	_add_section("生成时订单快照", _generation_order_lines(sections.get("orders_at_generation", [])))
 	_add_section("当前订单提醒", _current_order_lines())
 	_add_section("昨日收获", _harvest_lines(sections.get("harvests", [])))
 	_add_section("市场报价变化", _market_lines(sections.get("market_changes", [])))
@@ -249,6 +250,25 @@ func _add_section(section_title: String, lines: Array) -> void:
 		label.text = String(line)
 		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		column.add_child(label)
+
+
+func _generation_order_lines(raw: Variant) -> Array:
+	var out: Array = []
+	if not raw is Array:
+		return out
+	for order in raw:
+		var status := String(order.get("status", ""))
+		if status != "ACCEPTED" and status != "IN_PROGRESS":
+			continue
+		var days_left := int(order.get("days_left", -1))
+		var time_text := "今日到期" if days_left == 0 else ("剩余 %d 天" % days_left if days_left > 0 else "已过期")
+		out.append("%s · %d/%d · %s" % [
+			String(order.get("title", order.get("order_id", "未命名订单"))),
+			int(order.get("delivered", 0)),
+			int(order.get("need", 0)),
+			time_text,
+		])
+	return out
 
 
 func _current_order_lines() -> Array:
