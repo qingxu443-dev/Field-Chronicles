@@ -121,8 +121,6 @@ func process_one_step(max_items: int = 16) -> Dictionary:
 			processed = _process_adapt_batch(batch_size)
 		"quotes":
 			processed = _process_quote_batch(batch_size)
-		"quote_finalize":
-			processed = _process_quote_finalize_batch(batch_size)
 		"build":
 			processed = _process_build_batch(batch_size)
 		"assemble":
