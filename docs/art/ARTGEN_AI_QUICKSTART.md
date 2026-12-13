@@ -134,7 +134,9 @@ CI 还会执行默认 Recipe、预览板冒烟和 Windows/Linux 相关检查。C
 ## 11. 当前明确限制
 
 - Recipe runner 当前注册 `terrain_atlas` 与 `building_sprite`。
-- Profile 的统一读取模型为 `tools/art_generation/core/artgen_profile.gd`；当前只支持 schema v1，暂不提供自动迁移。\n- `building_sprite` 仅生成温室、地窖盖板、门廊/阳台的独立概念图；不是完整建筑组件，也未验证正式游戏的锚点、碰撞、遮挡层级、动画或图集坐标。
+- Profile 的统一读取模型为 `tools/art_generation/core/artgen_profile.gd`；当前只支持 schema v1，暂不提供自动迁移。
+- 生成器注册与分发统一由 `tools/art_generation/core/artgen_generator_registry.gd` 管理；新增生成器必须在此显式注册并声明版本。
+- Runner 在成功退出前会运行共享输出检查，验证预览目录路径、Recipe 声明、PNG 可读性、尺寸和 MD5。每次有效 Recipe 执行会在 `res://artgen_preview/reports/` 写入机器可读 JSON 报告。\n- `building_sprite` 仅生成温室、地窖盖板、门廊/阳台的独立概念图；不是完整建筑组件，也未验证正式游戏的锚点、碰撞、遮挡层级、动画或图集坐标。
 - 风格参数目前已接入地形生成器，但其视觉效果仍需人工审美验收；配置项生效不等于已经达到正式美术质量。
 - 地形生成器当前会消费轮廓模式、对比度、明暗强度档位、纹理密度和像素簇尺度；有效风格参数也会写入 manifest。不同生成器未来可以逐步扩展同一套 Profile 约定。
 - 预览板是检查场景，不是可视化图层编辑器。
