@@ -39,6 +39,10 @@ bash tools/bootstrap.sh --test
 GitHub Actions 在干净克隆中运行 25 套逻辑测试（美术一致性测试需要本地授权素材包，CI 用
 `--skip-art` 跳过）；有素材包时本地应跑完整 26 套。
 
+## ARTGEN 美术生成工具
+
+AI 美术生成工具的当前能力、首次初始化、Recipe / Profile 使用方法和验收流程见 [`docs/art/ARTGEN_AI_QUICKSTART.md`](docs/art/ARTGEN_AI_QUICKSTART.md)。当前 P1.1 Recipe runner 只注册四季地形生成器，其他图集仍由旧版资源生成/打包脚本负责。
+
 ## 一、如何运行
 
 **编辑器**：用 Godot 4.7.2（或 4.3+）打开本目录下的 `project.godot`，按 F5。
