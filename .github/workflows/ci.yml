@@ -58,7 +58,6 @@ jobs:
       - name: Version consistency
         run: python3 tools/check_version.py
 
-      # test_art_assets 依赖本地授权素材包；CI 无素材包时跳过它，其余逻辑套件全部运行。
       - name: Run logic suites
         env:
           GODOT: ${{ github.workspace }}/.tools/godot
@@ -124,6 +123,17 @@ jobs:
           }
           & '.tools\godot.exe' --version
 
+      - name: Import project (build global class cache)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $exe = (Resolve-Path '.tools\godot.exe').Path
+          $p = Start-Process -FilePath $exe -ArgumentList @('--headless', '--editor', '--quit', '--path', '.') -PassThru -NoNewWindow -RedirectStandardOutput 'windows-import.log' -RedirectStandardError 'windows-import.err'
+          if (-not $p.WaitForExit(180000)) { $p.Kill(); throw 'Windows 项目导入超时 180s' }
+          Get-Content windows-import.log -ErrorAction SilentlyContinue
+          Get-Content windows-import.err -ErrorAction SilentlyContinue
+          if ($p.ExitCode -ne 0) { throw "Windows 项目导入失败，退出码 $($p.ExitCode)" }
+
       - name: Windows boot smoke
         shell: pwsh
         run: |
@@ -134,7 +144,7 @@ jobs:
           Get-Content windows-boot.log -ErrorAction SilentlyContinue
           Get-Content windows-boot.err -ErrorAction SilentlyContinue
           if ($p.ExitCode -ne 0) { throw "Windows 启动冒烟失败，退出码 $($p.ExitCode)" }
-          if (Select-String -Path windows-boot.log -Pattern 'SCRIPT ERROR|Parse Error|Failed to load') { throw 'Windows 启动日志包含脚本/解析/加载错误' }
+          if ((Select-String -Path windows-boot.log,windows-boot.err -Pattern 'SCRIPT ERROR|Parse Error|Failed to load' -ErrorAction SilentlyContinue)) { throw 'Windows 启动日志包含脚本/解析/加载错误' }
 
       - name: Windows core suites
         shell: pwsh
@@ -157,6 +167,8 @@ jobs:
         with:
           name: windows-logs
           path: |
+            windows-import.log
+            windows-import.err
             windows-boot.log
             windows-boot.err
             *-windows.log
