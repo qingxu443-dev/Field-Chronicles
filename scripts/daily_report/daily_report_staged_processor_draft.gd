@@ -459,3 +459,42 @@ func _status(ok: bool, reason: String) -> Dictionary:
 		"report": _report.duplicate(true) if _stage == "done" else {},
 		"pending_payload": _pending_payload.duplicate(true) if _stage == "done" else {},
 	}
+
+func _process_quote_finalize_batch(batch_size: int) -> int:
+	if _quote_finalize_cursor >= _quote_keys.size():
+		_quote_changes.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+			if String(a.item_id) != String(b.item_id):
+				return String(a.item_id) < String(b.item_id)
+			return String(a.side) < String(b.side)
+		)
+		_source.market_changes = _quote_changes
+		_stage = "build"
+		_cursor = 0
+		_build_index = 0
+		return 0
+	var end_index := mini(_quote_finalize_cursor + batch_size, _quote_keys.size())
+	var processed := end_index - _quote_finalize_cursor
+	for i in range(_quote_finalize_cursor, end_index):
+		var parts := String(_quote_keys[i]).split("|")
+		if parts.size() != 3 or int(parts[2]) != _report_day_index:
+			continue
+		var previous_key := "%s|%s|%d" % [parts[0], parts[1], _report_day_index - 1]
+		var current_key := "%s|%s|%d" % [parts[0], parts[1], _report_day_index]
+		if not _quote_latest.has(previous_key) or not _quote_latest.has(current_key):
+			continue
+		var previous: Dictionary = _quote_latest[previous_key]
+		var current: Dictionary = _quote_latest[current_key]
+		var previous_unit := int(previous.get("unit", 0))
+		var current_unit := int(current.get("unit", 0))
+		if previous_unit == current_unit:
+			continue
+		_quote_changes.append({
+			"day_index": _report_day_index,
+			"item_id": parts[0],
+			"side": parts[1],
+			"previous_unit": previous_unit,
+			"current_unit": current_unit,
+			"change": current_unit - previous_unit,
+		})
+	_quote_finalize_cursor = end_index
+	return processed
