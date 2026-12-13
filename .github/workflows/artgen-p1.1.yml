@@ -125,14 +125,14 @@ jobs:
           $url = "https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_win64.exe.zip"
           Invoke-WebRequest -Uri $url -OutFile "$env:TEMP\godot.zip" -UseBasicParsing
           Expand-Archive -Path "$env:TEMP\godot.zip" -DestinationPath "$env:TEMP\godot" -Force
-          Copy-Item "$env:TEMP\godot\Godot_v4.7.2-stable_win64_console.exe" '.tools\godot.exe'
-          & '.tools\godot.exe' --version
+          Copy-Item "$env:TEMP\godot\Godot_v4.7.2-stable_win64_console.exe" '.tools\Godot_v4.7.2-stable_win64_console.exe'
+          & '.tools\Godot_v4.7.2-stable_win64_console.exe' --version
 
       - name: Scan project
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          & '.tools\godot.exe' --headless --editor --path . --quit *> artgen-scan.log
+          & '.tools\Godot_v4.7.2-stable_win64_console.exe' --headless --editor --path . --quit *> artgen-scan.log
           $exitCode = $LASTEXITCODE
           Get-Content artgen-scan.log
           if ($exitCode -ne 0) { throw "Project scan failed: $exitCode" }
@@ -142,7 +142,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          & '.tools\godot.exe' --headless --path . -s tests/test_artgen_config.gd *> artgen-config.log
+          & '.tools\Godot_v4.7.2-stable_win64_console.exe' --headless --path . -s tests/test_artgen_config.gd *> artgen-config.log
           $exitCode = $LASTEXITCODE
           Get-Content artgen-config.log
           if ($exitCode -ne 0) { throw "Configuration tests failed: $exitCode" }
@@ -152,7 +152,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          & '.tools\godot.exe' --headless --path . -s tests/test_artgen_runner.gd *> artgen-tests.log
+          & '.tools\Godot_v4.7.2-stable_win64_console.exe' --headless --path . -s tests/test_artgen_runner.gd *> artgen-tests.log
           $exitCode = $LASTEXITCODE
           Get-Content artgen-tests.log
           if ($exitCode -ne 0) { throw "Generator tests failed: $exitCode" }
@@ -162,7 +162,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          & '.tools\godot.exe' --headless --path . --quit-after 2 -s tools/art_generation/artgen_runner.gd *> artgen-runner.log
+          & '.tools\Godot_v4.7.2-stable_win64_console.exe' --headless --path . --quit-after 2 -s tools/art_generation/artgen_runner.gd *> artgen-runner.log
           $exitCode = $LASTEXITCODE
           Get-Content artgen-runner.log
           if ($exitCode -ne 0) { throw "Recipe runner failed: $exitCode" }
@@ -172,7 +172,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          & '.tools\godot.exe' --headless --path . --quit-after 2 res://tools/art_generation/artgen_preview_board.tscn *> artgen-preview-board.log
+          & '.tools\Godot_v4.7.2-stable_win64_console.exe' --headless --path . --quit-after 2 res://tools/art_generation/artgen_preview_board.tscn *> artgen-preview-board.log
           $exitCode = $LASTEXITCODE
           Get-Content artgen-preview-board.log
           if ($exitCode -ne 0) { throw "Preview board smoke failed: $exitCode" }
