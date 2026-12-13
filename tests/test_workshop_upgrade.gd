@@ -193,8 +193,8 @@ func _test_monotonic() -> void:
 
 # ---------------------------------------------------------------- W5 存档
 func _test_save() -> void:
-	print("[W5] 存档 v15 与读档恢复")
-	_check("存档版本为 15", SaveManager.SAVE_VERSION == 15, str(SaveManager.SAVE_VERSION))
+	print("[W5] 存档 v18 与读档恢复")
+	_check("存档版本为 18", SaveManager.SAVE_VERSION == 18, str(SaveManager.SAVE_VERSION))
 	BuildingManager.force_place("workshop", Vector2i(35, 18))
 	ConstructionManager.reconcile()
 	WorkshopManager.apply_upgrade(1)
@@ -217,12 +217,12 @@ func _test_save() -> void:
 	old.erase("workshop")
 	old["version"] = 14
 	var migrated := SaveManager.migrate(old)
-	_check("v14 迁移到 v15", int(migrated.get("version", 0)) == 15, str(migrated.get("version")))
+	_check("v14 迁移到当前版本 v18", int(migrated.get("version", 0)) == 18, str(migrated.get("version")))
 	_check("迁移补出 workshop 块", (migrated.get("workshop", {}) as Dictionary).has("level"))
 	_check("迁移得到 W0 而不是乱数", int((migrated.get("workshop", {}) as Dictionary).get("level", -1)) == 0)
 	_check("迁移不破坏原有字段", int((migrated.get("calendar", {}) as Dictionary).get("day_index", -1))
 		== int((old.get("calendar", {}) as Dictionary).get("day_index", -2)))
-	_check("迁移幂等", int(SaveManager.migrate(migrated).get("version", 0)) == 15)
+	_check("迁移幂等", int(SaveManager.migrate(migrated).get("version", 0)) == 18)
 
 	_check("存档校验接受 workshop 块", bool(SaveManager.validate_save_data(migrated).get("ok", false)))
 	var broken := migrated.duplicate(true)
