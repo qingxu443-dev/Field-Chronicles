@@ -608,7 +608,35 @@ func _test_time_semantics() -> void:
 	KitchenManager.deserialize(KitchenManager.serialize())
 	_check("厨房读档保持制作时间", int((KitchenManager.task_list()[0] as Dictionary).get("minutes_left", 0)) == left0)
 
-	# 4. 睡眠边界：0:00–6:00 睡到"同一个早上"，其余时刻睡到次日 6:00
+
+	TimeManager.advance_minutes(3)
+	_check("推进 3 分钟制作时间只减 3", int((KitchenManager.task_list()[0] as Dictionary).get("minutes_left", 0)) == left0 - 3,
+		"%d → %d" % [left0, int((KitchenManager.task_list()[0] as Dictionary).get("minutes_left", 0))])
+
+	# 4. 睡眠跨日：一次睡眠只跨一次日，事件不重复
+	TimeManager.total_minutes = 22 * 60
+	var w_before_sleep := TimeManager.get_world_minutes_total()
+	var m_before_sleep: int = minute_hits[0]
+	var d_before_sleep: int = day_hits[0]
+	TimeManager.sleep_until_morning()
+	_check("22:00 睡到次日 6:00 推进 480 分钟",
+		TimeManager.get_world_minutes_total() == w_before_sleep + 480,
+		"+%d" % (TimeManager.get_world_minutes_total() - w_before_sleep))
+	_check("睡眠每分钟恰好一次 minute_advanced", minute_hits[0] - m_before_sleep == 480,
+		"实际 %d" % (minute_hits[0] - m_before_sleep))
+	_check("睡眠跨日只触发一次 day_started", day_hits[0] - d_before_sleep == 1,
+		"实际 %d" % (day_hits[0] - d_before_sleep))
+	_check("醒来是早上 6:00", TimeManager.total_minutes == 6 * 60, "%d" % TimeManager.total_minutes)
+
+	# 5. 批量推进与逐分钟推进的事件语义一致
+	var m_batch: int = minute_hits[0]
+	var t_batch: int = tick_hits[0]
+	TimeManager.advance_minutes(600)
+	_check("批量推进 600 分钟 = 600 次分钟事件", minute_hits[0] - m_batch == 600,
+		"实际 %d" % (minute_hits[0] - m_batch))
+	_check("批量推进的农业步进与逐分钟一致（每 10 分钟一次）", tick_hits[0] - t_batch == 60,
+		"实际 %d" % (tick_hits[0] - t_batch))
+	# 4b. 睡眠边界：0:00–6:00 睡到"同一个早上"，其余时刻睡到次日 6:00
 	TimeManager.running = false
 	for c in [[0, 0], [120, 0], [240, 0], [300, 0], [360, 1], [420, 1], [1320, 1]]:
 		TimeManager.apply_preview(c[0])
@@ -655,34 +683,6 @@ func _test_time_semantics() -> void:
 	_check("后台挂起不累计时间", TimeManager.world_minutes_total == before_suspend)
 	TimeManager.set_suspended(false)
 	_check("恢复前台不补算后台时长", TimeManager.world_minutes_total == before_suspend)
-
-	TimeManager.advance_minutes(3)
-	_check("推进 3 分钟制作时间只减 3", int((KitchenManager.task_list()[0] as Dictionary).get("minutes_left", 0)) == left0 - 3,
-		"%d → %d" % [left0, int((KitchenManager.task_list()[0] as Dictionary).get("minutes_left", 0))])
-
-	# 4. 睡眠跨日：一次睡眠只跨一次日，事件不重复
-	TimeManager.total_minutes = 22 * 60
-	var w_before_sleep := TimeManager.get_world_minutes_total()
-	var m_before_sleep: int = minute_hits[0]
-	var d_before_sleep: int = day_hits[0]
-	TimeManager.sleep_until_morning()
-	_check("22:00 睡到次日 6:00 推进 480 分钟",
-		TimeManager.get_world_minutes_total() == w_before_sleep + 480,
-		"+%d" % (TimeManager.get_world_minutes_total() - w_before_sleep))
-	_check("睡眠每分钟恰好一次 minute_advanced", minute_hits[0] - m_before_sleep == 480,
-		"实际 %d" % (minute_hits[0] - m_before_sleep))
-	_check("睡眠跨日只触发一次 day_started", day_hits[0] - d_before_sleep == 1,
-		"实际 %d" % (day_hits[0] - d_before_sleep))
-	_check("醒来是早上 6:00", TimeManager.total_minutes == 6 * 60, "%d" % TimeManager.total_minutes)
-
-	# 5. 批量推进与逐分钟推进的事件语义一致
-	var m_batch: int = minute_hits[0]
-	var t_batch: int = tick_hits[0]
-	TimeManager.advance_minutes(600)
-	_check("批量推进 600 分钟 = 600 次分钟事件", minute_hits[0] - m_batch == 600,
-		"实际 %d" % (minute_hits[0] - m_batch))
-	_check("批量推进的农业步进与逐分钟一致（每 10 分钟一次）", tick_hits[0] - t_batch == 60,
-		"实际 %d" % (tick_hits[0] - t_batch))
 
 	TimeManager.clock_changed.disconnect(on_clock)
 	TimeManager.minute_advanced.disconnect(on_minute)

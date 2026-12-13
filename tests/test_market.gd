@@ -31,6 +31,8 @@ func _ready() -> void:
 	_test_order_snapshot_lock()
 	_test_market_tx_restart()
 	_test_cancel_order()
+	_test_order_limits()
+	_test_expiry_journal_once()
 	_test_partial_delivery()
 	_test_router_and_journal()
 	print("-------------------------------------")
@@ -477,3 +479,55 @@ func _test_router_and_journal() -> void:
 	_check("行情板存档字段 = market", String(dev.get("save_field", "")) == "market")
 	var sp := SaveManager._collect()
 	_check("存档含市场订单记录", (((sp["market"] as Dictionary)["orders"]) as Dictionary).has("order_corn_bakery"))
+
+# ---------------------------------------------------------------- M13 并发上限
+func _test_order_limits() -> void:
+	print("[M13] 同时进行中订单上限")
+	_fresh()
+	_check("上限来自配置且为 2", MarketManager.max_active_orders() == 2, str(MarketManager.max_active_orders()))
+	var v0 := MarketManager.orders_view()
+	_check("订单板带容量字段", v0.has("limit") and v0.has("active_count") and v0.has("full"))
+	var o1 := "order_corn_bakery"
+	var o2 := "order_potato_tavern"
+	var o3 := "order_wheat_mill"
+	_check("接第 1 单成功", bool(MarketManager.accept_order(o1).get("ok", false)))
+	_check("接第 2 单成功", bool(MarketManager.accept_order(o2).get("ok", false)))
+	_check("进行中计数为 2", MarketManager.active_order_count() == 2, str(MarketManager.active_order_count()))
+	var full_view := MarketManager.orders_view()
+	_check("满额时 full=true", bool(full_view["full"]))
+	var r3 := MarketManager.accept_order(o3, "tx-limit-3")
+	_check("满额后第 3 单被拒绝", not bool(r3.get("ok", true)), String(r3.get("message", "")))
+	_check("拒绝原因是并发上限", String(r3.get("message", "")).find("上限") != -1, String(r3.get("message", "")))
+	_check("被拒绝的订单仍是可接状态", MarketManager.status_of(o3) == "AVAILABLE", MarketManager.status_of(o3))
+	# 取消一单立刻空出名额（取消本身没有物品代价，但该单进入冷却）
+	MarketManager.cancel_order(o2, "tx-limit-cancel")
+	_check("取消后进行中计数回落", MarketManager.active_order_count() == 1, str(MarketManager.active_order_count()))
+	var r3b := MarketManager.accept_order(o3, "tx-limit-3b")
+	_check("空出名额后第 3 单可接", bool(r3b.get("ok", false)), String(r3b.get("message", "")))
+	_check("取消过的单进入冷却不可立刻重接", MarketManager.status_of(o2) == "CANCELLED", MarketManager.status_of(o2))
+	_fresh()
+
+
+# ---------------------------------------------------------------- M14 过期日志幂等
+func _test_expiry_journal_once() -> void:
+	print("[M14] 过期结算只记一次")
+	_fresh()
+	var oid := "order_corn_bakery"
+	MarketManager.accept_order(oid)
+	var deadline := int(MarketManager.orders.get(oid, {}).get("deadline_day", 0))
+	TimeManager.advance_minutes(TimeManager.MINUTES_PER_DAY * 4)
+	_check("到期后状态为 EXPIRED", MarketManager.status_of(oid) == "EXPIRED", MarketManager.status_of(oid))
+	var n1 := 0
+	for e in JournalManager.events:
+		if String((e as Dictionary).get("source_id", "")) == oid and String((e as Dictionary).get("summary_key", "")) == "order_expired":
+			n1 += 1
+	_check("过期在日记里只出现 1 次", n1 == 1, str(n1))
+	var again := MarketManager.expire_due_orders(TimeManager.day_index + 10)
+	_check("重复扫描不再重复结算", again == 0, str(again))
+	var n2 := 0
+	for e in JournalManager.events:
+		if String((e as Dictionary).get("source_id", "")) == oid and String((e as Dictionary).get("summary_key", "")) == "order_expired":
+			n2 += 1
+	_check("重复扫描后日记仍只有 1 条", n2 == 1, str(n2))
+	_check("过期不会偷偷扣物品", InventoryManager.count_in("bag", "crop_corn") == 0)
+	_fresh()

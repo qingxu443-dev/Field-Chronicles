@@ -22,6 +22,9 @@ const CLAIM_CAP := 128
 const LOG_CAP := 200
 const TX_CACHE_CAP := 64
 const DEFAULT_COOLDOWN_DAYS := 2
+## 同时进行中的收购订单上限：手上一堆单子没交完会让「接单」变成无成本占坑，
+## 上限值可由 market.json 的 order_limits.max_active 覆盖（缺省 2）
+const DEFAULT_MAX_ACTIVE_ORDERS := 2
 const DEFAULT_SHOP_FUNDS := 50000
 const STATUS_NAMES := {
 	"AVAILABLE": "可接",
@@ -1385,9 +1388,31 @@ func order_view(order_id: String) -> Dictionary:
 	return out
 
 
+## 当前允许同时进行中的订单数（配置缺失时用默认 2）
+func max_active_orders() -> int:
+	var limits: Dictionary = _config.get("order_limits", {})
+	return maxi(1, int(limits.get("max_active", DEFAULT_MAX_ACTIVE_ORDERS)))
+
+
+## 已经接下、尚未交付完 / 未过期的订单数
+func active_order_count() -> int:
+	var n := 0
+	for oid in orders.keys():
+		var st := status_of(String(oid))
+		if st == "ACCEPTED" or st == "IN_PROGRESS":
+			n += 1
+	return n
+
+
+func can_accept_more() -> bool:
+	return active_order_count() < max_active_orders()
+
+
 ## 订单板三栏：可接 / 进行中 / 已完成或过期
 func orders_view() -> Dictionary:
-	var out := {"available": [], "active": [], "done": []}
+	var out := {"available": [], "active": [], "done": [],
+		"limit": max_active_orders(), "active_count": active_order_count(),
+		"full": not can_accept_more()}
 	for t in templates:
 		var oid := String((t as Dictionary).get("id", ""))
 		if oid == "":
@@ -1417,6 +1442,11 @@ func accept_order(order_id: String, tx_id: String = "") -> Dictionary:
 	var st := status_of(order_id)
 	if st != "AVAILABLE":
 		return _fail("这个订单现在接不了（%s）" % status_name(st))
+	# 并发上限：先算已有进行中订单（当前这单还没写进 orders，不会被算进去）
+	var active := active_order_count()
+	var limit := max_active_orders()
+	if active >= limit:
+		return _fail("手上有 %d 单没交完（上限 %d），先交一单或取消一单再来接" % [active, limit])
 	var days := maxi(1, int(t.get("days", 3)))
 	orders[order_id] = {
 		"status": "ACCEPTED",
@@ -1566,7 +1596,11 @@ func expire_due_orders(day_index: int = -1) -> int:
 			rec["expired_day"] = today
 			orders[oid] = rec
 			n += 1
+			# 每张订单每次过期只记一条，dedupe 键带具体世界日，重复调用不会翻倍
+			JournalManager.log_event("order", "order_expired", {"a": order_title(String(oid))}, String(oid), true,
+				"order_expired:%s:%d" % [oid, today])
 	if n > 0:
+		GameManager.notify("有 %d 张收购订单到期作废（物品没有被扣）" % n)
 		orders_changed.emit()
 	return n
 

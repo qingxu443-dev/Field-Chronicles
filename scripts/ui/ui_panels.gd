@@ -16,6 +16,7 @@ var pending_delete_slot: int = -1    # 存档删除二次确认
 var pending_import: Dictionary = {}  # 导入预览/确认
 var pending_export_slot: int = -1
 var pending_demolish: String = ""   # 设施拆除二次确认
+var _market_confirm_accept: String = ""  # 市场接单二次确认（订单 id）
 const WATER_DEF_IDS := ["water_pump", "water_tank", "water_sprinkler", "water_pipe", "water_valve", "windmill", "water_wheel"]
 const AUTOMATION_DEF_IDS := ["seed_drill", "harvester"]
 const MARKET_CATEGORY_NAMES := {
@@ -142,6 +143,8 @@ func open_pet(pid: String) -> void:
 
 
 func open(new_mode: String) -> void:
+	# 换面板/重开面板都清掉接单确认态，避免上次的待确认订单跨面板残留
+	_market_confirm_accept = ""
 	if visible and new_mode == mode:
 		close()
 		return
@@ -2378,8 +2381,11 @@ func _build_market() -> void:
 		r1.add_child(cb)
 		v.add_child(r1)
 
-	v.add_child(_section("可接的收购订单"))
+	v.add_child(_section("可接的收购订单（进行中 %d/%d）" % [int(view["active_count"]), int(view["limit"])]))
 	var av: Array = view["available"]
+	if bool(view["full"]):
+		v.add_child(_hint("手上已有 %d 单没交完（上限 %d）：交完或取消一单之后才能接新单。" % [
+			int(view["active_count"]), int(view["limit"])]))
 	if av.is_empty():
 		v.add_child(_hint("今天的收购单都接完了，明天再来看看。"))
 	for o in av:
@@ -2389,8 +2395,10 @@ func _build_market() -> void:
 		t2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		r2.add_child(t2)
 		r2.add_child(_label("报酬 %s · %d 天内" % [EconomyManager.format_money(int(od2["reward"])), int(od2["days"])]))
-		var ab := _btn("接下")
-		ab.pressed.connect(_on_accept_order.bind(String(od2["id"])))
+		var oid2 := String(od2["id"])
+		var ab := _btn("确认接下" if _market_confirm_accept == oid2 else "接下")
+		ab.disabled = bool(view["full"])
+		ab.pressed.connect(_on_accept_order.bind(oid2))
 		r2.add_child(ab)
 		v.add_child(r2)
 
@@ -2673,7 +2681,15 @@ func _on_stall_withdraw(item_id: String, count: int) -> void:
 
 
 func _on_accept_order(order_id: String) -> void:
-	MarketManager.accept_order(order_id)
+	# 手机端误触代价最小化：第一次点只进入确认态，第二次点同一条才真正接单
+	if _market_confirm_accept != order_id:
+		_market_confirm_accept = order_id
+		_rebuild()
+		return
+	_market_confirm_accept = ""
+	var r := MarketManager.accept_order(order_id)
+	if not bool(r.get("ok", false)):
+		GameManager.notify(String(r.get("message", "接单失败")))
 	host.call("update_hud")
 	_rebuild()
 

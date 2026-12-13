@@ -213,6 +213,10 @@ func describe(e: Dictionary) -> String:
 			text = "接下了收购订单「%s」" % a
 		"order_done":
 			text = "交付收购订单「%s」，拿到 %s" % [a, EconomyManager.format_money(int(p.get("b", 0)))]
+		"order_expired":
+			text = "收购订单「%s」到期作废" % a
+		"order_cancelled":
+			text = "取消了收购订单「%s」" % a
 		"pet_met":
 			text = "第一次和%s打了招呼" % a
 		"pet_fed_first":
