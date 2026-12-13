@@ -2785,6 +2785,7 @@ func _make_scroll() -> VBoxContainer:
 	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	body.add_child(sc)
+	_enable_drag_scroll(sc)
 	var v := VBoxContainer.new()
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	v.add_theme_constant_override("separation", 6)
@@ -2797,11 +2798,26 @@ func _make_scroll_in(parent: Control) -> VBoxContainer:
 	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	parent.add_child(sc)
+	_enable_drag_scroll(sc)
 	var v := VBoxContainer.new()
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	v.add_theme_constant_override("separation", 6)
 	sc.add_child(v)
 	return v
+
+
+## 手机没有滚轮：列表要能"按住往下拖"。这里给每个滚动容器补一层拖拽滚动，
+## 鼠标拖拽在桌面也顺手，不影响原有的滚轮。
+func _enable_drag_scroll(sc: ScrollContainer) -> void:
+	sc.gui_input.connect(func(ev: InputEvent) -> void:
+		var dy := 0.0
+		if ev is InputEventScreenDrag:
+			dy = (ev as InputEventScreenDrag).relative.y
+		elif ev is InputEventMouseMotion and ((ev as InputEventMouseMotion).button_mask & MOUSE_BUTTON_MASK_LEFT) != 0:
+			dy = (ev as InputEventMouseMotion).relative.y
+		if dy != 0.0:
+			sc.scroll_vertical -= int(round(dy))
+			sc.accept_event())
 
 
 func _item_row(item_id: String, count: int, actions: Array) -> HBoxContainer:

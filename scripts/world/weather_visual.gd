@@ -378,8 +378,12 @@ func apply_now(immediate: bool = false) -> void:
 
 
 func _push_amounts() -> void:
-	var rain_total := int(round(float(rain_amount(cfg, tier, quality)) * _density)) if not snowing else 0
-	var snow_total := int(round(float(snow_amount(cfg, tier, quality)) * _density)) if snowing else 0
+	# 粒子数是按 1280×720 标定的。手机 2800×1260 视野面积差 3.8 倍，
+	# 数量不变就等于把同一场雨摊薄到 1/4，看起来"根本没有下雨"。
+	var view := _view_size()
+	var area_scale := clampf(sqrt((view.x * view.y) / (1280.0 * 720.0)), 1.0, 2.6)
+	var rain_total := int(round(float(rain_amount(cfg, tier, quality)) * _density * area_scale)) if not snowing else 0
+	var snow_total := int(round(float(snow_amount(cfg, tier, quality)) * _density * area_scale)) if snowing else 0
 	var cap := max_particles(cfg, quality)
 	if rain_total + snow_total > cap:
 		var over := rain_total + snow_total - cap
@@ -390,7 +394,7 @@ func _push_amounts() -> void:
 	_set_rain(rain_total)
 	_set_snow(snow_total)
 	if splash != null:
-		splash.amount = maxi(int(round(splash_rate(cfg, tier, quality) * _density)), 1)
+		splash.amount = maxi(int(round(splash_rate(cfg, tier, quality) * _density * area_scale)), 1)
 		var splash_on := rain_total > 0 and not snowing and not _is_paused()
 		splash.emitting = splash_on
 		splash.visible = rain_total > 0 and not snowing
@@ -471,14 +475,15 @@ func _process(delta: float) -> void:
 
 
 func _view_size() -> Vector2:
+	## 注意：get_visible_rect() 给的是**像素**（手机上 2800×1260），而粒子铺的是世界坐标。
+	## canvas_items 拉伸下画布被整体放大 2.2 倍，直接把像素当世界单位会把雨铺到屏幕外去，
+	## 于是"小雨"在手机上一根雨丝都看不见。这里按画布变换换回世界单位。
 	var vp := get_viewport()
 	if vp == null:
 		return Vector2(1280, 720)
-	var cam := vp.get_camera_2d()
-	var zoom := Vector2(1, 1)
-	if cam != null:
-		zoom = cam.zoom
-	return Vector2(vp.get_visible_rect().size.x / maxf(zoom.x, 0.01), vp.get_visible_rect().size.y / maxf(zoom.y, 0.01))
+	var rect := vp.get_visible_rect().size
+	var cs := vp.get_canvas_transform().get_scale()   # 拉伸 + 相机 zoom 都在里面
+	return Vector2(rect.x / maxf(cs.x, 0.001), rect.y / maxf(cs.y, 0.001))
 
 
 func _camera_center(view: Vector2) -> Vector2:

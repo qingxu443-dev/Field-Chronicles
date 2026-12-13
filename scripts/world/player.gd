@@ -3,6 +3,8 @@ extends CharacterBody2D
 
 const SPEED := 132.0
 const TOOL_USE_DISTANCE := 2.7 * 32.0
+## 触屏点按的瞄准有效期：点完地皮 3 秒内按"用"仍然动那一格
+const AIM_HOLD_MS := 3000
 const FRAME_SEQ := [0, 1, 0, 3]
 
 var facing: int = 0        # 0 下 1 左 2 右 3 上
@@ -14,6 +16,10 @@ var selected_seed: String = ""
 var use_cooldown: float = 0.0
 var _was_moving := false
 var _step_timer := 0.0
+## 触屏点按瞄准：点哪块地就结算哪块；3 秒内再按"用"仍沿用这次瞄准
+var _aim_cell := Vector2i(-1, -1)
+var _aim_valid := false
+var _aim_ms := 0
 ## P6：手动水泵必须“按住 E 才转”。这里保存本次按住的实例，松开、离开
 ## 交互范围、打开 UI 或读档时都必须停止，不能留下无限运行的水泵。
 var _pump_hold_id: String = ""
@@ -211,7 +217,46 @@ func _target_cell() -> Vector2i:
 		var mouse_cell := WorldManager.world_to_cell(get_global_mouse_position())
 		if WorldManager.cell_to_world(mouse_cell).distance_to(global_position) <= TOOL_USE_DISTANCE:
 			return mouse_cell
+	elif _aim_valid:
+		# 触屏点按过某格：只要还在够得到的距离内，结算这一格而不是面前那格
+		if Time.get_ticks_msec() - _aim_ms <= AIM_HOLD_MS \
+				and WorldManager.cell_to_world(_aim_cell).distance_to(global_position) <= TOOL_USE_DISTANCE:
+			return _aim_cell
+		_aim_valid = false
 	return WorldManager.world_to_cell(global_position) + _facing_offset()
+
+
+## 触屏：点哪里就瞄哪里。由 InputManager 在触摸按下时调用，保证"瞄准"先于"用工具"生效。
+func aim_at_mouse() -> bool:
+	if GameManager.is_inside():
+		return false
+	var cell := WorldManager.world_to_cell(get_global_mouse_position())
+	if WorldManager.cell_to_world(cell).distance_to(global_position) <= TOOL_USE_DISTANCE:
+		_set_aim(cell)
+		return true
+	_notice_out_of_reach()
+	return false
+
+
+func _set_aim(cell: Vector2i) -> void:
+	_aim_cell = cell
+	_aim_valid = true
+	_aim_ms = Time.get_ticks_msec()
+	var d := cell - WorldManager.world_to_cell(global_position)
+	if absi(d.x) > absi(d.y):
+		facing = 2 if d.x > 0 else 1
+	elif d != Vector2i.ZERO:
+		facing = 0 if d.y > 0 else 3
+
+
+var _out_notice_ms := 0
+
+func _notice_out_of_reach() -> void:
+	var now := Time.get_ticks_msec()
+	if now - _out_notice_ms < 1200:
+		return
+	_out_notice_ms = now
+	GameManager.notify("太远了，走近一点再用")
 
 
 func _use_tool() -> void:

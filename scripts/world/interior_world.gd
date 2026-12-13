@@ -34,6 +34,8 @@ var _pet_nodes: Array = []
 ## D11：随季节主题染色的装饰（窗 / 窗帘 / 地毯 / 床品），只在重建或换季时设一次 modulate
 var _theme_nodes: Array = []
 var _env_light: CanvasModulate = null
+var _exit_zone: Area2D = null
+var _exit_ms := 0
 
 
 func _ensure_entities() -> void:
@@ -396,6 +398,26 @@ func _build_bounds() -> void:
 	_add_rect_body(Rect2(door_right, h - T, w - door_right, T))
 	_add_rect_body(Rect2(0, 2.0 * T, T, h - 3.0 * T))
 	_add_rect_body(Rect2(w - T, 2.0 * T, T, h - 3.0 * T))
+	_build_exit_zone(w, h)
+
+
+## 门口那两格是通的（不然人出不去），但出了门不能掉进虚空。
+## 在门槛外侧放一个触发区：真正迈出门槛 = 离开房间，和点"离开"同一个结果。
+func _build_exit_zone(w: float, h: float) -> void:
+	var area := Area2D.new()
+	area.name = "ExitZone"
+	area.collision_layer = 0
+	area.collision_mask = 2          # 只感应玩家（player.layer = 2）
+	area.monitoring = true
+	var cs := CollisionShape2D.new()
+	var shape := RectangleShape2D.new()
+	shape.size = Vector2(2.0 * T, T)
+	cs.shape = shape
+	area.add_child(cs)
+	area.position = Vector2(float(door_cell.x * T) + T, h + T * 0.5)
+	area.body_entered.connect(_on_exit_zone_entered)
+	entities.add_child(area)
+	_exit_zone = area
 
 
 func _add_rect_body(rect: Rect2) -> void:
@@ -688,7 +710,20 @@ func get_nearest_interactable(pos: Vector2, max_dist: float = 60.0) -> Dictionar
 
 
 func _emit_exit() -> void:
+	# 走出门口的那一帧只允许离开一次，防止长按/连续触发刷出多次切场景
+	var now := Time.get_ticks_msec()
+	if now - _exit_ms < 600:
+		return
+	_exit_ms = now
 	exit_requested.emit()
+
+
+func _on_exit_zone_entered(body: Node) -> void:
+	if body == null or not (body is CharacterBody2D):
+		return
+	if body != GameManager.player:
+		return
+	_emit_exit()
 
 
 ## 兼容旧调用：只给 action_type 时，路由按当前房间找第一个同类型目标

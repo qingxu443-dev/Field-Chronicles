@@ -224,8 +224,29 @@ func _player_integration() -> void:
 	obj.growth = 1.0
 	player.call("_tool_sickle", c2)
 	_check("成功收获扣耐久", ToolStateService.durability("tool_sickle") == 99)
+	_test_touch_aim(player)
 	main.queue_free()
 	await get_tree().process_frame
+
+
+## 触屏没有鼠标指针：点哪格就该结算哪格，不能永远结算"角色面前那格"
+func _test_touch_aim(player: Node) -> void:
+	print("[I-5] 触屏点按瞄准")
+	var old_touch: bool = GameManager.touch_mode
+	GameManager.touch_mode = true
+	var origin := WorldManager.world_to_cell(player.global_position)
+	var right := origin + Vector2i(1, 0)
+	var up := origin + Vector2i(0, -1)
+	player.call("_set_aim", right)
+	_check("点右边一格 → 结算右边一格", player.call("_target_cell") == right, str(player.call("_target_cell")))
+	player.call("_set_aim", up)
+	_check("点上面一格 → 结算上面一格", player.call("_target_cell") == up, str(player.call("_target_cell")))
+	_check("瞄准时角色转向该格", int(player.get("facing")) == 3, str(player.get("facing")))
+	player.set("_aim_valid", false)
+	var got = player.call("_target_cell")
+	var want := up
+	_check("没有瞄准时回到朝向格", int(got.x) == want.x and int(got.y) == want.y, "want=%s got=%s" % [want, got])
+	GameManager.touch_mode = old_touch
 
 
 func _bgm() -> void:

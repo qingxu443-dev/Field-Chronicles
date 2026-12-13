@@ -367,7 +367,29 @@ func _test_exit_semantics() -> void:
 	_check("exit_requested 只发一次", exit_hits == 1, str(exit_hits))
 	_check("出门不打开面板", modes.is_empty(), str(modes))
 	_check("出门不改库存与时间", _bag_count() == 0 and int(TimeManager.world_minutes_total) == 6 * 60)
+	# 门槛那两格是通的（不然走不出去），但迈出门槛应该等于离开，而不是掉进虚空
+	_check("门口有离开触发区", it.find_child("ExitZone", true, false) != null)
+	it.call("_on_exit_zone_entered", null)
+	_check("非玩家碰到门区不触发离开", exit_hits == 1, str(exit_hits))
+	it.call("_emit_exit")
+	it.call("_emit_exit")
+	_check("连续触发只离开一次", exit_hits == 1, str(exit_hits))
 	it.queue_free()
+	# 玩家真的迈出门槛：触发区要能发离开请求（否则走出门就掉进虚空）
+	var it2 = preload("res://scripts/world/interior_world.gd").new()
+	it2.build("house")
+	var hits2 := [0]
+	it2.exit_requested.connect(func() -> void: hits2[0] += 1)
+	var body := CharacterBody2D.new()
+	body.collision_layer = 2
+	add_child(body)
+	var old_player = GameManager.player
+	GameManager.player = body
+	it2.call("_on_exit_zone_entered", body)
+	_check("玩家走进门口触发区就离开", hits2[0] == 1, str(hits2[0]))
+	GameManager.player = old_player
+	body.queue_free()
+	it2.queue_free()
 
 
 # ---------------------------------------------------------------- I11

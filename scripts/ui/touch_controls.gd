@@ -26,6 +26,8 @@ var btn_rotate: Button
 var btn_cancel: Button
 var btn_prev: Button
 var btn_next: Button
+var btn_menu: Button
+var btn_map: Button
 var enabled := false
 
 var _touch_id := -1
@@ -113,6 +115,18 @@ func _build() -> void:
 	_anchor(btn_next, Control.PRESET_BOTTOM_LEFT,
 		36 + BTN_TINY + 12, -(JOY_RADIUS * 2 + BTN_TINY + 62),
 		36 + BTN_TINY * 2 + 12, -(JOY_RADIUS * 2 + 62))
+
+	# 左上角：手机上没有 Esc / M，暂停菜单（内含设置、存档、倍速、退出）和地图
+	# 都得有实体入口，不能只靠顶部栏那个小字。
+	btn_menu = _touch_button("菜单", BTN_TINY)
+	btn_menu.pressed.connect(func():
+		if GameManager.hud != null:
+			GameManager.hud.call("open_panel", "pause"))
+	_anchor(btn_menu, Control.PRESET_TOP_LEFT, 22, 68, 22 + BTN_TINY, 68 + BTN_TINY)
+
+	btn_map = _touch_button("地图", BTN_TINY)
+	btn_map.pressed.connect(func(): InputManager.press("toggle_map"))
+	_anchor(btn_map, Control.PRESET_TOP_LEFT, 22 + BTN_TINY + 10, 68, 22 + BTN_TINY * 2 + 10, 68 + BTN_TINY)
 
 
 ## 圆形底板样式（摇杆专用；按钮走主题，不在这里画）
@@ -253,12 +267,16 @@ func blocks_world_click(pos: Vector2) -> bool:
 	return pos.distance_to(base.get_global_rect().get_center()) < base.size.x * 0.5 * 1.45
 
 
+const STICK_DEAD_ZONE := 0.16
+
 func _update_stick(pos: Vector2) -> void:
 	var delta := pos - base.get_global_rect().get_center()
 	if delta.length() > JOY_RADIUS:
 		delta = delta.normalized() * JOY_RADIUS
 	knob.position = delta + Vector2(JOY_RADIUS - 30, JOY_RADIUS - 30)
-	InputManager.set_virtual_move(delta / JOY_RADIUS)
+	var v := delta / JOY_RADIUS
+	# 拇指按住不动时会有几像素抖动，没有死区就会原地抽动、也更容易把脚下那格蹭到
+	InputManager.set_virtual_move(Vector2.ZERO if v.length() < STICK_DEAD_ZONE else v)
 
 
 func _reset_stick() -> void:

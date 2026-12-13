@@ -126,7 +126,12 @@ func set_speed(index: int) -> void:
 
 
 func cycle_speed() -> void:
-	set_speed(speed_index + 1)
+	# 速度是 暂停 → 1x → 2x → 4x 的循环，4x 之后要回到 1x（不能停在 4x，
+	# 也不能循环回"暂停"——玩家按一下倍速按钮，本意是"再快一点"，不是停表）
+	if speed_index >= SPEED_VALUES.size() - 1:
+		set_speed(1)
+	else:
+		set_speed(speed_index + 1)
 
 
 func get_speed_name() -> String:

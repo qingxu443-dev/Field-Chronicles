@@ -457,6 +457,8 @@ func _setup_demo() -> void:
 		hud.call("open_panel", "inventory")
 	if _has_arg("--ui-codex"):
 		hud.call("open_panel", "codex")
+	if _has_arg("--ui-settings"):
+		hud.call("open_panel", "settings")
 	if _has_arg("--ui-expand"):
 		hud.call("open_panel", "expand")
 	if _has_arg("--ui-craft"):

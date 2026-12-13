@@ -56,6 +56,12 @@ func _unhandled_input(event: InputEvent) -> void:
 			if mb.pressed:
 				if _touch_blocked(mb.position):
 					return
+				if (GameManager.touch_mode or DisplayServer.is_touchscreen_available()) \
+						and GameManager.player != null:
+					# 触屏没有鼠标指针，"面向哪格"没有任何可见反馈。先让玩家瞄准点击的那格，
+					# 瞄不到（太远）就直接不动，避免"点这块地、结算那块地"。
+					if not bool(GameManager.player.call("aim_at_mouse")):
+						return
 				hold("use_tool")
 			else:
 				release("use_tool")
