@@ -10,6 +10,7 @@ const MAX_VISIBLE_REPORTS := 5
 
 var _reports: Array = []
 var _current_orders: Array = []
+var _pending_count := 0
 var _selected_day_index: int = -1
 var _frame: PanelContainer
 var _sidebar: VBoxContainer
@@ -32,6 +33,11 @@ func set_reports(history: Array, current_orders: Array = []) -> void:
 	_current_orders = _copy_dicts(current_orders, 100)
 	if not _has_day(_selected_day_index):
 		_selected_day_index = int(_reports[0].get("day_index", -1)) if not _reports.is_empty() else -1
+	_render_all()
+
+
+func set_processing_status(status: Dictionary) -> void:
+	_pending_count = maxi(0, int(status.get("pending_count", 0)))
 	_render_all()
 
 
@@ -151,7 +157,7 @@ func _render_sidebar() -> void:
 	_sidebar.add_child(title)
 	if _reports.is_empty():
 		var empty := Label.new()
-		empty.text = "还没有日报。\n跨过一天后，这里会出现第一份报告。"
+		empty.text = "日报正在整理中，完成后会自动出现在这里。" if _pending_count > 0 else "还没有日报。\n跨过一天后，这里会出现第一份报告。"
 		empty.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_sidebar.add_child(empty)
 		return
@@ -177,7 +183,7 @@ func _render_detail() -> void:
 	var report := _get_report(_selected_day_index)
 	if report.is_empty():
 		var empty := Label.new()
-		empty.text = "选择左侧的一份日报查看详情。"
+		empty.text = "日报正在整理中，稍后即可查看。" if _pending_count > 0 else "选择左侧的一份日报查看详情。"
 		empty.add_theme_font_size_override("font_size", 18)
 		_detail.add_child(empty)
 		return
