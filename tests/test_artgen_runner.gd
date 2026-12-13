@@ -268,8 +268,12 @@ func _test_water_facility_previews() -> void:
 	for index in outputs.size():
 		var output: Dictionary = outputs[index]
 		var expected_size := 64 if expected_ids[index] == "water_tank" else 32
-		_check("water facility identity is correct: " + expected_ids[index], output.get("facility_id") == expected_ids[index])
+		_check("water facility identity is correct: " + expected_ids[index], output.get("facility_id") == expected_ids[index] and output.get("definition_id") == expected_ids[index])
 		_check("water facility dimensions match footprint: " + expected_ids[index], output.get("width") == expected_size and output.get("height") == expected_size)
+		var expected_footprint := 2 if expected_ids[index] == "water_tank" else 1
+		var footprint: Dictionary = output.get("footprint", {})
+		_check("water facility manifest records footprint: " + expected_ids[index], footprint.get("width") == expected_footprint and footprint.get("height") == expected_footprint)
+		_check("water facility manifest records rotation policy: " + expected_ids[index], String(output.get("rotation_policy", "")) in ["free", "none"])
 		_check("water facility retains transparent pixels: " + expected_ids[index], int(output.get("transparent_pixels", 0)) > 0)
 		_check("water facility output is isolated: " + expected_ids[index], String(output.get("path", "")).begins_with("res://artgen_preview/"))
 		var absolute_path := ProjectSettings.globalize_path(String(output.get("path", "")))
@@ -281,6 +285,13 @@ func _test_water_facility_previews() -> void:
 	_check("water facility manifest exists", FileAccess.file_exists(manifest_path))
 	var manifest: Variant = JSON.parse_string(FileAccess.get_file_as_string(manifest_path)) if FileAccess.file_exists(manifest_path) else null
 	_check("water facility manifest records all five facilities", typeof(manifest) == TYPE_DICTIONARY and manifest.get("facility_ids", []).size() == 5)
+	_check("water facility manifest records footprint metadata", typeof(manifest) == TYPE_DICTIONARY and manifest.get("facility_metadata", {}).size() == 5)
+	var unsafe_filename_recipe: Dictionary = recipe.duplicate(true)
+	var unsafe_outputs: Array = unsafe_filename_recipe.get("outputs", []).duplicate()
+	unsafe_outputs[0] = "../water_pump.png"
+	unsafe_filename_recipe["outputs"] = unsafe_outputs
+	var unsafe_filename_result: Dictionary = Registry.generate(profile, unsafe_filename_recipe)
+	_check("water facility generator rejects unsafe output filename", not unsafe_filename_result.get("ok", false))
 	var unsafe_recipe: Dictionary = recipe.duplicate(true)
 	unsafe_recipe["output_root"] = "res://art/"
 	var unsafe_result: Dictionary = Registry.generate(profile, unsafe_recipe)
