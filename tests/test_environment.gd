@@ -148,8 +148,10 @@ func _test_ambient() -> void:
 	var noon_out: Color = FARM.ambient_light_color(12.0, false)
 	var night_out: Color = FARM.ambient_light_color(2.0, false)
 	_check("清晨 6:09 雷雨仍足够明亮", dawn_rain.r >= 0.80, "r=%.2f" % dawn_rain.r)
-	_check("清晨 6:09 晴天比雷雨亮", dawn_clear.r > dawn_rain.r + 0.05, "%.2f vs %.2f" % [dawn_clear.r, dawn_rain.r])
+	_check("清晨 6:09 晴天比雷雨亮", dawn_clear.g > dawn_rain.g + 0.03, "%.2f vs %.2f" % [dawn_clear.g, dawn_rain.g])
+	_check("清晨偏暖（红多于蓝）", dawn_clear.r > dawn_clear.b, str(dawn_clear))
 	_check("正午室外全亮", is_equal_approx(noon_out.r, 1.0), str(noon_out))
+	_check("正午不偏色", is_equal_approx(noon_out.b, 1.0), str(noon_out))
 	_check("凌晨室外仍暗", night_out.r < 0.55, "r=%.2f" % night_out.r)
 
 

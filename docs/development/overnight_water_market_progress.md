@@ -235,3 +235,11 @@
 - 已提交晨光修复 `6c5fd1f`，并从该提交重新导出完整工程 `FieldChronicles-latest`。
 - 最新完整工程在 Windows 本机 `test_environment` 为 **79/0**；GUI 截图 `docs/development/screenshots/windows_dawn_storm.png`，为 **06:09 雷雨**。
 - 完整导出必须补生成美术并重新导入，否则 `art/*.png` 缺失会导致黑底。
+
+## 2026-12-13 16:00 户外美术重制（v0.6.8）
+
+- 问题：`art/*.png` 是 `gen_assets.gd` 生成的纯色块占位图，加上全天叠灰蓝环境光，导致「代码最新但画面发暗、像老版本」。
+- 处理：新增 `tools/pack_world_art.py`，用 Pixel Top-down Farm Tileset 合成 terrain（含四季）/soil/crops/objects/6 栋建筑/item_icons；河岸改为程序化水-沙过渡；`ambient_light_color()` 改为白天纯白 + 晨昏暖光；`_setup_demo()` 改为 4×4 地块轮作。
+- 素材许可与来源见 `docs/development/art_refresh_v068.md`；原始素材包不入库，只入库合成后的游戏图集（`.gitignore` 已放开对应白名单）。
+- 验证：`test_runner` 156/0、`ui_smoke` 93/0、`test_environment` 81/0、`test_water_network` 68/0、`test_market_patch` 43/0、`test_construction` 83/0、`test_interaction` 78/0、`test_tools` 81/0；`test_art_assets` 53/7，7 条均为室内/玩家/UI 的历史遗留失败。
+- 遗留：室内图集、玩家立绘、UI 九宫格仍是旧风格；`gen_assets.gd` 仍会覆盖新图集，改造前不要在构建流程中重跑。

@@ -4,11 +4,28 @@ build/
 *.tmp
 *.translation
 
-# 美术产物：由 tools/pack_assets.gd（正式素材）或 tools/gen_assets.gd（临时程序化素材）生成，不入库
+# 美术产物：由 tools/gen_assets.gd（临时程序化素材）生成，不入库
 # 首次克隆后运行 tools/bootstrap.ps1（或 bootstrap.sh）生成到 art/
 art/*.png
-!art/item_icons.png
 art/*.import
+
+# 例外：由 tools/pack_world_art.py 用正式素材合成、已接入游戏的图集必须入库，
+# 因为素材源包按许可不能随仓库分发，克隆后无法再生成它们。
+!art/item_icons.png
+!art/terrain.png
+!art/terrain_spring.png
+!art/terrain_summer.png
+!art/terrain_autumn.png
+!art/terrain_winter.png
+!art/soil.png
+!art/crops.png
+!art/objects.png
+!art/building_house.png
+!art/building_shop.png
+!art/building_warehouse.png
+!art/building_storage.png
+!art/building_workroom.png
+!art/building_workshop.png
 
 # 正式素材源文件：授权为「可商用、禁止再分发素材文件本身」，因此不入库
 # 本地放置到 assets/packs/{core,seasons,orchard,forest,house}/native/ 后运行 tools/pack_assets.gd

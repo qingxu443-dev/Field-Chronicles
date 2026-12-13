@@ -103,20 +103,28 @@ func _ready() -> void:
 
 
 ## 室外环境光：纯函数，便于测试与调参。
-## 清晨 4:00 开始提亮，6:30 达到白天亮度；雨天只做轻微压暗，避免颜色发灰。
+## 白天保持纯白（不再叠灰蓝，避免整屏发闷）；清晨/傍晚用暖色过渡，夜里才偏冷蓝。
 static func ambient_light_color(hour: float, raining: bool) -> Color:
-	var t := 0.0
-	if hour < 4.0:
-		t = 0.0
-	elif hour < 6.5:
-		t = (hour - 4.0) / 2.5
-	elif hour < 19.0:
-		t = 1.0
+	var day := Color(1, 1, 1)
+	var warm := Color(1.0, 0.86, 0.72)   # 晨昏暖光
+	var night := Color(0.46, 0.52, 0.74)
+	var c := day
+	if hour < 4.5:
+		c = night
+	elif hour < 5.5:
+		c = night.lerp(warm, hour - 4.5)
+	elif hour < 7.0:
+		c = warm.lerp(day, (hour - 5.5) / 1.5)
+	elif hour < 18.5:
+		c = day
+	elif hour < 20.0:
+		c = day.lerp(warm, (hour - 18.5) / 1.5)
 	elif hour < 22.0:
-		t = 1.0 - (hour - 19.0) / 3.0
-	var c := Color(0.42, 0.47, 0.64).lerp(Color(1, 1, 1), t)
+		c = warm.lerp(night, (hour - 20.0) / 2.0)
+	else:
+		c = night
 	if raining:
-		c = c.darkened(0.07)
+		c = c.darkened(0.05)
 	return c
 
 

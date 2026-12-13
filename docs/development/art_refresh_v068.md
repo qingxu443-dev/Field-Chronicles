@@ -1,0 +1,64 @@
+# 户外美术重制记录（v0.6.8）
+
+本轮把户外场景从「程序化生成占位图」换成素材包合成的正式图集，并修正了此前用户反复反馈的「画面发暗、像老版本」问题。
+
+## 一、问题定位
+
+- 代码一直是最新的（关键脚本 SHA256 与远端 HEAD 一致），但 `art/*.png` 由 `tools/gen_assets.gd` 在本地生成，属于纯色块占位图。
+- 占位图饱和度低，加上 `ambient_light_color()` 在全天叠一层灰蓝光，正午也发闷。
+- `art/*.png` 被 `.gitignore` 排除，克隆后本地生成，所以「代码新、画面旧」的现象会反复出现。
+
+## 二、素材来源与许可台账
+
+| 素材包 | 作者 | 来源 | 许可 | 是否入库 | 用途 |
+| --- | --- | --- | --- | --- | --- |
+| Pixel Top-down Farm Tileset 16px | reodesuxz | 素材包内 `LICENSE.txt` | 允许个人/商业项目使用、允许修改；**禁止转售、再许可、以独立素材包形式再分发（含修改版）**；禁止用于训练 AI 模型 | 原始包不入库，仅入库合成后的游戏图集 | 地面、河岸、土壤、作物、树木、道具、图标、建筑主体 |
+| pipes.zip | Zoedoz | https://opengameart.org/content/pipes-and-tanks | CC0 1.0 Universal | 不入库 | P11 水管/水箱候选（本轮未使用） |
+| automation pack.zip | sierrassets | https://sierrassets.itch.io/automation-tileset | 作者声明：允许商业/非商业游戏内使用；**禁止转售、禁止单独再分发素材包、禁止印制商品销售** | 不入库 | P11 自动化候选（本轮未使用） |
+
+说明：
+- automation pack 为 itch.io「Name your own price」免费获取，未取得个人账户下载历史或购买订单凭证，**不作为购买凭证记录**，仅记录公开来源页面与作者许可声明。
+- 已核对文件大小与来源页面一致：pipes 27,433 字节、automation 171,735 字节。
+- 入库的是合成后的游戏图集（游戏运行资产），不是素材包的再分发；源包仍保留在本地 `assets/packs/core/native/`（不入库）。
+
+## 三、生成管线
+
+`tools/pack_world_art.py`（Python + Pillow），输入 `assets/packs/core/native/{ground,soil,water,crops,nature,props,items,tools}`，输出到 `art/`：
+
+| 图集 | 尺寸 | 说明 |
+| --- | --- | --- |
+| `terrain.png` + `terrain_spring/summer/autumn/winter.png` | 256×128（8×4，32px） | 坐标常量与 `farm_world.gd` 完全兼容，未改动任何代码坐标 |
+| `soil.png` | 192×96（6×3，32px） | 程序化翻耕土，行=土质，列 0–2 干 / 3–5 湿 |
+| `crops.png` | 256×192（8×6，32px） | 列=8 种作物，行 0 幼苗、1–4 生长、5 成熟；补齐原先缺失的第 6 行 |
+| `objects.png` | 384×256（6×4，64px） | 树/灌木/石/道具/花，修复原先只有一行导致 6–23 号全空的问题 |
+| `building_*.png` | house/warehouse/workshop 160×128；shop/storage/workroom 128×96 | 程序化绘制的石基木构建筑，尺寸与占地一致 |
+| `item_icons.png` + `item_icons.json` | 256×160 | 补齐作物/种子/工具/家具图标，别名指向同族 |
+
+河岸不再是素材包的硬边贴片，改为「水面 + 沙岸 + 起伏湿沙线」程序化过渡，避免拼接感。
+
+## 四、环境光与演示田
+
+- `ambient_light_color()`：7:00–18:30 纯白（不再叠灰蓝）；4:30–7:00 由暖光过渡到白天；18:30–22:00 转暖再转夜；雨天只做 5% 压暗。
+- `_setup_demo()`：改为 4×4 地块式种植，整块同作物同长势，约两成地块轮作空置，避免整片田像壁纸。
+
+## 五、验证结果（Windows 本机实跑）
+
+| 测试 | 结果 |
+| --- | --- |
+| `test_runner` | 156 / 0 |
+| `ui_smoke` | 93 / 0 |
+| `test_environment` | 81 / 0 |
+| `test_water_network` | 68 / 0 |
+| `test_market_patch` | 43 / 0 |
+| `test_construction` | 83 / 0 |
+| `test_interaction` | 78 / 0 |
+| `test_tools` | 81 / 0 |
+| `test_art_assets` | 53 / 7（7 条全部为室内、玩家、UI 面板的历史遗留失败，本轮未触碰） |
+
+截图：`--demo --noon --shot`、`--demo --noon --house --shop --river --shot`、`--demo --dawn --storm --shot`。
+
+## 六、已知遗留
+
+- 室内图集（`interior.png` 仍为 384×160，期望 384×288、53 个道具缺失）、玩家立绘（正面/侧面肤色像素为 0）、UI 九宫格外圈描边仍是旧风格，与新户外美术存在落差。
+- 新建筑尺寸（160×128）在部分默认落位与道路有轻微重叠，`buildings.json` 的 `default_cell` 未调整。
+- `tools/gen_assets.gd` 仍会覆盖 `art/` 下的程序化图集；在改造它之前不要在正式构建流程里重跑。

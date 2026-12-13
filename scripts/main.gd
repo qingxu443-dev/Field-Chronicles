@@ -215,16 +215,26 @@ func _setup_demo() -> void:
 			for x in range(rect.position.x, rect.position.x + rect.size.x):
 				SoilManager.till(Vector2i(x, y))
 		var crops := ["wheat", "corn", "potato", "carrot", "tomato", "strawberry", "pumpkin", "lettuce"]
-		var growth_by_col := [0.14, 0.38, 0.62, 0.84, 1.0]
-		var i := 0
-		for y in range(rect.position.y, rect.position.y + rect.size.y):
-			for x in range(rect.position.x, rect.position.x + rect.size.x):
-				var cell := Vector2i(x, y)
-				var crop: String = crops[(x - rect.position.x) % crops.size()]
-				SoilManager.set_crop(cell, crop, TimeManager.day_index)
-				var c := SoilManager.get_cell(cell)
-				c.growth = float(growth_by_col[(y - rect.position.y) % growth_by_col.size()])
-				i += 1
+		var growth_bands := [0.24, 0.52, 0.80, 0.96]
+		const BLOCK := 4
+		var cols := int(rect.size.x / BLOCK)
+		var rows := int(rect.size.y / BLOCK)
+		for by in range(rows):
+			for bx in range(cols):
+				# 整块地决定作物与长势，读起来像分块耕作的田，而不是逐格轮播
+				var seed := absi((bx + 1) * 131 + (by + 1) * 977)
+				# 约两成地块空着（轮作/未种），避免整片田像壁纸
+				if seed % 100 < 20:
+					continue
+				var crop: String = crops[(bx * 3 + by * 5 + seed % 3) % crops.size()]
+				var base: float = growth_bands[(bx + by * 2) % growth_bands.size()]
+				for dy in range(BLOCK):
+					for dx in range(BLOCK):
+						var cell := Vector2i(rect.position.x + bx * BLOCK + dx, rect.position.y + by * BLOCK + dy)
+						SoilManager.set_crop(cell, crop, TimeManager.day_index)
+						var c := SoilManager.get_cell(cell)
+						var jitter := float(absi(dx * 17 + dy * 29 + seed) % 9) / 100.0 - 0.04
+						c.growth = clampf(base + jitter, 0.06, 1.0)
 	world.call("refresh_all_visuals")
 	player.position = WorldManager.cell_to_world(Vector2i(rect.position.x + 5, rect.position.y + 8))
 	if OS.get_cmdline_user_args().has("--house") or OS.get_cmdline_args().has("--house"):
