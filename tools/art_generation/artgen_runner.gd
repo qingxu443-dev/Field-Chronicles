@@ -5,9 +5,10 @@ extends SceneTree
 
 const ConfigLoader = preload("res://tools/art_generation/core/artgen_config_loader.gd")
 const TerrainGenerator = preload("res://tools/art_generation/generators/terrain_atlas_generator.gd")
+const BuildingGenerator = preload("res://tools/art_generation/generators/building_sprite_generator.gd")
 const DEFAULT_RECIPE := "res://tools/art_generation/recipes/terrain_preview_default.json"
 const DEFAULT_PROFILE := "res://tools/art_generation/profiles/cozy_farm.json"
-const ALLOWED_GENERATORS := ["terrain_atlas"]
+const ALLOWED_GENERATORS := ["terrain_atlas", "building_sprite"]
 
 
 func _initialize() -> void:
@@ -44,7 +45,14 @@ func _initialize() -> void:
 		quit(1)
 		return
 
-	var result: Dictionary = TerrainGenerator.generate(profile, recipe)
+	var result: Dictionary
+	match generator_id:
+		"terrain_atlas":
+			result = TerrainGenerator.generate(profile, recipe)
+		"building_sprite":
+			result = BuildingGenerator.generate(profile, recipe)
+		_:
+			result = {"ok": false, "errors": ["No implementation registered for generator: %s" % generator_id]}
 	if not result.get("ok", false):
 		_report_errors("Generation failed", result.get("errors", []))
 		quit(1)
@@ -80,4 +88,5 @@ func _print_help() -> void:
 	print("ARTGEN recipe runner")
 	print("  --recipe <res://...json>   Select a validated recipe.")
 	print("  --help                     Show this help.")
+	print("Registered generators: terrain_atlas, building_sprite")
 	print("All generator output is restricted to res://artgen_preview/.")
