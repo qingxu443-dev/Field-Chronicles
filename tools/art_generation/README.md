@@ -89,14 +89,30 @@ The board displays the generated preview atlases at nearest-neighbor scaling. It
 - The preview generator is a first functional vertical slice, not a claim that every terrain tile is final-quality artwork.
 - Do not copy preview output into production assets until visual review and atlas compatibility checks are complete.
 
-## P1.2: Building sprite previews (first building vertical slice)\n\nP1.2 adds a second allowlisted generator for transparent, single-object building concept sprites.\n\n- Generator: `tools/art_generation/generators/building_sprite_generator.gd`\n- Recipes: `greenhouse_preview.json`, `cellar_hatch_preview.json`, `porch_preview.json` under `tools/art_generation/recipes/`\n- Supported types: `greenhouse`, `cellar_hatch`, `porch`\n- Output: 128×96 RGBA PNGs under `res://artgen_preview/buildings/`, each with a manifest and checksum.\n\nRun each recipe explicitly:\n\n```sh\ngodot --headless --path . -s tools/art_generation/artgen_runner.gd -- --recipe res://tools/art_generation/recipes/greenhouse_preview.json\ngodot --headless --path . -s tools/art_generation/artgen_runner.gd -- --recipe res://tools/art_generation/recipes/cellar_hatch_preview.json\ngodot --headless --path . -s tools/art_generation/artgen_runner.gd -- --recipe res://tools/art_generation/recipes/porch_preview.json\n```\n\nThese are intentionally isolated concept previews. They do not yet conform to a verified production building atlas, collision footprint, anchor, animation, or runtime scene contract, and must not replace `art/` assets.\n\n## Existing limitations and next stages
+## P1.2: Building sprite previews (first building vertical slice)\n\nP1.2 adds a second allowlisted generator for transparent, single-object building concept sprites.\n\n- Generator: `tools/art_generation/generators/building_sprite_generator.gd`\n- Recipes: `greenhouse_preview.json`, `cellar_hatch_preview.json`, `porch_preview.json` under `tools/art_generation/recipes/`\n- Supported types: `greenhouse`, `cellar_hatch`, `porch`\n- Output: 128×96 RGBA PNGs under `res://artgen_preview/buildings/`, each with a manifest and checksum.\n\nRun each recipe explicitly:\n\n```sh\ngodot --headless --path . -s tools/art_generation/artgen_runner.gd -- --recipe res://tools/art_generation/recipes/greenhouse_preview.json\ngodot --headless --path . -s tools/art_generation/artgen_runner.gd -- --recipe res://tools/art_generation/recipes/cellar_hatch_preview.json\ngodot --headless --path . -s tools/art_generation/artgen_runner.gd -- --recipe res://tools/art_generation/recipes/porch_preview.json\n```\n\nThese are intentionally isolated concept previews. They do not yet conform to a verified production building atlas, collision footprint, anchor, animation, or runtime scene contract, and must not replace `art/` assets.\n\n## P1.3: Typed Profile access and schema policy
 
-1. P1.3: typed profile model, shared palette/scale accessors, and schema migration policy.
-2. P1.4: formal generator registry interface, shared output validator, and machine-readable generation report.
-3. P1.5: interactive visual comparison board for preview vs current production atlases.
-4. P1.6: additional facility, crop, furniture and UI generators after their runtime asset contracts are inspected.
-5. P1.7: Windows/Linux CI plus a documented manual visual acceptance process.
-6. P2: optional external AI image generation adapter. External model output must be treated as an untrusted source image, validated and normalized before entering the game's asset pipeline.
+P1.3 adds `tools/art_generation/core/artgen_profile.gd` as the shared typed access layer for validated Profile data.
+
+- Central getters for profile identity, tile sizes, palette colors, seasonal palette overrides, and style settings.
+- Both `terrain_atlas` and `building_sprite` now read shared profile values through this model.
+- Generator manifests record the Profile schema version and normalized style data.
+- Recipe execution verifies that the recipe's `profile_id` matches the Profile actually loaded by the runner.
+- Schema policy: v1 is supported; unknown future versions are rejected. There is no silent automatic migration. A future schema requires an explicit migration function and fixture tests.
+
+Run the configuration and generator suites:
+
+```sh
+godot --headless --path . -s tests/test_artgen_config.gd
+godot --headless --path . -s tests/test_artgen_runner.gd
+```
+
+## Existing limitations and next stages
+
+1. P1.4: formal generator registry interface, shared output validator, and machine-readable generation report.
+2. P1.5: interactive visual comparison board for preview vs current production atlases.
+3. P1.6: additional facility, crop, furniture and UI generators after their runtime asset contracts are inspected.
+4. P1.7: Windows/Linux CI plus a documented manual visual acceptance process.
+5. P2: optional external AI image generation adapter. External model output must be treated as an untrusted source image, validated and normalized before entering the game's asset pipeline.
 
 ## Acceptance boundaries
 
