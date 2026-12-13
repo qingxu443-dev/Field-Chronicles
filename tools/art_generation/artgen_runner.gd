@@ -6,8 +6,8 @@ extends SceneTree
 const ConfigLoader = preload("res://tools/art_generation/core/artgen_config_loader.gd")
 const TerrainGenerator = preload("res://tools/art_generation/generators/terrain_atlas_generator.gd")
 const DEFAULT_RECIPE := "res://tools/art_generation/recipes/terrain_preview_default.json"
-const DEFAULT_PROFILE := "res://tools/art_generation/profiles/cozy_farm.json"
 const ALLOWED_GENERATORS := ["terrain_atlas"]
+const TERRAIN_GENERATOR_VERSION := "1.0.0"
 
 
 func _initialize() -> void:
@@ -29,13 +29,19 @@ func _initialize() -> void:
 		return
 	var recipe: Dictionary = recipe_result["data"]
 
-	var profile_path := String(recipe.get("profile_path", DEFAULT_PROFILE))
+	var profile_id := String(recipe.get("profile_id", ""))
+	var profile_path := "res://tools/art_generation/profiles/%s.json" % profile_id
 	var profile_result: Dictionary = ConfigLoader.load_profile(profile_path)
 	if not profile_result.get("ok", false):
 		_report_errors("Profile validation failed", profile_result.get("errors", []))
 		quit(1)
 		return
 	var profile: Dictionary = profile_result["data"]
+
+	if String(profile.get("profile_id", "")) != profile_id:
+		printerr("[ARTGEN] Recipe profile_id does not match the loaded profile.")
+		quit(1)
+		return
 
 	var generator_id := String(recipe.get("generator_id", ""))
 	if not ALLOWED_GENERATORS.has(generator_id):
