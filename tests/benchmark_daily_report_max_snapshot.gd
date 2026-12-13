@@ -90,6 +90,12 @@ func _initialize() -> void:
 	print("[daily-report-benchmark] sync_adapter_us=%d sync_builder_us=%d sync_end_to_end_us=%d" % [adapter_us, builder_us, full_us])
 	print("[daily-report-benchmark] staged_total_us=%d staged_max_step_us=%d staged_steps=%d batch_size=16" % [staged_total_us, staged_max_step_us, staged_steps])
 	print("[daily-report-benchmark] five_day_catchup_total_us=%d max_scheduler_step_us=%d steps=%d stage_max=%s" % [multi_total_us, multi_max_step_us, multi_steps, multi_stage_max])
+	for catchup_days in [7, 30, 90]:
+		var long_result := _run_max_volume_catchup(catchup_days)
+		_check("%d-day maximum-volume catch-up completes" % catchup_days, bool(long_result.get("ok", false)))
+		_check("%d-day catch-up keeps exactly five newest reports" % catchup_days, int(long_result.get("history_count", 0)) == 5 and int(long_result.get("newest_day", -1)) == catchup_days - 1 and int(long_result.get("oldest_day", -1)) == catchup_days - 5)
+		_check("%d-day catch-up stays within the 16-item batch limit" % catchup_days, int(long_result.get("max_items_seen", 999)) <= 16 and int(long_result.get("steps", 0)) > catchup_days)
+		print("[daily-report-benchmark] catchup_days=%d total_us=%d max_step_us=%d steps=%d persisted=%d" % [catchup_days, int(long_result.get("total_us", 0)), int(long_result.get("max_step_usec", 0)), int(long_result.get("steps", 0)), int(long_result.get("persisted", 0))])
 	print("[daily-report-benchmark] PASS %d / FAIL %d" % [passed, failed])
 	quit(0 if failed == 0 else 1)
 
@@ -204,3 +210,42 @@ func _build_max_snapshot_for_day(day_index: int) -> Dictionary:
 		quotes.append({"day_index": day_index, "item_id": item_id, "side": "sell", "unit": 21, "world_minutes": day_index * 1440 + 200})
 	snapshot["quote_history_entries"] = quotes
 	return snapshot
+
+
+func _run_max_volume_catchup(days: int) -> Dictionary:
+	var scheduler = StagedScheduler.new()
+	var persisted := {"count": 0}
+	var provider := func(day_index: int) -> Dictionary:
+		return {"ok": true, "snapshots": _build_max_snapshot_for_day(day_index)}
+	var persist := func(_payload: Dictionary) -> bool:
+		persisted.count += 1
+		return true
+	var queued := scheduler.enqueue_day_settled(days, days * 1440, provider, persist)
+	if not bool(queued.get("ok", false)):
+		return {"ok": false, "reason": "enqueue_failed"}
+	var started := Time.get_ticks_usec()
+	var max_step_usec := 0
+	var steps := 0
+	var max_items_seen := 0
+	while scheduler.has_pending_work() and steps < 50000:
+		var result: Dictionary = scheduler.process_one_step(16)
+		var status: Dictionary = scheduler.get_status()
+		max_step_usec = maxi(max_step_usec, int(status.get("last_step_usec", 0)))
+		max_items_seen = maxi(max_items_seen, int(status.get("max_items_seen", 0)))
+		steps += 1
+		if not bool(result.get("ok", false)):
+			return {"ok": false, "reason": String(result.get("reason", "step_failed")), "steps": steps}
+	var total_us := Time.get_ticks_usec() - started
+	var history := scheduler.get_history()
+	var completed := not scheduler.has_pending_work() and scheduler.get_last_generated_day_index() == days - 1 and persisted.count == days
+	return {
+		"ok": completed,
+		"total_us": total_us,
+		"max_step_usec": max_step_usec,
+		"steps": steps,
+		"max_items_seen": max_items_seen,
+		"persisted": persisted.count,
+		"history_count": history.size(),
+		"newest_day": int(history[0].get("day_index", -1)) if not history.is_empty() else -1,
+		"oldest_day": int(history[history.size() - 1].get("day_index", -1)) if not history.is_empty() else -1,
+	}
