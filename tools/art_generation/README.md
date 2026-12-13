@@ -129,8 +129,21 @@ godot --headless --path . -s tests/test_artgen_generators.gd
 
 Review images: `docs/development/screenshots/artgen_buildings_preview.png`, `artgen_items_preview.png`.
 
+## P2.2: infrastructure preview
+
+- `infrastructure_atlas` `1.0.0`: reads `data/buildings.json`, selects entries using `art/water_placeholders/`, and draws 12 facilities at 64×64 into a 4×3 preview.
+- Covers water pump, tank, sprinkler, pipe, valve, windmill, water wheel, seed drill, harvester, mill, jam workshop and dryer.
+- Each facility has its own silhouette; the preview does not replace `art/water_placeholders/`.
+- Recipe: `infrastructure_preview_default.json`; output `artgen_preview/infrastructure/infrastructure_preview.png`.
+
+```sh
+godot --headless --path . -s tools/artgen_run.gd -- res://tools/art_generation/recipes/infrastructure_preview_default.json
+```
+
+Review image: `docs/development/screenshots/artgen_infrastructure_preview.png`.
+
 ## Remaining stages
 
-1. Building and item-icon promotion: these two generators are preview-only; no runtime atlas replacement yet.
-2. More coverage: infrastructure/water placeholder buildings and remaining special item icons.
+1. Building, item-icon and infrastructure promotion: all three are preview-only; no runtime replacement yet.
+2. More coverage: remaining special item icons, seasonal skins and rotation variants.
 3. Windows/Linux CI regression for generated preview hashes and a guard that `art/` is unchanged outside promotion.

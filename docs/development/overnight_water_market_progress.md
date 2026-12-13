@@ -479,3 +479,12 @@
 - 测试 0 失败：artgen_crops 45、artgen_generators 28、artgen_config 18、artgen_pipeline 46、art_assets 67。
 - 验收图：`artgen_buildings_preview.png`、`artgen_items_preview.png`、`artgen_review_crops.png`。
 - 未做：建筑/物品图标的正式提升、基础设施占位图、CI 预览哈希回归与 `art/` 零改动守卫。
+
+## 第二十三阶段：ARTGEN 基础设施生成器（2026-12-14）
+
+- 新增 `infrastructure_atlas` 1.0.0：读取 `data/buildings.json` 中使用 `art/water_placeholders/` 的 12 个设施，输出 4×3、256×192、每格 64px 的候选图集。
+- 覆盖水泵、水箱、洒水器、管道、水阀、风车、水轮、播种机、收割机、磨坊、果酱作坊、干燥机；每件设施独立轮廓，不再共用风车/管道占位图。
+- 风车叶片整体下移并缩短，避免在 64px 格内被上边界裁切。
+- 只写 `artgen_preview/infrastructure/`，正式 `art/water_placeholders/` 哈希保持不变。
+- 测试：artgen_generators 41、artgen_crops 45、config 18、pipeline 46、art_assets 67，全部通过。
+- 验收图：`docs/development/screenshots/artgen_infrastructure_preview.png`。

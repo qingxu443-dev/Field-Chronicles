@@ -5,6 +5,7 @@ const TerrainAtlas = preload("res://tools/art_generation/generators/terrain_atla
 const CropAtlas = preload("res://tools/art_generation/generators/crop_atlas_generator.gd")
 const BuildingAtlas = preload("res://tools/art_generation/generators/building_atlas_generator.gd")
 const ItemIconAtlas = preload("res://tools/art_generation/generators/item_icon_atlas_generator.gd")
+const InfrastructureAtlas = preload("res://tools/art_generation/generators/infrastructure_atlas_generator.gd")
 
 const ENTRIES := {
 	"terrain_atlas": {
@@ -21,6 +22,10 @@ const ENTRIES := {
 	},
 	"item_icon_atlas": {
 		"script": ItemIconAtlas,
+		"version": "1.0.0",
+	},
+	"infrastructure_atlas": {
+		"script": InfrastructureAtlas,
 		"version": "1.0.0",
 	},
 }

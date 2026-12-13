@@ -47,3 +47,12 @@ godot --headless --path . -s tests/test_artgen_generators.gd
 - 水泵、水箱、洒水器、管道、风车、水轮、播种机、收割机等基础设施/生产设施仍走 `art/water_placeholders/`。
 - 建筑生成器没有接入占地尺寸自动缩放、旋转版本或季节皮肤。
 - 物品图标没有覆盖任务道具、信件、钥匙等特殊物品。
+
+## 基础设施生成器
+
+- 生成器：`tools/art_generation/generators/infrastructure_atlas_generator.gd`（`infrastructure_atlas` `1.0.0`）
+- 输入：`data/buildings.json` 中使用 `art/water_placeholders/` 的 12 个设施。
+- 输出：`artgen_preview/infrastructure/infrastructure_preview.png`，256×192，4 列 × 3 行，每格 64×64。
+- 覆盖：手动水泵、水箱、方向洒水器、水管、水阀、风车、水轮、播种机、收割机、磨坊、果酱作坊、干燥机。
+- 每个设施单独画轮廓：水泵带摇柄与出水口、水箱带箍与支脚、洒水器三脚架喷水、管道/水阀、风车四叶、水轮桨叶、播种机料斗与轮、收割机割台、磨坊磨盘、果酱作坊果筐、干燥机晾晒架与太阳。
+- 仍是预览，不替换 `art/water_placeholders/`；正式设施图与占地/旋转适配留到提升阶段。

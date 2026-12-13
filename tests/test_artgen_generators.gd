@@ -12,6 +12,9 @@ const BMANIFEST := "res://artgen_preview/buildings/atlas_manifest.json"
 const IRECIPE := "res://tools/art_generation/recipes/item_icons_preview_default.json"
 const IOUTPUT := "res://artgen_preview/items/item_icons_preview.png"
 const IMANIFEST := "res://artgen_preview/items/atlas_manifest.json"
+const FRECIPE := "res://tools/art_generation/recipes/infrastructure_preview_default.json"
+const FOUTPUT := "res://artgen_preview/infrastructure/infrastructure_preview.png"
+const FMANIFEST := "res://artgen_preview/infrastructure/atlas_manifest.json"
 
 var passed := 0
 var failed := 0
@@ -21,6 +24,7 @@ func _initialize() -> void:
 	_test_registry()
 	_test_buildings()
 	_test_item_icons()
+	_test_infrastructure()
 	_test_production_untouched()
 	print("======== ARTGEN generator tests: %d passed / %d failed ========" % [passed, failed])
 	quit(1 if failed > 0 else 0)
@@ -41,6 +45,8 @@ func _test_registry() -> void:
 	_check("白名单含 item_icon_atlas", ids.has("item_icon_atlas"), str(ids))
 	_check("building_atlas 版本 1.0.0", Registry.version_of("building_atlas") == "1.0.0")
 	_check("item_icon_atlas 版本 1.0.0", Registry.version_of("item_icon_atlas") == "1.0.0")
+	_check("白名单含 infrastructure_atlas", ids.has("infrastructure_atlas"), str(ids))
+	_check("infrastructure_atlas 版本 1.0.0", Registry.version_of("infrastructure_atlas") == "1.0.0")
 
 
 func _test_buildings() -> void:
@@ -125,10 +131,50 @@ func _test_item_icons() -> void:
 		paths.has("res://art/item_icons.json") and paths.has("res://art/crops.png"), str(paths))
 
 
+func _test_infrastructure() -> void:
+	var cfg := ConfigLoader.load_recipe(FRECIPE)
+	_check("基础设施配方通过校验", bool(cfg.get("ok", false)), str(cfg.get("errors", [])))
+	var result := Executor.execute(FRECIPE)
+	_check("基础设施图集执行成功", bool(result.get("ok", false)), str(result.get("errors", [])))
+	if not bool(result.get("ok", false)):
+		return
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(FMANIFEST))
+	if typeof(parsed) != TYPE_DICTIONARY:
+		_check("基础设施 manifest 可解析", false)
+		return
+	var man: Dictionary = parsed
+	var atlas: Dictionary = (man.get("atlases", [{}]) as Array)[0]
+	_check("基础设施 4 列 3 行", int(atlas.get("columns", 0)) == 4 and int(atlas.get("rows", 0)) == 3)
+	_check("基础设施 256×192", int(atlas.get("width", 0)) == 256 and int(atlas.get("height", 0)) == 192)
+	var frames: Array = atlas.get("frames", [])
+	_check("基础设施帧数 12", frames.size() == 12, str(frames.size()))
+	var ids := {}
+	for f in frames:
+		ids[String((f as Dictionary).get("id", ""))] = true
+	_check("覆盖水泵/水箱/风车/水轮/播种机/收割机/磨坊/果酱作坊/干燥机",
+		ids.has("facility:water_pump") and ids.has("facility:water_tank") and ids.has("facility:windmill")
+		and ids.has("facility:water_wheel") and ids.has("facility:seed_drill") and ids.has("facility:harvester")
+		and ids.has("facility:mill") and ids.has("facility:jam_workshop") and ids.has("facility:dryer"))
+	var image := Image.new()
+	_check("基础设施图集可解码", image.load_png_from_buffer(FileAccess.get_file_as_bytes(FOUTPUT)) == OK)
+	if image.get_width() > 0:
+		var errors := AtlasManifest.validate(man, {String(atlas.get("file", "")): image})
+		_check("基础设施 manifest 校验通过", errors.is_empty(), str(errors))
+	var sha := FileAccess.get_sha256(FOUTPUT)
+	Executor.execute(FRECIPE)
+	_check("基础设施固定 seed 输出一致", FileAccess.get_sha256(FOUTPUT) == sha)
+	_check("基础设施输入哈希指向 buildings.json",
+		String(((man.get("inputs", [{}]) as Array)[0] as Dictionary).get("path", "")) == "res://data/buildings.json")
+
+
 func _test_production_untouched() -> void:
 	var before := FileAccess.get_sha256("res://art/crops.png")
 	var before_icon := FileAccess.get_sha256("res://art/item_icons.png")
+	var before_placeholder := FileAccess.get_sha256("res://art/water_placeholders/windmill_placeholder.png")
 	Executor.execute(BRECIPE)
 	Executor.execute(IRECIPE)
+	Executor.execute(FRECIPE)
 	_check("生成建筑/图标不改正式 crops", FileAccess.get_sha256("res://art/crops.png") == before)
 	_check("生成建筑/图标不改正式 item_icons", FileAccess.get_sha256("res://art/item_icons.png") == before_icon)
+	_check("生成基础设施不改正式风车占位图",
+		FileAccess.get_sha256("res://art/water_placeholders/windmill_placeholder.png") == before_placeholder)
