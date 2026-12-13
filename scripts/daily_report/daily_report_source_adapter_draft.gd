@@ -19,7 +19,7 @@ static func adapt(report_day_index: int, snapshots: Dictionary) -> Dictionary:
 	var harvests := _map_harvests(journal, report_day_index)
 	var stall_sales := _map_stall_sales(trades)
 	var market_changes := _map_market_changes(quotes, report_day_index)
-	var events := _map_journal_events(journal)
+	var events := _map_journal_events(journal, snapshots.get("journal_descriptions", {}))
 
 	return {
 		"ok": true,
@@ -145,7 +145,8 @@ static func _map_market_changes(entries: Array, report_day_index: int) -> Array:
 	return out
 
 
-static func _map_journal_events(entries: Array) -> Array:
+static func _map_journal_events(entries: Array, descriptions: Variant) -> Array:
+	var description_map: Dictionary = descriptions if descriptions is Dictionary else {}
 	var out: Array = []
 	for entry in entries:
 		if not entry.has("day_index"):
@@ -160,7 +161,8 @@ static func _map_journal_events(entries: Array) -> Array:
 			"event_id": event_id,
 			"message_key": message_key,
 			"params": payload.duplicate(true),
-			"priority": 100 if entry.has("journal_event_id") else 10,
+			"priority": 100 if entry.has("journal_event_id") and not entry.has("daily_key") else 10,
+			"display_text": String(description_map.get(event_id, description_map.get(String(entry.get("daily_key", "")), ""))),
 			"event_type": String(entry.get("event_type", "")),
 			"source_id": String(entry.get("source_id", "")),
 			"count": int(entry.get("count_total", entry.get("count", 1))),
