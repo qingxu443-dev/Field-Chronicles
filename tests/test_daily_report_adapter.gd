@@ -114,8 +114,14 @@ func _test_order_snapshot_mapping() -> void:
 func _test_bad_snapshot_rejected() -> void:
 	var bad := Adapter.adapt(8, {"ledger_entries": "not_array"})
 	var missing := Adapter.adapt(8, {})
+	var missing_quality := _snapshots()
+	missing_quality.erase("source_quality")
+	var invalid_quality := _snapshots()
+	invalid_quality.source_quality.ledger_entries.status = "maybe"
 	_check("invalid snapshot collection rejected", not bool(bad.ok))
 	_check("missing snapshot collections are not mistaken for zero activity", not bool(missing.ok))
+	_check("missing source quality metadata rejected", not bool(Adapter.adapt(8, missing_quality).ok))
+	_check("invalid source quality status rejected", not bool(Adapter.adapt(8, invalid_quality).ok))
 
 
 func _test_adapter_output_builds_report() -> void:
