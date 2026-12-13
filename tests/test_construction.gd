@@ -72,8 +72,13 @@ func _bag(item: String) -> int:
 func _test_placement() -> void:
 	print("[C1] 建筑占用校验与落位")
 	_fresh()
-	_check("开局只有 3 栋默认建筑", BuildingManager.all_footprints().size() == 3,
-		str(BuildingManager.all_footprints().size()))
+	var default_ids: Array = BuildingManager.placed_ids()
+	_check("开局默认建筑与加工设施共 6 个", default_ids.size() == 6,
+		str(default_ids))
+	_check("开局包含农舍/仓库/种子商店",
+		default_ids.has("house") and default_ids.has("warehouse") and default_ids.has("shop"), str(default_ids))
+	_check("开局包含磨坊/果酱作坊/干燥机",
+		default_ids.has("mill") and default_ids.has("jam_workshop") and default_ids.has("dryer"), str(default_ids))
 	_check("工坊默认不在图上", not BuildingManager.is_placed("workshop"))
 	_check("未放置建筑返回空足迹", BuildingManager.footprint_of("workshop") == Rect2i())
 
