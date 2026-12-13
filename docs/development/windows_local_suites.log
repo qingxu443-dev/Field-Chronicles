@@ -1,0 +1,20 @@
+Windows local acceptance 2026-12-13T14:41:12.1206048+08:00
+test_household exit=0 ======== 家庭消费通过 24 / 失败 0 ========
+test_contract exit=0 ======== 长期合同通过 28 / 失败 0 ========
+test_market_patch exit=0 ======== 市场补丁通过 43 / 失败 0 ========
+test_market_batch exit=0 ======== 批量交易通过 52 / 失败 0 ========
+test_production_chain exit=0 ======== 生产链通过 15 / 失败 0 ========
+test_economy_simulation exit=0 ======== 经济模拟通过 12 / 失败 0 ========
+test_market_multi_shop exit=0 ======== 多商户通过 32 / 失败 0 ========
+test_market_service exit=0 ======== 服务吞吐通过 25 / 失败 0 ========
+test_contract_dispute exit=0 ======== 合同争议通过 31 / 失败 0 ========
+test_workshop_station exit=0 ======== 管理站通过 30 / 失败 0 ========
+test_facility_durability exit=0 ======== 耐久维护通过 28 / 失败 0 ========
+test_water_network exit=0 ======== 水利切片通过 68 / 失败 0 ========
+test_water_save exit=0 ======== 水网存档通过 28 / 失败 0 ========
+test_water_valve exit=0 ======== 水阀测试通过 44 / 失败 0 ========
+test_water_diagnostics exit=0 ======== 水网诊断通过 47 / 失败 0 ========
+test_facility_interaction exit=0 ======== 水利交互通过 25 / 失败 0 ========
+FAILED=
+test_artgen_config exit=0 ======== ARTGEN config tests: 18 passed / 0 failed ========
+test_artgen_pipeline exit=0 ======== ARTGEN pipeline tests: 46 passed / 0 failed ========

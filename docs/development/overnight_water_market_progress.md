@@ -216,7 +216,8 @@
 
 ### 仍未完成
 
-- **Windows 本地 GUI 实机：未执行。** 本机 PowerShell、Read、Glob、omni_device_use 均返回 `agent_id is present...` / `agent_id_on_legacy_route`，没有命令或 GUI 操作实际执行；不能把 Windows CI headless 声称成本地 GUI 通过。
+- **Windows 本地图形实机：已执行启动验收。** 2026-12-13 工具通道恢复后，在本机 Godot 4.7.2 打开真实窗口，标题 `沃野纪事 Field Chronicles (DEBUG)`，主场景正常渲染；截图 `docs/development/screenshots/windows_gui_boot.png`。
+- **Windows 本机自动化：已通过。** 16 个核心套件 532 项 0 失败；ARTGEN 18/0 + 46/0；结果见 `docs/development/windows_local_suites.log`。人工逐项点测市场/水网面板仍未完成。
 - Android：`export_presets.cfg` 已有 Android preset（0.6.8 / code 68），但无 SDK/设备，未导出 APK、未真机验收。
 - 多水源压力/优先级、管道堵塞事件源、ARTGEN 更多生成器与正式素材审批。
 - 经济/耐久/水网数值仍为集中配置的待平衡参数。
@@ -224,5 +225,5 @@
 ### 验收口径
 
 - 自动化通过：上述全部套件，以及 Linux/Windows CI。
-- Windows 实机（本地 GUI）：未通过（工具通道阻塞）。
+- Windows 实机（本地 GUI）：启动与主场景渲染通过；面板人工点测未完成。
 - Android 实机：未开始。

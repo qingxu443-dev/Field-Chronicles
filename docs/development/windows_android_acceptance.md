@@ -6,33 +6,41 @@ Godot：4.7.2
 
 ## 结论先行
 
-- **Windows 本地 GUI 实机：未执行，不能记为通过。**
-- **Windows CI headless：已通过。** run 49075293995（提交 `d64857a`），Windows boot 无脚本错误，16 个核心套件全部 0 失败，ARTGEN config 18/0、pipeline 46/0。
+- **Windows 本地图形实机：已执行并通过启动验收。** Godot 4.7.2 在本机打开真实窗口，窗口标题为 `沃野纪事 Field Chronicles (DEBUG)`，主场景正常渲染；截图见 `docs/development/screenshots/windows_gui_boot.png`。
+- **Windows 本机 headless 与自动化：已通过。** 启动 smoke 退出码 0、无脚本错误；16 个核心套件 532 项 0 失败；ARTGEN config 18/0、pipeline 46/0。原始结果见 `docs/development/windows_local_suites.log`。
+- **Windows CI headless：已通过。** run 49075293995（提交 `d64857a`），Linux 与 Windows 作业均成功。
 - **Android：未开始，缺 SDK 与设备，保留待验收清单。**
 
-## Windows 本地工具通道记录
+## Windows 本地执行记录（2026-12-13 14:15–14:45）
 
-尝试环境：`LAPTOP-52D4UC5K`（Windows，`client:582478:2301694454531180`）。
+工具通道恢复后在本机 `LAPTOP-52D4UC5K` 实际执行：
 
-2026-12-13 第二轮再次尝试，先切换到 Windows 环境再执行 PowerShell / Read / omni_device_use，仍返回同一错误；连 `Read` 技能文件和 `Glob` 目录都无法执行。实际执行的调用与返回：
-
-```text
-PowerShell> Get-Date; Get-Location
-返回：agent_id is present on a tool call whose send is already running on the legacy track.
-
-PowerShell> Get-Location
-返回：agent_id is present on a tool call whose send is already running on the legacy track.
-
-Read> C:\Users\26676\...\.skills\computer-operator\SKILL.md
-返回：Read failed with code agent_id_on_legacy_route.
-
-omni_device_use> await gcu.listApps()
-返回：agent_id is present on a tool call whose send is already running on the legacy track.
+```powershell
+# 1. 取最新分支快照并解包到
+#    C:\Users\26676\Doubao\chats\2026-12-12\new-chat\FieldChronicles-dev
+# 2. 生成占位美术
+Godot_v4.7.2-stable_win64.exe --headless --path . -s tools/gen_assets.gd
+# 3. 导入
+Godot_v4.7.2-stable_win64.exe --headless --editor --quit --path .
+# 4. headless 启动
+Godot_v4.7.2-stable_win64.exe --headless --path . --quit-after 240
+# 5. GUI 实机启动（真实窗口，非 headless）
+Godot_v4.7.2-stable_win64.exe --path .
 ```
 
-结果：**没有任何命令或 GUI 操作实际执行**。因此没有 Windows 本地启动日志，也没有本机截图；不能把 Linux headless 或 Windows CI 结果伪称为 Windows 本地实机通过。Windows headless CI 只证明 Windows 内核与 Godot 二进制上的自动化套件，不证明显卡窗口、输入设备或人工点测。
+结果：
 
-## Windows 本地验收命令（工具通道恢复后执行）
+- 导入退出码 0；生成美术退出码 0。
+- headless 启动退出码 0，`win-boot.err` 无 `SCRIPT ERROR / Parse Error / Failed to load`。
+- GUI 进程保持运行，`MainWindowTitle=沃野纪事 Field Chronicles (DEBUG)`，窗口尺寸 1302×776（DPI 感知），截图成功。
+- 16 个核心套件全部 `exit=0`，合计 532 项 0 失败。
+- ARTGEN config 18/0、pipeline 46/0。
+
+注意：以上是 **Windows 本机启动与自动化验收**。截图只证明主场景真实渲染，不等同于人工逐项点测所有面板；市场买卖、订单交付、存档读档和水网操作由对应自动化套件证明。
+
+历史问题：2026-12-13 早间该环境曾持续返回 `agent_id is present on a tool call whose send is already running on the legacy track.` / `agent_id_on_legacy_route`，当时没有执行任何本机命令；该阻塞已在本轮恢复。
+
+## Windows 本地验收命令（可复现）
 
 ```powershell
 cd <Field-Chronicles 仓库目录>
@@ -45,7 +53,7 @@ Get-Content windows-boot.log
 & "C:\path\to\Godot_v4.7.2-stable_win64.exe" --headless --path . res://tests/test_economy_simulation.tscn
 ```
 
-本地 GUI 冒烟需要人工确认：
+本地 GUI 人工点测仍需确认（本轮只完成启动与截图）：
 1. 主场景启动无脚本错误；
 2. 水网面板能打开，泵/阀门状态可读；
 3. 存档写入后读档，水网与市场库存恢复；
@@ -59,10 +67,11 @@ Get-Content windows-boot.log
 - `runs-on: windows-2022`
 - 下载 `Godot_v4.7.2-stable_win64.exe`
 - 启动冒烟：`--headless --path . --quit-after 240`
-- 核心套件：`test_household`、`test_contract`、`test_production_chain`、`test_economy_simulation`、`test_market`、`test_market_multi_shop`、`ui_smoke`
+- 核心套件：`test_household`、`test_contract`、`test_market_patch`、`test_market_batch`、`test_production_chain`、`test_economy_simulation`、`test_market_multi_shop`、`test_market_service`、`test_contract_dispute`、`test_workshop_station`、`test_facility_durability`、`test_water_network`、`test_water_save`、`test_water_valve`、`test_water_diagnostics`、`test_facility_interaction`
+- ARTGEN 套件：`test_artgen_config`、`test_artgen_pipeline`
 - 日志作为 `windows-logs` artifact 上传
 
-这次实际运行结果（run 49075293995，提交 `d64857a`）：
+CI 实际运行结果（run 49075293995，提交 `d64857a`）：
 
 - Windows boot smoke：通过。
 - `test_household`：24 / 0。
