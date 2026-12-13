@@ -371,6 +371,17 @@
         ]
       },
       {
+        "name": "box_wood",
+        "cell": [
+          7,
+          6
+        ],
+        "action_type": "container",
+        "action_id": "cellar_storage",
+        "prompt": "掀开地窖盖板",
+        "text": "盖板底下是石阶，凉气往上冒。"
+      },
+      {
         "name": "chair_wood",
         "cell": [
           6,

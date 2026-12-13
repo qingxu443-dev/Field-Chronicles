@@ -78,7 +78,11 @@ func _cook(n: int) -> bool:
 	var r := KitchenManager.craft(RECIPE, n)
 	if not bool(r.get("ok", false)):
 		return false
-	TimeManager.advance_minutes(int(KitchenManager.task.get("minutes_total", 0)))
+	# 厨房改造后一个厨房可能有多个灶位，这里只做一锅，取第一锅的时长
+	var tasks := KitchenManager.task_list()
+	if tasks.is_empty():
+		return false
+	TimeManager.advance_minutes(int((tasks[0] as Dictionary).get("minutes_total", 0)))
 	return InventoryManager.get_count(FOOD) >= n
 
 

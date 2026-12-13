@@ -294,3 +294,14 @@
 - 厨房面板显示灶位数与每口锅的菜名/份数/剩余分钟。
 - 测试：`test_kitchen_extension` 55/0；回归 runner 156、d6 19、ui_smoke 93、construction 83 全 0 失败。
 - 未完成：厨房平面未改成 L 形（只做产能）、未人工点测、Android 未验收。
+
+### 2026-12-13 地窖（第四阶段）
+
+- 新容器 `house_cellar`：24 格、保鲜 0.35（**待平衡参数**）、`requires_construction: "house_cellar"`，没建好就真的不存在（放入/取出/转移全返回 0）。
+- 新工程 `house_cellar`：900 ALF + 石料×20 + 木料×6，D2、2–3 天，依赖东厢，效果 `container_unlock`；东厢 (7,6) 用 `box_wood` 当盖板，交互 `cellar_storage`。
+- 保鲜走既有批次折算（年龄 × 旧倍率 ÷ 新倍率），沙拉在储藏箱坏掉时地窖里的还能吃。
+- 顺手修掉第三阶段遗留：`test_batches` 仍读已废弃的 `KitchenManager.task`，改读 `task_list()[0]`（23 项失败 → 65/0）。
+- 数量断言按事实更新：容器 9→10、交互目标 42→43、功能类 39→40。
+- 测试：`test_cellar` 40/0；containers 89、interaction 78、environment 81、batches 65、ui_smoke 93 全 0 失败。
+- Windows：`--quit-after 600` 窗口启动 exit 0，无 SCRIPT ERROR。
+- 未完成：盖板贴图是占位（图集无 hatch/stairs）、无独立地窖场景、NPC 不会自动入窖、ci.yml 未登记、Android 未验收。

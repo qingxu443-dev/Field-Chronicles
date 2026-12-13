@@ -379,6 +379,12 @@ func _complete(order_id: String) -> void:
 	elif kind == "kitchen_extension":
 		# 厨房扩展：只加灶位，不动房间平面（平面另行处理）
 		KitchenManager.apply_kitchen_extension(int(eff.get("slots", 1)))
+	elif kind == "container_unlock":
+		# 地窖这类：容器定义里写 requires_construction，完工记录本身就是开关
+		var cid := String(eff.get("container", ""))
+		if cid != "":
+			var cname := String(InventoryManager.container_def(cid).get("name", cid))
+			GameManager.notify("工程完工，%s 可以用了" % cname)
 	completed[pid] = {
 		"day": TimeManager.day_index if TimeManager != null else 0,
 		"at": _now(),

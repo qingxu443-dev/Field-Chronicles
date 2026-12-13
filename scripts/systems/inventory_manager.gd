@@ -151,12 +151,20 @@ func _load_container_defs() -> Array:
 	]
 
 
+## D22：需要施工完工才开放的容器（地窖等），cid -> 工程 id
+var _container_requires: Dictionary = {}
+
+
 func _build_containers() -> void:
 	containers.clear()
+	_container_requires.clear()
 	for d in _load_container_defs():
 		var cid := String(d.get("id", ""))
 		if cid == "" or containers.has(cid):
 			continue
+		var req := String(d.get("requires_construction", ""))
+		if req != "":
+			_container_requires[cid] = req
 		containers[cid] = CONTAINER_SCRIPT.new(
 			cid,
 			String(d.get("name", cid)),
@@ -199,9 +207,22 @@ func container_ids() -> Array:
 	return containers.keys()
 
 
+## 施工未完工就不存在的容器（地窖）：区别于 open:false 的经营库存容器，
+## 那些是"存在但玩家不能直接开"，这些是"还没挖出来"。
+func _construction_locked(cid: String) -> bool:
+	var req := String(_container_requires.get(cid, ""))
+	if req == "":
+		return false
+	return ConstructionManager == null or not ConstructionManager.completed.has(req)
+
+
 func is_container_open(cid: String) -> bool:
 	var c = get_container(cid)
-	return c != null and c.is_open
+	if c == null or not c.is_open:
+		return false
+	if _construction_locked(cid):
+		return false
+	return true
 
 
 func container_def(cid: String) -> Dictionary:
@@ -215,6 +236,8 @@ func container_def(cid: String) -> Dictionary:
 		"allow": c.allow.duplicate(),
 		"open": c.is_open,
 		"used": c.used_slots(),
+		"fresh_factor": c.fresh_factor,
+		"requires_construction": String(_container_requires.get(cid, "")),
 	}
 
 
@@ -280,6 +303,9 @@ func add_to(cid: String, item_id: String, n: int, source: String = UNKNOWN) -> i
 	if c == null:
 		push_warning("未知容器: %s" % cid)
 		return 0
+	if _construction_locked(cid):
+		GameManager.notify("%s还没建好" % c.display_name)
+		return 0
 	if not c.can_accept(item_id, _type_of(item_id), n):
 		GameManager.notify("%s放不下 %s（容量或分类限制）" % [c.display_name, item_name(item_id)])
 		return 0
@@ -293,6 +319,8 @@ func remove_from(cid: String, item_id: String, n: int) -> int:
 	_ensure_ready()
 	var c = get_container(cid)
 	if c == null:
+		return 0
+	if _construction_locked(cid):
 		return 0
 	var take = c.remove_raw(item_id, n)
 	if take > 0:
@@ -308,6 +336,8 @@ func transfer(from_id: String, to_id: String, item_id: String, n: int, source: S
 	var src = get_container(from_id)
 	var dst = get_container(to_id)
 	if src == null or dst == null:
+		return 0
+	if _construction_locked(from_id) or _construction_locked(to_id):
 		return 0
 	if not item_defs.has(item_id):
 		push_warning("未知物品: %s" % item_id)
@@ -355,6 +385,8 @@ func can_add_to(cid: String, item_id: String, n: int) -> bool:
 		return false
 	var c = get_container(cid)
 	if c == null:
+		return false
+	if _construction_locked(cid):
 		return false
 	return c.can_accept(item_id, _type_of(item_id), n)
 

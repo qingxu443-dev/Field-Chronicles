@@ -159,6 +159,37 @@
       "worker": "artisan"
     },
     {
+      "id": "house_cellar",
+      "name": "地窖",
+      "category": "house",
+      "desc": "在东厢地板下挖一间地窖：温度低、避光，粮食和菜能多放一阵。成本与保鲜倍率为待平衡参数。",
+      "cost": 900,
+      "materials": [
+        {
+          "item": "stone",
+          "need": 20
+        },
+        {
+          "item": "timber",
+          "need": 6
+        }
+      ],
+      "difficulty": "D2",
+      "base_days": 2.0,
+      "workload": 2,
+      "material_tier": 2,
+      "min_days": 2,
+      "max_days": 3,
+      "requires": [
+        "house_east_wing"
+      ],
+      "effect": {
+        "type": "container_unlock",
+        "container": "house_cellar"
+      },
+      "worker": "artisan"
+    },
+    {
       "id": "workshop_upgrade_w1",
       "name": "木工区",
       "category": "workshop",

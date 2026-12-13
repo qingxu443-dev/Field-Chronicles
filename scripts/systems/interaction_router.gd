@@ -216,6 +216,7 @@ const CONTAINER_BY_ACTION := {
 	"house_storage": "house_storage",
 	"workshop_stock": "workshop_stock",
 	"cabinet_storage": "house_cabinet",
+	"cellar_storage": "house_cellar",
 }
 
 var _defs: Dictionary = {}          # action_id -> definition

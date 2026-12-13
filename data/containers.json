@@ -97,6 +97,20 @@
       ],
       "open": true,
       "fresh_factor": 1.0
+    },
+    {
+      "id": "house_cellar",
+      "name": "地窖",
+      "slots": 24,
+      "allow": [
+        "produce",
+        "food",
+        "seed",
+        "special"
+      ],
+      "open": true,
+      "fresh_factor": 0.35,
+      "requires_construction": "house_cellar"
     }
   ]
 }
