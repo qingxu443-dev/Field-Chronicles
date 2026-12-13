@@ -145,6 +145,42 @@ func _build_interface() -> void:
 		column.add_child(preview)
 
 
+	_add_label(root, "WATER INFRASTRUCTURE  /  水利设施概念预览", 18, INK)
+	var water_grid := GridContainer.new()
+	water_grid.columns = 2
+	water_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	water_grid.add_theme_constant_override("h_separation", 12)
+	water_grid.add_theme_constant_override("v_separation", 12)
+	root.add_child(water_grid)
+	for item in [
+		{"id": "water_pump", "name": "Water Pump / 手动水泵", "size": "32 × 32 px"},
+		{"id": "water_tank", "name": "Water Tank / 水箱", "size": "64 × 64 px · 2×2"},
+		{"id": "water_sprinkler", "name": "Sprinkler / 方向洒水器", "size": "32 × 32 px"},
+		{"id": "water_pipe", "name": "Pipe / 水管", "size": "32 × 32 px"},
+		{"id": "water_valve", "name": "Valve / 水阀", "size": "32 × 32 px"}
+	]:
+		var panel := PanelContainer.new()
+		panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		panel.add_theme_stylebox_override("panel", _panel_style())
+		water_grid.add_child(panel)
+		var column := VBoxContainer.new()
+		panel.add_child(column)
+		_add_label(column, String(item["name"]), 12, INK)
+		_add_label(column, String(item["size"]), 10, MUTED)
+		var preview := TextureRect.new()
+		preview.custom_minimum_size = Vector2(128, 128)
+		preview.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		preview.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		preview.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		preview.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		var water_path := "res://artgen_preview/water_facilities/%s_preview.png" % item["id"]
+		if ResourceLoader.exists(water_path):
+			preview.texture = load(water_path) as Texture2D
+		else:
+			_add_label(column, "尚未生成，请运行 water_facility_preview Recipe", 10, WARN)
+		column.add_child(preview)
+
+
 func _make_image_panel(parent: Container, heading: String) -> TextureRect:
 	var panel := PanelContainer.new()
 	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
