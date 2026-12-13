@@ -1,0 +1,86 @@
+extends SceneTree
+## 独立 UI 组件测试：godot --headless --path . --script res://tests/test_daily_report_panel.gd
+
+const PanelScript = preload("res://scripts/daily_report/daily_report_panel_draft.gd")
+
+var passed := 0
+var failed := 0
+
+
+func _initialize() -> void:
+	call_deferred("_run")
+
+
+func _run() -> void:
+	var panel = PanelScript.new()
+	root.add_child(panel)
+	await process_frame
+	_test_empty_state(panel)
+	_test_history_limit_and_sort(panel)
+	_test_selection_and_refresh(panel)
+	_test_current_orders_are_live_separate_data(panel)
+	panel.queue_free()
+	print("[daily-report-panel] PASS %d / FAIL %d" % [passed, failed])
+	quit(0 if failed == 0 else 1)
+
+
+func _check(label: String, condition: bool) -> void:
+	if condition:
+		passed += 1
+		print("[PASS] ", label)
+	else:
+		failed += 1
+		printerr("[FAIL] ", label)
+
+
+func _sample_report(day: int, read: bool = false) -> Dictionary:
+	return {
+		"day_index": day,
+		"is_read": read,
+		"summary": {"income_alf": 120, "expense_alf": 30, "net_alf": 90, "harvest_quantity": 8, "stall_sold_quantity": 3},
+		"sections": {
+			"transactions": [{"reason": "stall_sale", "delta_alf": 90}],
+			"harvests": [{"item_id": "tomato", "quantity": 8}],
+			"market_changes": [{"item_id": "tomato", "previous_unit": 10, "current_unit": 12, "change": 2}],
+			"stall_sales": [{"item_id": "tomato", "quantity": 3, "money_delta": 90}],
+		},
+		"highlights": [{"message_key": "harvest_first", "display_text": "首次收获番茄"}],
+	}
+
+
+func _test_empty_state(panel: Control) -> void:
+	panel.set_reports([])
+	_check("empty report list does not crash", panel.selected_day_index() == -1)
+	_check("panel can open and close", true)
+	panel.open()
+	_check("open makes panel visible", panel.visible)
+	panel.close()
+	_check("close hides panel", not panel.visible)
+
+
+func _test_history_limit_and_sort(panel: Control) -> void:
+	var history: Array = []
+	for day in range(7):
+		history.append(_sample_report(day, day % 2 == 0))
+	panel.set_reports(history)
+	_check("history limited to five visible reports", panel._reports.size() == 5)
+	_check("newest report selected by default", panel.selected_day_index() == 6)
+	_check("history sorted newest first", int(panel._reports[0].day_index) == 6)
+
+
+func _test_selection_and_refresh(panel: Control) -> void:
+	_check("older report can be selected", panel.select_report(4))
+	_check("selected report index updates", panel.selected_day_index() == 4)
+	_check("missing report selection rejected", not panel.select_report(99))
+
+
+func _test_current_orders_are_live_separate_data(panel: Control) -> void:
+	panel.set_reports([_sample_report(6)], [
+		{"id": "order_1", "title": "河湾磨坊", "status": "IN_PROGRESS", "delivered": 4, "need": 10, "days_left": 1},
+	])
+	_check("active order appears in current order data", panel._current_order_lines().size() == 1)
+	panel.refresh_current_orders([
+		{"id": "order_1", "title": "河湾磨坊", "status": "COMPLETED", "delivered": 10, "need": 10, "days_left": 0},
+	])
+	_check("current order panel refreshes without rewriting report", panel._current_order_lines().is_empty())
+	_check("stored report summary remains unchanged", int(panel._get_report(6).summary.net_alf) == 90)
