@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "recipe_id": "terrain_preview_default",
+  "recipe_version": 1,
+  "generator_id": "terrain_atlas",
+  "generator_version": "1.0.0",
+  "profile_id": "cozy_farm",
+  "seed": 20261213,
+  "output_root": "res://artgen_preview/terrain",
+  "parameters": {
+    "atlas_columns": 8,
+    "atlas_rows": 4,
+    "season_count": 4
+  },
+  "outputs": [
+    "terrain_spring.png",
+    "terrain_summer.png",
+    "terrain_autumn.png",
+    "terrain_winter.png"
+  ]
+}
