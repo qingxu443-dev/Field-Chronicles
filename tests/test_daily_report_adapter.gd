@@ -76,7 +76,8 @@ func _test_journal_harvest_and_event_mapping() -> void:
 	_check("journal event key preserved", String(events[0].message_key) == "harvest")
 	_check("important events have higher priority", int(events[0].priority) > int(events[1].priority))
 	_check("daily aggregate is not mistaken for important single event", int(events[1].priority) == 10)
-	_check("existing journal description is carried into report", String(events[0].display_text) == "第一次收获番茄 ×4")
+	_check("important journal description is carried into report", String(events[0].display_text) == "第一次收获番茄 ×4")
+	_check("daily aggregate description uses daily key", String(events[1].display_text) == "收获玉米 ×6")
 
 
 func _test_stall_trade_mapping() -> void:
