@@ -35,7 +35,17 @@ jobs:
           .tools/godot --version
 
       - name: Scan project
-        run: .tools/godot --headless --editor --path . --quit
+        run: |
+          set -euo pipefail
+          if ! .tools/godot --headless --editor --path . --quit > artgen-scan.log 2>&1; then
+            cat artgen-scan.log
+            exit 1
+          fi
+          cat artgen-scan.log
+          if grep -qE 'SCRIPT ERROR|Parse Error|Failed to load' artgen-scan.log; then
+            echo "Clean project scan emitted a script/parse/load error" >&2
+            exit 1
+          fi
 
       - name: Validate Profile and Recipe
         run: |
