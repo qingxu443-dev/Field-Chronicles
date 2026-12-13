@@ -7,14 +7,14 @@ Godot：4.7.2
 ## 结论先行
 
 - **Windows 本地 GUI 实机：未执行，不能记为通过。**
-- **Windows CI headless：已通过。** run 49060603679，Windows boot 无脚本错误，5 个核心套件 111 项 0 失败。
+- **Windows CI headless：已通过。** run 49074791585（提交 `638eaea`），Windows boot 无脚本错误，16 个核心套件全部 0 失败。
 - **Android：未开始，缺 SDK 与设备，保留待验收清单。**
 
 ## Windows 本地工具通道记录
 
 尝试环境：`LAPTOP-52D4UC5K`（Windows，`client:582478:2301694454531180`）。
 
-实际执行的调用与返回：
+2026-12-13 第二轮再次尝试，先切换到 Windows 环境再执行 PowerShell / Read / omni_device_use，仍返回同一错误；连 `Read` 技能文件和 `Glob` 目录都无法执行。实际执行的调用与返回：
 
 ```text
 PowerShell> Get-Date; Get-Location
@@ -30,7 +30,7 @@ omni_device_use> await gcu.listApps()
 返回：agent_id is present on a tool call whose send is already running on the legacy track.
 ```
 
-结果：**没有任何命令或 GUI 操作实际执行**。因此没有 Windows 本地启动日志，也没有本机截图；不能把 Linux headless 或 Windows CI 结果伪称为 Windows 本地实机通过。
+结果：**没有任何命令或 GUI 操作实际执行**。因此没有 Windows 本地启动日志，也没有本机截图；不能把 Linux headless 或 Windows CI 结果伪称为 Windows 本地实机通过。Windows headless CI 只证明 Windows 内核与 Godot 二进制上的自动化套件，不证明显卡窗口、输入设备或人工点测。
 
 ## Windows 本地验收命令（工具通道恢复后执行）
 
@@ -62,14 +62,25 @@ Get-Content windows-boot.log
 - 核心套件：`test_household`、`test_contract`、`test_production_chain`、`test_economy_simulation`、`test_market`、`test_market_multi_shop`、`ui_smoke`
 - 日志作为 `windows-logs` artifact 上传
 
-这次实际运行结果（run 49060603679）：
+这次实际运行结果（run 49074791585，提交 `638eaea`）：
 
-- Windows boot smoke：通过，`windows-boot.err` 中 `SCRIPT ERROR` 数量为 0。
+- Windows boot smoke：通过。
 - `test_household`：24 / 0。
 - `test_contract`：28 / 0。
+- `test_market_patch`：43 / 0。
+- `test_market_batch`：52 / 0。
 - `test_production_chain`：15 / 0。
 - `test_economy_simulation`：12 / 0。
 - `test_market_multi_shop`：32 / 0。
+- `test_market_service`：25 / 0。
+- `test_contract_dispute`：31 / 0。
+- `test_workshop_station`：30 / 0。
+- `test_facility_durability`：28 / 0。
+- `test_water_network`：68 / 0。
+- `test_water_save`：28 / 0。
+- `test_water_valve`：44 / 0。
+- `test_water_diagnostics`：47 / 0。
+- `test_facility_interaction`：25 / 0。
 
 这项证明的是 **Windows 操作系统上的 headless 运行**，不证明本机显卡、窗口、输入设备或 Android。
 
