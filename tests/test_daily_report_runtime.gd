@@ -80,6 +80,22 @@ func _test_legacy_restore_does_not_fabricate_history() -> void:
 	_check("legacy restore leaves no fake pending jobs", payload.get("pending_jobs", []).is_empty())
 	manager.free()
 
+	var pending_manager = RuntimeManager.new()
+	var pending_payload := {
+		"storage_version": 1,
+		"last_generated_day_index": -1,
+		"reports": [],
+		"pending_jobs": [{
+			"day_index": 0,
+			"generated_at_world_minutes": 1440,
+			"snapshots": _source_fixture(),
+		}],
+	}
+	var pending_restore: Dictionary = pending_manager.restore(pending_payload, 1)
+	var pending_encoded: Dictionary = pending_manager.serialize()
+	_check("restore does not discard first pending report", bool(pending_restore.get("ok", false)) and int(pending_encoded.get("last_generated_day_index", -1)) == -1 and pending_encoded.get("pending_jobs", []).size() == 1)
+	pending_manager.free()
+
 
 func _source_fixture() -> Dictionary:
 	return {
