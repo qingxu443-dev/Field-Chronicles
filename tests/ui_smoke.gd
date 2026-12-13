@@ -30,6 +30,46 @@ func _ready() -> void:
 		panels.call("close")
 		await get_tree().process_frame
 
+	# 农舍书桌打开农场日记后，可主动进入每日报表；日报不会自动弹出。
+	# 注入一份只用于 UI 冒烟的历史报告，验证生成时订单快照与当前订单分栏展示。
+	DailyReportManager.restore({
+		"storage_version": 1,
+		"last_generated_day_index": 0,
+		"reports": [{
+			"day_index": 0,
+			"summary": {},
+			"sections": {
+				"orders_at_generation": [{
+					"order_id": "ui_order",
+					"title": "UI 测试订单",
+					"status": "IN_PROGRESS",
+					"delivered": 1,
+					"need": 3,
+					"days_left": 1,
+				}],
+			},
+			"highlights": [],
+			"data_quality": {"status": "complete", "sources": {}},
+			"is_read": true,
+		}],
+		"pending_jobs": [],
+	}, TimeManager.day_index)
+	hud.call("open_panel", "journal")
+	await get_tree().process_frame
+	var daily_report_button := _find_button(panels.get("body"), "每日报表 · 未读 %d" % DailyReportManager.unread_count())
+	_check("农场日记提供每日报表入口", daily_report_button != null)
+	if daily_report_button != null:
+		daily_report_button.emit_signal("pressed")
+		await get_tree().process_frame
+		var daily_view: Control = panels.get("_daily_report_view")
+		_check("每日报表从日记入口打开", daily_view != null and daily_view.visible)
+		_check("每日报表标题正确", _all_text(daily_view).contains("农场日志 · 每日报表"))
+		_check("每日报表显示生成时订单快照", _all_text(daily_view).contains("生成时订单快照") and _all_text(daily_view).contains("UI 测试订单"))
+		_check("每日报表区分当前订单提醒", _all_text(daily_view).contains("当前订单提醒"))
+	panels.call("close")
+	await get_tree().process_frame
+	DailyReportManager.reset_new_game()
+
 	hud.call("open_panel", "workshop_station")
 	await get_tree().process_frame
 	var station_text := _all_text(panels.get("body"))
