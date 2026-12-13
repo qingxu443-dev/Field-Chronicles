@@ -164,7 +164,7 @@ Important: this is a procedural shape-and-color prototype, not a finished art re
 
 ## Existing limitations and next stages
 
-1. P1.7: facility, furniture and UI generators after their runtime asset contracts are inspected.
+1. P1.7: water-facility sprite generator, based on `docs/art/ARTGEN_WATER_FACILITY_CONTRACT.md`; furniture and UI generators remain gated on their own runtime asset-contract inspections.
 2. P1.7: Windows/Linux CI plus a documented manual visual acceptance process.
 3. P2: optional external AI image generation adapter. External model output must be treated as an untrusted source image, validated and normalized before entering the game's asset pipeline.
 
