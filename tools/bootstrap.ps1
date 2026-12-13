@@ -42,6 +42,7 @@ if (-not $preflight.WaitForExit(180000)) { $preflight.Kill(); throw "首次项�
 Get-Content "$root\bootstrap-preflight.log" -ErrorAction SilentlyContinue
 Get-Content "$root\bootstrap-preflight.err" -ErrorAction SilentlyContinue
 if ($preflight.ExitCode -ne 0) { throw "首次项目扫描失败，退出码 $($preflight.ExitCode)" }
+Remove-Item "$root\bootstrap-preflight.log","$root\bootstrap-preflight.err" -ErrorAction SilentlyContinue
 # 首次扫描可能在建立全局类缓存时报告尚未解析的 class_name；后续生成与导入阶段执行严格检查。
 
 $generatorLog = "$root\bootstrap-generator.log"
@@ -59,6 +60,7 @@ Get-Content $generatorErr -ErrorAction SilentlyContinue
 if ($gen.ExitCode -ne 0) { throw "资源生成失败（exit $($gen.ExitCode)）" }
 $generatorErrors = Select-String -Path $generatorLog,$generatorErr -Pattern "SCRIPT ERROR|Parse Error|Failed to load" -ErrorAction SilentlyContinue
 if ($generatorErrors) { throw "美术生成日志包含脚本/解析/加载错误" }
+Remove-Item $generatorLog,$generatorErr -ErrorAction SilentlyContinue
 
 Write-Host "[bootstrap] 2/2 导入资源 ..."
 $importLog = "$root\bootstrap-import.log"
@@ -70,6 +72,7 @@ Get-Content $importErr -ErrorAction SilentlyContinue
 if ($imp.ExitCode -ne 0) { throw "资源导入失败（exit $($imp.ExitCode)）" }
 $importErrors = Select-String -Path $importLog,$importErr -Pattern "SCRIPT ERROR|Parse Error|Failed to load" -ErrorAction SilentlyContinue
 if ($importErrors) { throw "资源导入日志包含脚本/解析/加载错误" }
+Remove-Item $importLog,$importErr -ErrorAction SilentlyContinue
 
 $count = (Get-ChildItem "$root\art" -Filter *.png | Measure-Object).Count
 Write-Host "[bootstrap] 完成，art/ 下共 $count 张图集。"
