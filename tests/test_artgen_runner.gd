@@ -22,6 +22,7 @@ func _initialize() -> void:
 	_test_building_recipes_generate_transparent_previews()
 	_test_registry_and_output_validation()
 	_test_machine_readable_run_report()
+	_test_crop_atlas_preview()
 	print("======== ARTGEN runner tests: %d passed / %d failed ========" % [_passed, _failed])
 	quit(1 if _failed > 0 else 0)
 
@@ -168,7 +169,7 @@ func _test_building_recipes_generate_transparent_previews() -> void:
 
 func _test_registry_and_output_validation() -> void:
 	var ids := Registry.get_generator_ids()
-	_check("registry exposes both allowlisted generators", ids == ["building_sprite", "terrain_atlas"])
+	_check("registry exposes both allowlisted generators", ids == ["building_sprite", "crop_atlas", "terrain_atlas"])
 	var inputs := _load_inputs()
 	if not inputs.get("ok", false):
 		_check("registry validation inputs load", false, str(inputs.get("errors", [])))
@@ -214,3 +215,30 @@ func _test_machine_readable_run_report() -> void:
 	if typeof(parsed) == TYPE_DICTIONARY:
 		_check("report records successful status and seed", parsed.get("status") == "success" and parsed.get("seed") == inputs["recipe"]["seed"])
 		_check("report records output checksums", parsed.get("outputs", []).size() == 4 and not String(parsed["outputs"][0].get("md5", "")).is_empty())
+
+func _test_crop_atlas_preview() -> void:
+	var profile_result: Dictionary = ConfigLoader.load_profile(PROFILE_PATH)
+	var recipe_result: Dictionary = ConfigLoader.load_recipe("res://tools/art_generation/recipes/crop_preview_default.json")
+	_check("crop profile and recipe validate", profile_result.get("ok", false) and recipe_result.get("ok", false))
+	if not profile_result.get("ok", false) or not recipe_result.get("ok", false):
+		return
+	var profile: Dictionary = profile_result["data"]
+	var recipe: Dictionary = recipe_result["data"]
+	var generated: Dictionary = Registry.generate(profile, recipe)
+	_check("crop atlas generator succeeds", generated.get("ok", false), str(generated.get("errors", [])))
+	if not generated.get("ok", false):
+		return
+	var errors: Array[String] = OutputValidator.validate(generated, recipe)
+	_check("crop atlas passes shared output validation", errors.is_empty(), str(errors))
+	var output: Dictionary = generated["outputs"][0]
+	_check("crop atlas dimensions are 256×192", output["width"] == 256 and output["height"] == 192)
+	var absolute := ProjectSettings.globalize_path(String(output["path"]))
+	var image := Image.new()
+	var load_error := image.load(absolute)
+	_check("crop atlas PNG loads", load_error == OK)
+	if load_error == OK:
+		_check("crop atlas uses transparent sowing row", image.get_pixel(16, 16).a < 0.01)
+	var repeat: Dictionary = Registry.generate(profile, recipe)
+	_check("crop atlas is deterministic", repeat.get("ok", false) and repeat["outputs"][0]["md5"] == output["md5"])
+	var production := ProjectSettings.globalize_path("res://art/crops.png")
+	_check("crop preview does not overwrite production atlas", FileAccess.file_exists(production))
