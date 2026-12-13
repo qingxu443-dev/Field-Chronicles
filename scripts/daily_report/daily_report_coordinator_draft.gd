@@ -46,11 +46,11 @@ func process_day_settled(
 	persist_callback: Callable
 ) -> Dictionary:
 	if new_day_index <= 0:
-		return _result(true, 0, -1, "no_completed_day")
+		return _result(true, 0, -1, "no_completed_day", _last_generated_day_index)
 	if generated_at_world_minutes < 0:
-		return _result(false, 0, -1, "invalid_generated_time")
+		return _result(false, 0, -1, "invalid_generated_time", _last_generated_day_index)
 	if not snapshot_provider.is_valid() or not persist_callback.is_valid():
-		return _result(false, 0, -1, "invalid_callback")
+		return _result(false, 0, -1, "invalid_callback", _last_generated_day_index)
 
 	var target_day_index := new_day_index - 1
 	if target_day_index <= _last_generated_day_index:
