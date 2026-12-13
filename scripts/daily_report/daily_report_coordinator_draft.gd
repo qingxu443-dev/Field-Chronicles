@@ -54,7 +54,7 @@ func process_day_settled(
 
 	var target_day_index := new_day_index - 1
 	if target_day_index <= _last_generated_day_index:
-		return _result(true, 0, -1, "already_generated")
+		return _result(true, 0, -1, "already_generated", _last_generated_day_index)
 
 	var created_count := 0
 	var last_completed_day := _last_generated_day_index
