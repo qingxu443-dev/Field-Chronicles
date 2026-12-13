@@ -70,9 +70,14 @@ func _initialize() -> void:
 	var multi_start := Time.get_ticks_usec()
 	var multi_steps := 0
 	var multi_max_step_us := 0
+	var multi_stage_max: Dictionary = {}
 	while multi_scheduler.has_pending_work() and multi_steps < 20000:
 		var multi_result: Dictionary = multi_scheduler.process_one_step(16)
-		multi_max_step_us = maxi(multi_max_step_us, int(multi_scheduler.get_status().get("last_step_usec", 0)))
+		var multi_status: Dictionary = multi_scheduler.get_status()
+		var step_usec := int(multi_status.get("last_step_usec", 0))
+		var step_stage := String(multi_status.get("last_step_stage", "unknown"))
+		multi_max_step_us = maxi(multi_max_step_us, step_usec)
+		multi_stage_max[step_stage] = maxi(int(multi_stage_max.get(step_stage, 0)), step_usec)
 		multi_steps += 1
 		if not bool(multi_result.get("ok", false)):
 			break
@@ -84,7 +89,7 @@ func _initialize() -> void:
 	print("[daily-report-benchmark] ledger=300 journal=640 trades=200 quotes=512 orders=20")
 	print("[daily-report-benchmark] sync_adapter_us=%d sync_builder_us=%d sync_end_to_end_us=%d" % [adapter_us, builder_us, full_us])
 	print("[daily-report-benchmark] staged_total_us=%d staged_max_step_us=%d staged_steps=%d batch_size=16" % [staged_total_us, staged_max_step_us, staged_steps])
-	print("[daily-report-benchmark] five_day_catchup_total_us=%d max_scheduler_step_us=%d steps=%d" % [multi_total_us, multi_max_step_us, multi_steps])
+	print("[daily-report-benchmark] five_day_catchup_total_us=%d max_scheduler_step_us=%d steps=%d stage_max=%s" % [multi_total_us, multi_max_step_us, multi_steps, multi_stage_max])
 	print("[daily-report-benchmark] PASS %d / FAIL %d" % [passed, failed])
 	quit(0 if failed == 0 else 1)
 
