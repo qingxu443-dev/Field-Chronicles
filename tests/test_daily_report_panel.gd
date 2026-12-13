@@ -23,6 +23,8 @@ func _run() -> void:
 	_test_event_text_and_mobile_scroll(panel)
 	_test_transaction_signs(panel)
 	_test_data_quality_warning(panel)
+	await _test_processing_state(panel)
+	_test_generation_order_snapshot(panel)
 	panel.queue_free()
 	print("[daily-report-panel] PASS %d / FAIL %d" % [passed, failed])
 	quit(0 if failed == 0 else 1)
@@ -127,3 +129,32 @@ func _test_transaction_signs(panel: Control) -> void:
 	])
 	_check("positive ledger transaction is displayed as income", String(lines[0]).contains("+1 榆冠 28 榆叶"))
 	_check("negative ledger transaction is displayed as expense", String(lines[1]).contains("-35 榆叶"))
+
+
+func _test_processing_state(panel: Control) -> void:
+	panel.set_reports([])
+	panel.set_processing_status({"pending_count": 2})
+	await process_frame
+	var found := false
+	for child in panel._sidebar.get_children():
+		if child is Label and String(child.text).contains("日报正在整理中"):
+			found = true
+	_check("empty report view explains pending generation", found and int(panel._pending_count) == 2)
+	panel.set_processing_status({"pending_count": 0})
+	await process_frame
+	found = false
+	for child in panel._sidebar.get_children():
+		if child is Label and String(child.text).contains("还没有日报"):
+			found = true
+	_check("empty report view returns to no-history state", found)
+
+
+func _test_generation_order_snapshot(panel: Control) -> void:
+	var report := _sample_report(6)
+	report["sections"]["orders_at_generation"] = [
+		{"title": "河湾磨坊", "status": "IN_PROGRESS", "delivered": 4, "need": 10, "days_left": 0},
+	]
+	panel.set_reports([report])
+	var lines: Array = panel._generation_order_lines(panel._get_report(6).sections.orders_at_generation)
+	_check("generation order snapshot preserves its saved deadline", lines.size() == 1 and String(lines[0]).contains("今日到期"))
+	_check("generation order snapshot remains separate from live orders", panel._current_order_lines().is_empty())
