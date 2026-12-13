@@ -107,7 +107,9 @@ func _test_order_snapshot_mapping() -> void:
 
 func _test_bad_snapshot_rejected() -> void:
 	var bad := Adapter.adapt(8, {"ledger_entries": "not_array"})
+	var missing := Adapter.adapt(8, {})
 	_check("invalid snapshot collection rejected", not bool(bad.ok))
+	_check("missing snapshot collections are not mistaken for zero activity", not bool(missing.ok))
 
 
 func _test_adapter_output_builds_report() -> void:
