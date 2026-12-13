@@ -707,5 +707,39 @@
         "save_policy": "instance",
         "simulation_profile": {"batch": true, "interval_minutes": 10, "module": "none", "priority": 9, "sleepable": true, "update": "event"},
         "_note": "P3 磨坊垂直切片：贴图暂用风车占位；生产本体由 ProductionManager 负责，设施只提供实例与入口"
+    },
+    {
+        "id": "jam_workshop",
+        "name": "果酱作坊",
+        "category": "production",
+        "rotation_policy": "free",
+        "max_instances": 0,
+        "sprite": "res://art/water_placeholders/windmill_placeholder.png",
+        "size": [2, 2],
+        "interact": "open_processor",
+        "prompt": "打开果酱作坊（加工保存食品）",
+        "build_cost": {"plank": 5, "timber": 6, "stone": 3},
+        "capabilities": ["processing"],
+        "output_capacity": 20,
+        "default_enabled": true,
+        "save_policy": "instance",
+        "_note": "P3 保存加工：贴图暂借风车占位；生产由 ProductionManager 统一负责"
+    },
+    {
+        "id": "dryer",
+        "name": "干燥机",
+        "category": "production",
+        "rotation_policy": "free",
+        "max_instances": 0,
+        "sprite": "res://art/water_placeholders/windmill_placeholder.png",
+        "size": [2, 2],
+        "interact": "open_processor",
+        "prompt": "打开干燥机（烘干果蔬）",
+        "build_cost": {"plank": 6, "timber": 4, "stone": 5},
+        "capabilities": ["processing"],
+        "output_capacity": 20,
+        "default_enabled": true,
+        "save_policy": "instance",
+        "_note": "P3 保存加工：贴图暂借风车占位；生产由 ProductionManager 统一负责"
     }
 ]

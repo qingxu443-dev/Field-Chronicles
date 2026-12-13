@@ -24,7 +24,7 @@
 | 建造项目 | `data/construction_projects.json` | 自由命名（`house_*` / `workshop_*` / `farm_*`） | `house_east_wing` |
 | 收购订单 | `data/market.json` | `order_*` | `order_wheat_mill` |
 | 加工配方（P3） | `data/processing_recipes.json` | `mill_*` | `mill_wheat_flour` |
-| 加工设施实例（P3） | `ProductionManager.queues` 的键 | 设施实例 ID（运行时） | `facility_...` |
+| 加工设施实例（P3） | `ProductionManager.queues/buffers` 的键 | 设施实例 ID（运行时） | `facility_...` |
 
 规则：
 1. **跨域可重名，域内必须唯一**（`hoe` 物品与 `tool_hoe` 工具是两条记录）。
@@ -54,7 +54,7 @@
 { port_id, resource_type("water"|"power"), direction("input"|"output"|"bidirectional"), local_anchor:[x,y], facing:0..3 }
 ```
 
-- 加工设施 `mill`（2×2，`interact=open_mill`）本轮加入；它不带资源端口，生产由 `ProductionManager` 按实例 ID 记录。
+- 加工设施：`mill`（`open_mill`）、`jam_workshop` / `dryer`（`open_processor`），均不带资源端口，生产由 `ProductionManager` 按实例 ID 记录；输出槽容量取设施定义 `output_capacity`（缺省 20）。
 - 已实现端口的 7 个设施：`water_pump`、`water_tank`、`water_sprinkler`、`water_pipe`、`water_valve`、`seed_drill`、`harvester`。
 - 同一定义内 `port_id` 唯一；`direction` 必须落在三值枚举内。
 - 建筑上的 `interact` 值必须在已登记动作表中（当前 6 个：`enter` / `open_seed_drill` / `open_tank` / `operate_pump` / `rotate_sprinkler` / `toggle_valve`），新增动作先登记再写数据。
@@ -67,9 +67,9 @@
 - `GameManager.paused` 或 `is_ui_blocking()` 为真时冻结时间并清空零头；`set_suspended(true/false)` 对应 Android 切后台/回前台，后台时长不补算。
 - 睡眠：`< 06:00` 睡到当日 06:00，其余睡到次日 06:00。
 
-## 5. 存档块（v16）
+## 5. 存档块（v17）
 
-- `SAVE_VERSION = 16`（v15 → v16 只补 `production` 空队列，不动旧库存），`REQUIRED_KEYS = [calendar, economy, inventory, soil, buildings]`，缺任一键拒绝读取、不覆盖原档。
+- `SAVE_VERSION = 17`（v15→v16 补 `production` 空队列；v16→v17 加工块升 v2 补 `buffers`，都不动旧库存），`REQUIRED_KEYS = [calendar, economy, inventory, soil, buildings]`，缺任一键拒绝读取、不覆盖原档。
 - 全量块：`calendar / weather / economy / inventory / kitchen / soil / buildings / water / facility_operations / room_state / npcs / journal / codex / research / pets / market / households / environment / construction / workshop / crafting / production / world_objects / tool_states / hotbar / containers / batches / player / touch_mode`。
 - 迁移函数按 `vN → vN+1` 单步纯函数实现，必须幂等；新增字段一律"缺则补默认值"，不擅改旧数值。
 
@@ -77,7 +77,7 @@
 
 | 项 | 现状 | 归属阶段 |
 |---|---|---|
-| 加工设施独立生产队列 | 磨坊已落地（`ProductionManager`）；果酱/干燥/腌渍与输出槽容量未做 | P3 余项 |
+| 加工设施独立生产队列 | 磨坊/果酱作坊/干燥机已落地，含输出槽与完成待取；腌渍、品质继承、副产品、能源扣费未做 | P3 余项 |
 | 土壤 N/P/K 与肥料 | `soil` 块只有湿度/耕作状态 | P4 |
 | 育种谱系 | 无品种/亲本字段 | P4b |
 | 畜牧/宠物经济 | `pets` 只有亲密度与表现 | P5 |

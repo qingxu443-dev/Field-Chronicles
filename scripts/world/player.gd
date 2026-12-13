@@ -498,8 +498,8 @@ func _interact() -> void:
 	match String(target.get("interact", "")):
 		"enter":
 			GameManager.request_enter(String(target.get("id", "")))
-		"open_mill":
-			GameManager.hud.call("open_mill", String(target.get("instance_id", "")))
+		"open_mill", "open_processor":
+			GameManager.hud.call("open_processor", String(target.get("instance_id", "")))
 		"shop":
 			GameManager.hud.call("open_panel", "shop")
 		"warehouse":

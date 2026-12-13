@@ -29,6 +29,12 @@ func _ready() -> void:
 	_test_tx_idempotent()
 	_fresh()
 	_test_unknown_facility()
+	_fresh()
+	_test_output_blocking()
+	_fresh()
+	_test_wrong_facility()
+	_fresh()
+	_test_jam_workshop()
 	print("-------------------------------------")
 	for l in lines:
 		print(l)
@@ -69,9 +75,13 @@ func _wh(item: String) -> int:
 	return InventoryManager.count_in("warehouse", item)
 
 
+func _claim() -> Dictionary:
+	return ProductionManager.claim(mill_id)
+
+
 func _test_recipes() -> void:
 	print("[P3-1] 配方与材料校验")
-	var list := ProductionManager.recipe_list()
+	var list := ProductionManager.recipes_for_facility("mill")
 	_check("两条磨坊配方", list.size() == 2, str(list.size()))
 	var rv := ProductionManager.recipe_view(WHEAT_FLOUR)
 	_check("配方字段齐备", String(rv.get("name", "")) != "" and int(rv.get("minutes", 0)) == 120, str(rv.get("minutes", 0)))
@@ -99,7 +109,12 @@ func _test_enqueue_and_complete() -> void:
 	_check("剩余时间正确递减", int((mid.get("running", {}) as Dictionary).get("minutes_left", 0)) == 60,
 		str((mid.get("running", {}) as Dictionary).get("minutes_left", 0)))
 	TimeManager.advance_minutes(60)
-	_check("120 分钟产出面粉 x4", _wh("flour") == 4, str(_wh("flour")))
+	_check("120 分钟产出进输出槽 x4", int(ProductionManager.status(mill_id).get("buffer_units", 0)) == 4,
+		str(ProductionManager.status(mill_id).get("buffer_units", 0)))
+	_check("未领取时仓库没有成品", _wh("flour") == 0, str(_wh("flour")))
+	var cl := _claim()
+	_check("领取成功", bool(cl.get("ok", false)), str(cl))
+	_check("领取后面粉进仓库", _wh("flour") == 4, str(_wh("flour")))
 	_check("任务从活动队列移除", int(ProductionManager.status(mill_id).get("tasks", []).size()) == 0)
 	_check("最近产出有记录", int(ProductionManager.status(mill_id).get("recent", []).size()) == 1)
 	TimeManager.advance_minutes(120)
@@ -146,7 +161,10 @@ func _test_save_roundtrip() -> void:
 	var left_after := int((ProductionManager.status(mill_id).get("running", {}) as Dictionary).get("minutes_left", 0))
 	_check("读档保留剩余时间", left_before == left_after and left_after == 140, "%d → %d" % [left_before, left_after])
 	TimeManager.advance_minutes(140)
-	_check("读档后继续完成", _wh("flour") == 8, str(_wh("flour")))
+	_check("读档后继续完成（进输出槽）", int(ProductionManager.status(mill_id).get("buffer_units", 0)) == 8,
+		str(ProductionManager.status(mill_id).get("buffer_units", 0)))
+	ProductionManager.claim(mill_id)
+	_check("读档后成品可领取", _wh("flour") == 8, str(_wh("flour")))
 
 
 func _test_sleep_advance() -> void:
@@ -156,6 +174,7 @@ func _test_sleep_advance() -> void:
 	TimeManager.total_minutes = 22 * 60
 	TimeManager.world_minutes_total = 22 * 60
 	TimeManager.sleep_until_morning()
+	ProductionManager.claim(mill_id)
 	_check("睡一觉跨过 120 分钟生产", _wh("flour") == 4, str(_wh("flour")))
 	_check("睡醒时间是次日 6:00", TimeManager.total_minutes == 6 * 60, str(TimeManager.total_minutes))
 	_check("睡眠不会重复产出", _wh("flour") == 4, str(_wh("flour")))
@@ -179,3 +198,68 @@ func _test_unknown_facility() -> void:
 	var r := ProductionManager.enqueue("facility_not_exist", WHEAT_FLOUR, 1)
 	_check("不存在的设施拒绝排产", not bool(r.get("ok", true)), String(r.get("message", "")))
 	_check("拒绝时库存不变", _wh("crop_wheat") == 5)
+
+# ---------------------------------------------------------------- P3-8 输出槽容量
+func _test_output_blocking() -> void:
+	print("[P3-8] 输出槽满：任务停在完成待取")
+	InventoryManager.add_to("warehouse", "crop_wheat", 30)
+	# 5 批 → 面粉 20，正好占满默认输出槽
+	var r := ProductionManager.enqueue(mill_id, WHEAT_FLOUR, 5)
+	_check("5 批排产成功", bool(r.get("ok", false)), String(r.get("message", "")))
+	TimeManager.advance_minutes(600)
+	var st := ProductionManager.status(mill_id)
+	_check("输出槽刚好装满 20", int(st.get("buffer_units", 0)) == 20, str(st.get("buffer_units", 0)))
+	_check("装满后没有待取任务", int(st.get("waiting", 0)) == 0, str(st.get("waiting", 0)))
+	# 再来一单，完成后放不下
+	ProductionManager.enqueue(mill_id, WHEAT_FLOUR, 1)
+	TimeManager.advance_minutes(120)
+	st = ProductionManager.status(mill_id)
+	_check("输出槽满时任务停在完成待取", int(st.get("waiting", 0)) == 1, str(st.get("waiting", 0)))
+	_check("待取任务状态正确", String((st.get("tasks", [])[0] as Dictionary).get("state", "")) == ProductionManager.STATE_WAITING_OUTPUT)
+	_check("待取期间仓库仍没有成品", _wh("flour") == 0, str(_wh("flour")))
+	_check("待取期间不再启动下一单", String(st.get("state", "")) == ProductionManager.STATE_WAITING_OUTPUT)
+	var cl := _claim()
+	_check("领取 20 袋", int(cl.get("moved", [])[0].get("n", 0)) == 20 if not (cl.get("moved", []) as Array).is_empty() else false, str(cl))
+	_check("领取后仓库 20", _wh("flour") == 20, str(_wh("flour")))
+	_check("腾空后待取任务自动落槽", int(ProductionManager.status(mill_id).get("buffer_units", 0)) == 4,
+		str(ProductionManager.status(mill_id).get("buffer_units", 0)))
+	ProductionManager.claim(mill_id)
+	_check("再领取后总计 24 袋", _wh("flour") == 24, str(_wh("flour")))
+
+
+# ---------------------------------------------------------------- P3-9 设施与配方匹配
+func _test_wrong_facility() -> void:
+	print("[P3-9] 配方必须匹配设施类型")
+	InventoryManager.add_to("warehouse", "crop_strawberry", 5)
+	var r := ProductionManager.enqueue(mill_id, "jam_strawberry", 1)
+	_check("磨坊不能做果酱配方", not bool(r.get("ok", true)), String(r.get("message", "")))
+	_check("拒绝时草莓未被扣", _wh("crop_strawberry") == 5, str(_wh("crop_strawberry")))
+
+
+# ---------------------------------------------------------------- P3-10 果酱作坊
+func _test_jam_workshop() -> void:
+	print("[P3-10] 果酱作坊：新设施复用同一内核")
+	var jam_id := ""
+	for py in range(WorldManager.MAP_H):
+		for px in range(WorldManager.MAP_W):
+			if bool(BuildingManager.can_place_building("jam_workshop", Vector2i(px, py)).get("ok", false)):
+				var res := BuildingManager.place_facility("jam_workshop", Vector2i(px, py))
+				jam_id = String(res.get("instance_id", ""))
+				break
+		if jam_id != "":
+			break
+	_check("果酱作坊可放置", jam_id != "")
+	InventoryManager.add_to("warehouse", "crop_strawberry", 5)
+	var r := ProductionManager.enqueue(jam_id, "jam_strawberry", 1)
+	_check("果酱排产成功", bool(r.get("ok", false)), String(r.get("message", "")))
+	_check("磨坊看不到果酱配方", ProductionManager.recipes_for_facility("mill").size() == 2,
+		str(ProductionManager.recipes_for_facility("mill").size()))
+	_check("果酱作坊只看果酱配方", ProductionManager.recipes_for_facility("jam_workshop").size() == 2,
+		str(ProductionManager.recipes_for_facility("jam_workshop").size()))
+	TimeManager.advance_minutes(150)
+	var st := ProductionManager.status(jam_id)
+	_check("果酱完成后在输出槽", int(st.get("buffer_units", 0)) == 3, str(st.get("buffer_units", 0)))
+	var cl := ProductionManager.claim(jam_id)
+	_check("领取果酱成功", bool(cl.get("ok", false)), str(cl))
+	_check("仓库得到草莓果酱 x3", _wh("food_strawberry_jam") == 3, str(_wh("food_strawberry_jam")))
+	_check("果酱有保质期定义", float(InventoryManager.get_def("food_strawberry_jam").get("shelf_hours", 0.0)) > 0.0)

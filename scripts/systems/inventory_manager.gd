@@ -84,13 +84,17 @@ func _build_item_defs() -> void:
 					"desc": String(t.get("desc", "")),
 				}
 			for s in data.get("special", []):
-				item_defs[String(s["id"])] = {
+				var special_def := {
 					"name": String(s.get("name", s["id"])),
 					"type": String(s.get("type", "special")),
 					"icon": int(s.get("icon", 0)),
 					"price": int(s.get("price", 0)),
 					"desc": String(s.get("desc", "")),
 				}
+				# 加工成品（果酱/果泥/果干）需要保质期参与腐败结算
+				if s.has("shelf_hours"):
+					special_def["shelf_hours"] = float(s.get("shelf_hours", 24.0))
+				item_defs[String(s["id"])] = special_def
 			# D6：室内可摆放家具（背包物品，摆进房间后转为房间状态）
 			for s in data.get("furniture", []):
 				item_defs[String(s["id"])] = {

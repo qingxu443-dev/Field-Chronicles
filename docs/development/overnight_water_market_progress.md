@@ -424,3 +424,12 @@
 - 交互：玩家对磨坊按 E 打开面板；面板显示配方材料够不够、单批耗时、队列、最近产出；玉米粉不足时按钮置灰。
 - 明确没做：输出槽容量与阻塞、品质数值继承、副产品、能源/用水/维护费、多生产槽与升级。
 - 验收 0 失败：production 47、contract 38、migration 36、save_transfer 34、facility_registry 36、facility_placement 51、kitchen 55、workshop_station 30、facility_network 24、batch_time 19、batches 65、market 142、save_safety 80、ui_smoke 93、runner 173；桌面实拍 `docs/development/screenshots/mill_panel.png`。
+
+## 第十八阶段：P3 余项（果酱作坊 / 干燥机 / 输出槽，2026-12-13）
+
+- 新增 `jam_workshop`、`dryer` 两座加工设施与 4 道保存链配方；面板改为按设施过滤配方、标题取设施名，三个设施共用 `open_processor`。
+- 新物品：草莓果酱、南瓜果泥、草莓干、番茄干，全部带 `shelf_hours` 参与腐败结算，并登记经济目录。
+- 输出槽：默认 20 单位，成品先进槽、领取后入仓；槽满时任务停在 `COMPLETED_WAITING_OUTPUT`，不丢成品、不启动下一单，领取后自动落槽。
+- 设施-配方匹配校验：磨坊做不了果酱，果酱作坊看不到谷物配方。
+- 存档 v16 → v17：加工块 v2 补 `buffers`，老档输出槽为空、队列不动。
+- 回归 0 失败：production 75、contract 40、migration 37、save_transfer 34、batches 65、containers 89、kitchen 55、market 142、market_batch 52、ui_smoke 93、runner 173；实拍 `mill_output_slot.png`、`jam_workshop_panel.png`。

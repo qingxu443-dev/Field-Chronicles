@@ -24,7 +24,7 @@ const ITEM_FILES := [
 ]
 ## 建筑/设施上所有已实现的交互动作，新增动作必须同步登记
 const KNOWN_INTERACTIONS := [
-	"enter", "open_seed_drill", "open_tank", "operate_pump", "rotate_sprinkler", "toggle_valve", "open_mill",
+	"enter", "open_seed_drill", "open_tank", "operate_pump", "rotate_sprinkler", "toggle_valve", "open_mill", "open_processor",
 ]
 
 
@@ -154,7 +154,7 @@ func _test_building_contract() -> void:
 				problems.append("%s 端口方向非法" % bid)
 			ports_needed.append(bid)
 	_check("建筑/设施 id 无重复", ids.size() == _unique(ids).size(), str(ids))
-	_check("16 个建筑尺寸合法、交互动作全部已登记", problems.is_empty(), str(problems))
+	_check("18 个建筑尺寸合法、交互动作全部已登记", problems.is_empty(), str(problems))
 	_check("7 个带端口的设施端口定义完整", _unique(ports_needed).size() == 7, str(_unique(ports_needed)))
 
 
@@ -234,9 +234,12 @@ func _test_processing_contract() -> void:
 			problems.append("%s 时长非法" % rid)
 		if not BuildingManager.defs.has(String(r.get("facility", ""))):
 			problems.append("%s 设施 %s 未定义" % [rid, String(r.get("facility", ""))])
-	_check("2 条加工配方输入/产物/设施合法", problems.is_empty() and (d.get("recipes", []) as Array).size() == 2, str(problems))
+	_check("6 条加工配方输入/产物/设施合法", problems.is_empty() and (d.get("recipes", []) as Array).size() == 6, str(problems))
 	var mill: Dictionary = BuildingManager.defs.get("mill", {})
 	_check("磨坊已登记且可交互", String(mill.get("interact", "")) == "open_mill" and mill.has("build_cost"))
+	for fid in ["jam_workshop", "dryer"]:
+		var f: Dictionary = BuildingManager.defs.get(fid, {})
+		_check("%s 已登记为加工设施" % fid, String(f.get("interact", "")) == "open_processor" and int(f.get("output_capacity", 0)) > 0)
 
 
 # ---------------------------------------------------------------- 建造项目

@@ -19,7 +19,7 @@ signal saved(slot: int)
 signal deleted(slot: int)
 signal loaded(slot: int)
 
-const SAVE_VERSION := 16
+const SAVE_VERSION := 17
 ## 支持从哪些旧版本迁移（低于此版本一律当 v1 处理）
 const MIN_MIGRATABLE_VERSION := 1
 const SAVE_DIR := "user://saves"
@@ -306,6 +306,8 @@ func _migrate_step(data: Dictionary, from_version: int) -> Dictionary:
 			out = _migrate_14_to_15(out)
 		15:
 			out = _migrate_15_to_16(out)
+		16:
+			out = _migrate_16_to_17(out)
 	return out
 
 
@@ -316,6 +318,21 @@ func _migrate_14_to_15(data: Dictionary) -> Dictionary:
 	if not out.has("workshop"):
 		out["workshop"] = {"version": 1, "level": 0}
 	out["version"] = 15
+	return out
+
+
+## v16 → v17：加工块升级到 v2，补输出槽 buffers（老档输出槽为空，不动队列与库存）
+func _migrate_16_to_17(data: Dictionary) -> Dictionary:
+	var out: Dictionary = data.duplicate(true)
+	var prod: Variant = out.get("production", {})
+	if not (prod is Dictionary):
+		prod = {"version": 1, "queues": {}, "recent": [], "seq": 0, "tx": {}}
+	var p: Dictionary = prod
+	if not p.has("buffers"):
+		p["buffers"] = {}
+	p["version"] = 2
+	out["production"] = p
+	out["version"] = 17
 	return out
 
 

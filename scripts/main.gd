@@ -53,9 +53,26 @@ func _ready() -> void:
 				break
 		if bool(mill_res.get("ok", false)):
 			InventoryManager.add_to("warehouse", "crop_wheat", 10)
-			hud.call("open_mill", String(mill_res.get("instance_id", "")))
+			var mill_iid := String(mill_res.get("instance_id", ""))
+			if _has_arg("--mill-run"):
+				ProductionManager.enqueue(mill_iid, "mill_wheat_flour", 1)
+				TimeManager.advance_minutes(130)
+			hud.call("open_mill", mill_iid)
 		else:
 			GameManager.notify(String(mill_res.get("message", "磨坊放置失败")))
+	if _has_arg("--ui-jam"):
+		await get_tree().create_timer(0.8).timeout
+		var jam_res := {"ok": false, "message": "找不到空地"}
+		for py2 in range(WorldManager.MAP_H):
+			for px2 in range(WorldManager.MAP_W):
+				if bool(BuildingManager.can_place_building("jam_workshop", Vector2i(px2, py2)).get("ok", false)):
+					jam_res = BuildingManager.place_facility("jam_workshop", Vector2i(px2, py2))
+					break
+			if bool(jam_res.get("ok", false)):
+				break
+		if bool(jam_res.get("ok", false)):
+			InventoryManager.add_to("warehouse", "crop_strawberry", 5)
+			hud.call("open_processor", String(jam_res.get("instance_id", "")))
 	if _has_arg("--ui-market") or OS.get_environment("FC_UI_MARKET") == "1":
 		# 本机 GUI 验收：等读档与 HUD 初始化结束后打开行情面板，再截图/人工操作
 		await get_tree().create_timer(0.8).timeout

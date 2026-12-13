@@ -20,7 +20,7 @@ var _market_confirm_accept: String = ""  # 市场接单二次确认（订单 id�
 var mill_instance_id: String = ""       # 当前打开的磨坊设施实例
 const WATER_DEF_IDS := ["water_pump", "water_tank", "water_sprinkler", "water_pipe", "water_valve", "windmill", "water_wheel"]
 const AUTOMATION_DEF_IDS := ["seed_drill", "harvester"]
-const PROCESSING_DEF_IDS := ["mill"]
+const PROCESSING_DEF_IDS := ["mill", "jam_workshop", "dryer"]
 const MARKET_CATEGORY_NAMES := {
 	"produce": "农产品", "seed": "种子", "crafted": "加工品", "tools": "工具",
 	"furniture": "家具", "special": "其他",
@@ -2982,10 +2982,14 @@ func _btn_wide(text: String, cb: Callable) -> Button:
 # ---------------------------------------------------------------- 磨坊（P3）
 func _build_mill() -> void:
 	var st := ProductionManager.status(mill_instance_id)
-	title.text = "磨坊 · %s" % String(st.get("state_name", "空闲"))
+	var inst := BuildingManager.get_instance(mill_instance_id)
+	var fac_def: Dictionary = BuildingManager.defs.get(inst.definition_id, {}) if inst != null else {}
+	var fac_name := String(fac_def.get("name", "加工设施"))
+	title.text = "%s · %s" % [fac_name, String(st.get("state_name", "空闲"))]
 	var v := _make_scroll()
-	v.add_child(_hint("磨坊按世界时间生产：暂停或打开面板时时间冻结，睡觉会照常推进；原料从仓库扣除，成品直接进仓库。当前队列 %d/%d。" % [
-		int(st.get("queued", 0)) + (1 if not (st.get("running", {}) as Dictionary).is_empty() else 0), int(st.get("queue_limit", 0))]))
+	v.add_child(_hint("按世界时间生产：暂停或打开面板时时间冻结，睡觉会照常推进；原料从仓库扣除，成品先进输出槽，领取后才进仓库。当前队列 %d/%d，输出槽 %d/%d。" % [
+		int(st.get("queued", 0)) + (1 if not (st.get("running", {}) as Dictionary).is_empty() else 0), int(st.get("queue_limit", 0)),
+		int(st.get("buffer_units", 0)), int(st.get("buffer_capacity", 0))]))
 
 	var running: Dictionary = st.get("running", {})
 	if not running.is_empty():
@@ -2999,7 +3003,7 @@ func _build_mill() -> void:
 		v.add_child(r)
 
 	v.add_child(_section("选择配方"))
-	for rv in ProductionManager.recipe_list():
+	for rv in ProductionManager.recipes_for_facility(ProductionManager.facility_def_id(mill_instance_id)):
 		var recipe: Dictionary = rv
 		var row := VBoxContainer.new()
 		row.add_theme_constant_override("separation", 2)
@@ -3040,6 +3044,20 @@ func _build_mill() -> void:
 				tr.add_child(cb)
 			v.add_child(tr)
 
+	var buf: Array = st.get("buffer", [])
+	if not buf.is_empty():
+		v.add_child(_section("输出槽"))
+		for raw in buf:
+			var b: Dictionary = raw
+			var br := HBoxContainer.new()
+			var bn := _label("%s x%d" % [InventoryManager.item_name(String(b.get("item", ""))), int(b.get("n", 0))])
+			bn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			br.add_child(bn)
+			v.add_child(br)
+		var cb := _btn("全部领到仓库")
+		cb.pressed.connect(_on_mill_claim)
+		v.add_child(cb)
+
 	var recent: Array = st.get("recent", [])
 	if not recent.is_empty():
 		v.add_child(_section("最近产出"))
@@ -3064,5 +3082,13 @@ func _on_mill_cancel(task_id: String) -> void:
 	var r := ProductionManager.cancel(mill_instance_id, task_id)
 	if not bool(r.get("ok", false)):
 		GameManager.notify(String(r.get("message", "取消失败")))
+	host.call("update_hud")
+	_rebuild()
+
+
+func _on_mill_claim() -> void:
+	var r := ProductionManager.claim(mill_instance_id)
+	if not bool(r.get("ok", false)):
+		GameManager.notify(String(r.get("message", "领取失败")))
 	host.call("update_hud")
 	_rebuild()

@@ -5,16 +5,17 @@ extends Node
 ## · 唯一时间入口：订阅 TimeManager.minute_advanced，不建独立计时器；暂停/面板打开时时间不推进，任务自然冻结，
 ##   睡眠一次推进多分钟时逐分钟结算，不丢任务也不重复产出。
 ## · 原料在入队时一次性锁定并从仓库扣除，任务快照锁定配方版本与数量；取消只允许未开始的任务并原样退料。
-## · 成品直接进仓库（本作仓库无容量上限，等价于"输出槽足够"），同时写入来源批次，便于后续追溯。
+## · 成品先进设施输出槽（有容量上限），玩家领取后才进仓库；输出槽满时任务停在
+##   COMPLETED_WAITING_OUTPUT，不丢成品、也不启动下一单（对应规格 §6.1 / §6.2）。
 ## · 每张任务卡带 tx 幂等键：重复点击/重复事件不会重复扣料或重复产出。
 ##
-## 明确没做（留给后续 P3 阶段）：输出槽满导致的 BLOCKED_OUTPUT、品质数值继承、副产品、
-## 能源/用水扣费、多设施并行排程。这些都要求先有品质与能源系统，不能在这里先拍数字。
+## 明确没做（留给后续阶段）：品质数值继承、副产品、能源/用水扣费、多生产槽与设备升级。
+## 这些要求先有品质与能源系统，不能在这里先拍数字。
 
 signal production_changed
 
 const DATA_PATH := "res://data/processing_recipes.json"
-const SAVE_BLOCK_VERSION := 1
+const SAVE_BLOCK_VERSION := 2
 const MAX_QUEUE := 5
 const RECENT_CAP := 10
 const TX_CACHE_CAP := 64
@@ -23,12 +24,17 @@ const STATE_IDLE := "IDLE"
 const STATE_RUNNING := "RUNNING"
 const STATE_QUEUED := "QUEUED"
 const STATE_DELIVERED := "DELIVERED"
+## 已完成但输出槽放不下：任务保留在队列，领取后自动落槽，不会重复产出
+const STATE_WAITING_OUTPUT := "COMPLETED_WAITING_OUTPUT"
+const DEFAULT_OUTPUT_CAPACITY := 20
 const STATE_NAMES := {
-	"IDLE": "空闲", "RUNNING": "生产中", "QUEUED": "排队中", "DELIVERED": "已完成",
+	"IDLE": "空闲", "RUNNING": "生产中", "QUEUED": "排队中",
+	"DELIVERED": "已完成", "COMPLETED_WAITING_OUTPUT": "完成待取",
 }
 
 var recipes: Dictionary = {}      # recipe_id -> 定义
 var queues: Dictionary = {}       # instance_id -> Array[task]
+var buffers: Dictionary = {}      # instance_id -> Array[{item, n, created}] 输出槽（成品权威暂存区）
 var recent: Array = []            # 最近完成的成品（只做展示与追溯，不是库存权威）
 var _loaded := false
 var _tx_cache: Dictionary = {}
@@ -67,6 +73,41 @@ func _load_recipes() -> void:
 			continue
 		recipes[rid] = r.duplicate(true)
 	_loaded = true
+
+
+## 某类设施可用配方：按 recipe.facility == 设施定义 id 过滤
+func recipes_for_facility(facility_id: String) -> Array:
+	var out: Array = []
+	for rid in recipes.keys():
+		if String((recipes[rid] as Dictionary).get("facility", "")) != facility_id:
+			continue
+		out.append(recipe_view(String(rid)))
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return String(a.get("id", "")) < String(b.get("id", "")))
+	return out
+
+
+func facility_def_id(instance_id: String) -> String:
+	var inst := BuildingManager.get_instance(instance_id)
+	if inst == null:
+		return ""
+	return inst.definition_id
+
+
+func output_capacity(instance_id: String) -> int:
+	var def: Dictionary = BuildingManager.defs.get(facility_def_id(instance_id), {})
+	return maxi(1, int(def.get("output_capacity", DEFAULT_OUTPUT_CAPACITY)))
+
+
+func buffer_units(instance_id: String) -> int:
+	var n := 0
+	for raw in buffers.get(instance_id, []):
+		n += maxi(0, int((raw as Dictionary).get("n", 0)))
+	return n
+
+
+func buffer_space(instance_id: String) -> int:
+	return maxi(0, output_capacity(instance_id) - buffer_units(instance_id))
 
 
 func recipe_list() -> Array:
@@ -125,6 +166,10 @@ func enqueue(instance_id: String, recipe_id: String, batches: int = 1, tx_id: St
 		return _fail("没有指定加工设施")
 	if BuildingManager.get_instance(instance_id) == null:
 		return _fail("设施不存在或已拆除：%s" % instance_id)
+	var fac := facility_def_id(instance_id)
+	if String(r.get("facility", "")) != fac:
+		return _fail("这道配方不能在%s上做（需要 %s）" % [
+			String((BuildingManager.defs.get(fac, {}) as Dictionary).get("name", fac)), String(r.get("facility", ""))])
 	batches = clampi(batches, 1, 10)
 	var q: Array = queues.get(instance_id, [])
 	var queued := 0
@@ -235,6 +280,7 @@ func _on_minute(_total: int) -> void:
 
 
 func _advance_facility(instance_id: String, minutes: int) -> void:
+	_try_flush(instance_id)
 	var q: Array = queues.get(instance_id, [])
 	if q.is_empty():
 		return
@@ -269,35 +315,50 @@ func _complete(instance_id: String, task: Dictionary) -> void:
 	var snap: Dictionary = task.get("snapshot", {})
 	var batches := maxi(1, int(task.get("batches", 1)))
 	var produced: Array = []
+	var units := 0
 	for raw in snap.get("outputs", []):
 		var o: Dictionary = raw
 		var iid := String(o.get("item", ""))
 		var n := maxi(1, int(o.get("n", 1))) * batches
-		var added := InventoryManager.add_to(STORAGE_CONTAINER, iid, n, "processing")
-		if added < n:
-			# 仓库拒收（理论上本作无上限）：保留任务为待领取，不丢成品
-			task["state"] = STATE_QUEUED
-			task["minutes_left"] = 1
-			GameManager.notify("仓库放不下%s，成品先留在%s" % [InventoryManager.item_name(iid), instance_id])
-			return
 		produced.append({"item": iid, "n": n})
-	task["state"] = STATE_DELIVERED
+		units += n
+	task["outputs_pending"] = produced
 	task["completed_at"] = int(TimeManager.world_minutes_total)
+	if units > buffer_space(instance_id):
+		task["state"] = STATE_WAITING_OUTPUT
+		GameManager.notify("%s完成，但输出槽只剩 %d 格：先领取成品再继续" % [
+			String(snap.get("recipe_name", task.get("recipe_id", ""))), buffer_space(instance_id)])
+		production_changed.emit()
+		return
+	_deliver_task(instance_id, task, produced)
+
+
+## 把任务成品真正放进输出槽，并从活动队列移除（只有这里会写成品，重复推进不会二次产出）
+func _deliver_task(instance_id: String, task: Dictionary, produced: Array) -> void:
+	var created := int(TimeManager.world_minutes_total)
+	var buf: Array = buffers.get(instance_id, [])
+	for raw in produced:
+		var o: Dictionary = raw
+		buf.append({"item": String(o.get("item", "")), "n": int(o.get("n", 0)),
+			"created": created, "task_id": String(task.get("task_id", ""))})
+	buffers[instance_id] = buf
+	task["state"] = STATE_DELIVERED
+	task.erase("outputs_pending")
+	var snap: Dictionary = task.get("snapshot", {})
 	var name := String(snap.get("recipe_name", task.get("recipe_id", "")))
 	recent.append({
 		"instance_id": instance_id,
 		"task_id": String(task.get("task_id", "")),
 		"recipe_name": name,
 		"outputs": produced,
-		"completed_at": int(TimeManager.world_minutes_total),
+		"completed_at": created,
 	})
 	while recent.size() > RECENT_CAP:
 		recent.pop_front()
-	GameManager.notify("%s完成：%s" % [name, _outputs_text(produced)])
+	GameManager.notify("%s完成：%s（在输出槽，记得领取）" % [name, _outputs_text(produced)])
 	AudioManager.play_ui("ui.craft_done")
 	var dedupe := "production_done:%s" % String(task.get("task_id", ""))
 	JournalManager.log_event("production", "production_done", {"a": name}, instance_id, true, dedupe)
-	# 队列里只保留未完成的；已完成任务从活动队列移除（成品已在仓库与 recent 里）
 	var q: Array = queues.get(instance_id, [])
 	for i in q.size():
 		if String((q[i] as Dictionary).get("task_id", "")) == String(task.get("task_id", "")):
@@ -305,6 +366,54 @@ func _complete(instance_id: String, task: Dictionary) -> void:
 			break
 	queues[instance_id] = q
 	_maybe_start(instance_id)
+
+
+## 输出槽腾出空间后，把"完成待取"的任务依次落槽
+func _try_flush(instance_id: String) -> void:
+	var q: Array = queues.get(instance_id, [])
+	for t in q:
+		var task: Dictionary = t
+		if String(task.get("state", "")) != STATE_WAITING_OUTPUT:
+			continue
+		var pending: Array = task.get("outputs_pending", [])
+		var units := 0
+		for raw in pending:
+			units += int((raw as Dictionary).get("n", 0))
+		if units > buffer_space(instance_id):
+			return
+		_deliver_task(instance_id, task, pending)
+		return
+
+
+## 领取输出槽成品：按条目转移到仓库，放不下的留在槽里；领取后自动尝试恢复待取任务
+func claim(instance_id: String, tx_id: String = "") -> Dictionary:
+	var tx := tx_id if tx_id != "" else _next_tx()
+	var cached: Dictionary = _tx_cache.get(tx, {})
+	if not cached.is_empty():
+		return cached
+	var buf: Array = buffers.get(instance_id, [])
+	if buf.is_empty():
+		return _fail("输出槽是空的")
+	var moved: Array = []
+	var keep: Array = []
+	for raw in buf:
+		var b: Dictionary = raw
+		var iid := String(b.get("item", ""))
+		var n := int(b.get("n", 0))
+		var added := InventoryManager.add_to(STORAGE_CONTAINER, iid, n, "processing_claim")
+		if added > 0:
+			moved.append({"item": iid, "n": added})
+		if added < n:
+			keep.append({"item": iid, "n": n - added, "created": int(b.get("created", 0)), "task_id": String(b.get("task_id", ""))})
+	buffers[instance_id] = keep
+	_try_flush(instance_id)
+	production_changed.emit()
+	var msg := "领取：%s" % (_outputs_text(moved) if not moved.is_empty() else "仓库放不下，成品仍在输出槽")
+	GameManager.notify(msg)
+	var res := {"ok": true, "message": msg, "moved": moved, "tx": tx,
+		"remaining": buffer_units(instance_id)}
+	_tx_store(tx, res)
+	return res
 
 
 func _outputs_text(outputs: Array) -> String:
@@ -320,26 +429,40 @@ func status(instance_id: String) -> Dictionary:
 	var q: Array = queues.get(instance_id, [])
 	var running: Dictionary = {}
 	var queued := 0
+	var waiting := 0
 	for t in q:
 		var task: Dictionary = t
 		if String(task.get("state", "")) == STATE_RUNNING:
 			running = task.duplicate(true)
 		elif String(task.get("state", "")) == STATE_QUEUED:
 			queued += 1
+		elif String(task.get("state", "")) == STATE_WAITING_OUTPUT:
+			waiting += 1
 	var outputs: Array = []
 	for raw in recent:
 		var r: Dictionary = raw
 		if String(r.get("instance_id", "")) == instance_id:
 			outputs.append(r.duplicate(true))
+	var state := STATE_IDLE
+	if waiting > 0:
+		state = STATE_WAITING_OUTPUT
+	elif not running.is_empty():
+		state = STATE_RUNNING
+	elif queued > 0:
+		state = STATE_QUEUED
 	return {
 		"instance_id": instance_id,
-		"state": STATE_RUNNING if not running.is_empty() else (STATE_QUEUED if queued > 0 else STATE_IDLE),
-		"state_name": STATE_NAMES.get(STATE_RUNNING if not running.is_empty() else (STATE_QUEUED if queued > 0 else STATE_IDLE), ""),
+		"state": state,
+		"state_name": STATE_NAMES.get(state, ""),
 		"running": running,
 		"queued": queued,
+		"waiting": waiting,
 		"tasks": q.duplicate(true),
 		"queue_limit": MAX_QUEUE,
 		"recent": outputs,
+		"buffer": buffers.get(instance_id, []).duplicate(true),
+		"buffer_units": buffer_units(instance_id),
+		"buffer_capacity": output_capacity(instance_id),
 	}
 
 
@@ -348,6 +471,7 @@ func serialize() -> Dictionary:
 	return {
 		"version": SAVE_BLOCK_VERSION,
 		"queues": queues.duplicate(true),
+		"buffers": buffers.duplicate(true),
 		"recent": recent.duplicate(true),
 		"seq": _seq,
 		"tx": _tx_cache.duplicate(true),
@@ -356,6 +480,7 @@ func serialize() -> Dictionary:
 
 func deserialize(data: Dictionary) -> void:
 	queues = {}
+	buffers = {}
 	recent = []
 	_seq = 0
 	_tx_cache = {}
@@ -370,6 +495,14 @@ func deserialize(data: Dictionary) -> void:
 				if typeof(raw) == TYPE_DICTIONARY:
 					arr.append((raw as Dictionary).duplicate(true))
 			queues[String(iid)] = arr
+	var bf: Variant = data.get("buffers", {})
+	if bf is Dictionary:
+		for iid in (bf as Dictionary).keys():
+			var arr2: Array = []
+			for raw in (bf as Dictionary)[iid]:
+				if typeof(raw) == TYPE_DICTIONARY:
+					arr2.append((raw as Dictionary).duplicate(true))
+			buffers[String(iid)] = arr2
 	var rc: Variant = data.get("recent", [])
 	if rc is Array:
 		for raw in rc:
@@ -384,6 +517,7 @@ func deserialize(data: Dictionary) -> void:
 
 func reset_new_game() -> void:
 	queues = {}
+	buffers = {}
 	recent = []
 	_seq = 0
 	_tx_cache = {}

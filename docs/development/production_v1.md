@@ -41,3 +41,24 @@
 5. 多生产槽与设施升级：`production_slots` 字段尚未引入。
 6. 磨坊贴图仍是风车占位（`windmill_placeholder.png`），正式美术待补。
 7. Android 真机未验收（本轮不出包）。
+
+## 追加：P3 余项（2026-12-13 第二轮）
+
+第一轮磨坊垂直切片跑通后，按同一内核补齐保存加工与输出槽：
+
+- **新增两座设施**：`jam_workshop`（果酱作坊）、`dryer`（干燥机），与磨坊共用 `open_processor` 交互与同一个面板；面板按设施定义 id 过滤配方，标题取设施名。
+- **新增四道配方**：草莓果酱（草莓5→果酱3，150 分钟）、南瓜果泥（南瓜4→果泥3，120）、草莓干（草莓4→草莓干2，240）、番茄干（番茄5→番茄干2，240）。
+- **新物品**：`food_strawberry_jam` / `food_pumpkin_puree` / `dried_strawberry` / `dried_tomato`，均带 `shelf_hours`（168 / 96 / 720 / 720 小时）参与腐败结算，并登记经济目录。
+- **输出槽与完成待取**：每座设施输出槽默认 20 单位。成品先进槽、玩家点“全部领到仓库”后才入仓；槽满时任务停在 `COMPLETED_WAITING_OUTPUT`，不丢成品、不启动下一单，领取腾空后自动落槽。
+- **设施-配方匹配**：入队校验 `recipe.facility == 设施定义 id`，磨坊做不了果酱、果酱作坊看不到谷物配方。
+- **存档 v16 → v17**：加工块升到 v2，补 `buffers`；老档输出槽为空，队列与库存不动。
+- **验收**：production 75（新增输出槽/设施匹配/果酱 27 条）、contract 40、migration 37、save_transfer 34、batches 65、containers 89、kitchen 55、market 142、market_batch 52、ui_smoke 93、runner 173，全 0 失败；桌面实拍 `mill_output_slot.png`、`jam_workshop_panel.png`。
+
+## 仍未做
+
+1. 品质继承与原料新鲜度惩罚（依赖品质档位冻结）。
+2. 副产品（麸皮/果渣）与堆肥/饲料去向。
+3. 能源、用水、维护费扣费（依赖资源账本接入生产）。
+4. 多生产槽与设施升级（`production_slots` 字段未引入）。
+5. 正式美术：磨坊/果酱作坊/干燥机仍是风车占位图。
+6. 输出槽的单条/部分领取（现在只有整槽领取）。

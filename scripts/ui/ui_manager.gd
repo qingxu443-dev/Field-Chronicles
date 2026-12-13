@@ -467,6 +467,11 @@ func open_mill(instance_id: String) -> void:
 	panels.open_mill(instance_id)
 
 
+## P3：通用加工设施入口（磨坊/果酱作坊/干燥机共用同一面板，按设施 id 过滤配方）
+func open_processor(instance_id: String) -> void:
+	open_mill(instance_id)
+
+
 func open_panel(mode: String) -> void:
 	AudioManager.play_ui("ui.open")
 	if mode == "shop" or mode == "market":

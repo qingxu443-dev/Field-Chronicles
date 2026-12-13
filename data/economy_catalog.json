@@ -428,6 +428,50 @@
             "sellable": true,
             "tradeable": true,
             "enabled": true
+        },
+        "food_strawberry_jam": {
+            "name": "草莓果酱",
+            "category": "crafted",
+            "source": "processing_recipes.json",
+            "base_buy": 0,
+            "base_sell": 42,
+            "buyable": false,
+            "sellable": true,
+            "tradeable": true,
+            "enabled": true
+        },
+        "food_pumpkin_puree": {
+            "name": "南瓜果泥",
+            "category": "crafted",
+            "source": "processing_recipes.json",
+            "base_buy": 0,
+            "base_sell": 30,
+            "buyable": false,
+            "sellable": true,
+            "tradeable": true,
+            "enabled": true
+        },
+        "dried_strawberry": {
+            "name": "草莓干",
+            "category": "crafted",
+            "source": "processing_recipes.json",
+            "base_buy": 0,
+            "base_sell": 48,
+            "buyable": false,
+            "sellable": true,
+            "tradeable": true,
+            "enabled": true
+        },
+        "dried_tomato": {
+            "name": "番茄干",
+            "category": "crafted",
+            "source": "processing_recipes.json",
+            "base_buy": 0,
+            "base_sell": 44,
+            "buyable": false,
+            "sellable": true,
+            "tradeable": true,
+            "enabled": true
         }
     }
 }
