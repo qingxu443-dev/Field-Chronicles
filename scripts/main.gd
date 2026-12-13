@@ -232,6 +232,11 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
 		if GameManager.world != null and GameManager.player != null:
 			SaveManager.save_game(0, true)
+	elif what == NOTIFICATION_APPLICATION_PAUSED:
+		# Android 切后台 / 锁屏：挂起期间不计时，回来也不补算后台那段时间
+		TimeManager.set_suspended(true)
+	elif what == NOTIFICATION_APPLICATION_RESUMED:
+		TimeManager.set_suspended(false)
 
 
 ## 作息限制：23:00 之后还在外面浪，每小时提醒一次回家睡觉

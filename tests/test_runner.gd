@@ -593,7 +593,7 @@ func _test_time_semantics() -> void:
 	InventoryManager.add_item("crop_lettuce", 4)
 	_check("开始制作沙拉", bool(KitchenManager.craft("recipe_lettuce_salad", 1).get("ok", false)))
 	var left0 := int((KitchenManager.task_list()[0] as Dictionary).get("minutes_left", 0))
-	TimeManager.set_speed(3)
+	TimeManager.set_speed(2)
 	TimeManager.set_speed(0)
 	TimeManager.refresh_clock()
 	_check("切倍速/刷新时钟不减少制作时间", int((KitchenManager.task_list()[0] as Dictionary).get("minutes_left", 0)) == left0,
@@ -607,6 +607,54 @@ func _test_time_semantics() -> void:
 
 	KitchenManager.deserialize(KitchenManager.serialize())
 	_check("厨房读档保持制作时间", int((KitchenManager.task_list()[0] as Dictionary).get("minutes_left", 0)) == left0)
+
+	# 4. 睡眠边界：0:00–6:00 睡到"同一个早上"，其余时刻睡到次日 6:00
+	TimeManager.running = false
+	for c in [[0, 0], [120, 0], [240, 0], [300, 0], [360, 1], [420, 1], [1320, 1]]:
+		TimeManager.apply_preview(c[0])
+		var d0: int = TimeManager.day_index
+		TimeManager.sleep_until_morning()
+		_check("睡眠边界 %02d:00 落到 %s 6:00" % [int(c[0]) / 60, "次日" if c[1] == 1 else "当日"],
+			TimeManager.total_minutes == TimeManager.START_CLOCK and TimeManager.day_index == d0 + int(c[1]),
+			"total=%d day=%d" % [TimeManager.total_minutes, TimeManager.day_index])
+
+	# 5. 帧积压：单帧最多推进 480 分钟，超出的时间必须留给后续帧，不能丢
+	TimeManager.apply_preview(360)
+	TimeManager.set_speed(2)
+	GameManager.set_paused(false)
+	GameManager.reset_runtime_flags()
+	TimeManager.running = true
+	var before_backlog: int = TimeManager.world_minutes_total
+	TimeManager.call("_process", 200000.0)
+	_check("单帧推进上限 480 分钟", TimeManager.world_minutes_total - before_backlog == 480,
+		"%d" % (TimeManager.world_minutes_total - before_backlog))
+	_check("超额时间留在累积器不丢弃", float(TimeManager.get("_accum")) > 0.0, "%.0f" % float(TimeManager.get("_accum")))
+	TimeManager.set("_accum", 0.0)
+	TimeManager.running = false
+
+	# 6. 阻塞式 UI / 暂停：世界时间冻结，关闭后不补算
+	GameManager.set_paused(true)
+	TimeManager.running = true
+	var before_pause: int = TimeManager.world_minutes_total
+	TimeManager.call("_process", 60.0)
+	_check("暂停时世界时间冻结", TimeManager.world_minutes_total == before_pause)
+	GameManager.set_paused(false)
+	GameManager.push_ui()
+	var before_ui: int = TimeManager.world_minutes_total
+	TimeManager.call("_process", 60.0)
+	_check("阻塞式 UI 打开时世界时间冻结", TimeManager.world_minutes_total == before_ui)
+	GameManager.pop_ui()
+	_check("关闭 UI 后不补算冻结时长", TimeManager.world_minutes_total == before_ui)
+	TimeManager.running = false
+	TimeManager.set("_accum", 0.0)
+
+	# 7. 后台挂起
+	TimeManager.set_suspended(true)
+	var before_suspend: int = TimeManager.world_minutes_total
+	TimeManager.call("_process", 60.0)
+	_check("后台挂起不累计时间", TimeManager.world_minutes_total == before_suspend)
+	TimeManager.set_suspended(false)
+	_check("恢复前台不补算后台时长", TimeManager.world_minutes_total == before_suspend)
 
 	TimeManager.advance_minutes(3)
 	_check("推进 3 分钟制作时间只减 3", int((KitchenManager.task_list()[0] as Dictionary).get("minutes_left", 0)) == left0 - 3,

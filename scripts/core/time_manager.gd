@@ -32,12 +32,23 @@ var year: int = 1
 var speed_index: int = 1
 var running: bool = false
 
+## 单帧最多推进的游戏分钟数：卡顿时不让时间一次跳过好几天，
+## 超出的部分留在 _accum 里由后续帧消化，不能丢（旧实现把整块 steps 都减掉，超出 480 的部分凭空消失）
+const MAX_MINUTES_PER_FRAME := 480
+
 var _accum: float = 0.0
 var _sim_accum: int = 0
+## 平台挂起（Android 切后台/锁屏）：挂起期间不累计，恢复时不补算后台时长
+var suspended := false
 
 
 func _process(delta: float) -> void:
-	if not running:
+	if not running or suspended:
+		return
+	# 暂停菜单、背包/仓库/图鉴等阻塞式 UI 打开期间，世界时间必须冻结。
+	# 面板本身已经 set_paused(true)，这里只负责"时间不走"，关掉后按原倍速继续。
+	if GameManager != null and (GameManager.paused or GameManager.is_ui_blocking()):
+		_accum = 0.0
 		return
 	var sp: float = SPEED_VALUES[speed_index]
 	if sp <= 0.0:
@@ -46,9 +57,15 @@ func _process(delta: float) -> void:
 	var steps := int(_accum)
 	if steps <= 0:
 		return
-	_accum -= float(steps)
-	# 一帧最多推进 8 小时，避免卡顿时时间跳跃过大
-	advance_minutes(mini(steps, 480))
+	var advance := mini(steps, MAX_MINUTES_PER_FRAME)
+	_accum -= float(advance)
+	advance_minutes(advance)
+
+
+## 切后台/恢复前台：清掉累积的零头，后台时长一律不补算
+func set_suspended(value: bool) -> void:
+	suspended = value
+	_accum = 0.0
 
 
 ## 推进指定游戏分钟（无头测试也直接调用它）
@@ -89,7 +106,10 @@ func _roll_to_next_day() -> void:
 
 ## 睡觉/回屋：推进到次日早上 6:00
 func sleep_until_morning() -> void:
-	var remain := MINUTES_PER_DAY - total_minutes + START_CLOCK
+	# 旧公式 (1440 - now) + 360 在 0:00–6:00 之间睡觉会多跳一整天：
+	# 凌晨 5 点睡下去本该睡到当天 6 点，旧算法却推到"次日 6 点"。
+	# 规则：早于 6 点 → 睡到同一个早上；其余时刻 → 睡到次日 6 点。
+	var remain := START_CLOCK - total_minutes if total_minutes < START_CLOCK else (MINUTES_PER_DAY - total_minutes) + START_CLOCK
 	advance_minutes(remain)
 
 

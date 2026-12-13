@@ -385,3 +385,13 @@
 - 顺带：摇杆 0.16 死区；面板列表支持按住拖动滚动。
 - 回归（0 失败）：runner 158、ui_smoke 93、interaction 82、tools 85、weather 71、room_state 85、d6 19、facility_placement 51、settings 59、environment 81。
 - APK 0.7.0（versionCode 70）。
+
+## 第十四阶段：P0 时间系统收口（2026-12-13）
+
+按《全项目未开发功能与规格差异审查｜2026-12-13 复核版》排出的 P0 清单，把时间系统剩余四项做完（按要求不出 APK）：
+
+- 睡眠跨午夜：旧公式 `(1440-now)+360` 在 0:00–6:00 之间补觉会多跳一整天。改为“早于 6:00 睡到同一个早上，其余时刻睡到次日 6:00”；`test_runner` 覆盖 00/02/04/05/06/07/22 时七个基准点。
+- 帧积压不丢：`_process` 原来把整块 `steps` 从累积器扣掉、只推进 480 分钟，超出部分凭空消失（卡顿后时间被吞）。改为 `MAX_MINUTES_PER_FRAME=480`，只扣实际推进量，余数留给后续帧。
+- 暂停 / 阻塞式 UI 冻结：面板打开（`GameManager.paused` 或 `is_ui_blocking()`）时 `_process` 直接清空累积器并返回，关闭后按原倍速继续，不补算冻结时长。
+- Android 生命周期：`main.gd::_notification` 接 `NOTIFICATION_APPLICATION_PAUSED/RESUMED`，`TimeManager.set_suspended()` 在挂起与恢复时都清零累积器，后台时长一律不计。
+- 回归（0 失败）：runner 166（新增 14 条 P0 断言）、save_safety 80、save_transfer 34、household 24、environment 81、simulation_batch_time 19、market 125。
