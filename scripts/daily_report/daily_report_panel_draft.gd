@@ -13,6 +13,7 @@ var _current_orders: Array = []
 var _selected_day_index: int = -1
 var _frame: PanelContainer
 var _sidebar: VBoxContainer
+var _sidebar_scroll: ScrollContainer
 var _detail: VBoxContainer
 var _detail_scroll: ScrollContainer
 var _report_list: VBoxContainer
@@ -106,18 +107,25 @@ func _build_shell() -> void:
 	outer.add_child(split)
 
 	var side_panel := PanelContainer.new()
-	side_panel.custom_minimum_size = Vector2(190, 0)
+	side_panel.custom_minimum_size = Vector2(160, 0)
 	side_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	split.add_child(side_panel)
+	_sidebar_scroll = ScrollContainer.new()
+	_sidebar_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_sidebar_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_sidebar_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	side_panel.add_child(_sidebar_scroll)
 	_sidebar = VBoxContainer.new()
+	_sidebar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_sidebar.add_theme_constant_override("separation", 6)
-	side_panel.add_child(_sidebar)
+	_sidebar_scroll.add_child(_sidebar)
 
 	var detail_panel := PanelContainer.new()
 	detail_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	detail_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	split.add_child(detail_panel)
 	_detail_scroll = ScrollContainer.new()
+	_detail_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_detail_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_detail_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	detail_panel.add_child(_detail_scroll)
