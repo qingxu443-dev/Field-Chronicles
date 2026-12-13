@@ -130,6 +130,23 @@ func _ready() -> void:
 			clear_btn.emit_signal("pressed")
 			await get_tree().process_frame
 			_check("清空后回到空交易车", _all_text(panels.get("body")).contains("在商品行点"), "")
+	MarketManager._create_claim("ui_contract", int(TimeManager.day_index), "crop_wheat", 2, 100, 0, 6)
+	MarketManager._refresh_credit_status("player")
+	panels.call("_rebuild")
+	await get_tree().process_frame
+	var claim_text := _all_text(panels.get("body"))
+	_check("追偿显示宽限期", claim_text.contains("宽限中"), claim_text.substr(0, 240))
+	_check("追偿显示争议入口", claim_text.contains("争议"), claim_text.substr(0, 240))
+	var dispute_btn := _find_button(panels.get("body"), "争议")
+	if dispute_btn != null:
+		dispute_btn.emit_signal("pressed")
+		await get_tree().process_frame
+		var disputed_text := _all_text(panels.get("body"))
+		_check("争议后显示复核", disputed_text.contains("争议复核") and disputed_text.contains("复核"), disputed_text.substr(0, 240))
+	MarketManager.claims.clear()
+	MarketManager.credit_profiles.clear()
+	panels.call("_rebuild")
+	await get_tree().process_frame
 	_check("切换收购站", MarketManager.select_shop("grain_exchange"))
 	panels.call("_rebuild")
 	await get_tree().process_frame

@@ -82,6 +82,7 @@ var credit_profiles: Dictionary = {}
 var claims: Dictionary = {}
 var _claim_seq: int = 0
 var _claim_order: Array = []
+var _settlement_cfg: Dictionary = {}  # 合同宽限/利息/争议/恢复参数（待平衡）
 
 
 func _ready() -> void:
@@ -156,6 +157,8 @@ func _load_contract_templates() -> void:
 	var data: Variant = JSON.parse_string(f.get_as_text())
 	if typeof(data) != TYPE_DICTIONARY:
 		return
+	var raw_settle: Variant = (data as Dictionary).get("settlement", {})
+	_settlement_cfg = (raw_settle as Dictionary).duplicate(true) if raw_settle is Dictionary else {}
 	for raw in (data as Dictionary).get("templates", []):
 		if typeof(raw) == TYPE_DICTIONARY:
 			var t: Dictionary = raw
@@ -449,6 +452,8 @@ func _on_day_started(day_index: int) -> void:
 	_restock_day = -1
 	_service_day = -1
 	_service_used.clear()
+	accrue_claim_interest(day_index)
+	resolve_disputes(day_index)
 	pay_wages()
 	restock_all()
 	settle_contracts(day_index)
@@ -1568,9 +1573,23 @@ func _credit(key: String = "player") -> Dictionary:
 			"counterparty_id": key, "contract_days": 0, "fulfilled_days": 0,
 			"partial_days": 0, "missed_days": 0, "breach_events": 0,
 			"missed_units": 0, "outstanding_alf": 0, "last_event_day": -1,
-			"status": "neutral",
+			"status": "neutral", "fulfilled_streak": 0, "best_streak": 0,
+			"credit_score": int(_settlement_cfg.get("credit_score_start", 60)),
+			"bonus_total": 0, "last_bonus_day": -1,
 		}
 	return credit_profiles[key]
+
+
+func settlement_config() -> Dictionary:
+	return _settlement_cfg.duplicate(true)
+
+
+func claim_total(cl: Dictionary) -> int:
+	return maxi(0, int(cl.get("amount", 0)) + int(cl.get("interest_alf", 0)))
+
+
+func claim_outstanding(cl: Dictionary) -> int:
+	return maxi(0, claim_total(cl) - int(cl.get("paid", 0)))
 
 
 func _refresh_credit_status(key: String = "player") -> void:
@@ -1579,16 +1598,19 @@ func _refresh_credit_status(key: String = "player") -> void:
 	for cid in claims.keys():
 		var cl: Dictionary = claims[cid]
 		if String(cl.get("counterparty_id", "player")) == key and String(cl.get("status", "")) != "SETTLED":
-			outstanding += maxi(0, int(cl.get("amount", 0)) - int(cl.get("paid", 0)))
+			outstanding += claim_outstanding(cl)
 	c["outstanding_alf"] = outstanding
+	var score := clampi(int(c.get("credit_score", 60)), 0, 100)
 	var status := "neutral"
 	if outstanding > 0:
-		status = "restricted" if int(c.get("breach_events", 0)) >= 2 else "watch"
-	elif int(c.get("missed_days", 0)) > 0:
+		status = "restricted" if int(c.get("breach_events", 0)) >= 2 or score < 30 else "watch"
+	elif int(c.get("missed_days", 0)) > 0 or score < 50:
 		status = "watch"
-	elif int(c.get("fulfilled_days", 0)) >= 3:
+	elif score >= 75 or int(c.get("fulfilled_days", 0)) >= 3:
 		status = "trusted"
 	c["status"] = status
+	c["recovery_progress"] = int(c.get("fulfilled_streak", 0))
+	c["recovery_target"] = maxi(1, int(_settlement_cfg.get("recovery_fulfilled_days", 3)))
 	credit_profiles[key] = c
 
 
@@ -1606,44 +1628,71 @@ func credit_view(key: String = "player") -> Dictionary:
 
 
 func _credit_recovery_hint(c: Dictionary) -> String:
+	var target := maxi(1, int(c.get("recovery_target", 3)))
+	var streak := int(c.get("fulfilled_streak", 0))
 	if int(c.get("outstanding_alf", 0)) > 0:
-		return "先结清未付追偿，再连续按期交付 3 天可恢复信用。"
+		return "先结清未付追偿；已连续按期 %d / %d 天，达到目标后恢复信用。" % [streak, target]
 	if int(c.get("missed_days", 0)) > 0:
-		return "连续按期交付 3 天即可回到稳定状态。"
-	if int(c.get("fulfilled_days", 0)) >= 3:
-		return "履约稳定；继续按期交付保持信用。"
-	return "尚无足够履约记录。"
+		return "连续按期交付 %d 天可恢复信用；当前连续 %d 天。" % [target, streak]
+	if streak >= target:
+		return "履约稳定（连续 %d 天）；继续按期交付保持信用与履约奖励。" % streak
+	return "尚无足够履约记录；连续按期 %d 天可建立信用。" % target
 
 
 func _record_contract_day(tid: String, day: int, deliver: int, need: int, missing: int,
-		want_penalty: int, paid_penalty: int, item: String) -> void:
+		want_penalty: int, paid_penalty: int, item: String, penalty_per_unit: int = 0) -> void:
 	var c := _credit("player")
 	c["contract_days"] = int(c.get("contract_days", 0)) + 1
 	c["last_event_day"] = day
+	var score_delta := 0
 	if missing <= 0:
 		c["fulfilled_days"] = int(c.get("fulfilled_days", 0)) + 1
+		c["fulfilled_streak"] = int(c.get("fulfilled_streak", 0)) + 1
+		c["best_streak"] = maxi(int(c.get("best_streak", 0)), int(c["fulfilled_streak"]))
+		score_delta += int(_settlement_cfg.get("credit_score_fulfilled_delta", 2))
 	elif deliver > 0:
 		c["partial_days"] = int(c.get("partial_days", 0)) + 1
+		c["fulfilled_streak"] = 0
+		score_delta += int(_settlement_cfg.get("credit_score_missed_delta", -8))
 	else:
 		c["missed_days"] = int(c.get("missed_days", 0)) + 1
+		c["fulfilled_streak"] = 0
+		score_delta += int(_settlement_cfg.get("credit_score_missed_delta", -8))
 	if missing > 0:
 		c["breach_events"] = int(c.get("breach_events", 0)) + 1
 		c["missed_units"] = int(c.get("missed_units", 0)) + missing
+	c["credit_score"] = clampi(int(c.get("credit_score", 60)) + score_delta, 0, 100)
+	# 连续按期奖励：从合同商户资金支付，不凭空生成。
+	var target := maxi(1, int(_settlement_cfg.get("recovery_fulfilled_days", 3)))
+	var bonus := maxi(0, int(_settlement_cfg.get("fulfilled_streak_bonus_alf", 0)))
+	if missing <= 0 and bonus > 0 and int(c.get("fulfilled_streak", 0)) % target == 0:
+		var cshop := String((contracts.get(tid, {}) as Dictionary).get("shop_id", "grain_exchange"))
+		if shop_funds(cshop) >= bonus:
+			EconomyManager.credit(bonus, "contract_bonus", "contract_bonus_%s_%d" % [tid, day])
+			_add_shop_funds(-bonus, cshop)
+			c["bonus_total"] = int(c.get("bonus_total", 0)) + bonus
+			c["last_bonus_day"] = day
 	credit_profiles["player"] = c
 	if want_penalty > 0:
-		_create_claim(tid, day, item, missing, want_penalty, paid_penalty)
+		_create_claim(tid, day, item, missing, want_penalty, paid_penalty, penalty_per_unit)
 	_refresh_credit_status("player")
 
 
-func _create_claim(tid: String, day: int, item: String, missing: int, amount: int, paid: int) -> void:
+func _create_claim(tid: String, day: int, item: String, missing: int, amount: int, paid: int,
+		penalty_per_unit: int = 0) -> void:
 	var claim_id := "claim_%s_%d" % [tid, day]
 	if claims.has(claim_id):
 		return
 	var outstanding := maxi(0, amount - paid)
+	var grace := maxi(0, int(_settlement_cfg.get("grace_days", 0)))
+	var due_day := day + grace
 	var cl := {
 		"claim_id": claim_id, "contract_id": tid, "counterparty_id": "player",
 		"item": item, "missing_units": missing, "amount": amount, "paid": paid,
-		"created_day": day, "status": "SETTLED" if outstanding <= 0 else "OPEN",
+		"principal_alf": amount, "interest_alf": 0,
+		"penalty_per_unit": maxi(0, penalty_per_unit),
+		"created_day": day, "due_day": due_day, "last_interest_day": due_day,
+		"status": "SETTLED" if outstanding <= 0 else ("GRACE" if grace > 0 else "OPEN"),
 		"source": "contract_penalty_snapshot", "last_action_day": day,
 	}
 	claims[claim_id] = cl
@@ -1653,6 +1702,107 @@ func _create_claim(tid: String, day: int, item: String, missing: int, amount: in
 		var old := String(_claim_order.pop_front())
 		claims.erase(old)
 	_refresh_credit_status("player")
+
+
+## 逾期计息：宽限期后按未结余额逐日计息，争议中冻结；只改 claim，不动玩家余额。
+func accrue_claim_interest(day: int = -1) -> void:
+	var today := day if day >= 0 else int(TimeManager.day_index)
+	var bps := maxi(0, int(_settlement_cfg.get("interest_daily_bps", 0)))
+	var changed := false
+	for cid in claims.keys():
+		var cl: Dictionary = claims[cid]
+		var st := String(cl.get("status", ""))
+		if st == "SETTLED" or st == "DISPUTED":
+			continue
+		var due := int(cl.get("due_day", cl.get("created_day", today)))
+		if today >= due and st == "GRACE":
+			cl["status"] = "OPEN"
+			changed = true
+		if bps <= 0 or today <= due:
+			claims[cid] = cl
+			continue
+		var last := maxi(due, int(cl.get("last_interest_day", due)))
+		if today <= last:
+			claims[cid] = cl
+			continue
+		for d in range(last + 1, today + 1):
+			var out := claim_outstanding(cl)
+			if out <= 0:
+				break
+			var it := int(round(float(out) * float(bps) / 10000.0))
+			if it > 0:
+				cl["interest_alf"] = int(cl.get("interest_alf", 0)) + it
+		cl["last_interest_day"] = today
+		claims[cid] = cl
+		changed = true
+	if changed:
+		_refresh_credit_status("player")
+		market_changed.emit()
+
+
+## 争议：在窗口内冻结计息，等待复核；不会单方面免除债务。
+func dispute_claim(claim_id: String, reason: String = "", day: int = -1) -> Dictionary:
+	if not claims.has(claim_id):
+		return _fail("没有这条追偿记录")
+	var today := day if day >= 0 else int(TimeManager.day_index)
+	var cl: Dictionary = claims[claim_id]
+	var st := String(cl.get("status", ""))
+	if st == "SETTLED":
+		return _fail("该追偿已结清，不能再争议")
+	if st == "DISPUTED":
+		return _fail("该追偿已在争议复核中")
+	var window := maxi(0, int(_settlement_cfg.get("dispute_window_days", 0)))
+	if today - int(cl.get("created_day", today)) > window:
+		return _fail("已超过争议窗口（%d 天）" % window)
+	cl["status"] = "DISPUTED"
+	cl["disputed_day"] = today
+	cl["dispute_reason"] = reason
+	cl["last_action_day"] = today
+	claims[claim_id] = cl
+	_refresh_credit_status("player")
+	market_changed.emit()
+	return {"ok": true, "message": "已提交争议，复核期间暂停计息", "claim": cl}
+
+
+## 复核：按缺货件数×单件违约金校验；只在原金额高于上限时下调，不凭空减免本金。
+func resolve_dispute(claim_id: String, day: int = -1) -> Dictionary:
+	if not claims.has(claim_id):
+		return _fail("没有这条追偿记录")
+	var today := day if day >= 0 else int(TimeManager.day_index)
+	var cl: Dictionary = claims[claim_id]
+	if String(cl.get("status", "")) != "DISPUTED":
+		return _fail("该追偿不在争议状态")
+	var cap := int(cl.get("missing_units", 0)) * int(cl.get("penalty_per_unit", 0))
+	var result := "rejected"
+	if int(cl.get("penalty_per_unit", 0)) > 0 and int(cl.get("amount", 0)) > cap:
+		cl["amount"] = cap
+		result = "reduced"
+	cl["dispute_resolution"] = result
+	cl["resolved_day"] = today
+	cl["last_action_day"] = today
+	var due := int(cl.get("due_day", cl.get("created_day", today)))
+	cl["status"] = "SETTLED" if claim_outstanding(cl) <= 0 else ("GRACE" if today < due else "OPEN")
+	claims[claim_id] = cl
+	_refresh_credit_status("player")
+	market_changed.emit()
+	return {"ok": true, "message": "复核完成：%s" % ("金额已按缺货件数下调" if result == "reduced" else "维持原追偿"),
+		"result": result, "claim": cl}
+
+
+## 自动复核到期争议；由日切调用，玩家也能手动提前复核。
+func resolve_disputes(day: int = -1) -> Array:
+	var today := day if day >= 0 else int(TimeManager.day_index)
+	var days := maxi(1, int(_settlement_cfg.get("dispute_review_days", 1)))
+	var out: Array = []
+	for cid in _claim_order:
+		if not claims.has(cid):
+			continue
+		var cl: Dictionary = claims[cid]
+		if String(cl.get("status", "")) != "DISPUTED":
+			continue
+		if today - int(cl.get("disputed_day", today)) >= days:
+			out.append(resolve_dispute(cid, today))
+	return out
 
 
 ## 清偿追偿：只走 EconomyManager.debit 与统一资金流水；资金不足时部分支付，不产生负余额。
@@ -1669,8 +1819,11 @@ func pay_claim(claim_id: String, tx_id: String = "") -> Dictionary:
 func _do_pay_claim(claim_id: String, tx: String) -> Dictionary:
 	if not claims.has(claim_id):
 		return _fail("没有这条追偿记录")
+	accrue_claim_interest()
 	var cl: Dictionary = claims[claim_id]
-	var outstanding := maxi(0, int(cl.get("amount", 0)) - int(cl.get("paid", 0)))
+	if String(cl.get("status", "")) == "DISPUTED":
+		return _fail("该追偿正在争议复核，暂不能清偿")
+	var outstanding := claim_outstanding(cl)
 	if outstanding <= 0:
 		cl["status"] = "SETTLED"
 		claims[claim_id] = cl
@@ -1683,8 +1836,14 @@ func _do_pay_claim(claim_id: String, tx: String) -> Dictionary:
 		return _fail("追偿扣款失败，未结金额 %s" % EconomyManager.format_money(outstanding))
 	cl["paid"] = int(cl.get("paid", 0)) + pay
 	cl["last_action_day"] = int(TimeManager.day_index)
-	var left := maxi(0, int(cl.get("amount", 0)) - int(cl.get("paid", 0)))
+	var left := claim_outstanding(cl)
 	cl["status"] = "SETTLED" if left <= 0 else "OPEN"
+	if left <= 0 and not bool(cl.get("settled_credit_applied", false)):
+		var c := _credit("player")
+		c["credit_score"] = clampi(int(c.get("credit_score", 60))
+			+ int(_settlement_cfg.get("credit_score_settled_delta", 4)), 0, 100)
+		credit_profiles["player"] = c
+		cl["settled_credit_applied"] = true
 	claims[claim_id] = cl
 	_refresh_credit_status("player")
 	market_changed.emit()
@@ -1794,7 +1953,8 @@ func settle_contracts(day_index: int = -1) -> Array:
 		c["missed_total"] = int(c.get("missed_total", 0)) + missing
 		c["penalty_total"] = int(c.get("penalty_total", 0)) + paid_penalty
 		c["last_settled_day"] = today
-		_record_contract_day(tid, today, deliver, need, missing, want_penalty, paid_penalty, item)
+		_record_contract_day(tid, today, deliver, need, missing, want_penalty, paid_penalty, item,
+			maxi(0, int(c.get("penalty_per_missing", 0))))
 		if today >= int(c.get("end_day", today)):
 			c["status"] = "COMPLETED" if int(c.get("missed_total", 0)) == 0 else "BREACHED"
 		contracts[tid] = c

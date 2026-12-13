@@ -1,6 +1,19 @@
 {
   "version": 1,
   "note": "长期供货合同模板。单价、日供货量、期限与违约金均为待平衡参数，不是最终设计。",
+  "settlement": {
+    "grace_days": 1,
+    "interest_daily_bps": 50,
+    "dispute_window_days": 2,
+    "dispute_review_days": 1,
+    "recovery_fulfilled_days": 3,
+    "fulfilled_streak_bonus_alf": 12,
+    "credit_score_start": 60,
+    "credit_score_fulfilled_delta": 2,
+    "credit_score_missed_delta": -8,
+    "credit_score_settled_delta": 4,
+    "note": "待平衡参数：宽限期内不计息；逾期按日万分比计息；争议在窗口内冻结计息，复核按缺货件数×单件违约金校验；连续按期达到阈值发履约奖励，奖励从合同商户资金支付。"
+  },
   "templates": [
     {
       "id": "contract_wheat_week",

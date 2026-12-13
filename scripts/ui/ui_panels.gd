@@ -2042,8 +2042,10 @@ func _build_market() -> void:
 	v.add_child(HSeparator.new())
 	v.add_child(_section("合同信用与追偿"))
 	var credit := MarketManager.credit_view("player")
-	v.add_child(_hint("信用状态：%s · 按期 %d 天 / 部分 %d 天 / 违约 %d 天 · 未结 %s" % [
-		String(credit.get("status", "neutral")), int(credit.get("fulfilled_days", 0)),
+	v.add_child(_hint("信用状态：%s · 分数 %d · 连续按期 %d/%d 天 · 按期 %d 天 / 部分 %d 天 / 违约 %d 天 · 未结 %s" % [
+		String(credit.get("status", "neutral")), int(credit.get("credit_score", 0)),
+		int(credit.get("fulfilled_streak", 0)), int(credit.get("recovery_target", 3)),
+		int(credit.get("fulfilled_days", 0)),
 		int(credit.get("partial_days", 0)), int(credit.get("missed_days", 0)),
 		EconomyManager.format_money(int(credit.get("outstanding_alf", 0)))]))
 	v.add_child(_hint(String(credit.get("recovery_hint", ""))))
@@ -2053,12 +2055,24 @@ func _build_market() -> void:
 	for raw_cl in open_claims:
 		var cl: Dictionary = raw_cl
 		var cr := HBoxContainer.new()
-		var left := int(cl.get("amount", 0)) - int(cl.get("paid", 0))
-		var clt := _label("%s · 未结 %s" % [String(cl.get("claim_id", "")), EconomyManager.format_money(left)])
+		var left := MarketManager.claim_outstanding(cl)
+		var cst := String(cl.get("status", ""))
+		var st_txt: String = {"GRACE": "宽限中", "OPEN": "逾期", "DISPUTED": "争议复核"}.get(cst, cst)
+		var clt := _label("%s · %s · 未结 %s · 到期第 %d 天 · 利息 %s" % [
+			String(cl.get("claim_id", "")), st_txt, EconomyManager.format_money(left),
+			int(cl.get("due_day", 0)), EconomyManager.format_money(int(cl.get("interest_alf", 0)))])
 		clt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		cr.add_child(clt)
+		if cst == "DISPUTED":
+			var rb := _btn("复核")
+			rb.pressed.connect(_on_resolve_dispute.bind(String(cl.get("claim_id", ""))))
+			cr.add_child(rb)
+		elif cst == "GRACE" or cst == "OPEN":
+			var db := _btn("争议")
+			db.pressed.connect(_on_dispute_claim.bind(String(cl.get("claim_id", ""))))
+			cr.add_child(db)
 		var pb := _btn("清偿")
-		pb.disabled = int(EconomyManager.money) <= 0
+		pb.disabled = int(EconomyManager.money) <= 0 or cst == "DISPUTED"
 		pb.pressed.connect(_on_pay_claim.bind(String(cl.get("claim_id", ""))))
 		cr.add_child(pb)
 		v.add_child(cr)
@@ -2184,6 +2198,18 @@ func _on_pay_claim(claim_id: String) -> void:
 	var r := MarketManager.pay_claim(claim_id)
 	GameManager.notify(String(r.get("message", "追偿处理失败")))
 	host.call("update_hud")
+	_rebuild()
+
+
+func _on_dispute_claim(claim_id: String) -> void:
+	var r := MarketManager.dispute_claim(claim_id, "玩家在面板提交争议")
+	GameManager.notify(String(r.get("message", "提交争议失败")))
+	_rebuild()
+
+
+func _on_resolve_dispute(claim_id: String) -> void:
+	var r := MarketManager.resolve_dispute(claim_id)
+	GameManager.notify(String(r.get("message", "复核失败")))
 	_rebuild()
 
 
