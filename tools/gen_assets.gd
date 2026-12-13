@@ -144,6 +144,8 @@ func _gen_terrain_season(pal: Dictionary, out_name: String) -> void:
 	_tile_forest(im, 3, 3, pal)
 	_tile_grass(im, 4, 3, 4, pal, 0.05)
 	_tile_grass(im, 5, 3, 3, pal, -0.08)
+	_tile_dirt(im, 6, 3)
+	_tile_stone(im, 7, 3)
 	save(im, out_name)
 
 func _pal(pal: Dictionary, key: String, fallback: Color) -> Color:
@@ -500,9 +502,20 @@ func _draw_fallback_item_icon(im: Image, ox: int, oy: int, key: String, index: i
 			line(im, ox + 16, oy + 10, ox + 16, oy + 7, Color("#5d8c45"))
 			line(im, ox + 16, oy + 11, ox + 11, oy + 9, Color("#5d8c45"))
 		elif crop_id.contains("carrot"):
-			disc(im, ox + 16, oy + 12, 5, Color("#5d8c45"))
-			for n in 8:
-				px(im, ox + 13 + int(n / 3), oy + 16 + n, main.darkened(float(n) * 0.015))
+			line(im, ox + 16, oy + 14, ox + 11, oy + 8, Color("#5d8c45"))
+			line(im, ox + 16, oy + 14, ox + 20, oy + 7, Color("#6e9c4f"))
+			line(im, ox + 16, oy + 14, ox + 16, oy + 6, Color("#5d8c45"))
+			for n in 10:
+				var width := maxi(1, 6 - int(n / 2))
+				rect(im, ox + 16 - int(width / 2), oy + 14 + n, width, 1, main.darkened(float(n) * 0.012))
+		elif crop_id.contains("potato"):
+			disc(im, ox + 11, oy + 19, 5, Color("#9a754d"))
+			disc(im, ox + 19, oy + 19, 5, main)
+			disc(im, ox + 15, oy + 13, 4, main.lightened(0.08))
+			px(im, ox + 10, oy + 18, shade)
+			px(im, ox + 18, oy + 17, shade)
+			line(im, ox + 15, oy + 10, ox + 12, oy + 7, Color("#5d8c45"))
+			line(im, ox + 16, oy + 10, ox + 19, oy + 7, Color("#5d8c45"))
 		else:
 			disc(im, ox + 16, oy + 17, 7, main)
 			disc(im, ox + 13, oy + 14, 3, light)
@@ -574,7 +587,7 @@ func _crop_cell(im: Image, ox: int, oy: int, crop: int, stage: int, info: Dictio
 	var bottom := 30
 	var h: int = [3, 8, 14, 19, 24][stage]
 	# 根影
-	disc(im, ox + cx, oy + bottom, 3, Color(0, 0, 0, 0.10))
+	disc(im, ox + cx, oy + bottom, 5, Color(0, 0, 0, 0.10))
 	if stage == 0:
 		# 种子/芽
 		px(im, ox + cx, oy + bottom - 2, leaf.darkened(0.2))
@@ -770,37 +783,53 @@ func _stump(im: Image, cx: int, cy: int) -> void:
 
 # ---------------------------------------------------------------- buildings
 func _gen_buildings() -> void:
-	var house := new_img(128, 96)
-	_building_box(house, 128, 96, Color("#cbb18c"), Color("#9b4a3f"), true)
+	# Match data/buildings.json footprints exactly; these are functional fallback silhouettes.
+	var house := new_img(160, 128)
+	_building_box(house, 160, 128, Color("#cbb18c"), Color("#9b4a3f"), true)
 	save(house, "building_house.png")
 
-	var wh := new_img(128, 96)
-	_building_box(wh, 128, 96, Color("#b89a74"), Color("#7a4a32"), false)
-	# 大门
-	rect(wh, 40, 52, 48, 40, Color("#8a5b36"))
-	rect(wh, 40, 52, 48, 3, Color("#5f3a22"))
-	for x in range(46, 88, 9):
-		line(wh, x, 55, x, 91, Color("#6d4527"))
-	rect(wh, 62, 52, 3, 40, Color("#5f3a22"))
-	rect(wh, 58, 62, 11, 3, Color("#c9c2b0"))
-	save(wh, "building_warehouse.png")
+	var warehouse := new_img(160, 128)
+	_building_box(warehouse, 160, 128, Color("#b89a74"), Color("#7a4a32"), false)
+	rect(warehouse, 54, 78, 52, 42, Color("#8a5b36"))
+	rect(warehouse, 54, 78, 52, 3, Color("#5f3a22"))
+	for x in range(60, 104, 9):
+		line(warehouse, x, 81, x, 119, Color("#6d4527"))
+	rect(warehouse, 78, 78, 3, 42, Color("#5f3a22"))
+	rect(warehouse, 74, 88, 11, 3, Color("#c9c2b0"))
+	save(warehouse, "building_warehouse.png")
 
-	var shop := new_img(96, 96)
-	_building_box(shop, 96, 96, Color("#d5bd93"), Color("#4e6b8c"), false)
-	# 遮阳篷条纹
+	var shop := new_img(128, 96)
+	_building_box(shop, 128, 96, Color("#d5bd93"), Color("#4e6b8c"), false)
 	for i in 8:
-		var c := Color("#c1503f") if i % 2 == 0 else Color("#e8dfc8")
-		rect(shop, 12 + i * 10, 46, 10, 12, c)
-	rect(shop, 10, 58, 76, 2, Color("#8a6a48"))
-	# 店面窗
+		var stripe := Color("#c1503f") if i % 2 == 0 else Color("#e8dfc8")
+		rect(shop, 12 + i * 13, 46, 13, 12, stripe)
+	rect(shop, 10, 58, 108, 2, Color("#8a6a48"))
 	rect(shop, 22, 66, 20, 16, Color("#7fa8c4"))
 	rect(shop, 54, 66, 20, 16, Color("#7fa8c4"))
 	rect(shop, 22, 66, 20, 2, Color("#5c7f99"))
 	rect(shop, 54, 66, 20, 2, Color("#5c7f99"))
-	# 招牌
-	rect(shop, 30, 30, 36, 12, Color("#f0e2bd"))
-	rect(shop, 30, 30, 36, 1, Color("#9b4a3f"))
+	rect(shop, 30, 30, 68, 12, Color("#f0e2bd"))
+	rect(shop, 30, 30, 68, 1, Color("#9b4a3f"))
 	save(shop, "building_shop.png")
+
+	var workshop := new_img(160, 128)
+	_building_box(workshop, 160, 128, Color("#b5a58a"), Color("#657b67"), false)
+	rect(workshop, 48, 76, 64, 42, Color("#795b3d"))
+	rect(workshop, 50, 78, 60, 4, Color("#b38a58"))
+	rect(workshop, 24, 62, 28, 20, Color("#7899a4"))
+	save(workshop, "building_workshop.png")
+
+	var storage := new_img(128, 96)
+	_building_box(storage, 128, 96, Color("#bba17a"), Color("#8a6844"), false)
+	rect(storage, 48, 60, 32, 30, Color("#805c3b"))
+	rect(storage, 48, 60, 32, 4, Color("#c39b63"))
+	save(storage, "building_storage.png")
+
+	var workroom := new_img(128, 96)
+	_building_box(workroom, 128, 96, Color("#c6b99c"), Color("#7b7661"), false)
+	rect(workroom, 48, 60, 32, 30, Color("#7d9b91"))
+	rect(workroom, 48, 60, 32, 4, Color("#d5c49b"))
+	save(workroom, "building_workroom.png")
 
 func _building_box(im: Image, w: int, h: int, wall: Color, roof: Color, _chimney: bool) -> void:
 	# 地面阴影
@@ -845,7 +874,7 @@ func _gen_player() -> void:
 	save(im, "player.png")
 
 func _player_frame(im: Image, ox: int, oy: int, dir: int, frame: int) -> void:
-	var skin := Color("#e8b891")
+	var skin := Color8(240, 200, 160)
 	var shirt := Color("#3f6f9c")
 	var shirt_d := Color("#345b80")
 	var pants := Color("#4e4034")
@@ -885,8 +914,9 @@ func _player_frame(im: Image, ox: int, oy: int, dir: int, frame: int) -> void:
 	else:
 		rect(im, ox + 8, oy + 18 - bob, 3, 6, shirt)
 		rect(im, ox + 21, oy + 18 - bob, 3, 6, shirt)
-		rect(im, ox + 8, oy + 23 - bob, 3, 2, skin)
-		rect(im, ox + 21, oy + 23 - bob, 3, 2, skin)
+		if dir == 0:
+			rect(im, ox + 8, oy + 23 - bob, 3, 2, skin)
+			rect(im, ox + 21, oy + 23 - bob, 3, 2, skin)
 	# 头
 	rect(im, ox + 12, oy + 9 - bob, 8, 8, skin)
 	if dir == 0:
@@ -1079,12 +1109,9 @@ func _interior_tile(im: Image, ox: int, oy: int, name: String) -> void:
 # ---------------------------------------------------------------- ui
 func _gen_ui() -> void:
 	var panel := new_img(48, 48)
-	rect(panel, 0, 0, 48, 48, Color("#efe1c4"))
-	rect(panel, 0, 0, 48, 48, Color("#c9ab7d"))
-	rect(panel, 3, 3, 42, 42, Color("#f4e9d2"))
-	rect(panel, 3, 3, 42, 1, Color("#fdf7e8"))
-	rect(panel, 4, 4, 40, 40, Color("#f4e9d2"))
-	rect(panel, 3, 3, 42, 42, Color("#e6d6b6"))
+	rect(panel, 0, 0, 48, 48, Color("#49392b"))
+	rect(panel, 2, 2, 44, 44, Color("#9a7548"))
+	rect(panel, 3, 3, 42, 42, Color("#b58b58"))
 	rect(panel, 4, 4, 40, 40, Color("#f7eedb"))
 	rect(panel, 4, 4, 40, 1, Color("#fffcf2"))
 	rect(panel, 4, 43, 40, 1, Color("#ddc9a4"))
