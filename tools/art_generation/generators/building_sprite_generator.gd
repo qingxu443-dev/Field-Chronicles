@@ -30,6 +30,18 @@ static func generate(profile: Dictionary, recipe: Dictionary) -> Dictionary:
 	var glass := Color("#A9D8D0")
 	var highlight := Color(String(palette.get("highlight", "#E8CC72")))
 	var shadow := Color(String(palette.get("shadow", "#3B3329")))
+	var outline_mode := String(profile.get("outline_mode", "soft_dark"))
+	var contrast := String(profile.get("contrast", "medium"))
+	var shading_steps := clampi(int(profile.get("shading_steps", 3)), 2, 4)
+	if outline_mode == "none":
+		shadow = shadow.lerp(wood, 0.58)
+	elif outline_mode == "selective":
+		shadow = shadow.lerp(wood, 0.24)
+	var contrast_shift := 0.035 if contrast == "low" else (0.12 if contrast == "high" else 0.07)
+	wood = wood.darkened(contrast_shift * 0.35)
+	stone = stone.darkened(contrast_shift * 0.2)
+	glass = glass.lightened(contrast_shift * 0.25)
+	highlight = highlight.lightened(0.04 * float(shading_steps - 2))
 	var image := Image.create(width, height, false, Image.FORMAT_RGBA8)
 	image.fill(Color(0, 0, 0, 0))
 	match asset_type:
