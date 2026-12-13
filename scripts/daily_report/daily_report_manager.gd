@@ -177,6 +177,9 @@ func _quote_entries(market: Node, report_day_index: int) -> Array:
 			if entry is Dictionary and int(entry.get("day_index", -1)) in [report_day_index - 1, report_day_index]:
 				var copy: Dictionary = (entry as Dictionary).duplicate(true)
 				copy["item_id"] = String(item_id)
+				var shop_id := String(copy.get("shop_id", ""))
+				if shop_id != "" and market.has_method("shop_label"):
+					copy["shop_name"] = String(market.call("shop_label", shop_id))
 				out.append(copy)
 	return out
 
