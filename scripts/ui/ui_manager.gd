@@ -331,7 +331,7 @@ func update_hud() -> void:
 		return
 	date_label.text = TimeManager.get_date_string()
 	clock_label.text = TimeManager.get_clock_string()
-	weather_label.text = WeatherManager.get_summary()
+	weather_label.text = WeatherManager.get_display_summary()
 	money_label.text = EconomyManager.format_money()
 	speed_button.text = TimeManager.get_speed_name()
 

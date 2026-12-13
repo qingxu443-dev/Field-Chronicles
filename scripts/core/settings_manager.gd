@@ -31,6 +31,9 @@ const REGISTRY := [
 		"type": "bool", "default": false, "platform": "desktop"},
 	{"id": "display.reduced_motion", "cat": "画面", "name": "减少动态效果", "desc": "关闭非必要动画与闪烁",
 		"type": "bool", "default": false, "platform": "all"},
+	{"id": "visual.weather_quality", "cat": "画面", "name": "天气粒子质量", "desc": "雨雪、雾与水花的粒子数量；低档更省电，高档更密",
+		"type": "int", "default": 1, "min": 0, "max": 2, "step": 1, "platform": "all",
+		"options": ["低", "中", "高"]},
 	{"id": "controls.touch_mode", "cat": "操作", "name": "触屏操作", "desc": "显示屏幕方向键与操作按钮",
 		"type": "bool", "default": false, "platform": "all"},
 	{"id": "gameplay.confirm_destructive", "cat": "游戏体验", "name": "危险操作二次确认", "desc": "删除、覆盖存档等操作需要再次确认",
@@ -39,6 +42,8 @@ const REGISTRY := [
 		"type": "bool", "default": false, "platform": "all"},
 	{"id": "accessibility.high_contrast", "cat": "辅助功能", "name": "高对比度", "desc": "提高文字与背景对比",
 		"type": "bool", "default": false, "platform": "all"},
+	{"id": "accessibility.weather_flash", "cat": "辅助功能", "name": "雷暴闪光", "desc": "关闭后雷暴只打雷不闪屏，降低光敏刺激",
+		"type": "bool", "default": true, "platform": "all"},
 ]
 
 var config_path: String = DEFAULT_PATH

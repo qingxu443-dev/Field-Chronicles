@@ -1,5 +1,5 @@
 {
-  "version": 2,
+  "version": 3,
   "menu": {
     "music_track_id": "music.menu",
     "ambience_layers": [],
@@ -12,7 +12,8 @@
       "amb.spring_day"
     ],
     "weather_overlay": {
-      "rain": "amb.rain"
+      "rain": "amb.rain",
+      "wind": "amb.wind"
     },
     "fade_in_seconds": 1.5,
     "fade_out_seconds": 1.5
@@ -23,7 +24,8 @@
       "amb.forest_night"
     ],
     "weather_overlay": {
-      "rain": "amb.rain"
+      "rain": "amb.rain",
+      "wind": "amb.wind"
     },
     "fade_in_seconds": 2.0,
     "fade_out_seconds": 1.5
@@ -34,7 +36,8 @@
       "amb.wind"
     ],
     "weather_overlay": {
-      "rain": "amb.rain"
+      "rain": "amb.rain",
+      "wind": "amb.wind"
     },
     "fade_in_seconds": 2.0,
     "fade_out_seconds": 1.5

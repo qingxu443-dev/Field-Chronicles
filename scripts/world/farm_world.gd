@@ -57,13 +57,19 @@ const OBJ_CELL := 64      # objects.png 大格尺寸（2×2 瓦片）
 const OBJ_COLS := 6
 const CROP_ROWS := 6      # crops.png 阶段行数（0-5）
 
+const WEATHER_VISUAL := preload("res://scripts/world/weather_visual.gd")
+
 var terrain: TileMapLayer
 var soil_layer: TileMapLayer
 var decor: TileMapLayer
 var entities: Node2D
 var light: CanvasModulate
+## 天气表现层（只读天气，画在世界层，自然被 UI 盖住）
+var weather_visual: Node2D
 
 var _crop_sprites: Dictionary = {}
+var _wind_accum: float = 0.0
+var _wind_phase: float = 0.0
 ## 已长出来的树石：[{cell, kind, node}]，采集/清障时就地删除并记入 WorldObjectManager
 var _object_nodes: Array = []
 var _terrain_tex: Texture2D = null
@@ -97,6 +103,9 @@ func _ready() -> void:
 	light = CanvasModulate.new()
 	light.name = "DayNight"
 	add_child(light)
+	weather_visual = WEATHER_VISUAL.new()
+	weather_visual.name = "WeatherVisual"
+	add_child(weather_visual)
 	WorldManager.farm_world = self
 	GameManager.world = self
 	set_process(true)
@@ -104,7 +113,8 @@ func _ready() -> void:
 
 ## 室外环境光：纯函数，便于测试与调参。
 ## 白天保持纯白（不再叠灰蓝，避免整屏发闷）；清晨/傍晚用暖色过渡，夜里才偏冷蓝。
-static func ambient_light_color(hour: float, raining: bool) -> Color:
+## weather 传 -1 时退回旧行为（只看 raining），传具体天气则按阴/雨/雷分层压暗。
+static func ambient_light_color(hour: float, raining: bool, weather: int = -1) -> Color:
 	var day := Color(1, 1, 1)
 	var warm := Color(1.0, 0.86, 0.72)   # 晨昏暖光
 	var night := Color(0.46, 0.52, 0.74)
@@ -123,15 +133,51 @@ static func ambient_light_color(hour: float, raining: bool) -> Color:
 		c = warm.lerp(night, (hour - 20.0) / 2.0)
 	else:
 		c = night
-	if raining:
-		c = c.darkened(0.05)
+	if weather < 0:
+		if raining:
+			c = c.darkened(0.05)
+		return c
+	match int(weather):
+		WeatherManager.Kind.CLOUDY:
+			c = c.darkened(0.06)
+		WeatherManager.Kind.RAIN:
+			c = c.darkened(0.08)
+		WeatherManager.Kind.STORM:
+			c = c.darkened(0.14)
 	return c
 
 
 func _process(_delta: float) -> void:
 	if light == null:
 		return
-	light.color = ambient_light_color(TimeManager.get_hour_float(), WeatherManager.is_raining())
+	light.color = ambient_light_color(TimeManager.get_hour_float(), WeatherManager.is_raining(),
+		int(WeatherManager.weather))
+	_apply_wind_visual(_delta)
+
+
+## 风：只动装饰与作物贴图的偏移，不动碰撞、不动逻辑坐标。
+## 每 0.12 秒更新一次，避免亚像素抖动把像素边缘搅糊。
+func _apply_wind_visual(delta: float) -> void:
+	if weather_visual == null:
+		return
+	var strength := float(weather_visual.call("wind_strength_now"))
+	_wind_accum += delta
+	if _wind_accum < 0.12:
+		return
+	_wind_accum = 0.0
+	_wind_phase += 0.35
+	var conf: Dictionary = weather_visual.get("cfg")
+	var sway_px: float = float((conf.get("wind", {}) as Dictionary).get("sway_px", 1.0))
+	var amp: float = 0.0 if strength < 0.02 else sway_px * clampf(strength * 1.4, 0.0, 1.0)
+	var shift: float = roundf(sin(_wind_phase) * amp)
+	if decor != null:
+		decor.position = Vector2(shift, 0)
+	for cell in _crop_sprites.keys():
+		var s: Sprite2D = _crop_sprites[cell]
+		if s == null or not is_instance_valid(s):
+			continue
+		var c: Vector2i = cell as Vector2i
+		s.offset = Vector2(roundf(sin(_wind_phase + float(c.x) * 0.6) * amp), 0)
 
 
 # ---------------------------------------------------------------- 构建

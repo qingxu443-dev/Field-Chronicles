@@ -304,6 +304,22 @@ func _setup_demo() -> void:
 	if _has_arg("--storm"):
 		WeatherManager.weather = WeatherManager.Kind.STORM
 		WeatherManager.weather_changed.emit()
+	# 天气视觉机位：--weather=sunny|cloudy|rain|storm、--snow 强制低温改雪、--wq=0|1|2 质量档
+	var wq := _arg_value("--wq")
+	if wq != "":
+		SettingsManager.set_value("visual.weather_quality", int(wq), false)
+		SettingsManager.setting_changed.emit("visual.weather_quality", int(wq))
+	var warg := _arg_value("--weather")
+	if warg != "":
+		var table := {"sunny": WeatherManager.Kind.SUNNY, "cloudy": WeatherManager.Kind.CLOUDY,
+			"rain": WeatherManager.Kind.RAIN, "storm": WeatherManager.Kind.STORM}
+		var kind: int = int(table.get(warg, WeatherManager.Kind.SUNNY))
+		WeatherManager.weather = kind
+		WeatherManager.weather_changed.emit()
+	if _has_arg("--snow"):
+		WeatherManager.weather = WeatherManager.Kind.RAIN
+		WeatherManager.base_temp = -3.0
+		WeatherManager.weather_changed.emit()
 	# 季节机位：--spring / --summer / --autumn / --winter 取四季地表
 	for pair in [["--spring", 0], ["--summer", 1], ["--autumn", 2], ["--winter", 3]]:
 		if _has_arg(String(pair[0])):
@@ -497,7 +513,22 @@ func _apply_camera(inside: bool) -> void:
 
 
 func _has_arg(flag: String) -> bool:
-	return OS.get_cmdline_user_args().has(flag) or OS.get_cmdline_args().has(flag)
+	if OS.get_cmdline_user_args().has(flag) or OS.get_cmdline_args().has(flag):
+		return true
+	# 支持 --key=value 形式
+	for a in OS.get_cmdline_user_args() + OS.get_cmdline_args():
+		if String(a).begins_with(flag + "="):
+			return true
+	return false
+
+
+## 读取 --key=value 的右值；没有则返回空串
+func _arg_value(flag: String) -> String:
+	for a in OS.get_cmdline_user_args() + OS.get_cmdline_args():
+		var s := String(a)
+		if s.begins_with(flag + "="):
+			return s.substr(flag.length() + 1)
+	return ""
 
 
 ## 调试：进屋 → 出屋 走一遍并打印状态，用于无界面回归（--demo --inout）

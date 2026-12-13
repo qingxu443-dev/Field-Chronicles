@@ -68,6 +68,27 @@ func get_summary() -> String:
 	return "%s %d°C" % [get_weather_name(), int(round(get_temperature()))]
 
 
+## 表现层用的显示名：低温降雨在画面上已经按雪表现，HUD 也跟着说"雪"，
+## 但返回值只用于显示，不改变 weather 枚举本身（模型层仍只有四种天气）。
+func get_display_name() -> String:
+	if not is_raining():
+		return get_weather_name()
+	var cfg: Dictionary = {}
+	var f := FileAccess.open("res://data/weather_visual.json", FileAccess.READ)
+	if f != null:
+		var parsed: Variant = JSON.parse_string(f.get_as_text())
+		if typeof(parsed) == TYPE_DICTIONARY:
+			cfg = parsed
+	var threshold := float(cfg.get("snow_below_c", 1.0))
+	if get_temperature() <= threshold:
+		return "雪" if weather == Kind.RAIN else "雷雪"
+	return get_weather_name()
+
+
+func get_display_summary() -> String:
+	return "%s %d°C" % [get_display_name(), int(round(get_temperature()))]
+
+
 func serialize() -> Dictionary:
 	return {"weather": weather, "base_temp": base_temp}
 

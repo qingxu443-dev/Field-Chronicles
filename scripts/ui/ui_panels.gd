@@ -1741,7 +1741,8 @@ func _setting_row(def: Dictionary) -> Control:
 		if String(def.get("note", "")) != "":
 			row.add_child(_hint(String(def.get("note", ""))))
 		return row
-	if kind == "float":
+	# float 滑杆；int 也走滑杆（step=1，档位可带文字选项），不再被误渲染成开关
+	if kind == "float" or kind == "int":
 		var val := _label(_fmt_setting(id), 15)
 		val.custom_minimum_size = Vector2(52, 0)
 		head.add_child(val)
@@ -1749,15 +1750,22 @@ func _setting_row(def: Dictionary) -> Control:
 		var slider := HSlider.new()
 		slider.min_value = float(def.get("min", 0.0))
 		slider.max_value = float(def.get("max", 1.0))
-		slider.step = float(def.get("step", 0.01))
-		slider.value = SettingsManager.get_float(id)
+		slider.step = 1.0 if kind == "int" else float(def.get("step", 0.01))
+		slider.value = float(SettingsManager.get_value(id))
 		slider.custom_minimum_size = Vector2(0, 26)
 		slider.value_changed.connect(func(x: float):
-			SettingsManager.set_value(id, x, true)
+			if kind == "int":
+				SettingsManager.set_value(id, int(round(x)), true)
+			else:
+				SettingsManager.set_value(id, x, true)
 			val.text = _fmt_setting(id))
 		slider.drag_ended.connect(func(_changed: bool):
 			SettingsManager.save_settings())
 		row.add_child(slider)
+		if kind == "int":
+			var opts: Array = def.get("options", [])
+			if not opts.is_empty():
+				row.add_child(_hint("档位：%s" % " / ".join(opts.map(func(o: Variant) -> String: return String(o)))))
 	else:
 		var cb := CheckButton.new()
 		cb.button_pressed = SettingsManager.get_bool(id)
@@ -1799,6 +1807,13 @@ func _empty_state(headline: String, detail: String) -> Control:
 
 
 func _fmt_setting(id: String) -> String:
+	var d := SettingsManager.def_of(id)
+	if String(d.get("type", "")) == "int":
+		var opts: Array = d.get("options", [])
+		var v := int(SettingsManager.get_value(id))
+		if not opts.is_empty():
+			return String(opts[clampi(v, 0, opts.size() - 1)])
+		return str(v)
 	return "%d%%" % int(round(SettingsManager.get_float(id) * 100.0))
 
 

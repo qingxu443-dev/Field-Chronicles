@@ -297,14 +297,19 @@ func set_ambience(profile_id: String, fade_seconds: float = 2.0) -> bool:
 		return false
 	if profile_id == current_profile:
 		return true
-	var layers: Array = prof.get("ambience_layers", [])
-	var overlay := ""
+	var layers: Array = (prof.get("ambience_layers", []) as Array).duplicate()
+	var overlays: Array = []
 	var weather := int(WeatherManager.weather)
+	var wov: Dictionary = prof.get("weather_overlay", {})
 	if weather >= WeatherManager.Kind.RAIN:
-		overlay = String((prof.get("weather_overlay", {}) as Dictionary).get("rain", ""))
-	if overlay != "":
-		layers = layers.duplicate()
-		layers.append(overlay)
+		overlays.append(String(wov.get("rain", "")))
+	# 雷暴额外叠一层风（雨声之外多一层环境压力），素材缺失时自动跳过
+	if weather >= WeatherManager.Kind.STORM:
+		overlays.append(String(wov.get("wind", "")))
+	for ov in overlays:
+		var oid := String(ov)
+		if oid != "" and not layers.has(oid):
+			layers.append(oid)
 	var wanted: Array = []
 	for l in layers:
 		var e: Dictionary = entries.get(String(l), {})

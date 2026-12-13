@@ -1,0 +1,56 @@
+{
+  "version": 1,
+  "note": "天气视觉参数（纯表现层）。这里的数值都是待平衡参数：只影响观感与性能，不参与任何土壤/作物/经济结算。改这里不需要动脚本。",
+  "snow_below_c": 1.0,
+  "quality": {
+    "0": {"rain_mult": 0.45, "snow_mult": 0.45, "splash_mult": 0.4, "fog_mult": 0.5, "veil_mult": 0.5, "max_particles": 260},
+    "1": {"rain_mult": 1.0, "snow_mult": 1.0, "splash_mult": 1.0, "fog_mult": 1.0, "veil_mult": 1.0, "max_particles": 620},
+    "2": {"rain_mult": 1.35, "snow_mult": 1.3, "splash_mult": 1.3, "fog_mult": 1.15, "veil_mult": 1.2, "max_particles": 900}
+  },
+  "rain": {
+    "base_amount": 520,
+    "tier_scale": [0.0, 0.45, 0.75, 1.0],
+    "speed": [480, 860],
+    "angle_deg": 14,
+    "spread": 6,
+    "lifetime": 1.2
+  },
+  "splash": {
+    "base_rate": 160,
+    "tier_scale": [0.0, 0.4, 0.75, 1.0],
+    "lifetime": 0.42,
+    "velocity": [12, 42]
+  },
+  "snow": {
+    "base_amount": 420,
+    "tier_scale": [0.0, 0.5, 0.85, 1.15],
+    "speed": [45, 120],
+    "angle_deg": 8,
+    "drift": 18.0,
+    "lifetime": 6.5
+  },
+  "fog": {
+    "levels": [0.0, 0.38, 0.42, 0.48],
+    "dawn_bonus": 0.0,
+    "drift_speed": 7.0,
+    "far_alpha": 0.55
+  },
+  "veil": {
+    "levels": [0.0, 0.05, 0.09, 0.20],
+    "color": [0.62, 0.70, 0.82]
+  },
+  "wind": {
+    "levels": [0.05, 0.15, 0.45, 0.85],
+    "sway_px": 1.0,
+    "dir": 1.0
+  },
+  "lightning": {
+    "interval_min": 4.0,
+    "interval_max": 11.0,
+    "peak": 0.5,
+    "hold": 0.09,
+    "afterglow": 0.26,
+    "thunder_sfx": "sfx.weather.thunder",
+    "thunder_delay": 0.35
+  }
+}
