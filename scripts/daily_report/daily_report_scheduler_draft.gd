@@ -51,6 +51,8 @@ func enqueue_day_settled(
 	snapshot_provider: Callable,
 	persist_callback: Callable
 ) -> Dictionary:
+	if _is_processing:
+		return _result(false, "already_processing")
 	if new_day_index <= 0:
 		return _result(true, "no_completed_day")
 	if generated_at_world_minutes < 0:
@@ -92,15 +94,18 @@ func process_one_batch(max_items: int = 16) -> Dictionary:
 		return _failed_result(_last_error if _last_error != "" else "retry_required")
 	if not has_pending_work():
 		return _result(true, "idle")
+	_is_processing = true
 	if not _processor.is_busy():
 		var supplied: Variant = _snapshot_provider.call(_next_day_index)
 		if not supplied is Dictionary or not bool(supplied.get("ok", false)):
 			_last_error = String(supplied.get("reason", "snapshot_failed")) if supplied is Dictionary else "snapshot_failed"
 			_awaiting_retry = true
+			_is_processing = false
 			return _failed_result(_last_error)
 		if not supplied.get("snapshots", null) is Dictionary:
 			_last_error = "invalid_snapshot_payload"
 			_awaiting_retry = true
+			_is_processing = false
 			return _failed_result(_last_error)
 		_active_day_index = _next_day_index
 		_active_persist_callback = _persist_callback
@@ -116,9 +121,9 @@ func process_one_batch(max_items: int = 16) -> Dictionary:
 			_active_persist_callback = Callable()
 			_last_error = String(started.get("reason", "processor_begin_failed"))
 			_awaiting_retry = true
+			_is_processing = false
 			return _failed_result(_last_error)
 
-	_is_processing = true
 	var step_result := _processor.process_one_step(max_items)
 	_is_processing = false
 	if not bool(step_result.get("ok", false)):
@@ -186,6 +191,8 @@ func _persist_active_payload(payload: Dictionary) -> Dictionary:
 
 
 func retry() -> Dictionary:
+	if _is_processing:
+		return _result(false, "already_processing")
 	if not _awaiting_retry:
 		return _result(false, "nothing_to_retry")
 	if _processor.is_busy() and _active_day_index >= 0:
@@ -202,6 +209,8 @@ func process_one_step(max_items: int = 16) -> Dictionary:
 
 
 func cancel_current_day() -> Dictionary:
+	if _is_processing:
+		return _result(false, "already_processing")
 	if not _processor.is_busy() or _active_day_index < 0:
 		return _result(false, "no_active_day")
 	var cancelled := _processor.cancel()
