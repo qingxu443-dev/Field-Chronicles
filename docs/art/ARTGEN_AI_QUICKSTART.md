@@ -1,6 +1,6 @@
 # ARTGEN：AI 美术生成工具快速使用说明
 
-> 当前状态：P1.1 独立开发分支。本文描述仓库中已经存在的工具，不把规划中的能力写成已实现功能。
+> 当前状态：ARTGEN P1.3 开发阶段。本文描述仓库中已经存在的工具，不把规划中的能力写成已实现功能。
 
 ## 1. 能力边界
 
@@ -78,13 +78,13 @@ godot --headless --path . -s tools/art_generation/artgen_runner.gd -- --help
 godot --path . res://tools/art_generation/artgen_preview_board.tscn
 ```
 
-当前预览板主要用于检查项目既有图集与水设施占位素材；它不是完整的 ARTGEN 图像编辑器，也不会自动将预览图替换进游戏。
+当前预览板可检查生成的四季地形图集和三种建筑概念图；它不是完整的 ARTGEN 图像编辑器，也不会自动将预览图替换进游戏。
 
 ## 6. 配置修改规则
 
 ### Profile：风格配置
 
-Profile 定义基础格尺寸、调色板、轮廓模式、对比度、阴影层数、纹理密度、像素簇尺度和四季颜色覆盖。
+Profile 定义基础格尺寸、调色板、轮廓模式、对比度、阴影层数、纹理密度、像素簇尺度和四季颜色覆盖。生成器应通过 `tools/art_generation/core/artgen_profile.gd` 读取这些数据，不要各自重新解释字段。
 
 编辑时：
 - 保持 JSON 格式有效。
@@ -101,9 +101,13 @@ Recipe 定义生成器 ID/版本、关联 Profile、固定随机种子、参数�
 - 输出目录必须位于 `res://artgen_preview/` 下。
 - 输出文件名使用小写字母、数字、下划线，并以 `.png` 结尾。
 - 不要把输出目录改成 `res://art/`。预览生成与正式游戏资源替换必须是两个独立步骤。
-- 生成器 ID 必须已在 `artgen_runner.gd` 的 allowlist 中注册。
+- 生成器 ID 必须已在 `artgen_runner.gd` 中注册。Recipe 的 `profile_id` 必须与 Runner 实际加载的 Profile ID 完全一致。
 
-## 7. AI 标准工作流程
+## 7. Profile 版本与迁移策略
+
+当前支持 Profile `schema_version: 1`。未知版本会被拒绝，不会自动降级或静默迁移。若要引入 v2，必须新增显式迁移函数、保留 v1 测试样本，并验证迁移后的字段和颜色结果；不能直接把版本号改掉。
+
+## 8. AI 标准工作流程
 
 1. 阅读本说明、目标图集的现有 manifest、对应 Profile / Recipe，以及游戏中引用该图集的代码。
 2. 明确目标尺寸、格数、透明背景规则、图集坐标、风格和用途。
@@ -114,7 +118,7 @@ Recipe 定义生成器 ID/版本、关联 Profile、固定随机种子、参数�
 7. 若需要进入正式游戏，先提出独立的资源接入变更：更新正式图集、manifest、引用坐标和回归测试；不得把预览目录直接复制覆盖正式资源。
 8. 汇报变更文件、命令、测试结果、预览路径和仍未解决的问题。
 
-## 8. 常用验证命令
+## 9. 常用验证命令
 
 ```bash
 godot --headless --path . -s tests/test_artgen_config.gd
@@ -123,13 +127,14 @@ godot --headless --path . -s tests/test_artgen_runner.gd
 
 CI 还会执行默认 Recipe、预览板冒烟和 Windows/Linux 相关检查。CI 通过只代表自动化检查通过，不代表已完成 Windows 编辑器 GUI 或 Android 真机验收。
 
-## 9. 可直接交给 AI 的任务提示词
+## 10. 可直接交给 AI 的任务提示词
 
 > 请使用 Field Chronicles 仓库中的 ARTGEN 工具链完成指定美术任务。先阅读 `docs/art/ARTGEN_AI_QUICKSTART.md`、现有 asset manifest、Profile、Recipe 和目标图集的代码引用。不要另起一套互不兼容的绘图脚本。先在 `artgen_preview/` 生成预览，保持固定 seed，验证尺寸、透明度、manifest 与重复生成一致性，并打开预览场景检查视觉效果。未经单独授权，不要覆盖 `art/` 正式图集，不要修改主线，不要把未实现的生成器能力写成已完成。最终汇报改动、测试证据、预览位置和限制。
 
-## 10. 当前明确限制
+## 11. 当前明确限制
 
-- Recipe runner 当前注册 `terrain_atlas` 与 `building_sprite`。\n- `building_sprite` 仅生成温室、地窖盖板、门廊/阳台的独立概念图；不是完整建筑组件，也未验证正式游戏的锚点、碰撞、遮挡层级、动画或图集坐标。
+- Recipe runner 当前注册 `terrain_atlas` 与 `building_sprite`。
+- Profile 的统一读取模型为 `tools/art_generation/core/artgen_profile.gd`；当前只支持 schema v1，暂不提供自动迁移。\n- `building_sprite` 仅生成温室、地窖盖板、门廊/阳台的独立概念图；不是完整建筑组件，也未验证正式游戏的锚点、碰撞、遮挡层级、动画或图集坐标。
 - 风格参数目前已接入地形生成器，但其视觉效果仍需人工审美验收；配置项生效不等于已经达到正式美术质量。
 - 地形生成器当前会消费轮廓模式、对比度、明暗强度档位、纹理密度和像素簇尺度；有效风格参数也会写入 manifest。不同生成器未来可以逐步扩展同一套 Profile 约定。
 - 预览板是检查场景，不是可视化图层编辑器。
