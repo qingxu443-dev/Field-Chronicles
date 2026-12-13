@@ -128,9 +128,12 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Continue'
-          & '.tools\godot.exe' --headless --path . --quit-after 240 *> windows-boot.log
-          $code = $LASTEXITCODE
-          Get-Content windows-boot.log
+          $exe = (Resolve-Path '.tools\godot.exe').Path
+          $args = @('--headless', '--path', '.', '--quit-after', '240')
+          $p = Start-Process -FilePath $exe -ArgumentList $args -Wait -PassThru -NoNewWindow -RedirectStandardOutput 'windows-boot.log' -RedirectStandardError 'windows-boot.err'
+          $code = $p.ExitCode
+          Get-Content windows-boot.log -ErrorAction SilentlyContinue
+          Get-Content windows-boot.err -ErrorAction SilentlyContinue
           if ($code -ne 0) { throw "Windows 启动冒烟失败，退出码 $code" }
           if (Select-String -Path windows-boot.log -Pattern 'SCRIPT ERROR|Parse Error|Failed to load') { throw 'Windows 启动日志包含脚本/解析/加载错误' }
 
@@ -140,9 +143,10 @@ jobs:
           $ErrorActionPreference = 'Continue'
           $suites = @('test_household','test_contract','test_production_chain','test_economy_simulation','test_market','test_market_multi_shop','ui_smoke')
           $failed = @()
+          $exe = (Resolve-Path '.tools\godot.exe').Path
           foreach ($s in $suites) {
-            & '.tools\godot.exe' --headless --path . "res://tests/$s.tscn" *> "$s-windows.log"
-            $code = $LASTEXITCODE
+            $p = Start-Process -FilePath $exe -ArgumentList @('--headless', '--path', '.', "res://tests/$s.tscn") -Wait -PassThru -NoNewWindow -RedirectStandardOutput "$s-windows.log" -RedirectStandardError "$s-windows.err"
+            $code = $p.ExitCode
             Get-Content "$s-windows.log" | Select-String -Pattern '通过|FAIL|SCRIPT ERROR|Parse Error'
             if ($code -ne 0) { $failed += $s }
           }
@@ -155,5 +159,7 @@ jobs:
           name: windows-logs
           path: |
             windows-boot.log
+            windows-boot.err
             *-windows.log
+            *-windows.err
           if-no-files-found: ignore
