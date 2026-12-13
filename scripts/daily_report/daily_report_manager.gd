@@ -99,6 +99,7 @@ func _on_day_settled(new_day_index: int) -> void:
 	_pending_jobs.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		return int(a.get("day_index", -1)) < int(b.get("day_index", -1))
 	)
+	reports_changed.emit()
 	# SaveManager 在 day_started 阶段已排入 call_deferred 自动存档；
 	# day_settled 在同一调用栈中发出，因此 deferred 保存会包含本次冻结的 pending job。
 
