@@ -395,3 +395,11 @@
 - 暂停 / 阻塞式 UI 冻结：面板打开（`GameManager.paused` 或 `is_ui_blocking()`）时 `_process` 直接清空累积器并返回，关闭后按原倍速继续，不补算冻结时长。
 - Android 生命周期：`main.gd::_notification` 接 `NOTIFICATION_APPLICATION_PAUSED/RESUMED`，`TimeManager.set_suspended()` 在挂起与恢复时都清零累积器，后台时长一律不计。
 - 回归（0 失败）：runner 166（新增 14 条 P0 断言）、save_safety 80、save_transfer 34、household 24、environment 81、simulation_batch_time 19、market 125。
+
+## 第十五阶段：P1 数据契约冻结（2026-12-13）
+
+计划里写的"存档 v13"已被历史实现超过：`SaveManager.SAVE_VERSION` 当前为 15，且 `batches`、`kitchen`、`crafting` 三块都已在档，因此 P1 实际只剩"把隐式约定写成可执行契约"：
+
+- 新增 `docs/spec/data_contract_v1.md`：ID 空间表（作物裸 id / `seed_*` / `crop_*` / `tool_*` / `food_*` / 建筑裸 id）、批次结构、7 个设施端口、统一时间入口、v15 存档块清单、四条已知缺口归属。
+- 新增 `tests/test_datacontract.tscn`（35 条断言，0 失败）：9 份数据 JSON 可解析；各域 id 唯一；11 种作物的 `seed_/crop_` 物品可解析；4 把工具带 `action_id` 且登记进物品表；15 个建筑尺寸与交互动作合法；7 个端口设施定义完整；10 个容器 slots 合法；8 道厨房配方 / 7 道工坊配方 / 8 个建造项目 / 6 条订单引用全部可解析；时间只由 `TimeManager` 写、倍速三档、单帧上限 480；存档必需块与三套队列块在档。
+- 过程中纠正了两处自拟假设：带端口设施是 7 个（端口条目 16 条），建造项目 category 实际四种（house/building/farm/workshop）。
