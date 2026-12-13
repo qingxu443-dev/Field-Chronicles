@@ -15,6 +15,7 @@ func _initialize() -> void:
 	_test_multi_day_work_is_split()
 	_test_pause_and_resume()
 	_test_failure_keeps_current_day_for_retry()
+	_test_persist_failure_keeps_current_day()
 	_test_new_settlement_extends_queue()
 	_test_duplicate_enqueue_is_safe()
 	_test_restore_clears_pending_queue()
@@ -165,3 +166,17 @@ func _test_invalid_arguments() -> void:
 	_check("negative generation time is rejected", not bool(bad_time.ok) and String(bad_time.reason) == "invalid_generated_time")
 	var bad_callbacks := scheduler.enqueue_day_settled(2, 100, Callable(), Callable())
 	_check("invalid callbacks are rejected", not bool(bad_callbacks.ok) and String(bad_callbacks.reason) == "invalid_callback")
+
+
+func _test_persist_failure_keeps_current_day() -> void:
+	_reset()
+	var scheduler = _new_scheduler()
+	_enqueue(scheduler, 3)
+	var first := scheduler.process_one_batch()
+	persist_fail_day = 1
+	var failed_result := scheduler.process_one_batch()
+	_check("persist failure is reported for current date", bool(first.ok) and not bool(failed_result.ok) and int(failed_result.failed_day_index) == 1)
+	_check("persist failure does not advance scheduler cursor", int(scheduler.get_status().next_day_index) == 1)
+	persist_fail_day = -1
+	var retry := scheduler.process_one_batch()
+	_check("persist failure can retry without repeating earlier date", bool(retry.ok) and int(retry.processed_day_index) == 1 and persist_calls == [0, 1, 1])
