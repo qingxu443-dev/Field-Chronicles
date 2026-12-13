@@ -459,6 +459,13 @@ func _setup_demo() -> void:
 		hud.call("open_panel", "codex")
 	if _has_arg("--ui-settings"):
 		hud.call("open_panel", "settings")
+	# 触屏瞄准框验收：--aim=12,14 模拟"点了一下这一格"
+	var aim_arg := _arg_value("--aim")
+	if aim_arg != "":
+		var parts := aim_arg.split(",")
+		if parts.size() == 2:
+			player.call("_set_aim", Vector2i(int(parts[0]), int(parts[1])))
+			player.call("set", "_aim_ms", Time.get_ticks_msec())
 	if _has_arg("--ui-expand"):
 		hud.call("open_panel", "expand")
 	if _has_arg("--ui-craft"):

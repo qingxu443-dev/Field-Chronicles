@@ -75,6 +75,7 @@ func _build_nodes() -> void:
 
 func _physics_process(delta: float) -> void:
 	use_cooldown = maxf(0.0, use_cooldown - delta)
+	_tick_aim()
 	_tick_pump_hold()
 	if not GameManager.can_player_act():
 		velocity = Vector2.ZERO
@@ -223,6 +224,7 @@ func _target_cell() -> Vector2i:
 				and WorldManager.cell_to_world(_aim_cell).distance_to(global_position) <= TOOL_USE_DISTANCE:
 			return _aim_cell
 		_aim_valid = false
+		queue_redraw()
 	return WorldManager.world_to_cell(global_position) + _facing_offset()
 
 
@@ -238,8 +240,32 @@ func aim_at_mouse() -> bool:
 	return false
 
 
+func _tick_aim() -> void:
+	if not _aim_valid:
+		return
+	if Time.get_ticks_msec() - _aim_ms > AIM_HOLD_MS:
+		_aim_valid = false
+		queue_redraw()
+		return
+	# 玩家走动时画框要跟着重算（局部坐标随节点移动会错位）
+	queue_redraw()
+
+
+## 触屏没有鼠标指针，光"点哪结算哪"还不够——得让玩家看见自己点的是哪一格。
+func _draw() -> void:
+	if not _aim_valid:
+		return
+	if not (GameManager.touch_mode or DisplayServer.is_touchscreen_available()):
+		return
+	var c := WorldManager.cell_to_world(_aim_cell) - global_position
+	var r := Rect2(c - Vector2(14, 14), Vector2(28, 28))
+	draw_rect(r, Color(1.0, 0.95, 0.62, 0.16), true)          # 底：一层淡黄，压住土壤底色
+	draw_rect(r, Color(1.0, 0.95, 0.62, 0.95), false, 2.5)    # 框：2.5 px 米黄描边
+
+
 func _set_aim(cell: Vector2i) -> void:
 	_aim_cell = cell
+	queue_redraw()
 	_aim_valid = true
 	_aim_ms = Time.get_ticks_msec()
 	var d := cell - WorldManager.world_to_cell(global_position)
