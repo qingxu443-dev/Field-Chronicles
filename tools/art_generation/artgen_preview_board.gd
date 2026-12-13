@@ -264,7 +264,7 @@ func _validate_ai_import() -> void:
 		_ai_import_summary.add_theme_color_override("font_color", WARN)
 		return
 	var result: Dictionary = AI_VALIDATOR.validate(request, manifest, AI_STAGING_ROOT)
-	var validated_count := result.get("validated_files", []).size()
+	var validated_count: int = result.get("validated_files", []).size()
 	if result.get("ok", false):
 		_ai_import_summary.text = "机器验证通过：%d 张；仍需逐张人工审核" % validated_count
 		_ai_import_summary.add_theme_color_override("font_color", OK)
