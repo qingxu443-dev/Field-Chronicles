@@ -175,7 +175,8 @@
 - 已实现：水网总存档、货币/目录、市场订单/快照/幂等/取消/部分交付、多商户、批发采购、商户调拨、家庭消费、玩家摊位、长期合同、加工生产链、经营报表、30/90 天模拟。
 - 仍未完成：市场 UI 的分类筛选/报价历史/批量买卖；Android 单列布局；Android SDK/设备验收；Windows 本地 GUI 实机（工具通道异常）。
 - 商户营业时间、雇员/自动补货、合同违约后的信用/追偿规则仍未实现。
-- Windows：本地 PowerShell/Read/omni_device 通道均返回 `agent_id is present...` / `agent_id_on_legacy_route`，未执行任何命令；已增加 GitHub Actions Windows headless 任务，结果以 CI 为准，不冒称本地实机。
+- Windows：本地 PowerShell/Read/omni_device 通道均返回 `agent_id is present...` / `agent_id_on_legacy_route`，未执行任何命令；Windows CI headless（run 49060603679）已通过 boot 与 5 个核心套件 111/0，但仍不冒称本地 GUI 实机。
+- 自动存档改为 `call_deferred`，确保市场合同/家庭结算完成后再写盘，避免截到结算前状态。
 - Android：无 SDK/设备，保留待验收清单。
 - Git：本轮分支 `feat/market-order-partial`；未 force push，未改写共享历史。
 
@@ -194,5 +195,5 @@
 | 经济模拟/压力 | `test_economy_simulation` 12/0 | 自动化通过 |
 | 全量逻辑回归 | 38 套 / 0 失败 | 自动化通过 |
 | Windows 本地 GUI | 工具通道异常，未执行 | 待实机验收 |
-| Windows CI headless | GitHub Actions windows-2022 | 待 CI 结果 |
+| Windows CI headless | run 49060603679：boot + 5 套件 111/0 | 通过 |
 | Android 实机 | 无 SDK/设备 | 待实机验收 |

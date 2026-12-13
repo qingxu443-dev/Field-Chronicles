@@ -7,7 +7,7 @@ Godot：4.7.2
 ## 结论先行
 
 - **Windows 本地 GUI 实机：未执行，不能记为通过。**
-- **Windows CI headless：已配置 `windows-2022` 任务，结果以 Actions 为准。**
+- **Windows CI headless：已通过。** run 49060603679，Windows boot 无脚本错误，5 个核心套件 111 项 0 失败。
 - **Android：未开始，缺 SDK 与设备，保留待验收清单。**
 
 ## Windows 本地工具通道记录
@@ -61,6 +61,15 @@ Get-Content windows-boot.log
 - 启动冒烟：`--headless --path . --quit-after 240`
 - 核心套件：`test_household`、`test_contract`、`test_production_chain`、`test_economy_simulation`、`test_market`、`test_market_multi_shop`、`ui_smoke`
 - 日志作为 `windows-logs` artifact 上传
+
+这次实际运行结果（run 49060603679）：
+
+- Windows boot smoke：通过，`windows-boot.err` 中 `SCRIPT ERROR` 数量为 0。
+- `test_household`：24 / 0。
+- `test_contract`：28 / 0。
+- `test_production_chain`：15 / 0。
+- `test_economy_simulation`：12 / 0。
+- `test_market_multi_shop`：32 / 0。
 
 这项证明的是 **Windows 操作系统上的 headless 运行**，不证明本机显卡、窗口、输入设备或 Android。
 

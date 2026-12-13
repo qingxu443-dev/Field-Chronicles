@@ -68,7 +68,8 @@ func _ready() -> void:
 func _on_day_started(_day_index: int) -> void:
 	# 自动保存：仅在有世界与玩家时
 	if GameManager.world != null and GameManager.player != null:
-		save_game(0, true)
+		# 延迟到当日其他 day_started 监听器（市场合同、家庭结算）之后，避免自动存档截到结算前状态。
+		call_deferred("save_game", 0, true)
 
 
 # ---------------------------------------------------------------- 结果与槽位校验
