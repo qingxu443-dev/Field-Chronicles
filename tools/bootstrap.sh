@@ -46,23 +46,51 @@ if ! "$GODOT_BIN" --headless --editor --path "$ROOT" --quit >"$PREFLIGHT_LOG" 2>
   exit 1
 fi
 cat "$PREFLIGHT_LOG"
-if grep -qE 'SCRIPT ERROR|Parse Error|Failed to load' "$PREFLIGHT_LOG"; then
-  rm -f "$PREFLIGHT_LOG"
-  echo "[bootstrap] 首次项目扫描出现脚本/解析/加载错误" >&2
-  exit 1
-fi
+# The first scan may report unresolved global classes while it is building the class cache.
+# The generator and the subsequent import are the strict validation points.
 rm -f "$PREFLIGHT_LOG"
 
+GENERATOR_LOG="$(mktemp)"
 if [ -d assets/packs ]; then
   echo "[bootstrap] 1/2 打包正式素材（assets/packs 已就位）..."
-  "$GODOT_BIN" --headless --path "$ROOT" -s tools/pack_assets.gd
+  if ! "$GODOT_BIN" --headless --path "$ROOT" -s tools/pack_assets.gd >"$GENERATOR_LOG" 2>&1; then
+    cat "$GENERATOR_LOG"
+    rm -f "$GENERATOR_LOG"
+    echo "[bootstrap] 正式素材生成失败" >&2
+    exit 1
+  fi
 else
   echo "[bootstrap] 1/2 生成程序化占位资源（未找到 assets/packs）..."
-  "$GODOT_BIN" --headless --path "$ROOT" -s tools/gen_assets.gd
+  if ! "$GODOT_BIN" --headless --path "$ROOT" -s tools/gen_assets.gd >"$GENERATOR_LOG" 2>&1; then
+    cat "$GENERATOR_LOG"
+    rm -f "$GENERATOR_LOG"
+    echo "[bootstrap] 程序化占位美术生成失败" >&2
+    exit 1
+  fi
 fi
+cat "$GENERATOR_LOG"
+if grep -qE 'SCRIPT ERROR|Parse Error|Failed to load' "$GENERATOR_LOG"; then
+  rm -f "$GENERATOR_LOG"
+  echo "[bootstrap] 美术生成日志包含脚本/解析/加载错误" >&2
+  exit 1
+fi
+rm -f "$GENERATOR_LOG"
 
 echo "[bootstrap] 2/2 导入资源 ..."
-"$GODOT_BIN" --headless --path "$ROOT" --import
+IMPORT_LOG="$(mktemp)"
+if ! "$GODOT_BIN" --headless --path "$ROOT" --import >"$IMPORT_LOG" 2>&1; then
+  cat "$IMPORT_LOG"
+  rm -f "$IMPORT_LOG"
+  echo "[bootstrap] 资源导入失败" >&2
+  exit 1
+fi
+cat "$IMPORT_LOG"
+if grep -qE 'SCRIPT ERROR|Parse Error|Failed to load' "$IMPORT_LOG"; then
+  rm -f "$IMPORT_LOG"
+  echo "[bootstrap] 资源导入日志包含脚本/解析/加载错误" >&2
+  exit 1
+fi
+rm -f "$IMPORT_LOG"
 
 echo "[bootstrap] 完成，art/ 下共 $(ls -1 art/*.png | wc -l | tr -d ' ') 张图集。"
 
