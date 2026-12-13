@@ -253,8 +253,8 @@ func _process_adapt_batch(batch_size: int) -> int:
 func _process_quote_batch(batch_size: int) -> int:
 	var entries: Array = _snapshots.quote_history_entries
 	if _cursor >= entries.size():
+		# Dictionary traversal order is irrelevant: finalized market_changes are sorted below.
 		_quote_keys = _quote_latest.keys()
-		_quote_keys.sort()
 		_quote_finalize_cursor = 0
 		_quote_changes.clear()
 		_stage = "quote_finalize"
@@ -380,9 +380,6 @@ func _add_highlight_candidate(event: Dictionary) -> void:
 		"priority": int(event.get("priority", 0)),
 		"selection_key": hash("%d:%s" % [_report_day_index, event_id]),
 	})
-
-
-func _assemble_report() -> void:
 	_highlight_candidates.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		if int(a.priority) != int(b.priority):
 			return int(a.priority) > int(b.priority)
@@ -390,6 +387,9 @@ func _assemble_report() -> void:
 	)
 	if _highlight_candidates.size() > Builder.MAX_HIGHLIGHTS:
 		_highlight_candidates.resize(Builder.MAX_HIGHLIGHTS)
+
+
+func _assemble_report() -> void:
 	var sections: Dictionary = _report.get("_sections_work", {})
 	_summary.net_alf = int(_summary.income_alf) - int(_summary.expense_alf)
 	_report = {
