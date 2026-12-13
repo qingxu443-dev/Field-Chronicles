@@ -12,6 +12,8 @@ const AI_REQUEST_PATH := "res://tools/art_generation/ai_requests/house_interior_
 const AI_STAGING_ROOT := "res://artgen_preview/ai_import/house_interior_set_v1/"
 const AI_VALIDATOR = preload("res://tools/art_generation/core/artgen_ai_import_validator.gd")
 const AI_JOB_BUILDER = preload("res://tools/art_generation/core/artgen_ai_job_builder.gd")
+const AI_BATCH_MANAGER = preload("res://tools/art_generation/core/artgen_ai_batch_manager.gd")
+const AI_ACTIVE_BATCH_PATH := "user://artgen_ai_active_batch.txt"
 const PANEL_BG := Color("#f3ead8")
 const INK := Color("#3f392f")
 const MUTED := Color("#766d5e")
@@ -34,11 +36,13 @@ var _tile_row_spin: SpinBox
 var _ai_review_status: Dictionary = {}
 var _ai_import_grid: GridContainer
 var _ai_import_summary: Label
+var _active_ai_batch_id := ""
 
 
 func _ready() -> void:
 	_load_reviews()
 	_load_ai_reviews()
+	_load_active_ai_batch()
 	_build_interface()
 	_refresh()
 
@@ -266,7 +270,15 @@ func _export_ai_jobs() -> void:
 	var output_dir := "res://artgen_preview/ai_jobs/%s" % str(request.get("request_id", "invalid"))
 	var result: Dictionary = AI_JOB_BUILDER.write_job_package(request, output_dir)
 	if result.get("ok", false):
-		_ai_import_summary.text = "已导出 %d 个独立任务文件；尚未向模型提交" % result.get("jobs", []).size()
+		var batch_id := "%s_%d" % [str(request.get("request_id", "ai_batch")), Time.get_ticks_usec()]
+		var batch_result: Dictionary = AI_BATCH_MANAGER.create_batch(request, result.get("jobs", []), batch_id)
+		if not batch_result.get("ok", false):
+			_ai_import_summary.text = "任务包已导出，但批次登记失败：%s" % "; ".join(batch_result.get("errors", []))
+			_ai_import_summary.add_theme_color_override("font_color", WARN)
+			return
+		_active_ai_batch_id = batch_id
+		_save_active_ai_batch()
+		_ai_import_summary.text = "批次 %s：%d 项待生成；任务包已导出，尚未向模型提交" % [batch_id, result.get("jobs", []).size()]
 		_ai_import_summary.add_theme_color_override("font_color", OK)
 	else:
 		_ai_import_summary.text = "任务导出失败：%s" % "; ".join(result.get("errors", []))
@@ -286,6 +298,8 @@ func _validate_ai_import() -> void:
 		return
 	var result: Dictionary = AI_VALIDATOR.validate(request, manifest, AI_STAGING_ROOT)
 	var validated_count: int = result.get("validated_files", []).size()
+	if not _active_ai_batch_id.is_empty():
+		_sync_ai_batch_validation(result)
 	if result.get("ok", false):
 		_ai_import_summary.text = "机器验证通过：%d 张；仍需逐张人工审核" % validated_count
 		_ai_import_summary.add_theme_color_override("font_color", OK)
@@ -304,9 +318,51 @@ func _validate_ai_import() -> void:
 		report_file.close()
 
 
+func _sync_ai_batch_validation(result: Dictionary) -> void:
+	var loaded: Dictionary = AI_BATCH_MANAGER.load_batch(_active_ai_batch_id)
+	if not loaded.get("ok", false):
+		push_warning("Active AI batch could not be loaded.")
+		return
+	for item in result.get("validated_files", []):
+		var status_result: Dictionary = AI_BATCH_MANAGER.update_job(_active_ai_batch_id, str(item.get("deliverable_id", "")), "generated")
+		if status_result.get("ok", false):
+			AI_BATCH_MANAGER.update_job(_active_ai_batch_id, str(item.get("deliverable_id", "")), "awaiting_review")
+	if not result.get("ok", false):
+		for error_text in result.get("errors", []):
+			for job in loaded.get("batch", {}).get("jobs", []):
+				if str(error_text).contains(str(job.get("deliverable_id", ""))):
+					AI_BATCH_MANAGER.update_job(_active_ai_batch_id, str(job.get("deliverable_id", "")), "validation_failed", str(error_text), [str(error_text)])
+
+
+func _load_active_ai_batch() -> void:
+	if not FileAccess.file_exists(AI_ACTIVE_BATCH_PATH):
+		return
+	var file := FileAccess.open(AI_ACTIVE_BATCH_PATH, FileAccess.READ)
+	if file == null:
+		return
+	_active_ai_batch_id = file.get_as_text().strip_edges()
+	file.close()
+	if not AI_BATCH_MANAGER.load_batch(_active_ai_batch_id).get("ok", false):
+		_active_ai_batch_id = ""
+
+
+func _save_active_ai_batch() -> void:
+	var file := FileAccess.open(AI_ACTIVE_BATCH_PATH, FileAccess.WRITE)
+	if file == null:
+		push_warning("Could not save active ARTGEN AI batch ID.")
+		return
+	file.store_string(_active_ai_batch_id + "\\n")
+	file.close()
+
+
 func _on_ai_review_selected(index: int, asset_id: String) -> void:
 	_ai_review_status[asset_id] = index
 	_save_ai_reviews()
+	if not _active_ai_batch_id.is_empty() and index > 0:
+		var next_status := "approved" if index == 1 else "rework"
+		var update_result: Dictionary = AI_BATCH_MANAGER.update_job(_active_ai_batch_id, asset_id, next_status, "Updated from ARTGEN preview board review.")
+		if not update_result.get("ok", false):
+			push_warning("AI batch review status was not updated: %s" % "; ".join(update_result.get("errors", [])))
 
 
 func _load_ai_reviews() -> void:
