@@ -144,6 +144,13 @@ func _test_building_recipes_generate_transparent_previews() -> void:
 		_check("building preview is 128×96: " + recipe_path.get_file(), output["width"] == 128 and output["height"] == 96)
 		_check("building preview retains transparent background: " + recipe_path.get_file(), int(output.get("transparent_pixels", 0)) > 0)
 		_check("building output is deterministic: " + recipe_path.get_file(), output["md5"] == repeat_output["md5"])
+		var styled_profile: Dictionary = profile.duplicate(true)
+		styled_profile["outline_mode"] = "none"
+		styled_profile["contrast"] = "high"
+		var styled: Dictionary = BuildingGenerator.generate(styled_profile, recipe)
+		_check("building style variant generates: " + recipe_path.get_file(), styled.get("ok", false), str(styled.get("errors", [])))
+		if styled.get("ok", false):
+			_check("building profile style changes pixels: " + recipe_path.get_file(), styled["outputs"][0]["md5"] != output["md5"])
 		_check("building preview remains isolated: " + recipe_path.get_file(), String(output["path"]).begins_with("res://artgen_preview/"))
 		var absolute_path := ProjectSettings.globalize_path(String(output["path"]))
 		var image := Image.new()
