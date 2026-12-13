@@ -78,6 +78,15 @@ jobs:
           set -euo pipefail
           .tools/godot --headless --editor --path . --quit
 
+      - name: Generate and import required game art
+        run: |
+          set -euo pipefail
+          GODOT=.tools/godot bash tools/bootstrap.sh --skip-art
+          for asset in art/terrain_spring.png art/terrain_summer.png art/terrain_autumn.png art/terrain_winter.png art/soil.png art/crops.png art/objects.png; do
+            test -s "$asset" || { echo "Missing required runtime art: $asset" >&2; exit 1; }
+          done
+          echo "Verified required runtime art atlases."
+
       - name: Export debug APK
         run: |
           set -euo pipefail
