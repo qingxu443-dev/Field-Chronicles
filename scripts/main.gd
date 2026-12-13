@@ -432,6 +432,9 @@ func _enter_building(building_id: String) -> void:
 	AudioManager.play_music("music.interior", 1.2)
 	AudioManager.set_ambience("interior", 1.2)
 	_apply_camera(true)
+	# 室内收起工具栏：工具室内用不上，而它正好压住门口那一格
+	if hud != null:
+		hud.call("set_hotbar_visible", false)
 	GameManager.notify("进入%s" % String(interior.call("room_name", building_id)))
 
 
@@ -452,6 +455,8 @@ func _leave_building() -> void:
 	AudioManager.play_music("music.farm", 1.2)
 	AudioManager.set_ambience(AudioManager.farm_profile(), 1.2)
 	_apply_camera(false)
+	if hud != null:
+		hud.call("set_hotbar_visible", true)
 	GameManager.notify("回到农场")
 
 

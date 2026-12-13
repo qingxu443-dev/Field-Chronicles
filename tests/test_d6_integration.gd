@@ -48,6 +48,8 @@ func _ready() -> void:
 	_check("室内相机边界等于房间尺寸",
 		cam.limit_right == int(room_px.x) and cam.limit_bottom == int(room_px.y),
 		"%dx%d" % [cam.limit_right, cam.limit_bottom])
+	# 工具栏在室内收起：室内没地可耕，而它正好压在门口那一格上
+	_check("室内收起工具栏", not bool(main.get("hud").call("hotbar_visible")))
 
 	# 点壁炉：状态 + 环境光一起变
 	var before: Color = it._env_light.color
@@ -111,6 +113,8 @@ func _ready() -> void:
 	main.call("_leave_building")
 	await get_tree().process_frame
 	_check("出门回农场", not GameManager.is_inside())
+	if hud != null:
+		_check("出屋恢复工具栏", bool(hud.call("hotbar_visible")))
 	_finish()
 
 

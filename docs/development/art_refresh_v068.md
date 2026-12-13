@@ -98,6 +98,14 @@
 
 验证：`test_d6_integration` 新增两条断言（可见范围 ≤ 房间尺寸、相机边界等于房间尺寸），17 / 0；六间室内逐一真机截图，四角像素采样均落在墙/地板色上，无纯黑。
 
+### 室内收起工具栏
+
+铺满之后暴露的第二个问题：工具栏是底部居中的固定面板（y 634–698），而角色进门的落点就在门口那一格（屏幕 y≈650），半个身子正好被槽位挡住。
+
+室内没有可耕的地，锄头、水壶、种子在屋里都用不上，所以进室内直接收起工具栏（`ui_manager.set_hotbar_visible(false)`），出屋自动恢复；`E 离开` 提示同时从 y 600 落到 y 656，不再压在角色身上。背包（Tab）、物品栏面板、冰箱容器都不受影响。
+
+验证：`test_d6_integration` 再加两条断言（进屋工具栏隐藏、出屋恢复），**19 / 0**。
+
 截图：`docs/development/screenshots/windows_interior_fullscreen_house.png`、`windows_interior_fullscreen_shop.png`。
 
 ## 八、已知遗留

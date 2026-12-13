@@ -214,6 +214,27 @@ func _build_toolbar() -> void:
 	root.add_child(toolbar)
 
 
+## 室内不显示工具栏：室内没有可耕的地，锄头/水壶在这里没有用处，
+## 而工具栏正好压在门口那一格上，站着的人会被挡掉半个身子。
+## 背包（Tab）照旧可用，出屋时自动恢复。
+func set_hotbar_visible(v: bool) -> void:
+	if toolbar == null:
+		return
+	if toolbar.visible == v:
+		return
+	toolbar.visible = v
+	if not v and item_popup != null:
+		item_popup.visible = false
+	# 工具栏收起后把提示落到底部，免得「E 离开」正压在门口角色身上
+	if prompt_label != null:
+		prompt_label.offset_top = -120 if v else -64
+		prompt_label.offset_bottom = -92 if v else -36
+
+
+func hotbar_visible() -> bool:
+	return toolbar != null and toolbar.visible
+
+
 # 切换到某个物品时，在工具栏上方短暂显示它的名字与作用
 func _build_item_popup() -> void:
 	item_popup = PanelContainer.new()
