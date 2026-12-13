@@ -4,28 +4,12 @@ build/
 *.tmp
 *.translation
 
-# 美术产物：由 tools/gen_assets.gd（临时程序化素材）生成，不入库
-# 首次克隆后运行 tools/bootstrap.ps1（或 bootstrap.sh）生成到 art/
-art/*.png
+# 美术产物：由 tools/pack_world_art.py 用正式素材合成，已接入游戏，因此**入库**。
+# 素材源包授权为「可商用、禁止再分发素材文件本身」，不能随仓库分发；一旦不入库，
+# 干净克隆就无法还原美术（此前“代码新、画面旧”就是这么来的）。
+# 仅排除本地预览、验收截图与 Godot 导入缓存。
+art/_*.png
 art/*.import
-
-# 例外：由 tools/pack_world_art.py 用正式素材合成、已接入游戏的图集必须入库，
-# 因为素材源包按许可不能随仓库分发，克隆后无法再生成它们。
-!art/item_icons.png
-!art/terrain.png
-!art/terrain_spring.png
-!art/terrain_summer.png
-!art/terrain_autumn.png
-!art/terrain_winter.png
-!art/soil.png
-!art/crops.png
-!art/objects.png
-!art/building_house.png
-!art/building_shop.png
-!art/building_warehouse.png
-!art/building_storage.png
-!art/building_workroom.png
-!art/building_workshop.png
 
 # 正式素材源文件：授权为「可商用、禁止再分发素材文件本身」，因此不入库
 # 本地放置到 assets/packs/{core,seasons,orchard,forest,house}/native/ 后运行 tools/pack_assets.gd
@@ -37,6 +21,9 @@ Thumbs.db
 
 # Godot 4.4+ 资源 UID（随机器生成，不入库）
 *.uid
+
+# 截图：本地验收产物，不入库
+art/screenshot_*.png
 
 # 截图：本地验收产物，不入库
 art/screenshot_*.png

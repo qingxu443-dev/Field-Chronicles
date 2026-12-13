@@ -20,11 +20,13 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
+import json
 import math
 import sys
 from pathlib import Path
 
-from PIL import Image
+from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parent.parent
 CORE = ROOT / "assets" / "packs" / "core" / "native"
@@ -865,6 +867,755 @@ def build_item_icons() -> dict:
     return man
 
 
+# ------------------------------------------------------------------ 室内
+INK = (58, 42, 30, 255)
+INK2 = (34, 24, 18, 255)
+WOOD = (184, 135, 79, 255)
+WOOD_L = (216, 171, 112, 255)
+WOOD_D = (122, 84, 50, 255)
+WOOD_DD = (88, 58, 34, 255)
+CREAM = (240, 226, 194, 255)
+CREAM_D = (212, 190, 156, 255)
+PAPER = (246, 236, 210, 255)
+BRICK = (186, 106, 92, 255)
+BRICK_D = (148, 78, 68, 255)
+RED = (196, 84, 74, 255)
+RED_D = (140, 54, 48, 255)
+BLUE = (92, 122, 180, 255)
+BLUE_D = (58, 80, 134, 255)
+PURPLE = (140, 112, 180, 255)
+GREEN = (96, 158, 82, 255)
+GREEN_D = (60, 108, 52, 255)
+GREEN_L = (142, 196, 118, 255)
+GREY = (156, 162, 165, 255)
+GREY_D = (110, 116, 119, 255)
+WHITE = (247, 243, 230, 255)
+SKIN = (240, 200, 160, 255)
+SKIN_D = (204, 158, 118, 255)
+HAT = (232, 200, 106, 255)
+HAT_D = (188, 156, 68, 255)
+HAIR = (92, 64, 44, 255)
+HAIR_L = (128, 92, 62, 255)
+HAIR_D = (66, 44, 30, 255)
+STEEL = (198, 204, 208, 255)
+FIRE = (240, 156, 62, 255)
+FIRE_L = (252, 214, 120, 255)
+
+WIDE_ITEMS = [
+    "bed_red", "bed_blue", "sofa_red", "sofa_blue", "rug_red",
+    "rug_blue", "table_wood", "kitchen_counter", "dining_table_set", "piano",
+]
+
+
+def _n(name: str) -> int:
+    """稳定的名字散列，用来给木纹/噪声做确定性的抖动。"""
+    return sum((i + 1) * ord(c) for i, c in enumerate(name))
+
+
+def _grain(im: Image.Image, color: tuple, count: int, seed: int) -> None:
+    d = ImageDraw.Draw(im)
+    s = seed or 1
+    for k in range(count):
+        s = (s * 1103515245 + 12345) & 0x7FFFFFFF
+        x = s % max(1, im.width)
+        s = (s * 1103515245 + 12345) & 0x7FFFFFFF
+        y = s % max(1, im.height)
+        d.point((x, y), fill=color)
+
+
+def _floor_tile(kind: str) -> Image.Image:
+    im = canvas(T, T)
+    d = ImageDraw.Draw(im)
+    if kind == "floor_stone":
+        d.rectangle([0, 0, T - 1, T - 1], fill=(168, 164, 156, 255))
+        for ty in (0, 16):
+            for tx in (0, 16):
+                d.rectangle([tx + 1, ty + 1, tx + 14, ty + 14], fill=(198, 194, 184, 255))
+                d.line([tx + 1, ty + 14, tx + 14, ty + 14], fill=(160, 156, 148, 255))
+        _grain(im, (150, 146, 138, 255), 26, 7)
+        return im
+    base = {
+        "floor_oak": (188, 138, 82, 255),
+        "floor_parquet": (202, 154, 96, 255),
+        "floor_dark": (112, 78, 52, 255),
+    }.get(kind, (188, 138, 82, 255))
+    seam = tuple(max(0, c - 46) for c in base[:3]) + (255,)
+    d.rectangle([0, 0, T - 1, T - 1], fill=base)
+    if kind == "floor_parquet":
+        for x in range(0, T, 8):
+            off = 0 if (x // 8) % 2 == 0 else 4
+            d.line([x, 0, x, T - 1], fill=seam)
+            for y in range(off, T, 8):
+                d.line([x, y, min(T - 1, x + 7), y], fill=seam)
+        _grain(im, tuple(max(0, c - 26) for c in base[:3]) + (255,), 40, 11)
+        return im
+    for y in range(0, T, 8):
+        d.line([0, y, T - 1, y], fill=seam)
+        d.line([0, y + 1, T - 1, y + 1], fill=tuple(min(255, c + 18) for c in base[:3]) + (255,))
+        jx = 6 + (_n(kind) + y) % 20
+        d.line([jx, y + 2, jx, y + 6], fill=seam)
+    _grain(im, tuple(max(0, c - 30) for c in base[:3]) + (255,), 34, 3)
+    return im
+
+
+def _wall_tile(name: str) -> Image.Image:
+    im = canvas(T, T)
+    d = ImageDraw.Draw(im)
+    if name == "wall_face_brick":
+        d.rectangle([0, 0, T - 1, T - 1], fill=(226, 206, 176, 255))
+        for row in range(0, T, 8):
+            off = 0 if (row // 8) % 2 == 0 else 8
+            for x in range(-off, T, 16):
+                d.rectangle([x + 1, row + 1, x + 14, row + 6], fill=BRICK)
+                d.line([x + 1, row + 6, x + 14, row + 6], fill=BRICK_D)
+        return im
+    if name == "wall_face_wood_panel":
+        d.rectangle([0, 0, T - 1, T - 1], fill=WOOD)
+        for x in range(0, T, 8):
+            d.line([x, 0, x, T - 1], fill=WOOD_D)
+            d.line([x + 1, 0, x + 1, T - 1], fill=WOOD_L)
+        d.rectangle([0, T - 5, T - 1, T - 1], fill=WOOD_D)
+        _grain(im, WOOD_DD, 24, 5)
+        return im
+    if name == "wall_face_cream":
+        # 整面墙会被逐格平铺，因此不能画重线，只留极淡的灰泥纹理和底部一点点压暗
+        d.rectangle([0, 0, T - 1, T - 1], fill=CREAM)
+        for y in range(T):
+            k = y / float(T - 1)
+            if y % 3 == 0:
+                d.line([0, y, T - 1, y], fill=tuple(int(c - 4 - 6 * k) for c in CREAM[:3]) + (255,))
+        d.line([0, T - 1, T - 1, T - 1], fill=(206, 186, 154, 255))
+        _grain(im, (228, 212, 178, 255), 30, 9)
+        return im
+    # wall_top_light / wall_top_dark：墙顶压边条
+    top = (212, 192, 158, 255) if name == "wall_top_light" else (134, 110, 82, 255)
+    d.rectangle([0, 0, T - 1, T - 1], fill=top)
+    d.rectangle([0, 0, T - 1, 4], fill=tuple(min(255, c + 22) for c in top[:3]) + (255,))
+    d.rectangle([0, T - 10, T - 1, T - 1], fill=tuple(max(0, c - 22) for c in top[:3]) + (255,))
+    d.line([0, T - 12, T - 1, T - 12], fill=tuple(max(0, c - 34) for c in top[:3]) + (255,))
+    _grain(im, tuple(max(0, c - 16) for c in top[:3]) + (255,), 26, 13)
+    return im
+
+
+def _door_tile(name: str) -> Image.Image:
+    im = canvas(T, T)
+    d = ImageDraw.Draw(im)
+    panel = RED if name == "door_red" else WOOD_L
+    panel_d = RED_D if name == "door_red" else WOOD
+    d.rectangle([2, 0, T - 3, T - 1], fill=WOOD_D)
+    d.rectangle([3, 1, T - 4, T - 2], fill=panel)
+    for k in (8, 18):
+        d.rectangle([6, k, T - 7, k + 8], outline=panel_d)
+    d.rectangle([T - 8, 15, T - 7, 17], fill=(238, 198, 96, 255))
+    d.line([3, T - 2, T - 4, T - 2], fill=INK)
+    return im
+
+
+def _window_tile(name: str) -> Image.Image:
+    im = canvas(T, T)
+    d = ImageDraw.Draw(im)
+    d.rectangle([3, 3, T - 4, T - 4], fill=WOOD_D)
+    d.rectangle([5, 5, T - 6, T - 6], fill=(158, 204, 226, 255))
+    d.rectangle([5, 5, T - 6, 12], fill=(196, 228, 240, 255))
+    d.line([15, 5, 15, T - 6], fill=WOOD_L)
+    d.line([5, 15, T - 6, 15], fill=WOOD_L)
+    if name == "window_curtains":
+        d.rectangle([0, 1, 5, T - 1], fill=(246, 232, 206, 255))
+        d.rectangle([T - 6, 1, T - 1, T - 1], fill=(246, 232, 206, 255))
+        d.line([2, 2, 2, T - 2], fill=CREAM_D)
+        d.line([T - 3, 2, T - 3, T - 2], fill=CREAM_D)
+        d.rectangle([0, 0, T - 1, 1], fill=WOOD)
+    return im
+
+
+def _furniture(name: str) -> Image.Image:
+    im = canvas(T, T)
+    d = ImageDraw.Draw(im)
+    if name.startswith("bed"):
+        body = RED if name.endswith("red") else BLUE
+        body_d = RED_D if name.endswith("red") else BLUE_D
+        d.rectangle([2, 2, T - 3, T - 3], fill=WOOD_L)          # 床架
+        d.rectangle([4, 4, T - 5, 13], fill=WHITE)              # 枕头
+        d.rectangle([4, 14, T - 5, T - 6], fill=body)           # 被子
+        d.rectangle([4, 14, T - 5, 15], fill=body_d)
+        d.rectangle([2, T - 4, T - 3, T - 2], fill=WOOD_D)
+        return im
+    if name.startswith("sofa"):
+        body = RED if name.endswith("red") else BLUE
+        body_d = RED_D if name.endswith("red") else BLUE_D
+        d.rectangle([2, 8, T - 3, T - 4], fill=body)            # 座
+        d.rectangle([2, 4, T - 3, 9], fill=body_d)              # 靠背
+        d.rectangle([2, 8, 5, T - 4], fill=body_d)              # 扶手
+        d.rectangle([T - 6, 8, T - 3, T - 4], fill=body_d)
+        d.line([2, T - 4, T - 3, T - 4], fill=INK)
+        return im
+    if name.startswith("rug"):
+        if name == "rug_round_purple":
+            d.ellipse([3, 3, T - 4, T - 4], fill=PURPLE)
+            d.ellipse([7, 7, T - 8, T - 8], outline=(200, 178, 226, 255))
+            d.ellipse([11, 11, T - 12, T - 12], outline=(200, 178, 226, 255))
+            return im
+        body = RED if name.endswith("red") else BLUE
+        body_d = RED_D if name.endswith("red") else BLUE_D
+        d.rectangle([0, 2, T - 1, T - 3], fill=body)
+        d.rectangle([2, 4, T - 3, T - 5], outline=(238, 222, 180, 255))
+        d.rectangle([0, 2, T - 1, 3], fill=body_d)
+        d.rectangle([0, T - 4, T - 1, T - 3], fill=body_d)
+        return im
+    if name == "table_wood":
+        d.rectangle([1, 5, T - 2, T - 6], fill=WOOD_L)
+        d.rectangle([1, 5, T - 2, 6], fill=(248, 224, 180, 255))
+        d.line([1, T - 6, T - 2, T - 6], fill=WOOD_D)
+        for x in (4, T - 6):
+            d.rectangle([x, T - 5, x + 2, T - 2], fill=WOOD_D)
+        return im
+    if name == "dining_table_set":
+        d.rectangle([1, 5, T - 2, T - 6], fill=WOOD_L)
+        d.ellipse([6, 9, 13, 14], fill=WHITE)
+        d.ellipse([18, 9, 25, 14], fill=WHITE)
+        d.ellipse([6, 9, 13, 14], outline=CREAM_D)
+        d.ellipse([18, 9, 25, 14], outline=CREAM_D)
+        d.line([15, 8, 15, 16], fill=STEEL)
+        return im
+    if name == "kitchen_counter":
+        d.rectangle([0, 3, T - 1, T - 1], fill=CREAM)
+        d.rectangle([0, 3, T - 1, 6], fill=(250, 246, 232, 255))
+        d.rectangle([2, 9, 14, T - 3], outline=CREAM_D)
+        d.rectangle([17, 9, T - 3, T - 3], outline=CREAM_D)
+        d.line([0, 6, T - 1, 6], fill=WOOD_D)
+        d.rectangle([4, 15, 5, 17], fill=WOOD_D)
+        d.rectangle([19, 15, 20, 17], fill=WOOD_D)
+        return im
+    if name == "kitchen_sink":
+        d.rectangle([0, 3, T - 1, T - 1], fill=CREAM)
+        d.rectangle([0, 3, T - 1, 6], fill=(250, 246, 232, 255))
+        d.rectangle([5, 9, T - 6, T - 5], fill=STEEL)
+        d.rectangle([7, 11, T - 8, T - 7], fill=(160, 172, 178, 255))
+        d.line([T // 2, 6, T // 2, 12], fill=STEEL)
+        return im
+    if name == "stove":
+        d.rectangle([2, 4, T - 3, T - 3], fill=(72, 70, 74, 255))
+        for cx in (10, 21):
+            d.ellipse([cx - 6, 9, cx + 6, 20], fill=(48, 46, 50, 255))
+            d.ellipse([cx - 4, 11, cx + 4, 18], fill=(120, 116, 118, 255))
+        for k in range(3):
+            d.rectangle([6 + k * 8, T - 8, 10 + k * 8, T - 5], fill=(160, 156, 150, 255))
+        return im
+    if name == "fridge":
+        d.rectangle([4, 2, T - 5, T - 2], fill=(238, 240, 236, 255))
+        d.rectangle([4, 12, T - 5, 13], fill=(196, 200, 198, 255))
+        d.rectangle([4, 2, T - 5, 3], fill=(252, 252, 250, 255))
+        d.rectangle([6, 6, 7, 9], fill=STEEL)
+        d.rectangle([6, 16, 7, 22], fill=STEEL)
+        return im
+    if name == "wardrobe":
+        d.rectangle([2, 1, T - 3, T - 2], fill=WOOD)
+        d.rectangle([3, 2, 15, T - 3], fill=WOOD_L)
+        d.rectangle([17, 2, T - 4, T - 3], fill=WOOD_L)
+        d.line([16, 2, 16, T - 3], fill=WOOD_DD)
+        d.rectangle([13, 15, 14, 18], fill=(238, 198, 96, 255))
+        d.rectangle([19, 15, 20, 18], fill=(238, 198, 96, 255))
+        return im
+    if name == "dresser":
+        d.rectangle([2, 5, T - 3, T - 2], fill=WOOD)
+        for k in range(3):
+            y = 7 + k * 7
+            d.rectangle([4, y, T - 5, y + 5], fill=WOOD_L)
+            d.rectangle([14, y + 2, 17, y + 3], fill=WOOD_D)
+        return im
+    if name == "bookshelf":
+        d.rectangle([2, 1, T - 3, T - 2], fill=WOOD_D)
+        d.rectangle([4, 3, T - 5, 13], fill=(96, 70, 46, 255))
+        d.rectangle([4, 16, T - 5, T - 4], fill=(96, 70, 46, 255))
+        cols = [RED, GREEN, BLUE, (232, 196, 96, 255)]
+        for k in range(5):
+            x = 5 + k * 5
+            d.rectangle([x, 4, x + 3, 12], fill=cols[k % 4])
+            d.rectangle([x, 17, x + 3, T - 5], fill=cols[(k + 2) % 4])
+        d.rectangle([4, 14, T - 5, 15], fill=WOOD)
+        return im
+    if name == "desk_computer":
+        d.rectangle([1, 10, T - 2, T - 2], fill=WOOD_L)
+        d.rectangle([1, 10, T - 2, 11], fill=(248, 224, 180, 255))
+        d.rectangle([8, 3, 24, 12], fill=(58, 62, 70, 255))
+        d.rectangle([9, 4, 23, 10], fill=(126, 176, 208, 255))
+        d.rectangle([13, 12, 19, 13], fill=(88, 92, 100, 255))
+        d.rectangle([9, T - 5, 23, T - 3], fill=(210, 206, 196, 255))
+        for x in (4, T - 6):
+            d.rectangle([x, T - 4, x + 2, T - 2], fill=WOOD_D)
+        return im
+    if name == "chair_wood":
+        d.rectangle([7, 3, T - 8, 10], fill=WOOD_D)             # 靠背
+        d.rectangle([6, 11, T - 7, 20], fill=WOOD_L)            # 座面
+        for x in (8, T - 10):
+            d.rectangle([x, 20, x + 2, T - 3], fill=WOOD_D)
+        return im
+    if name == "stool":
+        d.ellipse([8, 8, T - 9, T - 10], fill=WOOD_L)
+        d.ellipse([8, 8, T - 9, T - 10], outline=WOOD_D)
+        d.rectangle([13, T - 10, 15, T - 4], fill=WOOD_D)
+        d.rectangle([18, T - 10, 20, T - 4], fill=WOOD_D)
+        return im
+    if name == "armchair_brown":
+        d.rectangle([4, 6, T - 5, T - 5], fill=(146, 102, 68, 255))
+        d.rectangle([6, 8, T - 7, 20], fill=(170, 124, 84, 255))
+        d.rectangle([4, 6, 8, T - 5], fill=(124, 84, 56, 255))
+        d.rectangle([T - 9, 6, T - 5, T - 5], fill=(124, 84, 56, 255))
+        d.line([4, T - 5, T - 5, T - 5], fill=INK)
+        return im
+    if name == "nightstand_lamp":
+        d.rectangle([5, 14, T - 6, T - 2], fill=WOOD)
+        d.rectangle([7, 16, T - 8, 20], fill=WOOD_L)
+        d.ellipse([12, 2, 25, 13], fill=(252, 228, 160, 255))
+        d.rectangle([16, 13, 19, 15], fill=WOOD_D)
+        return im
+    if name == "floor_lamp_top":
+        d.ellipse([3, 3, T - 4, T - 4], fill=(252, 232, 176, 96))
+        d.ellipse([9, 9, T - 10, T - 10], fill=(250, 232, 172, 255))
+        d.ellipse([13, 13, T - 14, T - 14], fill=(255, 248, 214, 255))
+        return im
+    if name == "wall_sconce":
+        d.rectangle([14, 2, 17, 8], fill=WOOD_D)
+        d.ellipse([10, 8, 21, 19], fill=(252, 226, 156, 255))
+        d.ellipse([13, 11, 18, 16], fill=(255, 248, 210, 255))
+        d.rectangle([12, 20, 19, 22], fill=WOOD_D)
+        return im
+    if name == "wall_shelf":
+        d.rectangle([2, 16, T - 3, 19], fill=WOOD_L)
+        d.line([2, 20, T - 3, 20], fill=WOOD_D)
+        for k in range(3):
+            x = 5 + k * 8
+            d.rectangle([x, 7, x + 5, 15], fill=(206, 176, 128, 255))
+            d.rectangle([x, 7, x + 5, 9], fill=(176, 142, 96, 255))
+        return im
+    if name == "wall_clock":
+        d.ellipse([4, 4, T - 5, T - 5], fill=WOOD_D)
+        d.ellipse([6, 6, T - 7, T - 7], fill=(248, 240, 218, 255))
+        d.line([15, 15, 15, 9], fill=INK)
+        d.line([15, 15, 21, 17], fill=INK)
+        d.ellipse([14, 14, 16, 16], fill=INK)
+        return im
+    if name == "mirror":
+        d.rectangle([4, 2, T - 5, T - 3], fill=WOOD_D)
+        d.rectangle([6, 4, T - 7, T - 5], fill=(206, 226, 234, 255))
+        d.line([8, T - 8, T - 9, 6], fill=(238, 248, 252, 255))
+        d.line([9, T - 8, T - 8, 6], fill=(238, 248, 252, 255))
+        return im
+    if name == "fireplace":
+        d.rectangle([1, 2, T - 2, T - 2], fill=BRICK)
+        for row in range(2, T - 2, 7):
+            d.line([1, row, T - 2, row], fill=BRICK_D)
+        d.rectangle([7, 12, T - 8, T - 3], fill=(44, 32, 28, 255))
+        d.ellipse([10, 18, T - 11, T - 5], fill=FIRE)
+        d.ellipse([12, 20, T - 13, T - 7], fill=FIRE_L)
+        d.rectangle([1, 2, T - 2, 5], fill=(210, 168, 120, 255))
+        return im
+    if name.startswith("painting"):
+        if name == "painting_sunset":
+            d.rectangle([3, 4, T - 4, T - 5], fill=(244, 158, 104, 255))
+            d.rectangle([3, 16, T - 4, T - 5], fill=(214, 118, 96, 255))
+            d.ellipse([12, 10, 20, 18], fill=(250, 222, 142, 255))
+        else:
+            d.rectangle([3, 4, T - 4, T - 5], fill=(156, 200, 226, 255))
+            d.rectangle([3, 17, T - 4, T - 5], fill=(128, 176, 104, 255))
+            d.polygon([(5, 18), (12, 9), (19, 18)], fill=(122, 150, 112, 255))
+        d.rectangle([3, 4, T - 4, T - 5], outline=WOOD_D)
+        d.rectangle([1, 2, T - 2, T - 3], outline=WOOD)
+        return im
+    if name == "flower_vase":
+        d.rectangle([12, 16, 19, T - 3], fill=(214, 226, 232, 255))
+        d.rectangle([12, 16, 19, 17], fill=(236, 244, 248, 255))
+        for x, col in ((10, (236, 116, 116, 255)), (16, (246, 206, 108, 255)), (21, (206, 136, 200, 255))):
+            d.line([15, 16, x, 8], fill=GREEN_D)
+            d.ellipse([x - 3, 5, x + 3, 11], fill=col)
+        return im
+    if name.startswith("potted_plant") or name == "cactus_pot":
+        d.rectangle([10, 20, 21, T - 3], fill=(186, 118, 78, 255))
+        d.rectangle([10, 20, 21, 21], fill=(212, 146, 102, 255))
+        if name == "cactus_pot":
+            d.rectangle([14, 6, 18, 20], fill=GREEN)
+            d.rectangle([9, 11, 14, 14], fill=GREEN_D)
+            d.rectangle([18, 14, 23, 17], fill=GREEN_D)
+            _grain(im, GREEN_L, 12, 21)
+        else:
+            col = GREEN if name == "potted_plant" else GREEN_D
+            d.ellipse([7, 6, 24, 21], fill=col)
+            d.ellipse([10, 9, 18, 17], fill=tuple(min(255, c + 18) for c in col[:3]) + (255,))
+            d.line([15, 20, 15, 10], fill=GREEN_D)
+        return im
+    if name == "doormat":
+        d.rectangle([1, 6, T - 2, T - 7], fill=(176, 142, 96, 255))
+        for x in range(3, T - 3, 4):
+            d.line([x, 8, x, T - 9], fill=(146, 112, 72, 255))
+        for x in range(1, T - 1):
+            d.line([x, 6, x, 7], fill=(206, 176, 128, 255))
+        return im
+    if name == "barrel":
+        d.ellipse([4, 4, T - 5, T - 5], fill=WOOD)
+        d.ellipse([7, 7, T - 8, T - 8], fill=WOOD_D)
+        d.ellipse([9, 9, T - 10, T - 10], fill=(148, 106, 66, 255))
+        d.ellipse([4, 4, T - 5, T - 5], outline=WOOD_DD)
+        return im
+    if name == "box_wood":
+        d.rectangle([3, 5, T - 4, T - 3], fill=WOOD_L)
+        d.rectangle([3, 5, T - 4, T - 3], outline=WOOD_D)
+        d.line([3, 5, T - 4, T - 3], fill=WOOD_D)
+        d.line([T - 4, 5, 3, T - 3], fill=WOOD_D)
+        return im
+    if name == "chest_toy":
+        d.rectangle([2, 10, T - 3, T - 2], fill=WOOD)
+        d.rectangle([2, 6, T - 3, 11], fill=WOOD_L)
+        d.rectangle([2, 6, T - 3, 11], outline=WOOD_D)
+        cols = [RED, BLUE, (246, 206, 108, 255)]
+        for k in range(3):
+            d.ellipse([4 + k * 8, 16, 9 + k * 8, 21], fill=cols[k])
+        d.rectangle([14, 4, 18, 8], fill=(238, 198, 96, 255))
+        return im
+    if name == "pet_bowl":
+        d.ellipse([5, 13, T - 6, T - 7], fill=(206, 156, 108, 255))
+        d.ellipse([7, 15, T - 8, T - 9], fill=(120, 92, 68, 255))
+        d.ellipse([9, 16, T - 10, T - 11], fill=(176, 122, 84, 255))
+        return im
+    if name == "piano":
+        d.rectangle([1, 4, T - 2, T - 6], fill=(46, 42, 48, 255))
+        d.rectangle([1, 4, T - 2, 5], fill=(84, 78, 88, 255))
+        for x in range(2, T - 2):
+            d.line([x, T - 6, x, T - 4], fill=(250, 246, 236, 255) if x % 3 else (60, 56, 62, 255))
+        return im
+    if name.startswith("npc_"):
+        return _person(name)
+    if name == "cat_orange":
+        d.ellipse([6, 10, T - 6, T - 8], fill=(228, 158, 84, 255))
+        d.ellipse([9, 4, 22, 16], fill=(232, 166, 92, 255))
+        d.polygon([(10, 6), (12, 2), (14, 6)], fill=(212, 142, 72, 255))
+        d.polygon([(18, 6), (20, 2), (22, 6)], fill=(212, 142, 72, 255))
+        d.ellipse([11, 9, 13, 11], fill=INK)
+        d.ellipse([18, 9, 20, 11], fill=INK)
+        d.line([22, 18, 28, 14], fill=(212, 142, 72, 255))
+        return im
+    if name == "dog_brown":
+        d.ellipse([4, 12, T - 4, T - 6], fill=(150, 106, 70, 255))
+        d.ellipse([8, 6, 23, 20], fill=(164, 118, 80, 255))
+        d.ellipse([10, 12, 14, 16], fill=INK)
+        d.ellipse([18, 12, 22, 16], fill=INK)
+        d.rectangle([9, 18, 13, 22], fill=(228, 158, 120, 255))
+        d.line([26, 10, 29, 8], fill=(150, 106, 70, 255))
+        return im
+    # 未知名称：给一个带描边的箱子，保证不是空块
+    d.rectangle([5, 7, T - 6, T - 6], fill=WOOD_L)
+    d.rectangle([5, 7, T - 6, T - 6], outline=WOOD_D)
+    d.line([5, 7, T - 6, T - 6], fill=WOOD_D)
+    return im
+
+
+def _person(name: str) -> Image.Image:
+    """三个 NPC 的站立立绘：发色 / 衣服 / 围裙各不相同。"""
+    im = canvas(T, T)
+    d = ImageDraw.Draw(im)
+    if name == "npc_dad":
+        hair, shirt, apron = HAIR, (86, 122, 176, 255), None
+    elif name == "npc_artisan":
+        hair, shirt, apron = (70, 54, 40, 255), (150, 118, 82, 255), (196, 168, 120, 255)
+    else:  # npc_shop_clerk_xuhe
+        hair, shirt, apron = (96, 60, 44, 255), (122, 152, 108, 255), (244, 236, 214, 255)
+    d.ellipse([11, 22, 14, 29], fill=(74, 56, 42, 255))          # 腿
+    d.ellipse([17, 22, 20, 29], fill=(74, 56, 42, 255))
+    d.rectangle([10, 12, 21, 24], fill=shirt)                    # 上身
+    if apron is not None:
+        d.rectangle([12, 15, 19, 26], fill=apron)
+    d.rectangle([9, 13, 10, 21], fill=shirt)                     # 手臂
+    d.rectangle([21, 13, 22, 21], fill=shirt)
+    d.rectangle([9, 21, 10, 24], fill=SKIN)
+    d.rectangle([21, 21, 22, 24], fill=SKIN)
+    d.rectangle([11, 4, 20, 13], fill=SKIN)                      # 头
+    d.rectangle([11, 3, 20, 6], fill=hair)                       # 头发
+    d.rectangle([10, 5, 11, 11], fill=hair)
+    d.rectangle([20, 5, 21, 11], fill=hair)
+    if name == "npc_shop_clerk_xuhe":
+        d.rectangle([21, 7, 25, 9], fill=hair)                   # 低马尾
+        d.rectangle([21, 9, 24, 14], fill=hair)
+    d.rectangle([13, 8, 14, 9], fill=INK)                        # 眼睛
+    d.rectangle([17, 8, 18, 9], fill=INK)
+    return im
+
+
+def wide_art(name: str) -> Image.Image:
+    """宽版家具：64×32 一整块，左右两格各占一半，拼起来没有中缝。"""
+    im = canvas(T * 2, T)
+    d = ImageDraw.Draw(im)
+    w = T * 2
+    if name.startswith("bed"):
+        body = RED if name.endswith("red") else BLUE
+        body_d = RED_D if name.endswith("red") else BLUE_D
+        d.rectangle([2, 3, w - 3, T - 3], fill=WOOD_L)
+        d.rectangle([4, 5, 26, 14], fill=WHITE)                  # 两个枕头
+        d.rectangle([36, 5, w - 6, 14], fill=WHITE)
+        d.rectangle([4, 15, w - 6, T - 6], fill=body)
+        d.rectangle([4, 15, w - 6, 17], fill=body_d)
+        d.rectangle([4, T - 12, w - 6, T - 6], fill=body_d)      # 折被
+        d.rectangle([2, T - 5, w - 3, T - 3], fill=WOOD_D)
+        return im
+    if name.startswith("sofa"):
+        body = RED if name.endswith("red") else BLUE
+        body_d = RED_D if name.endswith("red") else BLUE_D
+        d.rectangle([2, 4, w - 3, 11], fill=body_d)              # 靠背
+        d.rectangle([2, 11, w - 3, T - 5], fill=body)            # 坐垫
+        d.rectangle([2, 4, 8, T - 5], fill=body_d)               # 扶手
+        d.rectangle([w - 9, 4, w - 3, T - 5], fill=body_d)
+        d.line([8, 19, w - 9, 19], fill=body_d)                  # 座缝
+        d.line([2, T - 5, w - 3, T - 5], fill=INK)
+        return im
+    if name.startswith("rug"):
+        body = RED if name.endswith("red") else BLUE
+        body_d = RED_D if name.endswith("red") else BLUE_D
+        d.rectangle([0, 5, w - 1, T - 6], fill=body)
+        d.rectangle([3, 8, w - 4, T - 9], outline=(238, 222, 180, 255))
+        d.rectangle([9, 11, w - 10, T - 12], outline=body_d)
+        d.rectangle([0, 5, w - 1, 6], fill=body_d)
+        d.rectangle([0, T - 7, w - 1, T - 6], fill=body_d)
+        return im
+    if name == "table_wood":
+        d.rectangle([1, 8, w - 2, 20], fill=WOOD_L)
+        d.rectangle([1, 8, w - 2, 9], fill=(248, 224, 180, 255))
+        d.line([1, 20, w - 2, 20], fill=WOOD_D)
+        for x in (6, w - 10):
+            d.rectangle([x, 21, x + 3, 27], fill=WOOD_D)
+        d.ellipse([18, 12, 26, 17], fill=WHITE)
+        d.ellipse([38, 12, 46, 17], fill=WHITE)
+        return im
+    if name == "dining_table_set":
+        d.rectangle([1, 8, w - 2, 21], fill=WOOD_L)
+        d.rectangle([1, 8, w - 2, 9], fill=(248, 224, 180, 255))
+        for cx in (12, 32, 52):
+            d.ellipse([cx - 5, 11, cx + 5, 18], fill=WHITE)
+            d.ellipse([cx - 5, 11, cx + 5, 18], outline=CREAM_D)
+        for x in (8, w - 12):
+            d.rectangle([x, 22, x + 3, T - 4], fill=WOOD_D)
+        return im
+    if name == "kitchen_counter":
+        d.rectangle([0, 4, w - 1, T - 2], fill=CREAM)
+        d.rectangle([0, 4, w - 1, 8], fill=(250, 246, 232, 255))
+        d.line([0, 8, w - 1, 8], fill=WOOD_D)
+        d.rectangle([8, 9, 40, 22], fill=STEEL)                  # 水槽
+        d.rectangle([11, 11, 37, 20], fill=(158, 172, 178, 255))
+        d.line([24, 8, 24, 14], fill=STEEL)
+        d.rectangle([46, 11, 60, 26], outline=CREAM_D)
+        d.rectangle([49, 24, 57, 26], fill=(72, 70, 74, 255))
+        return im
+    if name == "piano":
+        d.rectangle([2, 6, w - 3, T - 6], fill=(46, 42, 48, 255))
+        d.rectangle([2, 6, w - 3, 8], fill=(88, 82, 92, 255))
+        d.rectangle([8, 9, w - 9, 12], fill=(120, 116, 122, 255))  # 谱架
+        for x in range(4, w - 4):
+            d.line([x, T - 6, x, T - 4], fill=(250, 246, 236, 255))
+        for x in range(6, w - 5, 3):
+            d.line([x, T - 6, x, T - 5], fill=(52, 48, 54, 255))
+        return im
+    return _furniture(name)
+
+
+def interior_names() -> list[str]:
+    """按 data/interiors*.json 实际引用的名字收集，保证清单不会漏项。"""
+    used: set[str] = set()
+    for rel in ("data/interiors.json", "data/interiors_l2.json"):
+        p = ROOT / rel
+        if not p.exists():
+            continue
+        try:
+            data = json.loads(p.read_text(encoding="utf-8"))
+        except Exception:
+            continue
+        if not isinstance(data, dict):
+            continue
+        for room in data.values():
+            if not isinstance(room, dict):
+                continue
+            for key in ("floor", "wall_top", "wall_face", "door_sprite"):
+                v = room.get(key)
+                if isinstance(v, str) and v:
+                    used.add(v)
+            for prop in room.get("props", []) or []:
+                if isinstance(prop, dict):
+                    nm = prop.get("name")
+                    if isinstance(nm, str) and nm:
+                        used.add(nm)
+    return sorted(used)
+
+
+def build_interior() -> dict:
+    names = interior_names()
+    cols = 12
+    rows = 9                      # 固定 12×9：前 5 行零散素材，6-7 行宽版家具
+    im = canvas(cols * T, rows * T)
+    shadow = ImageDraw.Draw(im)
+    man: dict = {}
+    for i, name in enumerate(names):
+        if i >= cols * 5:
+            break
+        px, py = (i % cols) * T, (i // cols) * T
+        tile = interior_tile_for(name)
+        # 平铺件（地板/墙/门窗/挂画/地毯）不加接触阴影，其余家具给一点落影
+        flat = name.startswith(("floor", "wall_face", "wall_top", "door", "window",
+                                "painting", "rug", "doormat"))
+        if not flat:
+            shadow.ellipse([px + 5, py + T - 9, px + T - 6, py + T - 4], fill=(38, 26, 18, 58))
+        im.alpha_composite(tile, (px, py))
+        man[name] = [px, py]
+    # 宽版家具：从第 5 行开始，每行 6 件
+    for k, name in enumerate(WIDE_ITEMS):
+        col = (k % 6) * 2
+        row = 5 + k // 6
+        px, py = col * T, row * T
+        block = wide_art(name)
+        shadow.ellipse([px + 8, py + T - 8, px + 2 * T - 9, py + T - 3], fill=(40, 28, 20, 60))
+        im.alpha_composite(block, (px, py))
+        man[name + "#wide"] = [px, py]
+    path = OUT / "interior.png"
+    im.save(path)
+    raw = path.read_bytes()
+    man["_meta"] = {"atlas_md5": hashlib.md5(raw).hexdigest(), "version": 3}
+    (OUT / "interior.json").write_text(
+        json.dumps(man, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    return man
+
+
+def interior_tile_for(name: str) -> Image.Image:
+    if name.startswith("floor"):
+        return _floor_tile(name)
+    # 只有这几种才是墙面/墙顶整块贴图；wall_clock / wall_sconce / wall_shelf 是挂在墙上的道具
+    if name in ("wall_top_light", "wall_top_dark", "wall_face_cream",
+                "wall_face_brick", "wall_face_wood_panel"):
+        return _wall_tile(name)
+    if name.startswith("door"):
+        return _door_tile(name)
+    if name.startswith("window"):
+        return _window_tile(name)
+    return _furniture(name)
+
+
+# ------------------------------------------------------------------ 角色
+def player_frame(direction: int, step: int) -> Image.Image:
+    """direction: 0 正面 / 1 左 / 2 右 / 3 背面；step: 0-3 走路帧。"""
+    im = canvas(T, T)
+    d = ImageDraw.Draw(im)
+    # 腿：走路时两腿前后错开（横向跨步 + 一像素落点差），保证 1/2 帧不重样
+    lx, rx = 13, 18
+    if step == 1:
+        lx, rx = 11, 20
+    elif step == 3:
+        lx, rx = 15, 16
+    ly0, ry0 = 24, 24
+    if step % 2 == 1:
+        ly0, ry0 = 23, 25
+    d.rectangle([lx - 1, ly0, lx + 1, 29], fill=(84, 62, 44, 255))
+    d.rectangle([rx - 1, ry0, rx + 1, 29], fill=(84, 62, 44, 255))
+    d.rectangle([lx - 1, 28, lx + 1, 29], fill=(58, 42, 30, 255))
+    d.rectangle([rx - 1, 28, rx + 1, 29], fill=(58, 42, 30, 255))
+    # 身体
+    d.rectangle([10, 14, 21, 24], fill=(126, 158, 108, 255))
+    if direction in (1, 2):
+        d.rectangle([10, 14, 21, 24], fill=(112, 144, 96, 255))
+    # 手臂
+    if direction in (1, 2):
+        d.rectangle([13 + (2 if direction == 2 else -1), 15, 15 + (2 if direction == 2 else -1), 21],
+                    fill=(112, 144, 96, 255))
+        d.rectangle([13 + (2 if direction == 2 else -1), 21, 15 + (2 if direction == 2 else -1), 23], fill=SKIN)
+    else:
+        d.rectangle([9, 15, 10, 22], fill=(112, 144, 96, 255))
+        d.rectangle([21, 15, 22, 22], fill=(112, 144, 96, 255))
+        d.rectangle([9, 22, 10, 24], fill=SKIN if direction == 0 else (112, 144, 96, 255))
+        d.rectangle([21, 22, 22, 24], fill=SKIN if direction == 0 else (112, 144, 96, 255))
+    if direction == 0:
+        d.rectangle([13, 19, 18, 20], fill=(238, 226, 194, 255))   # 围裙
+    # 头
+    d.rectangle([11, 5, 20, 14], fill=SKIN)
+    if direction == 3:
+        d.rectangle([11, 5, 20, 14], fill=HAIR)
+        d.rectangle([10, 9, 10, 12], fill=HAIR)
+        d.rectangle([21, 9, 21, 12], fill=HAIR)
+    elif direction == 2:
+        d.rectangle([11, 5, 15, 14], fill=HAIR)                    # 侧脸：只留半边肤色
+        d.rectangle([19, 9, 21, 11], fill=SKIN)                    # 鼻尖
+        d.rectangle([11, 13, 20, 14], fill=HAIR_D)                 # 下颌阴影
+    elif direction == 1:
+        d.rectangle([16, 5, 20, 14], fill=HAIR)
+        d.rectangle([9, 9, 11, 11], fill=SKIN)                     # 鼻尖（朝右，靠翻转看左）
+        d.rectangle([11, 13, 20, 14], fill=HAIR_D)
+    else:
+        d.rectangle([10, 8, 10, 12], fill=HAIR)                    # 鬓角
+        d.rectangle([21, 8, 21, 12], fill=HAIR)
+    # 草帽
+    d.rectangle([8, 4, 23, 6], fill=HAT)
+    d.rectangle([8, 6, 23, 6], fill=HAT_D)
+    d.rectangle([11, 1, 20, 4], fill=HAT)
+    d.rectangle([11, 1, 20, 2], fill=(246, 224, 142, 255))
+    if direction == 3:
+        d.rectangle([11, 4, 20, 5], fill=HAIR)
+    # 眼睛
+    if direction == 0:
+        d.rectangle([13, 10, 14, 11], fill=INK)
+        d.rectangle([17, 10, 18, 11], fill=INK)
+    elif direction == 2:
+        d.rectangle([18, 10, 19, 11], fill=INK)
+    elif direction == 1:
+        d.rectangle([13, 10, 14, 11], fill=INK)
+    return im
+
+
+def build_player() -> None:
+    im = canvas(T * 4, T * 4)
+    for direction in range(4):
+        for step in range(4):
+            im.alpha_composite(player_frame(direction, step), (step * T, direction * T))
+    im.save(OUT / "player.png")
+
+
+# ------------------------------------------------------------------ UI
+def build_ui() -> None:
+    # 面板：深色描边 + 木框 + 纸面（48×48，九宫格边距 12）
+    panel = canvas(48, 48)
+    d = ImageDraw.Draw(panel)
+    d.rectangle([0, 0, 47, 47], fill=INK2)
+    d.rectangle([1, 1, 46, 46], fill=WOOD_D)
+    d.rectangle([2, 2, 45, 45], fill=WOOD)
+    d.rectangle([2, 2, 45, 3], fill=WOOD_L)
+    d.rectangle([4, 4, 43, 43], fill=CREAM_D)
+    d.rectangle([5, 5, 42, 42], fill=PAPER)
+    d.rectangle([5, 5, 42, 5], fill=(255, 252, 240, 255))
+    d.rectangle([5, 42, 42, 42], fill=(226, 210, 178, 255))
+    panel.save(OUT / "ui_panel.png")
+
+    # 凹槽格子：木框 + 深色内凹，放物品图标不抢眼
+    slot = canvas(48, 48)
+    d = ImageDraw.Draw(slot)
+    d.rectangle([0, 0, 47, 47], fill=INK2)
+    d.rectangle([1, 1, 46, 46], fill=WOOD_D)
+    d.rectangle([2, 2, 45, 45], fill=(88, 70, 50, 255))
+    d.rectangle([3, 3, 44, 44], fill=(54, 44, 34, 255))
+    d.rectangle([3, 3, 44, 5], fill=(38, 30, 24, 255))
+    d.rectangle([3, 3, 5, 44], fill=(38, 30, 24, 255))
+    slot.save(OUT / "ui_slot.png")
+
+    # 按钮：木牌质感，四周深描边，上下高光/暗边
+    btn = canvas(48, 48)
+    d = ImageDraw.Draw(btn)
+    d.rectangle([0, 0, 47, 47], fill=INK2)
+    d.rectangle([1, 1, 46, 46], fill=WOOD_D)
+    for y in range(2, 46):
+        k = (y - 2) / 43.0
+        col = tuple(int(WOOD_L[i] + (WOOD[i] - WOOD_L[i]) * k) for i in range(3)) + (255,)
+        d.line([2, y, 45, y], fill=col)
+    d.line([2, 2, 45, 2], fill=(246, 220, 176, 255))
+    d.line([2, 45, 45, 45], fill=WOOD_DD)
+    btn.save(OUT / "ui_button.png")
+
+    cur = canvas(32, 32)
+    d = ImageDraw.Draw(cur)
+    d.rectangle([0, 0, 31, 31], outline=(255, 233, 163, 255))
+    d.rectangle([1, 1, 30, 30], outline=(255, 240, 190, 150))
+    cur.save(OUT / "cursor.png")
+
+
 # ------------------------------------------------------------------ 入口
 def main() -> int:
     ap = argparse.ArgumentParser()
@@ -886,13 +1637,16 @@ def main() -> int:
     for name, img in build_buildings().items():
         img.save(OUT / name)
     build_item_icons()
+    build_interior()
+    build_player()
+    build_ui()
 
     if _missing:
         print(f"[pack-world] 完成，缺失 {len(_missing)} 项：")
         for m in sorted(set(_missing)):
             print("   -", m)
     else:
-        print("[pack-world] 完成：terrain x5 / soil / crops / objects")
+        print("[pack-world] 完成：terrain x5 / soil / crops / objects / interior / player / ui")
 
     if args.preview:
         tiles = [terrain["spring"], terrain["summer"], terrain["autumn"], terrain["winter"],

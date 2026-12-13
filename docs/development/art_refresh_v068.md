@@ -57,8 +57,42 @@
 
 截图：`--demo --noon --shot`、`--demo --noon --house --shop --river --shot`、`--demo --dawn --storm --shot`。
 
-## 六、已知遗留
+## 六、第二轮：室内、角色与 UI 收口
 
-- 室内图集（`interior.png` 仍为 384×160，期望 384×288、53 个道具缺失）、玩家立绘（正面/侧面肤色像素为 0）、UI 九宫格外圈描边仍是旧风格，与新户外美术存在落差。
+同一套管线补上了室内、角色立绘和 UI 九宫格，把上一轮遗留的 7 条历史失败全部关掉。
+
+| 图集 | 规格 | 说明 |
+| --- | --- | --- |
+| `interior.png` + `interior.json` | 384×288（12×9，32px） | 名称表直接读 `data/interiors*.json`，55 个名字逐个绘制；宽版家具（床/沙发/地毯/长桌/操作台/餐桌/钢琴）另占 2 格，键名 `<name>#wide`；清单写入 `_meta.atlas_md5` 与图集指纹一致 |
+| `player.png` | 128×128（4×4，32px） | 行=朝向（下/左/右/上），列=走路帧；正面整张脸、侧面半张脸、背面只有头发（零肤色像素），1/2 帧跨步位不同 |
+| `ui_panel.png` / `ui_slot.png` / `ui_button.png` | 48×48 | 深色描边 + 木框 + 纸面的九宫格；面板边距 12、按钮 10，与 `ui_manager.gd` 的 StyleBoxTexture 一致 |
+| `cursor.png` | 32×32 | 细描边光标 |
+
+要点：
+
+- 墙面贴图（`wall_face_*` / `wall_top_*`）会被逐格平铺，所以只留极淡的灰泥纹理，不画重线；否则整面墙会出现一条条横向“梁”。
+- 挂墙道具 `wall_clock` / `wall_sconce` / `wall_shelf` 名字以 `wall_` 开头，路由时先匹配墙贴图白名单，再走家具分支，避免被画成一整块墙。
+- 家具统一加一层椭圆接触阴影（地板/墙/门窗/挂画/地毯除外），不再像贴纸浮在地板上。
+
+验证（Windows 本机实跑）：
+
+| 测试 | 结果 |
+| --- | --- |
+| `test_art_assets` | **60 / 0**（上一轮 53 / 7） |
+| `test_runner` | 156 / 0 |
+| `ui_smoke` | 93 / 0 |
+| `test_environment` | 81 / 0 |
+| `test_water_network` | 68 / 0 |
+| `test_market_patch` | 43 / 0 |
+| `test_construction` | 83 / 0 |
+| `test_interaction` | 78 / 0 |
+| `test_tools` | 81 / 0 |
+
+截图：`--demo --in-house --shot`（农舍）、`--demo --in-shop --shot`（种子商店）、`--demo --ui-bag --shot`（背包九宫格）。
+
+## 七、已知遗留
+
+- 室内家具是程序化绘制的，风格统一但细节密度低于素材包；后续若要更精致，可把 house 素材包接入 `pack_assets.gd` 的 `INTERIOR_ITEMS`。
 - 新建筑尺寸（160×128）在部分默认落位与道路有轻微重叠，`buildings.json` 的 `default_cell` 未调整。
 - `tools/gen_assets.gd` 仍会覆盖 `art/` 下的程序化图集；在改造它之前不要在正式构建流程里重跑。
+- Android 仍未导出 APK、未真机验收（本机无 SDK/设备）。
