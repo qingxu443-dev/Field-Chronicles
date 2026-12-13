@@ -124,7 +124,7 @@ func has_save(slot: int) -> bool:
 
 # ---------------------------------------------------------------- 收集状态
 ## 收集全部可存档状态
-func _collect() -> Dictionary:
+func _collect(daily_report_override: Dictionary = {}) -> Dictionary:
 	var player_pos := {"x": 0.0, "y": 0.0}
 	if GameManager.player != null:
 		# 在室内存档时记录进屋前的室外位置，读档后回到门口而不是室内的坐标
@@ -169,7 +169,7 @@ func _collect() -> Dictionary:
 		"tool_states": ToolStateService.serialize(),
 		"hotbar": HotbarService.serialize(),
 		# DR-17：最近五份日报、已读状态与可恢复的待处理快照队列。
-		"daily_reports": DailyReportManager.serialize(),
+		"daily_reports": daily_report_override.duplicate(true) if not daily_report_override.is_empty() else DailyReportManager.serialize(),
 		# 容器数据块（D3）：数量与旧 inventory 块一致，额外记录来源/品质元信息、预留与产出批次
 		"containers": InventoryManager.serialize_containers(),
 		"batches": {},
@@ -449,8 +449,7 @@ func save_daily_report_payload(payload: Dictionary) -> Dictionary:
 			return _res(false, CODE_DATA_INVALID, "日报存档块缺少字段：%s" % key, {"key": key})
 	if not payload.reports is Array or not payload.pending_jobs is Array:
 		return _res(false, CODE_DATA_INVALID, "日报存档块结构无效")
-	var data := _collect()
-	data["daily_reports"] = payload.duplicate(true)
+	var data := _collect(payload)
 	var result := _write_slot(0, data, true)
 	if bool(result.get("ok", false)):
 		_day_autosave_queued = false
