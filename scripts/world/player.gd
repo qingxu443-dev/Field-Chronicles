@@ -428,7 +428,12 @@ func _tool_seed(cell: Vector2i) -> void:
 	if planted != null:
 		CodexManager.discover("soil", String(planted.soil_type), "耕作")
 	AudioManager.play_sfx("sfx.farming.plant")
-	GameManager.notify("播下了%s" % CropManager.get_def(crop_id).get("name", crop_id))
+	var def := CropManager.get_def(crop_id)
+	var extra := ""
+	var miss := SoilManager.missing_nutrient(planted, def)
+	if miss != "":
+		extra = " · 土壤缺%s，这一茬会变慢" % SoilManager.nutrient_name(miss)
+	GameManager.notify("播下了%s%s" % [def.get("name", crop_id), extra])
 
 
 func _first_seed_in_bag() -> String:

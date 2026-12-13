@@ -124,8 +124,10 @@ func growth_delta(cell_obj, def: Dictionary, minutes: float, temp: float) -> flo
 	var mf := moisture_factor(cell_obj, def)
 	var soil_def := SoilManager.get_soil_def(cell_obj)
 	var sf := float(soil_def.get("growth", 1.0))
-	var ff := 0.75 + 0.25 * clampf(float(cell_obj.fertility), 0.0, 1.3)
-	return minutes * rate * tf * mf * sf * ff
+	# P4：生长速度由 N/P/K 最缺项决定，再叠加轮作系数；旧的单一 fertility 只留给存档兼容
+	var nf := SoilManager.nutrient_factor(cell_obj, def)
+	var rf := SoilManager.rotation_factor_for(cell_obj, def)
+	return minutes * rate * tf * mf * sf * nf * rf
 
 
 ## 集中生长：返回发生阶段变化的格子列表
@@ -141,7 +143,12 @@ func grow_pass(minutes: float, temp: float) -> Array:
 		var cell_temp := temp
 		if SoilManager.in_greenhouse(c.cell):
 			cell_temp = maxf(temp, SoilManager.greenhouse_temp_floor)
-		c.growth = minf(c.growth + growth_delta(c, def, minutes, cell_temp), 1.0)
+		var delta := growth_delta(c, def, minutes, cell_temp)
+		if delta <= 0.0:
+			continue
+		c.growth = minf(c.growth + delta, 1.0)
+		# 养分按生长进度比例扣除（整季吸收量 × 增量），收获时不再二次扣
+		SoilManager.consume_growth(c, def, delta)
 		var after := stage_index(c.growth, def)
 		if after != before:
 			changed.append(c.cell)
@@ -158,7 +165,8 @@ func harvest(cell_obj, silent: bool = false) -> Dictionary:
 	var y: Array = def.get("yield", [1, 2])
 	var lo := int(y[0])
 	var hi := int(y[1])
-	var scale := clampf(0.75 + 0.35 * cell_obj.fertility, 0.75, 1.35)
+	var nutrient := SoilManager.nutrient_factor(cell_obj, def)
+	var scale := clampf((0.75 + 0.35 * cell_obj.fertility) * (0.8 + 0.2 * nutrient), 0.6, 1.4)
 	var amount := maxi(1, int(round(randf_range(float(lo), float(hi)) * scale)))
 	var item := get_produce_item(cell_obj.crop_id)
 	SoilManager.clear_crop(cell_obj.cell)

@@ -433,3 +433,18 @@
 - 设施-配方匹配校验：磨坊做不了果酱，果酱作坊看不到谷物配方。
 - 存档 v16 → v17：加工块 v2 补 `buffers`，老档输出槽为空、队列不动。
 - 回归 0 失败：production 75、contract 40、migration 37、save_transfer 34、batches 65、containers 89、kitchen 55、market 142、market_batch 52、ui_smoke 93、runner 173；实拍 `mill_output_slot.png`、`jam_workshop_panel.png`。
+
+## 第十九阶段：P4 土壤 N/P/K 与轮作（现有 11 品种，2026-12-13）
+
+规格 02 只给机制没给数值，规格 01 首期名单也没有豆科，所以这一轮只在现有 11 个品种上落地，全部数值标候选值：
+
+- `SoilCell` 新增 `n/p/k`（0–100 指数点，独立存储）与 `last_family/rotation`（最近 3 茬科属）；`fertility` 降级为存档兼容与收获量参考，不再决定生长速度。
+- 生长速度改为 `nutrient_factor`（N/P/K 最缺项：32 点以上充足，低于线性降到 0.35）× `rotation_factor_for`（换科 1.04、同科 0.92、连两茬同科 0.85）。
+- 养分按生长增量扣除：`整季吸收量 × delta`，整季长完恰好等于定义值；提前铲掉只扣已长部分。
+- 休耕每游戏分钟回补 0.0006 点 N/P/K（一天约 +0.86），上限 100；旧 fertility 回补保留。
+- 播种时缺素会在提示里点名“缺氮/磷/钾，这一茬会变慢”；图鉴土壤页补底肥 N/P/K。
+- 数据：`data/crops.json` 给 11 个品种补 `family` 与 `nutrients`（6 个科属）；`data/soils.json` 给三种土补底肥。
+- 存档结构不变（仍 v17）：`soil.cells[]` 新增 `n/p/k/lf/rot`，老档缺键按土种底肥补齐、`lf` 从 `lc` 反推。
+- 未做：肥料物品/施肥动作/UI（`add_nutrients` 已留口）、堆肥、绿肥、根系深度、病害、品质、豆科固氮。
+- 新增 `tests/test_soil_nutrients.tscn` 34 项；回归 0 失败：runner 173、production 75、market 142、contract 40、migration 37、batches 65、containers 89、kitchen 55、ui_smoke 93、batch_time 19、harvester 37、irrigation 56、greenhouse 37、seed_drill 52、interaction 82、tools 85。
+- 详见 `docs/development/soil_nutrients_v1.md`。

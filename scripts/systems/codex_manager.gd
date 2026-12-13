@@ -160,6 +160,8 @@ func detail_lines(kind: String, id: String) -> Array:
 			var sd: Dictionary = SoilManager.defs.get(id, {})
 			lines.append(String(sd.get("desc", "")))
 			lines.append("保水 %.2f · 肥力 %.2f" % [float(sd.get("water_retention", 1.0)), float(sd.get("fertility", 1.0))])
+			lines.append("底肥 氮 %.0f / 磷 %.0f / 钾 %.0f（0–100 指数点）" % [
+				float(sd.get("n", 60.0)), float(sd.get("p", 55.0)), float(sd.get("k", 60.0))])
 		"recipe":
 			var rd := KitchenManager.get_recipe(id)
 			var ins: Array = []

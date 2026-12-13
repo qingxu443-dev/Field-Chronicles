@@ -3,12 +3,26 @@ extends Node
 ## 所有坡度/湿度/肥力计算集中在这里，作物脚本不做逐帧模拟
 
 signal cell_changed(cell: Vector2i)
+## 养分不足时给 UI/日志用的一句话（不做数值面板的第二权威，只解释限制因素）
+signal nutrient_low(cell: Vector2i, missing: String)
 signal farm_built
 
 const SOILS_PATH := "res://data/soils.json"
 const MWU_PER_WU := 1000
 ## 1 WU 对应一次标准水壶浇水输入量（与既有 water() 默认 0.45 湿度对齐）。
 const MOISTURE_PER_WU := 0.45
+## 养分口径（候选值，规格 02 只给机制未给数值）：
+## N/P/K 均为 0–100 的"指数点"，不是克/毫克；32 点以上视为充足，低于此线性减速到 0.35 下限。
+const NUTRIENT_MAX := 100.0
+const NUTRIENT_SUFFICIENT := 32.0
+const NUTRIENT_MIN_FACTOR := 0.35
+## 休耕时养分缓慢回补（每游戏分钟，指数点）：一天约 +0.86
+const FALLOW_REGEN_PER_MIN := 0.0006
+## 轮作系数（候选值）：换科 +4%，连作同科 -8%，连续两茬同科 -15%
+const ROTATION_DIFFERENT := 1.04
+const ROTATION_SAME := 0.92
+const ROTATION_MONO := 0.85
+const ROTATION_HISTORY_CAP := 3
 
 var defs: Dictionary = {}          # id -> 定义
 var cells: Dictionary = {}         # Vector2i -> SoilCell
@@ -32,11 +46,18 @@ class SoilCell:
 	var tilled: bool = false
 	var soil_type: String = "loam"
 	var moisture: float = 0.35
+	## 旧字段：只作为历史存档兼容与收获量参考，生长速度已改为看 N/P/K
 	var fertility: float = 1.0
+	## N/P/K 指数点（0–100），分别储存，不合并成单一肥力
+	var n: float = 60.0
+	var p: float = 55.0
+	var k: float = 60.0
 	var crop_id: String = ""
 	var growth: float = 0.0
 	var planted_day: int = 0
 	var last_crop: String = ""
+	var last_family: String = ""
+	var rotation: Array = []          # 最近几茬的科属 id，最多 ROTATION_HISTORY_CAP 条
 
 
 func _ready() -> void:
@@ -66,6 +87,9 @@ func build_farm(rect: Rect2i) -> void:
 			c.soil_type = _soil_type_at(c.cell)
 			c.moisture = 0.32
 			c.fertility = float(defs.get(c.soil_type, {}).get("fertility", 1.0))
+			c.n = float(defs.get(c.soil_type, {}).get("n", 60.0))
+			c.p = float(defs.get(c.soil_type, {}).get("p", 55.0))
+			c.k = float(defs.get(c.soil_type, {}).get("k", 60.0))
 			cells[c.cell] = c
 	farm_built.emit()
 
@@ -181,12 +205,116 @@ func clear_crop(cell: Vector2i, keep_fertility: bool = false) -> void:
 	var c: SoilCell = get_cell(cell)
 	if c == null:
 		return
+	var fam := crop_family(c.crop_id)
+	c.last_family = fam if fam != "" else c.last_family
+	if fam != "":
+		c.rotation.append(fam)
+		while c.rotation.size() > ROTATION_HISTORY_CAP:
+			c.rotation.pop_front()
 	c.last_crop = c.crop_id
 	c.crop_id = ""
 	c.growth = 0.0
 	if not keep_fertility:
 		c.fertility = clampf(c.fertility - 0.08, 0.35, 1.25)
 	cell_changed.emit(cell)
+
+
+# ---------------------------------------------------------------- 养分与轮作（P4）
+## 作物科属：用现有 11 个品种归并，不新增物种；未知作物返回空串（轮作不生效，不瞎猜）
+func crop_family(crop_id: String) -> String:
+	if crop_id == "":
+		return ""
+	var def := CropManager.get_def(crop_id)
+	return String(def.get("family", ""))
+
+
+func _level(c: SoilCell, key: String) -> float:
+	match key:
+		"n": return c.n
+		"p": return c.p
+		"k": return c.k
+	return 0.0
+
+
+## 养分对生长的乘数：取 N/P/K 中最缺的一项；32 点以下按线性减速
+func nutrient_factor(c: SoilCell, def: Dictionary) -> float:
+	var need: Dictionary = def.get("nutrients", {})
+	if need.is_empty():
+		return 1.0
+	var worst := 1.0
+	for key in ["n", "p", "k"]:
+		worst = minf(worst, clampf(_level(c, key) / NUTRIENT_SUFFICIENT, NUTRIENT_MIN_FACTOR, 1.0))
+	return worst
+
+
+## 缺哪一项（给提示用），充足时返回空串
+func missing_nutrient(c: SoilCell, def: Dictionary) -> String:
+	var need: Dictionary = def.get("nutrients", {})
+	var worst := 1.0
+	var missing := ""
+	for key in ["n", "p", "k"]:
+		var f := clampf(_level(c, key) / NUTRIENT_SUFFICIENT, NUTRIENT_MIN_FACTOR, 1.0)
+		if f < worst:
+			worst = f
+			missing = key
+	return missing if worst < 0.999 else ""
+
+
+func nutrient_name(key: String) -> String:
+	return {"n": "氮", "p": "磷", "k": "钾"}.get(key, key)
+
+
+func rotation_factor_for(c: SoilCell, def: Dictionary) -> float:
+	var fam := String(def.get("family", ""))
+	if fam == "" or c.rotation.is_empty():
+		return 1.0
+	var last := String(c.rotation[c.rotation.size() - 1])
+	if last != fam:
+		return ROTATION_DIFFERENT
+	# 连续两茬同科：更重的连作惩罚
+	if c.rotation.size() >= 2 and String(c.rotation[c.rotation.size() - 2]) == fam:
+		return ROTATION_MONO
+	return ROTATION_SAME
+
+
+## 按生长增量扣养分：def.nutrients 是"整季吸收量"，按 0..1 的生长进度比例扣
+func consume_growth(c: SoilCell, def: Dictionary, delta_growth: float) -> void:
+	var need: Dictionary = def.get("nutrients", {})
+	if need.is_empty() or delta_growth <= 0.0:
+		return
+	var d := clampf(delta_growth, 0.0, 1.0)
+	c.n = clampf(c.n - float(need.get("n", 0.0)) * d, 0.0, NUTRIENT_MAX)
+	c.p = clampf(c.p - float(need.get("p", 0.0)) * d, 0.0, NUTRIENT_MAX)
+	c.k = clampf(c.k - float(need.get("k", 0.0)) * d, 0.0, NUTRIENT_MAX)
+
+
+## 施肥/补养的公共入口（P4 先给未来肥料用，也供测试注入）
+func add_nutrients(cell: Vector2i, n_add: float, p_add: float, k_add: float) -> Dictionary:
+	var c: SoilCell = get_cell(cell)
+	if c == null or not c.tilled:
+		return {"ok": false, "reason": "not_tilled"}
+	c.n = clampf(c.n + n_add, 0.0, NUTRIENT_MAX)
+	c.p = clampf(c.p + p_add, 0.0, NUTRIENT_MAX)
+	c.k = clampf(c.k + k_add, 0.0, NUTRIENT_MAX)
+	cell_changed.emit(cell)
+	return {"ok": true, "n": c.n, "p": c.p, "k": c.k}
+
+
+func set_nutrients(cell: Vector2i, n_val: float, p_val: float, k_val: float) -> void:
+	var c: SoilCell = get_cell(cell)
+	if c == null:
+		return
+	c.n = clampf(n_val, 0.0, NUTRIENT_MAX)
+	c.p = clampf(p_val, 0.0, NUTRIENT_MAX)
+	c.k = clampf(k_val, 0.0, NUTRIENT_MAX)
+	cell_changed.emit(cell)
+
+
+func nutrient_snapshot(cell: Vector2i) -> Dictionary:
+	var c: SoilCell = get_cell(cell)
+	if c == null:
+		return {}
+	return {"n": c.n, "p": c.p, "k": c.k, "rotation": c.rotation.duplicate(), "last_family": c.last_family}
 
 
 ## 集中式湿度模拟：每 10 游戏分钟调用一次
@@ -203,9 +331,12 @@ func simulate(minutes: float, temperature: float, raining: bool) -> void:
 		if not c.tilled:
 			c.moisture = clampf(c.moisture, 0.05, 0.85)
 		c.moisture = clampf(c.moisture, 0.0, 1.0)
-		# 休耕土地缓慢恢复肥力
+		# 休耕土地缓慢恢复肥力与 N/P/K（候选值，只回补不凭空超过上限）
 		if c.crop_id == "":
 			c.fertility = minf(c.fertility + 0.000015 * minutes, 1.2)
+			c.n = clampf(c.n + FALLOW_REGEN_PER_MIN * minutes, 0.0, NUTRIENT_MAX)
+			c.p = clampf(c.p + FALLOW_REGEN_PER_MIN * minutes, 0.0, NUTRIENT_MAX)
+			c.k = clampf(c.k + FALLOW_REGEN_PER_MIN * minutes, 0.0, NUTRIENT_MAX)
 
 
 func get_wetness_level(c: SoilCell) -> int:
@@ -227,6 +358,11 @@ func serialize() -> Dictionary:
 			"s": c.soil_type,
 			"m": snappedf(c.moisture, 0.001),
 			"f": snappedf(c.fertility, 0.001),
+			"n": snappedf(c.n, 0.01),
+			"p": snappedf(c.p, 0.01),
+			"k": snappedf(c.k, 0.01),
+			"lf": c.last_family,
+			"rot": c.rotation,
 			"id": c.crop_id,
 			"g": snappedf(c.growth, 0.0001),
 			"pd": c.planted_day,
@@ -261,6 +397,20 @@ func deserialize(d: Dictionary) -> void:
 		c.soil_type = String(e.get("s", "loam"))
 		c.moisture = float(e.get("m", 0.3))
 		c.fertility = float(e.get("f", 1.0))
+		var sd: Dictionary = defs.get(c.soil_type, {})
+		# 老档没有 N/P/K：按这种土的基准值初始化，不让旧档一进来就缺肥
+		c.n = float(e.get("n", sd.get("n", 60.0)))
+		c.p = float(e.get("p", sd.get("p", 55.0)))
+		c.k = float(e.get("k", sd.get("k", 60.0)))
+		var fam_fallback := crop_family(String(e.get("id", "")))
+		if fam_fallback == "":
+			fam_fallback = crop_family(String(e.get("lc", "")))
+		c.last_family = String(e.get("lf", fam_fallback))
+		c.rotation = []
+		for fam in e.get("rot", []):
+			c.rotation.append(String(fam))
+		while c.rotation.size() > ROTATION_HISTORY_CAP:
+			c.rotation.pop_front()
 		c.crop_id = String(e.get("id", ""))
 		c.growth = float(e.get("g", 0.0))
 		c.planted_day = int(e.get("pd", 0))

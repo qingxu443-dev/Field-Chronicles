@@ -71,6 +71,7 @@
 
 - `SAVE_VERSION = 17`（v15→v16 补 `production` 空队列；v16→v17 加工块升 v2 补 `buffers`，都不动旧库存），`REQUIRED_KEYS = [calendar, economy, inventory, soil, buildings]`，缺任一键拒绝读取、不覆盖原档。
 - 全量块：`calendar / weather / economy / inventory / kitchen / soil / buildings / water / facility_operations / room_state / npcs / journal / codex / research / pets / market / households / environment / construction / workshop / crafting / production / world_objects / tool_states / hotbar / containers / batches / player / touch_mode`。
+- `soil.cells[]` 单格字段：`c`(坐标) `t`(开垦) `s`(土种) `m`(湿度) `f`(旧肥力) `n/p/k`(N/P/K 指数点) `lf`(上一茬科属) `rot`(最近 3 茬科属) `id`(作物) `g`(生长) `pd`(播种日) `lc`(上一茬作物)；老档缺 `n/p/k/lf/rot` 时按土种底肥与 `lc` 补齐。
 - 迁移函数按 `vN → vN+1` 单步纯函数实现，必须幂等；新增字段一律"缺则补默认值"，不擅改旧数值。
 
 ## 6. 当前已知缺口（不影响 P0/P1，留给后续阶段）
@@ -78,6 +79,6 @@
 | 项 | 现状 | 归属阶段 |
 |---|---|---|
 | 加工设施独立生产队列 | 磨坊/果酱作坊/干燥机已落地，含输出槽与完成待取；腌渍、品质继承、副产品、能源扣费未做 | P3 余项 |
-| 土壤 N/P/K 与肥料 | `soil` 块只有湿度/耕作状态 | P4 |
+| 土壤 N/P/K 与肥料 | `soil.cells[]` 已有 `n/p/k/lf/rot`（指数点 0–100，向后兼容）；肥料物品、堆肥、绿肥未做 | P4 |
 | 育种谱系 | 无品种/亲本字段 | P4b |
 | 畜牧/宠物经济 | `pets` 只有亲密度与表现 | P5 |
