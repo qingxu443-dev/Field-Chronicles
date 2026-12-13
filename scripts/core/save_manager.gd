@@ -19,7 +19,7 @@ signal saved(slot: int)
 signal deleted(slot: int)
 signal loaded(slot: int)
 
-const SAVE_VERSION := 15
+const SAVE_VERSION := 16
 ## 支持从哪些旧版本迁移（低于此版本一律当 v1 处理）
 const MIN_MIGRATABLE_VERSION := 1
 const SAVE_DIR := "user://saves"
@@ -156,6 +156,8 @@ func _collect() -> Dictionary:
 		# D18：工具耐久 / 水壶水量 / 快捷栏种子引用与当前选择（唯一权威状态在各自服务里）
 		"tool_states": ToolStateService.serialize(),
 		"hotbar": HotbarService.serialize(),
+		# DR-17：最近五份日报、已读状态与可恢复的待处理快照队列。
+		"daily_reports": DailyReportManager.serialize(),
 		# 容器数据块（D3）：数量与旧 inventory 块一致，额外记录来源/品质元信息、预留与产出批次
 		"containers": InventoryManager.serialize_containers(),
 		"batches": {},
@@ -302,6 +304,8 @@ func _migrate_step(data: Dictionary, from_version: int) -> Dictionary:
 			out = _migrate_13_to_14(out)
 		14:
 			out = _migrate_14_to_15(out)
+		15:
+			out = _migrate_15_to_16(out)
 	return out
 
 
@@ -312,6 +316,22 @@ func _migrate_14_to_15(data: Dictionary) -> Dictionary:
 	if not out.has("workshop"):
 		out["workshop"] = {"version": 1, "level": 0}
 	out["version"] = 15
+	return out
+
+
+## v15 → v16：新增日报存档块。旧档只建立生成水位，不伪造过去日报。
+func _migrate_15_to_16(data: Dictionary) -> Dictionary:
+	var out: Dictionary = data.duplicate(true)
+	if not out.has("daily_reports"):
+		var calendar: Dictionary = out.get("calendar", {}) if out.get("calendar", {}) is Dictionary else {}
+		var current_day := int(calendar.get("day_index", 0))
+		out["daily_reports"] = {
+			"storage_version": 1,
+			"last_generated_day_index": maxi(current_day - 1, -1),
+			"reports": [],
+			"pending_jobs": [],
+		}
+	out["version"] = 16
 	return out
 
 
@@ -404,6 +424,19 @@ func save_game(slot: int, silent: bool = false) -> Dictionary:
 	if not _is_valid_slot(slot):
 		return _res(false, CODE_INVALID_SLOT, "存档槽位不合法（%d）" % slot, {"slot": slot})
 	return _write_slot(slot, _collect(), silent)
+
+
+## 日报事务专用：将候选日报历史与待处理队列写入自动存档槽。
+## 只有原子写入成功，DailyReportManager 才会推进内存水位并移除待处理任务。
+func save_daily_report_payload(payload: Dictionary) -> Dictionary:
+	for key in ["storage_version", "last_generated_day_index", "reports", "pending_jobs"]:
+		if not payload.has(key):
+			return _res(false, CODE_DATA_INVALID, "日报存档块缺少字段：%s" % key, {"key": key})
+	if not payload.reports is Array or not payload.pending_jobs is Array:
+		return _res(false, CODE_DATA_INVALID, "日报存档块结构无效")
+	var data := _collect()
+	data["daily_reports"] = payload.duplicate(true)
+	return _write_slot(0, data, true)
 
 
 ## 供导入/迁移使用：把已解码校验的数据写到指定槽位（保留事务备份与回滚）
@@ -661,7 +694,7 @@ func validate_save_data(data: Dictionary) -> Dictionary:
 			return _res(false, CODE_DATA_INVALID, "资金字段类型错误")
 		if float(eco["money"]) < 0.0 or float(eco["money"]) > 1000000000.0:
 			return _res(false, CODE_DATA_INVALID, "资金数值越界")
-	for optional in ["containers", "room_state", "weather", "kitchen", "batches", "npcs", "journal", "codex", "research", "pets", "market", "environment", "construction", "crafting", "workshop", "world_objects", "tool_states", "hotbar", "water", "facility_operations"]:
+	for optional in ["containers", "room_state", "weather", "kitchen", "batches", "npcs", "journal", "codex", "research", "pets", "market", "environment", "construction", "crafting", "workshop", "world_objects", "tool_states", "hotbar", "water", "facility_operations", "daily_reports"]:
 		if data.has(optional) and typeof(data[optional]) != TYPE_DICTIONARY:
 			return _res(false, CODE_DATA_INVALID, "存档数据块类型错误：%s" % optional, {"key": optional})
 	return _res(true, CODE_OK, "")
@@ -731,6 +764,10 @@ func apply_save_data(data: Dictionary) -> Dictionary:
 	# D18：工具状态与快捷栏（必须在 InventoryManager 之后，种子引用要按真实背包校验）
 	ToolStateService.deserialize(data.get("tool_states", {}))
 	HotbarService.deserialize(data.get("hotbar", {}))
+	# DR-17：日报块是可选兼容数据；损坏时不阻止主存档加载，也不补造历史。
+	var report_restore: Dictionary = DailyReportManager.restore(data.get("daily_reports", {}), TimeManager.day_index)
+	if not bool(report_restore.get("ok", false)):
+		push_warning("[daily-report] 存档日报块未能恢复：%s" % String(report_restore.get("reason", "unknown")))
 	GameManager.touch_mode = bool(data.get("touch_mode", false))
 	var p: Dictionary = data.get("player", {})
 	if GameManager.player != null:
@@ -881,6 +918,7 @@ func start_new_game() -> void:
 	PetManager.reset_new_game()
 	# D10：新游戏恢复商店满库存、清空订单与交易日志
 	MarketManager.reset()
+	DailyReportManager.reset_new_game()
 	# D11：新游戏灯全亮、农舍未扩建
 	InteriorEnvironment.reset()
 	# D19：新游戏工坊回到 W0（未建成时不谈等级，建成后即为 W0）
