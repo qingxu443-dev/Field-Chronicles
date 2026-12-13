@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "recipe_id": "crop_preview_default",
+  "recipe_version": 1,
+  "generator_id": "crop_atlas",
+  "generator_version": "1.0.0",
+  "profile_id": "cozy_farm",
+  "seed": 20261213,
+  "output_root": "res://artgen_preview/crops",
+  "parameters": {
+    "atlas_columns": 8,
+    "atlas_rows": 6
+  },
+  "outputs": ["crops_preview.png"]
+}
