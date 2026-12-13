@@ -129,7 +129,7 @@ func _test_mobile_touch_layout(panel: Control) -> void:
 
 
 func _test_item_names_and_flat_market(panel: Control) -> void:
-	var display_name := panel._display_item_name("crop_tomato", "未知作物")
+	var display_name: String = String(panel._display_item_name("crop_tomato", "未知作物"))
 	_check("item display resolves to a player-readable name", display_name != "" and display_name != "crop_tomato" and not display_name.begins_with("crop_"))
 	var lines: Array = panel._market_lines([
 		{"item_id": "crop_tomato", "previous_unit": 12, "current_unit": 12, "change": 0},
