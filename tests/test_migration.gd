@@ -15,6 +15,7 @@ func _ready() -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(SaveManager.SAVE_DIR))
 	_cleanup()
 	_test_migration_is_pure()
+	_test_daily_report_payload_atomic_save()
 	_test_v1_load_migrates_and_persists()
 	_test_repeat_migration_same_result()
 	_test_reject_too_new()
@@ -135,6 +136,27 @@ func _test_migration_is_pure() -> void:
 	var reports: Dictionary = m.get("daily_reports", {})
 	_check("旧档迁移补齐日报存档块", reports.has("storage_version") and reports.has("pending_jobs"))
 	_check("旧档不伪造过去日报", reports.get("reports", []).is_empty() and int(reports.get("last_generated_day_index", -1)) == 2)
+
+
+# ---------------------------------------------------------------- DR-17 日报数据块写入
+func _test_daily_report_payload_atomic_save() -> void:
+	print("[DR17] 日报数据块进入正式自动存档并保持原子写入")
+	for p in [SaveManager.slot_path(0), SaveManager.backup_path(0), SaveManager.slot_path(0) + ".tmp"]:
+		if FileAccess.file_exists(p):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(p))
+	var candidate := {"storage_version": 1, "last_generated_day_index": 4, "reports": [], "pending_jobs": []}
+	var saved := SaveManager.save_daily_report_payload(candidate)
+	_check("日报 payload 可写入自动存档", bool(saved.get("ok", false)), str(saved))
+	var disk := _read_dict(SaveManager.slot_path(0))
+	_check("自动存档包含日报数据块", disk.get("daily_reports", {}) == candidate)
+	var before := _read_raw(SaveManager.slot_path(0))
+	SaveManager.fail_next_write = true
+	var failed_save := SaveManager.save_daily_report_payload({"storage_version": 1, "last_generated_day_index": 5, "reports": [], "pending_jobs": []})
+	_check("日报原子写入故障会返回失败", not bool(failed_save.get("ok", true)))
+	_check("日报写入失败不破坏旧自动存档", _read_raw(SaveManager.slot_path(0)) == before)
+	for p in [SaveManager.slot_path(0), SaveManager.backup_path(0), SaveManager.slot_path(0) + ".tmp"]:
+		if FileAccess.file_exists(p):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(p))
 
 
 # ---------------------------------------------------------------- 2. 读档即迁移并写回
