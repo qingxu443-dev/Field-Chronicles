@@ -149,3 +149,21 @@ Godot：4.7.2 stable
 - “管道堵塞”目前读取设施 `configuration.blocked`，游戏内还没有堵塞事件源；导入存档/后续事件系统可直接使用该诊断。
 - “灌溉范围无作物”按覆盖范围内是否存在已开垦且已播种的地块判断，不等同于逐格需水量验证。
 - 多水源压力/优先级与 Android 触控验收仍未完成。
+
+
+## 10. ARTGEN 预览生成管线（本轮完成）
+
+- 新增 `tools/art_generation/core/visual_profile.gd`：类型化读取 tile/object 尺寸、季节色板、描边、纹理密度与像素簇。
+- 新增 `tools/art_generation/core/generator_registry.gd`：显式白名单，只注册 `terrain_atlas 1.0.0`；不接受配方提供脚本路径或表达式。
+- 新增 `tools/art_generation/generators/terrain_atlas_generator.gd`：固定 Seed 生成 4 季 256×128 地形预览图集（8×4 格、32px）。
+- 新增 `tools/art_generation/core/artgen_executor.gd`：配方/Profile 交叉校验、生成器解析、固定 Seed 生成、原子写入 `res://artgen_preview/`、PNG 签名/尺寸/大小校验、`generation_report.json` 报告。
+- 新增 `tools/artgen_run.gd` 命令行入口；`artgen_preview/` 已加入 `.gitignore`，不入库。
+- 测试：`test_artgen_config` 18/0；`test_artgen_pipeline` 46/0，覆盖白名单、未知生成器、版本不匹配、缺失 Profile、4 张输出、报告 JSON、二次生成逐字节一致、`res://art/terrain.png` 哈希不变。
+- 实际生成并人工查看 `terrain_spring.png`：图集尺寸 256×128，地形色块、描边与像素纹理可辨识。
+- 运行方式：`godot --headless --path . --script res://tests/test_artgen_pipeline.gd`；生成入口见 `tools/art_generation/README.md`。
+
+### 边界
+
+- 这是预览管线，不是正式美术替换；执行器不写 `res://art/`，不改变运行时贴图路径。
+- 目前只有 `terrain_atlas` 一个生成器；设施、图标、角色生成器尚未注册。
+- 预览图未做人工美术验收，也未进入 Android 导出验收。

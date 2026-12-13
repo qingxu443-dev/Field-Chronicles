@@ -26,3 +26,6 @@ art/screenshot_*.png
 
 # 文档截图导入缓存
 docs/**/*.import
+
+# ARTGEN 预览产物：由开发者在本地生成，不入库
+artgen_preview/

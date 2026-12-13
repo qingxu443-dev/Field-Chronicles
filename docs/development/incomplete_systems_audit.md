@@ -28,7 +28,7 @@
 | 设施耐久/维护/故障 | 只有工具耐久，没有设施耐久与维护 | 无 | 无 | 无 | 未开始 |
 | 工业设施生产联动 | 有工坊手工配方，没有设施输入/输出/周期/停机联动 | 无 | 无 | 无 | 未开始 |
 | ARTGEN P1.0 配置修复 | 远端 `feat/artgen-p1-config` 有配置加载器，但原测试 6/2：JSON 数字被误判、`res://` 被误判 | 已在当前分支修复并补测至 18/0 | 待本轮 Windows 复跑 | 不涉及 | 已修复，待提交 |
-| ARTGEN Profile/Recipe 执行 | 仅有配置模型与一份 profile/recipe；无 GeneratorRegistry、无执行器、无报告 | 无 | 无 | 无 | 部分实现 |
+| ARTGEN Profile/Recipe 执行 | 已有 VisualProfile、白名单 Registry、terrain_atlas 生成器、原子执行器、PNG 校验与 GenerationReport | `test_artgen_config` 18/0；`test_artgen_pipeline` 46/0 | 未做 GUI 人工视觉验收 | 不涉及 | 已实现预览管线，正式替换未做 |
 | ARTGEN 资源验证/Manifest | 有 `data/art_manifest.json` 与 `test_art_assets`，但不是 ARTGEN 生成报告 | 机器检查通过 | 无人工视觉审查 | 无 | 部分实现 |
 | 总存档/迁移 | `SAVE_VERSION=14`，水网、市场、施工、设施均已接入 | 迁移/存档安全/水网存档通过 | Windows 读档启动正常 | 未验收 | 已实现 |
 | 经济账本一致性 | 货币只在 `EconomyManager`，库存只在 `InventoryManager` | 市场/家庭/合同/生产链测试通过 | 未做长时人工运行 | 未验收 | 核心已实现 |
@@ -113,6 +113,6 @@
 ## 7. 本轮立即执行
 
 - 已修复 ARTGEN P1.0 并补测。
-- 已完成多商品批量交易、雇员吞吐、合同争议、工坊管理站、设施耐久。
-- 下一项：水网统一诊断、ARTGEN 执行器、Windows/Android 验收。
+- 已完成多商品批量交易、雇员吞吐、合同争议、工坊管理站、设施耐久、水网 12 类诊断、ARTGEN 预览执行器。
+- 下一项：Windows 实机同步与验收、Android 待验收清单、ARTGEN 更多生成器与正式素材审批。
 - 每项完成后更新本文件、`docs/development/market_patch_progress.md` 或新增专项进度文档，并提交推送。

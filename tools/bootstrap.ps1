@@ -82,6 +82,7 @@ if ($Test) {
     & $exe --headless --path $root res://tests/test_water_valve.tscn
     & $exe --headless --path $root res://tests/test_water_diagnostics.tscn
     & $exe --headless --path $root res://tests/test_facility_interaction.tscn
+    & $exe --headless --path $root --script res://tests/test_artgen_pipeline.gd
     & $exe --headless --path $root res://tests/test_environment.tscn
     Write-Host "[bootstrap] 运行设置中心测试 ..."
     & $exe --headless --path $root res://tests/test_settings.tscn

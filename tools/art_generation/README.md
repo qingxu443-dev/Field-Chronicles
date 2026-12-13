@@ -52,10 +52,29 @@ The example recipe uses the planned `terrain_atlas` generator ID as a configurat
 - Do not commit licensed source packs or derived files when their license forbids redistribution.
 - A successful headless test is not visual acceptance, GUI acceptance, or Android device acceptance.
 
-## Planned next stages
+## P1.1–P1.4: executable preview pipeline
 
-1. P1.1: VisualProfile model and shared typed accessors.
-2. P1.2: GeneratorRegistry with an explicit allowlist of generator IDs.
-3. P1.3: AssetManifest, GenerationReport, and output validator.
-4. P1.4: migrate only terrain generation as a sample, keeping the old bootstrap contract.
-5. P1.5: deterministic regeneration and Windows/Linux CI regression.
+- `core/visual_profile.gd`: typed accessors for tile size, palette, season overrides and texture values.
+- `core/generator_registry.gd`: explicit allowlist. Only `terrain_atlas` `1.0.0` is registered; recipe-provided script paths are never executed.
+- `generators/terrain_atlas_generator.gd`: deterministic 8×4 seasonal terrain atlas preview at 32 px tiles.
+- `core/artgen_executor.gd`: validates recipe/profile cross-reference, resolves the generator, generates with the fixed seed, writes atomically under `res://artgen_preview/`, validates PNG signature/dimensions/size, and writes `generation_report.json`.
+- `tools/artgen_run.gd`: CLI entry point.
+
+Run a preview generation:
+
+```sh
+godot --headless --path . -s tools/artgen_run.gd -- res://tools/art_generation/recipes/terrain_preview_default.json
+```
+
+Run pipeline tests:
+
+```sh
+godot --headless --path . -s tests/test_artgen_pipeline.gd
+```
+
+`artgen_preview/` is git-ignored. The executor never writes `res://art/`; a successful preview is not a production art replacement or visual acceptance.
+
+## Remaining stages
+
+1. P1.5: broader generators, manifest promotion, and explicit human approval before replacing runtime textures.
+2. Windows/Linux CI regression for generated preview hashes.
