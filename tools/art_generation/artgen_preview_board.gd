@@ -1,11 +1,40 @@
 extends Control
-## Read-only preview board for ARTGEN recipe output.
-## It never edits or imports production assets.
+## Read-only ARTGEN comparison board.
+## Production textures are loaded for inspection only; generated files remain isolated
+## under res://artgen_preview/. Review notes are stored in user://, never in the repo.
 
 const SEASONS := ["spring", "summer", "autumn", "winter"]
-const DISPLAY_NAMES := ["Spring / 春", "Summer / 夏", "Autumn / 秋", "Winter / 冬"]
+const SEASON_NAMES := ["Spring / 春", "Summer / 夏", "Autumn / 秋", "Winter / 冬"]
+const TILE_PX := 32
+const REVIEW_PATH := "user://artgen_review.json"
+const PANEL_BG := Color("#f3ead8")
+const INK := Color("#3f392f")
+const MUTED := Color("#766d5e")
+const WARN := Color("#a64c45")
+const OK := Color("#47724d")
+
+var _season := "spring"
+var _tile_col := 0
+var _tile_row := 0
+var _review_by_season: Dictionary = {}
+var _generated_view: TextureRect
+var _production_view: TextureRect
+var _generated_zoom: TextureRect
+var _production_zoom: TextureRect
+var _generated_status: Label
+var _production_status: Label
+var _review_option: OptionButton
+var _tile_col_spin: SpinBox
+var _tile_row_spin: SpinBox
+
 
 func _ready() -> void:
+	_load_reviews()
+	_build_interface()
+	_refresh()
+
+
+func _build_interface() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var background := ColorRect.new()
 	background.color = Color("#d8d0bd")
@@ -15,10 +44,10 @@ func _ready() -> void:
 
 	var scroll := ScrollContainer.new()
 	scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	scroll.offset_left = 24
-	scroll.offset_top = 18
-	scroll.offset_right = -24
-	scroll.offset_bottom = -18
+	scroll.offset_left = 16
+	scroll.offset_top = 14
+	scroll.offset_right = -16
+	scroll.offset_bottom = -14
 	add_child(scroll)
 
 	var root := VBoxContainer.new()
@@ -26,90 +55,84 @@ func _ready() -> void:
 	root.add_theme_constant_override("separation", 12)
 	scroll.add_child(root)
 
-	var heading := Label.new()
-	heading.text = "ARTGEN  /  TERRAIN + BUILDING PREVIEW"
-	heading.add_theme_font_size_override("font_size", 24)
-	heading.add_theme_color_override("font_color", Color("#3f392f"))
-	root.add_child(heading)
+	_add_label(root, "ARTGEN  /  VISUAL REVIEW BOARD", 24, INK)
+	_add_label(root, "正式地形图集 vs 生成预览 · 只读对比 · 32 px tile · 不会覆盖 res://art/", 12, MUTED)
 
-	var note := Label.new()
-	note.text = "Read-only preview • 32 px tiles • Generated files in res://artgen_preview/terrain/ • Not production assets"
-	note.add_theme_font_size_override("font_size", 12)
-	note.add_theme_color_override("font_color", Color("#766d5e"))
-	root.add_child(note)
+	var season_row := HBoxContainer.new()
+	season_row.add_theme_constant_override("separation", 8)
+	root.add_child(season_row)
+	for i in SEASONS.size():
+		var season_button := Button.new()
+		season_button.text = SEASON_NAMES[i]
+		season_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		season_button.pressed.connect(_on_season_pressed.bind(SEASONS[i]))
+		season_row.add_child(season_button)
 
-	var grid := GridContainer.new()
-	grid.columns = 2
-	grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	grid.add_theme_constant_override("h_separation", 16)
-	grid.add_theme_constant_override("v_separation", 12)
-	root.add_child(grid)
+	var compare_row := HBoxContainer.new()
+	compare_row.add_theme_constant_override("separation", 12)
+	root.add_child(compare_row)
+	_generated_view = _make_image_panel(compare_row, "ARTGEN OUTPUT / 生成图")
+	_production_view = _make_image_panel(compare_row, "PRODUCTION / 当前正式素材")
 
-	for index in SEASONS.size():
-		var season: String = String(SEASONS[index])
-		var panel := PanelContainer.new()
-		panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		panel.add_theme_stylebox_override("panel", _panel_style())
-		grid.add_child(panel)
+	var status_row := HBoxContainer.new()
+	status_row.add_theme_constant_override("separation", 12)
+	root.add_child(status_row)
+	_generated_status = _add_label(status_row, "生成素材：等待检查", 11, MUTED)
+	_generated_status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_production_status = _add_label(status_row, "正式素材：等待检查", 11, MUTED)
+	_production_status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
-		var column := VBoxContainer.new()
-		column.add_theme_constant_override("separation", 4)
-		panel.add_child(column)
+	_add_label(root, "PIXEL INSPECTOR  /  单格像素放大", 18, INK)
+	var tile_controls := HBoxContainer.new()
+	tile_controls.add_theme_constant_override("separation", 8)
+	root.add_child(tile_controls)
+	_add_label(tile_controls, "列 (0–7)", 11, INK)
+	_tile_col_spin = _make_spin(tile_controls, 0, 7, _tile_col)
+	_tile_col_spin.value_changed.connect(_on_tile_col_changed)
+	_add_label(tile_controls, "行 (0–3)", 11, INK)
+	_tile_row_spin = _make_spin(tile_controls, 0, 3, _tile_row)
+	_tile_row_spin.value_changed.connect(_on_tile_row_changed)
 
-		var label := Label.new()
-		label.text = DISPLAY_NAMES[index]
-		label.add_theme_font_size_override("font_size", 15)
-		label.add_theme_color_override("font_color", Color("#3f392f"))
-		column.add_child(label)
+	var zoom_row := HBoxContainer.new()
+	zoom_row.add_theme_constant_override("separation", 12)
+	root.add_child(zoom_row)
+	_generated_zoom = _make_image_panel(zoom_row, "生成图 · 当前 tile")
+	_production_zoom = _make_image_panel(zoom_row, "正式图 · 当前 tile")
 
-		var image_path := "res://artgen_preview/terrain/terrain_%s.png" % season
-		var preview := TextureRect.new()
-		preview.custom_minimum_size = Vector2(512, 256)
-		preview.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		preview.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		preview.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		preview.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		preview.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		if ResourceLoader.exists(image_path):
-			preview.texture = load(image_path) as Texture2D
-		else:
-			label.text += "  /  尚未生成"
-		column.add_child(preview)
+	_add_label(root, "HUMAN REVIEW  /  人工审查记录", 18, INK)
+	var review_row := HBoxContainer.new()
+	review_row.add_theme_constant_override("separation", 8)
+	root.add_child(review_row)
+	_add_label(review_row, "当前季节审查状态", 11, INK)
+	_review_option = OptionButton.new()
+	_review_option.add_item("未审查", 0)
+	_review_option.add_item("通过", 1)
+	_review_option.add_item("需要返工", 2)
+	_review_option.item_selected.connect(_on_review_selected)
+	review_row.add_child(_review_option)
+	var save_note := _add_label(review_row, "记录保存在本机 user://artgen_review.json", 10, MUTED)
+	save_note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
-
-	var building_heading := Label.new()
-	building_heading.text = "BUILDING CONCEPTS  /  建筑概念预览"
-	building_heading.add_theme_font_size_override("font_size", 20)
-	building_heading.add_theme_color_override("font_color", Color("#3f392f"))
-	root.add_child(building_heading)
-
+	_add_label(root, "BUILDING CONCEPTS  /  建筑概念预览", 18, INK)
 	var building_grid := GridContainer.new()
 	building_grid.columns = 3
 	building_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	building_grid.add_theme_constant_override("h_separation", 12)
 	root.add_child(building_grid)
-
-	var building_items := [
+	for item in [
 		{"id": "greenhouse", "name": "Greenhouse / 温室"},
 		{"id": "cellar_hatch", "name": "Cellar Hatch / 地窖盖板"},
 		{"id": "porch", "name": "Porch / 门廊与阳台"}
-	]
-	for item in building_items:
+	]:
 		var panel := PanelContainer.new()
 		panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		panel.add_theme_stylebox_override("panel", _panel_style())
 		building_grid.add_child(panel)
 		var column := VBoxContainer.new()
 		panel.add_child(column)
-		var label := Label.new()
-		label.text = String(item["name"])
-		label.add_theme_font_size_override("font_size", 14)
-		label.add_theme_color_override("font_color", Color("#3f392f"))
-		column.add_child(label)
+		_add_label(column, String(item["name"]), 13, INK)
 		var preview := TextureRect.new()
-		preview.custom_minimum_size = Vector2(192, 144)
+		preview.custom_minimum_size = Vector2(160, 120)
 		preview.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		preview.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		preview.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -118,18 +141,143 @@ func _ready() -> void:
 		if ResourceLoader.exists(building_path):
 			preview.texture = load(building_path) as Texture2D
 		else:
-			label.text += "  /  尚未生成"
+			_add_label(column, "尚未生成", 10, WARN)
 		column.add_child(preview)
+
+
+func _make_image_panel(parent: Container, heading: String) -> TextureRect:
+	var panel := PanelContainer.new()
+	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	panel.custom_minimum_size = Vector2(340, 0)
+	panel.add_theme_stylebox_override("panel", _panel_style())
+	parent.add_child(panel)
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 6)
+	panel.add_child(column)
+	_add_label(column, heading, 13, INK)
+	var preview := TextureRect.new()
+	preview.custom_minimum_size = Vector2(320, 180)
+	preview.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	preview.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	preview.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	preview.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	column.add_child(preview)
+	return preview
+
+
+func _make_spin(parent: Container, minimum: float, maximum: float, initial: float) -> SpinBox:
+	var spin := SpinBox.new()
+	spin.min_value = minimum
+	spin.max_value = maximum
+	spin.step = 1
+	spin.value = initial
+	spin.custom_minimum_size.x = 76
+	parent.add_child(spin)
+	return spin
+
+
+func _add_label(parent: Container, value: String, font_size: int, color: Color) -> Label:
+	var label := Label.new()
+	label.text = value
+	label.add_theme_font_size_override("font_size", font_size)
+	label.add_theme_color_override("font_color", color)
+	parent.add_child(label)
+	return label
+
+
+func _refresh() -> void:
+	var generated_path := "res://artgen_preview/terrain/terrain_%s.png" % _season
+	var production_path := "res://art/terrain_%s.png" % _season
+	var generated := _load_texture(generated_path)
+	var production := _load_texture(production_path)
+	_generated_view.texture = generated
+	_production_view.texture = production
+	_generated_status.text = "生成素材：%s" % ("已加载 · %s" % generated_path if generated != null else "未生成，请先运行 ARTGEN Runner")
+	_generated_status.add_theme_color_override("font_color", OK if generated != null else WARN)
+	_production_status.text = "正式素材：%s" % ("已加载 · %s" % production_path if production != null else "未找到正式图集")
+	_production_status.add_theme_color_override("font_color", OK if production != null else WARN)
+	_update_zoom(generated, production)
+	var review_index := int(_review_by_season.get(_season, 0))
+	_review_option.select(clampi(review_index, 0, 2))
+
+
+func _update_zoom(generated: Texture2D, production: Texture2D) -> void:
+	_generated_zoom.texture = _make_tile_texture(generated)
+	_production_zoom.texture = _make_tile_texture(production)
+	_generated_zoom.custom_minimum_size = Vector2(192, 192)
+	_production_zoom.custom_minimum_size = Vector2(192, 192)
+
+
+func _make_tile_texture(source: Texture2D) -> Texture2D:
+	if source == null:
+		return null
+	var atlas := AtlasTexture.new()
+	atlas.atlas = source
+	atlas.region = Rect2(_tile_col * TILE_PX, _tile_row * TILE_PX, TILE_PX, TILE_PX)
+	return atlas
+
+
+func _load_texture(path: String) -> Texture2D:
+	if not ResourceLoader.exists(path):
+		return null
+	return load(path) as Texture2D
+
+
+func _on_season_pressed(season: String) -> void:
+	_season = season
+	_refresh()
+
+
+func _on_tile_col_changed(value: float) -> void:
+	_tile_col = int(value)
+	_refresh_zoom_only()
+
+
+func _on_tile_row_changed(value: float) -> void:
+	_tile_row = int(value)
+	_refresh_zoom_only()
+
+
+func _refresh_zoom_only() -> void:
+	var generated := _load_texture("res://artgen_preview/terrain/terrain_%s.png" % _season)
+	var production := _load_texture("res://art/terrain_%s.png" % _season)
+	_update_zoom(generated, production)
+
+
+func _on_review_selected(index: int) -> void:
+	_review_by_season[_season] = index
+	_save_reviews()
+
+
+func _load_reviews() -> void:
+	if not FileAccess.file_exists(REVIEW_PATH):
+		return
+	var file := FileAccess.open(REVIEW_PATH, FileAccess.READ)
+	if file == null:
+		return
+	var parsed: Variant = JSON.parse_string(file.get_as_text())
+	file.close()
+	if parsed is Dictionary:
+		_review_by_season = parsed
+
+
+func _save_reviews() -> void:
+	var file := FileAccess.open(REVIEW_PATH, FileAccess.WRITE)
+	if file == null:
+		push_warning("ARTGEN review status could not be saved.")
+		return
+	file.store_string(JSON.stringify(_review_by_season, "  ") + "\n")
+	file.close()
 
 
 func _panel_style() -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
-	style.bg_color = Color("#f3ead8")
+	style.bg_color = PANEL_BG
 	style.border_color = Color("#c9b995")
 	style.set_border_width_all(2)
 	style.set_corner_radius_all(4)
-	style.content_margin_left = 12
-	style.content_margin_top = 10
-	style.content_margin_right = 12
-	style.content_margin_bottom = 10
+	style.content_margin_left = 10
+	style.content_margin_top = 8
+	style.content_margin_right = 10
+	style.content_margin_bottom = 8
 	return style
