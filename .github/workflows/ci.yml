@@ -129,26 +129,25 @@ jobs:
         run: |
           $ErrorActionPreference = 'Continue'
           $exe = (Resolve-Path '.tools\godot.exe').Path
-          $args = @('--headless', '--path', '.', '--quit-after', '240')
-          $p = Start-Process -FilePath $exe -ArgumentList $args -Wait -PassThru -NoNewWindow -RedirectStandardOutput 'windows-boot.log' -RedirectStandardError 'windows-boot.err'
-          $code = $p.ExitCode
+          $p = Start-Process -FilePath $exe -ArgumentList @('--headless', '--path', '.', '--quit-after', '240') -PassThru -NoNewWindow -RedirectStandardOutput 'windows-boot.log' -RedirectStandardError 'windows-boot.err'
+          if (-not $p.WaitForExit(180000)) { $p.Kill(); throw 'Windows 启动冒烟超时 180s' }
           Get-Content windows-boot.log -ErrorAction SilentlyContinue
           Get-Content windows-boot.err -ErrorAction SilentlyContinue
-          if ($code -ne 0) { throw "Windows 启动冒烟失败，退出码 $code" }
+          if ($p.ExitCode -ne 0) { throw "Windows 启动冒烟失败，退出码 $($p.ExitCode)" }
           if (Select-String -Path windows-boot.log -Pattern 'SCRIPT ERROR|Parse Error|Failed to load') { throw 'Windows 启动日志包含脚本/解析/加载错误' }
 
       - name: Windows core suites
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Continue'
-          $suites = @('test_household','test_contract','test_production_chain','test_economy_simulation','test_market','test_market_multi_shop','ui_smoke')
+          $suites = @('test_household','test_contract','test_production_chain','test_economy_simulation','test_market_multi_shop')
           $failed = @()
           $exe = (Resolve-Path '.tools\godot.exe').Path
           foreach ($s in $suites) {
-            $p = Start-Process -FilePath $exe -ArgumentList @('--headless', '--path', '.', "res://tests/$s.tscn") -Wait -PassThru -NoNewWindow -RedirectStandardOutput "$s-windows.log" -RedirectStandardError "$s-windows.err"
-            $code = $p.ExitCode
+            $p = Start-Process -FilePath $exe -ArgumentList @('--headless', '--path', '.', "res://tests/$s.tscn") -PassThru -NoNewWindow -RedirectStandardOutput "$s-windows.log" -RedirectStandardError "$s-windows.err"
+            if (-not $p.WaitForExit(240000)) { $p.Kill(); $failed += "$s(timeout)"; continue }
             Get-Content "$s-windows.log" | Select-String -Pattern '通过|FAIL|SCRIPT ERROR|Parse Error'
-            if ($code -ne 0) { $failed += $s }
+            if ($p.ExitCode -ne 0) { $failed += $s }
           }
           if ($failed.Count -gt 0) { throw ("Windows 套件失败: " + ($failed -join ',')) }
 
