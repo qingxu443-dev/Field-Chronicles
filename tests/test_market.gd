@@ -312,7 +312,7 @@ func _test_save_and_migration() -> void:
 	MarketManager.accept_order("order_strawberry_cafe")
 	MarketManager.buy("seed_lettuce", 1, "tx_save")
 	var s := MarketManager.serialize()
-	_check("存档块版本 = 4", int(s.get("version", 0)) == 4)
+	_check("存档块版本 = 5", int(s.get("version", 0)) == 5)
 	_check("存档块含库存/订单/日志", s.has("stock") and s.has("orders") and s.has("log"))
 	var data: Dictionary = SaveManager._collect()
 	_check("总存档版本 = 当前版本", int(data.get("version", 0)) == SaveManager.SAVE_VERSION)

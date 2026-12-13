@@ -17,6 +17,7 @@ func _ready() -> void:
 	_test_sell_into_current_shop()
 	_test_save_roundtrip()
 	_test_shop_funds()
+	_test_wholesale_and_transfer()
 	print("-------------------------------------")
 	for line in lines:
 		print(line)
@@ -129,3 +130,37 @@ func _test_shop_funds() -> void:
 	MarketManager.deserialize(saved)
 	_check("存档恢复商户资金", MarketManager.shop_funds("grain_exchange") == buyer_after,
 		"%d / %d" % [MarketManager.shop_funds("grain_exchange"), buyer_after])
+
+
+func _total_money() -> int:
+	var total := EconomyManager.money
+	for sid in MarketManager.shop_ids():
+		total += MarketManager.shop_funds(String(sid))
+	total += MarketManager.wholesale_funds()
+	return total
+
+
+func _test_wholesale_and_transfer() -> void:
+	print("[S6] 批发采购与商户调拨守恒")
+	MarketManager.reset()
+	var money0 := _total_money()
+	var whole0 := MarketManager.wholesale_stock_of("seed_wheat")
+	MarketManager.select_shop("seed_shop")
+	MarketManager.stock["seed_wheat"]["qty"] = 0
+	MarketManager.restock_all()
+	var whole1 := MarketManager.wholesale_stock_of("seed_wheat")
+	_check("补货从批发行进货", MarketManager.stock_of("seed_wheat") > 0 and whole1 < whole0,
+		"%d / %d" % [MarketManager.stock_of("seed_wheat"), whole1])
+	_check("补货不改变货币总量", _total_money() == money0, "%d / %d" % [_total_money(), money0])
+	var shop0 := MarketManager.shop_funds("grain_exchange")
+	var funds_before := MarketManager.shop_funds("seed_shop")
+	var r := MarketManager.transfer_stock("grain_exchange", "seed_shop", "crop_wheat", 2, 15)
+	_check("商户调拨成功", bool(r.get("ok", false)), str(r))
+	_check("调拨资金守恒", MarketManager.shop_funds("grain_exchange") == shop0 + 30 and
+		MarketManager.shop_funds("seed_shop") == funds_before - 30,
+		"%d / %d" % [MarketManager.shop_funds("grain_exchange"), shop0])
+	_check("调拨库存守恒", MarketManager.stock_of("crop_wheat") == 2, str(MarketManager.stock_of("crop_wheat")))
+	MarketManager.select_shop("seed_shop")
+	_check("调入方拿到库存", MarketManager.stock_of("crop_wheat") == 2, str(MarketManager.stock_of("crop_wheat")))
+	var bad := MarketManager.transfer_stock("grain_exchange", "seed_shop", "crop_wheat", 99999, 1)
+	_check("超量调拨整笔失败", not bool(bad.get("ok", true)), str(bad))

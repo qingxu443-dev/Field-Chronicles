@@ -1,201 +1,286 @@
 {
-  "version": 1,
-  "shop": {
-    "shop_id": "seed_shop",
-    "name": "种子商店",
-    "price_profile": "local",
-    "restock_hour": 6,
-    "stock": [
-      {
-        "item": "seed_wheat",
-        "max": 60,
-        "restock": 40
-      },
-      {
-        "item": "seed_corn",
-        "max": 40,
-        "restock": 24
-      },
-      {
-        "item": "seed_potato",
-        "max": 50,
-        "restock": 30
-      },
-      {
-        "item": "seed_carrot",
-        "max": 50,
-        "restock": 30
-      },
-      {
-        "item": "seed_tomato",
-        "max": 40,
-        "restock": 24
-      },
-      {
-        "item": "seed_strawberry",
-        "max": 30,
-        "restock": 16
-      },
-      {
-        "item": "seed_pumpkin",
-        "max": 30,
-        "restock": 16
-      },
-      {
-        "item": "seed_lettuce",
-        "max": 50,
-        "restock": 30
-      },
-      {
-        "item": "seed_wheat_durum",
-        "max": 20,
-        "restock": 10
-      },
-      {
-        "item": "seed_tomato_cherry",
-        "max": 20,
-        "restock": 10
-      },
-      {
-        "item": "seed_lettuce_ice",
-        "max": 20,
-        "restock": 10
-      },
-      {
-        "item": "pet_food_kibble",
-        "max": 20,
-        "restock": 10
-      },
-      {
-        "item": "timber",
-        "max": 40,
-        "restock": 20
-      },
-      {
-        "item": "stone",
-        "max": 12,
-        "restock": 6
-      }
-    ],
-    "kind": "seller"
-  },
-  "price": {
-    "supply_span": 0.1,
-    "floor": 0.6,
-    "ceil": 1.6,
-    "quote_ttl_minutes": 30
-  },
-  "orders": [
-    {
-      "id": "order_wheat_mill",
-      "title": "磨坊的面粉订单",
-      "publisher": "河湾磨坊",
-      "item": "crop_wheat",
-      "count": 10,
-      "reward": 170,
-      "days": 3,
-      "repeat": true,
-      "cooldown_days": 2
+    "version": 2,
+    "shop": {
+        "shop_id": "seed_shop",
+        "name": "种子商店",
+        "price_profile": "local",
+        "restock_hour": 6,
+        "stock": [
+            {
+                "item": "seed_wheat",
+                "max": 60,
+                "restock": 40
+            },
+            {
+                "item": "seed_corn",
+                "max": 40,
+                "restock": 24
+            },
+            {
+                "item": "seed_potato",
+                "max": 50,
+                "restock": 30
+            },
+            {
+                "item": "seed_carrot",
+                "max": 50,
+                "restock": 30
+            },
+            {
+                "item": "seed_tomato",
+                "max": 40,
+                "restock": 24
+            },
+            {
+                "item": "seed_strawberry",
+                "max": 30,
+                "restock": 16
+            },
+            {
+                "item": "seed_pumpkin",
+                "max": 30,
+                "restock": 16
+            },
+            {
+                "item": "seed_lettuce",
+                "max": 50,
+                "restock": 30
+            },
+            {
+                "item": "seed_wheat_durum",
+                "max": 20,
+                "restock": 10
+            },
+            {
+                "item": "seed_tomato_cherry",
+                "max": 20,
+                "restock": 10
+            },
+            {
+                "item": "seed_lettuce_ice",
+                "max": 20,
+                "restock": 10
+            },
+            {
+                "item": "pet_food_kibble",
+                "max": 20,
+                "restock": 10
+            },
+            {
+                "item": "timber",
+                "max": 40,
+                "restock": 20
+            },
+            {
+                "item": "stone",
+                "max": 12,
+                "restock": 6
+            }
+        ],
+        "kind": "seller"
     },
-    {
-      "id": "order_corn_bakery",
-      "title": "面包房的玉米订单",
-      "publisher": "镇上面包房",
-      "item": "crop_corn",
-      "count": 6,
-      "reward": 210,
-      "days": 3,
-      "repeat": true,
-      "cooldown_days": 3
+    "price": {
+        "supply_span": 0.1,
+        "floor": 0.6,
+        "ceil": 1.6,
+        "quote_ttl_minutes": 30
     },
-    {
-      "id": "order_potato_tavern",
-      "title": "小酒馆的马铃薯订单",
-      "publisher": "路口小酒馆",
-      "item": "crop_potato",
-      "count": 8,
-      "reward": 130,
-      "days": 2,
-      "repeat": true,
-      "cooldown_days": 2
-    },
-    {
-      "id": "order_tomato_market",
-      "title": "集市的番茄订单",
-      "publisher": "集市摊主",
-      "item": "crop_tomato",
-      "count": 5,
-      "reward": 120,
-      "days": 2,
-      "repeat": true,
-      "cooldown_days": 2
-    },
-    {
-      "id": "order_strawberry_cafe",
-      "title": "咖啡店的草莓订单",
-      "publisher": "街角咖啡店",
-      "item": "crop_strawberry",
-      "count": 4,
-      "reward": 120,
-      "days": 2,
-      "repeat": true,
-      "cooldown_days": 4
-    },
-    {
-      "id": "order_pumpkin_festival",
-      "title": "秋收节的南瓜订单",
-      "publisher": "秋收节筹备会",
-      "item": "crop_pumpkin",
-      "count": 3,
-      "reward": 200,
-      "days": 4,
-      "repeat": false,
-      "cooldown_days": 0
-    }
-  ],
-  "extra_shops": [
-    {
-      "shop_id": "grain_exchange",
-      "name": "集市收购站",
-      "kind": "buyer",
-      "restock_hour": 6,
-      "stock": [
+    "orders": [
         {
-          "item": "crop_wheat",
-          "max": 80,
-          "restock": 40
+            "id": "order_wheat_mill",
+            "title": "磨坊的面粉订单",
+            "publisher": "河湾磨坊",
+            "item": "crop_wheat",
+            "count": 10,
+            "reward": 170,
+            "days": 3,
+            "repeat": true,
+            "cooldown_days": 2
         },
         {
-          "item": "crop_corn",
-          "max": 80,
-          "restock": 40
+            "id": "order_corn_bakery",
+            "title": "面包房的玉米订单",
+            "publisher": "镇上面包房",
+            "item": "crop_corn",
+            "count": 6,
+            "reward": 210,
+            "days": 3,
+            "repeat": true,
+            "cooldown_days": 3
         },
         {
-          "item": "crop_potato",
-          "max": 80,
-          "restock": 40
+            "id": "order_potato_tavern",
+            "title": "小酒馆的马铃薯订单",
+            "publisher": "路口小酒馆",
+            "item": "crop_potato",
+            "count": 8,
+            "reward": 130,
+            "days": 2,
+            "repeat": true,
+            "cooldown_days": 2
         },
         {
-          "item": "crop_tomato",
-          "max": 80,
-          "restock": 40
+            "id": "order_tomato_market",
+            "title": "集市的番茄订单",
+            "publisher": "集市摊主",
+            "item": "crop_tomato",
+            "count": 5,
+            "reward": 120,
+            "days": 2,
+            "repeat": true,
+            "cooldown_days": 2
         },
         {
-          "item": "crop_strawberry",
-          "max": 80,
-          "restock": 40
+            "id": "order_strawberry_cafe",
+            "title": "咖啡店的草莓订单",
+            "publisher": "街角咖啡店",
+            "item": "crop_strawberry",
+            "count": 4,
+            "reward": 120,
+            "days": 2,
+            "repeat": true,
+            "cooldown_days": 4
         },
         {
-          "item": "crop_pumpkin",
-          "max": 80,
-          "restock": 40
-        },
-        {
-          "item": "crop_lettuce",
-          "max": 80,
-          "restock": 40
+            "id": "order_pumpkin_festival",
+            "title": "秋收节的南瓜订单",
+            "publisher": "秋收节筹备会",
+            "item": "crop_pumpkin",
+            "count": 3,
+            "reward": 200,
+            "days": 4,
+            "repeat": false,
+            "cooldown_days": 0
         }
-      ]
+    ],
+    "extra_shops": [
+        {
+            "shop_id": "grain_exchange",
+            "name": "集市收购站",
+            "kind": "buyer",
+            "restock_hour": 6,
+            "stock": [
+                {
+                    "item": "crop_wheat",
+                    "max": 80,
+                    "restock": 0,
+                    "qty": 20
+                },
+                {
+                    "item": "crop_corn",
+                    "max": 80,
+                    "restock": 0,
+                    "qty": 20
+                },
+                {
+                    "item": "crop_potato",
+                    "max": 80,
+                    "restock": 0,
+                    "qty": 20
+                },
+                {
+                    "item": "crop_tomato",
+                    "max": 80,
+                    "restock": 0,
+                    "qty": 20
+                },
+                {
+                    "item": "crop_strawberry",
+                    "max": 80,
+                    "restock": 0,
+                    "qty": 20
+                },
+                {
+                    "item": "crop_pumpkin",
+                    "max": 80,
+                    "restock": 0,
+                    "qty": 20
+                },
+                {
+                    "item": "crop_lettuce",
+                    "max": 80,
+                    "restock": 0,
+                    "qty": 20
+                }
+            ]
+        }
+    ],
+    "wholesale": {
+        "name": "河湾区批发行",
+        "funds_alf": 200000,
+        "margin": 0.6,
+        "note": "可调参数：批发折扣与初始周转金仅用于经济平衡，不是最终设计。",
+        "stock": [
+            {
+                "item": "seed_wheat",
+                "qty": 9999,
+                "max": 9999
+            },
+            {
+                "item": "seed_corn",
+                "qty": 9999,
+                "max": 9999
+            },
+            {
+                "item": "seed_potato",
+                "qty": 9999,
+                "max": 9999
+            },
+            {
+                "item": "seed_carrot",
+                "qty": 9999,
+                "max": 9999
+            },
+            {
+                "item": "seed_tomato",
+                "qty": 9999,
+                "max": 9999
+            },
+            {
+                "item": "seed_strawberry",
+                "qty": 9999,
+                "max": 9999
+            },
+            {
+                "item": "seed_pumpkin",
+                "qty": 9999,
+                "max": 9999
+            },
+            {
+                "item": "seed_lettuce",
+                "qty": 9999,
+                "max": 9999
+            },
+            {
+                "item": "seed_wheat_durum",
+                "qty": 9999,
+                "max": 9999
+            },
+            {
+                "item": "seed_tomato_cherry",
+                "qty": 9999,
+                "max": 9999
+            },
+            {
+                "item": "seed_lettuce_ice",
+                "qty": 9999,
+                "max": 9999
+            },
+            {
+                "item": "pet_food_kibble",
+                "qty": 9999,
+                "max": 9999
+            },
+            {
+                "item": "timber",
+                "qty": 9999,
+                "max": 9999
+            },
+            {
+                "item": "stone",
+                "qty": 9999,
+                "max": 9999
+            }
+        ]
     }
-  ]
 }

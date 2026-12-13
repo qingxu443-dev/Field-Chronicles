@@ -13,7 +13,7 @@ signal market_changed
 signal orders_changed
 
 const DATA_PATH := "res://data/market.json"
-const SAVE_BLOCK_VERSION := 4
+const SAVE_BLOCK_VERSION := 5
 const LOG_CAP := 200
 const TX_CACHE_CAP := 64
 const DEFAULT_COOLDOWN_DAYS := 2
@@ -34,6 +34,11 @@ var stock: Dictionary = {}        # 当前商户 item_id -> {qty, max, restock}
 var _shops: Array = []             # 商户配置（只读）
 var _stocks: Dictionary = {}       # shop_id -> 库存账本
 var _funds: Dictionary = {}        # shop_id -> 商户资金（ALF），交易守恒的另一侧
+var _wholesale_stock: Dictionary = {}  # 批发行 item_id -> {qty, max}
+var _wholesale_funds: int = 0
+var _wholesale_name: String = "河湾区批发行"
+var _wholesale_margin: float = 0.6
+var restock_log: Array = []        # 最近补货采购（审计用，不是权威库存）
 var orders: Dictionary = {}       # order_id -> {status, accepted_day, deadline_day, completed_day, delivered, tx}
 var log: Array = []               # 交易日志（审计 / 日记摘要用，不作为真实状态）
 var templates: Array = []         # 订单模板（只读配置）
@@ -113,6 +118,22 @@ func reset() -> void:
 			}
 		_stocks[sid] = ledger
 		_funds[sid] = maxi(0, int(shop.get("funds_alf", DEFAULT_SHOP_FUNDS)))
+	_wholesale_stock.clear()
+	_wholesale_funds = 0
+	restock_log.clear()
+	var whole: Dictionary = _config.get("wholesale", {}) if typeof(_config.get("wholesale", {})) == TYPE_DICTIONARY else {}
+	_wholesale_name = String(whole.get("name", "河湾区批发行"))
+	_wholesale_margin = clampf(float(whole.get("margin", 0.6)), 0.1, 1.0)
+	_wholesale_funds = maxi(0, int(whole.get("funds_alf", 0)))
+	for raw in whole.get("stock", []):
+		if typeof(raw) != TYPE_DICTIONARY:
+			continue
+		var we: Dictionary = raw
+		var wiid := String(we.get("item", ""))
+		if wiid == "":
+			continue
+		var wmx := maxi(1, int(we.get("max", 9999)))
+		_wholesale_stock[wiid] = {"qty": clampi(int(we.get("qty", wmx)), 0, wmx), "max": wmx}
 	var default_sid := String((_shops[0] as Dictionary).get("shop_id", shop_id))
 	_apply_shop_config(default_sid)
 	orders.clear()
@@ -133,14 +154,83 @@ func _on_day_started(day_index: int) -> void:
 
 
 ## 每日补货：所有商户按配置的 restock 回补，不超过上限（不凭空复制稀有种子）
+## 每日补货：商户向批发行采购，库存和资金同时转移；批发行库存/资金有限，不做凭空生成。
 func restock_all() -> void:
 	for sid in _stocks.keys():
 		var ledger: Dictionary = _stocks[sid]
 		for iid in ledger.keys():
 			var e: Dictionary = ledger[iid]
 			var mx := int(e.get("max", 1))
-			e["qty"] = mini(mx, int(e.get("qty", 0)) + int(e.get("restock", 0)))
+			var want := mini(mx - int(e.get("qty", 0)), int(e.get("restock", 0)))
+			if want <= 0:
+				continue
+			var cost_unit := wholesale_cost(iid)
+			if cost_unit <= 0:
+				continue
+			var funds := shop_funds(sid)
+			var affordable := int(funds / cost_unit) if cost_unit > 0 else 0
+			var whole_qty := wholesale_stock_of(iid)
+			var n := mini(want, mini(affordable, whole_qty))
+			if n <= 0:
+				continue
+			var total := cost_unit * n
+			_stocks[sid][iid]["qty"] = int(e.get("qty", 0)) + n
+			_wholesale_stock[iid]["qty"] = whole_qty - n
+			_add_shop_funds(-total, sid)
+			_wholesale_funds += total
+			restock_log.append({"day": int(TimeManager.day_index), "shop": sid, "item": iid,
+				"qty": n, "unit": cost_unit, "total": total})
+	while restock_log.size() > 256:
+		restock_log.pop_front()
 	market_changed.emit()
+
+
+## 批发行供货价：目录买入基准价 × 批发折扣，至少 1 ALF。
+func wholesale_cost(item_id: String) -> int:
+	var q := EconomyManager.quote(item_id, 1, "buy")
+	var base := int(q.get("base", q.get("unit", 0)))
+	if base <= 0:
+		base = int(q.get("unit", 0))
+	return maxi(1, int(round(float(base) * _wholesale_margin)))
+
+
+func wholesale_stock_of(item_id: String) -> int:
+	var e: Dictionary = _wholesale_stock.get(item_id, {})
+	return int(e.get("qty", 0)) if not e.is_empty() else 0
+
+
+func wholesale_funds() -> int:
+	return _wholesale_funds
+
+
+func wholesale_name() -> String:
+	return _wholesale_name
+
+
+## 商户间转移：库存与资金同时移动，任一侧不足整笔失败。
+func transfer_stock(from_sid: String, to_sid: String, item_id: String, qty: int, unit_price: int) -> Dictionary:
+	if qty <= 0 or unit_price < 0:
+		return _fail("转移参数不对")
+	if from_sid == to_sid or not _stocks.has(from_sid) or not _stocks.has(to_sid):
+		return _fail("商户不存在或相同")
+	var src: Dictionary = _stocks[from_sid]
+	var dst: Dictionary = _stocks[to_sid]
+	if not src.has(item_id) or int((src[item_id] as Dictionary).get("qty", 0)) < qty:
+		return _fail("调出方库存不足")
+	if not dst.has(item_id):
+		dst[item_id] = {"qty": 0, "max": int((src[item_id] as Dictionary).get("max", qty)), "restock": 0}
+	var total := qty * unit_price
+	if shop_funds(to_sid) < total:
+		return _fail("调入方资金不足")
+	(src[item_id] as Dictionary)["qty"] = int((src[item_id] as Dictionary).get("qty", 0)) - qty
+	(dst[item_id] as Dictionary)["qty"] = int((dst[item_id] as Dictionary).get("qty", 0)) + qty
+	_add_shop_funds(total, from_sid)
+	_add_shop_funds(-total, to_sid)
+	_log_trade("transfer", item_id, qty, {"unit": unit_price, "total": total}, 0, "商户调拨")
+	market_changed.emit()
+	return {"ok": true, "message": "%s → %s：%s x%d，%s" % [shop_label(from_sid), shop_label(to_sid),
+		InventoryManager.item_name(item_id), qty, EconomyManager.format_money(total)],
+		"total": total, "qty": qty}
 
 
 # ---------------------------------------------------------------- 商户
@@ -753,6 +843,8 @@ func serialize() -> Dictionary:
 		"stock": stock.duplicate(true),
 		"stocks": _stocks.duplicate(true),
 		"funds": _funds.duplicate(true),
+		"wholesale": {"funds": _wholesale_funds, "stock": _wholesale_stock.duplicate(true)},
+		"restock_log": restock_log.duplicate(true),
 		"orders": orders.duplicate(true),
 		"log": log.duplicate(true),
 		"tx_seq": _tx_seq,
@@ -802,6 +894,23 @@ func deserialize(d: Dictionary) -> void:
 		for sid in (saved_funds as Dictionary).keys():
 			if _funds.has(String(sid)):
 				_funds[String(sid)] = maxi(0, int((saved_funds as Dictionary)[sid]))
+	var wh: Variant = d.get("wholesale", {})
+	if wh is Dictionary:
+		_wholesale_funds = maxi(0, int((wh as Dictionary).get("funds", _wholesale_funds)))
+		var wstock: Variant = (wh as Dictionary).get("stock", {})
+		if wstock is Dictionary:
+			for wiid in (wstock as Dictionary).keys():
+				if not _wholesale_stock.has(String(wiid)):
+					continue
+				var we0: Dictionary = _wholesale_stock[String(wiid)]
+				var raw_w: Variant = (wstock as Dictionary)[wiid]
+				if raw_w is Dictionary:
+					we0["qty"] = clampi(int((raw_w as Dictionary).get("qty", we0.get("qty", 0))), 0, int(we0.get("max", 1)))
+					_wholesale_stock[String(wiid)] = we0
+	restock_log.clear()
+	for re in d.get("restock_log", []):
+		if typeof(re) == TYPE_DICTIONARY:
+			restock_log.append((re as Dictionary).duplicate(true))
 	var st: Dictionary = d.get("stock", {}) if typeof(d.get("stock", {})) == TYPE_DICTIONARY else {}
 	for iid in st.keys():
 		var e: Dictionary = st[iid]
