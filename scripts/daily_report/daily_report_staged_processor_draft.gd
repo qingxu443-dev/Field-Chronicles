@@ -322,7 +322,7 @@ func _process_build_batch(batch_size: int) -> int:
 	var processed := end_index - _cursor
 	for i in range(_cursor, end_index):
 		var entry: Dictionary = entries[i]
-		if int(entry.get("day_index", -1)) != _report_day_index:
+		if key != "orders" and int(entry.get("day_index", -1)) != _report_day_index:
 			continue
 		match key:
 			"transactions":
