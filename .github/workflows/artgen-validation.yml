@@ -39,6 +39,12 @@ jobs:
           chmod +x .tools/godot
           .tools/godot --version
 
+      - name: Preflight project class scan
+        run: |
+          set -euo pipefail
+          timeout 180 .tools/godot --headless --editor --path . --quit > artgen-preflight-linux.log 2>&1
+          cat artgen-preflight-linux.log
+
       - name: Generate fallback art
         run: |
           set -euo pipefail
@@ -48,12 +54,9 @@ jobs:
             echo "Fallback generator did not report a completed atlas build" >&2
             exit 1
           fi
-          if grep -q 'res://tools/gen_assets.gd' artgen-generate-linux.log; then
-            echo "Fallback generator script reported an error" >&2
-            exit 1
-          fi
           if grep -qE 'SCRIPT ERROR|Parse Error|Failed to load' artgen-generate-linux.log; then
-            echo "WARNING: unrelated project scripts emitted errors during project startup; see retained log." >&2
+            echo "Fallback generator emitted script/parse/load errors" >&2
+            exit 1
           fi
 
       - name: Import generated assets
@@ -61,6 +64,10 @@ jobs:
           set -euo pipefail
           timeout 180 .tools/godot --headless --editor --path . --quit > artgen-import-linux.log 2>&1
           cat artgen-import-linux.log
+          if grep -qE 'SCRIPT ERROR|Parse Error|Failed to load' artgen-import-linux.log; then
+            echo "Asset import emitted script/parse/load errors" >&2
+            exit 1
+          fi
 
       - name: Baseline scene smoke
         run: |
@@ -91,6 +98,7 @@ jobs:
             art/*.png
             art/*.json
             artgen-*-linux.log
+            artgen-*-windows.err
           if-no-files-found: ignore
 
   windows:
@@ -112,6 +120,16 @@ jobs:
           Copy-Item "$env:TEMP\godot\Godot_v$env:GODOT_VERSION-stable_win64.exe" '.tools\godot.exe'
           & '.tools\godot.exe' --version
 
+      - name: Preflight project class scan
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $exe = (Resolve-Path '.tools\godot.exe').Path
+          $p = Start-Process -FilePath $exe -ArgumentList @('--headless', '--editor', '--path', '.', '--quit') -PassThru -Wait -NoNewWindow -RedirectStandardOutput 'artgen-preflight-windows.log' -RedirectStandardError 'artgen-preflight-windows.err'
+          Get-Content artgen-preflight-windows.log -ErrorAction SilentlyContinue
+          Get-Content artgen-preflight-windows.err -ErrorAction SilentlyContinue
+          if ($p.ExitCode -ne 0) { throw "Initial project scan failed: $($p.ExitCode)" }
+
       - name: Generate fallback art
         shell: pwsh
         run: |
@@ -122,8 +140,7 @@ jobs:
           Get-Content artgen-generate-windows.err -ErrorAction SilentlyContinue
           if ($p.ExitCode -ne 0) { throw "Fallback art generation failed: $($p.ExitCode)" }
           if (-not (Select-String -Path artgen-generate-windows.log -Pattern '\[gen\] all assets written to res://art' -Quiet)) { throw 'Fallback generator did not report a completed atlas build' }
-          if (Select-String -Path artgen-generate-windows.log,artgen-generate-windows.err -Pattern 'res://tools/gen_assets.gd' -ErrorAction SilentlyContinue) { throw 'Fallback generator script reported an error' }
-          if (Select-String -Path artgen-generate-windows.log,artgen-generate-windows.err -Pattern 'SCRIPT ERROR|Parse Error|Failed to load' -ErrorAction SilentlyContinue) { Write-Warning 'Unrelated project scripts emitted errors during project startup; see retained log.' }
+          if (Select-String -Path artgen-generate-windows.log,artgen-generate-windows.err -Pattern 'SCRIPT ERROR|Parse Error|Failed to load' -ErrorAction SilentlyContinue) { throw 'Fallback generator emitted script/parse/load errors' }
 
       - name: Import generated assets
         shell: pwsh
@@ -134,6 +151,7 @@ jobs:
           Get-Content artgen-import-windows.log -ErrorAction SilentlyContinue
           Get-Content artgen-import-windows.err -ErrorAction SilentlyContinue
           if ($p.ExitCode -ne 0) { throw "Asset import failed: $($p.ExitCode)" }
+          if (Select-String -Path artgen-import-windows.log,artgen-import-windows.err -Pattern 'SCRIPT ERROR|Parse Error|Failed to load' -ErrorAction SilentlyContinue) { throw 'Asset import emitted script/parse/load errors' }
 
       - name: Baseline scene smoke
         shell: pwsh
