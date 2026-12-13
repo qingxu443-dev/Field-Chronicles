@@ -73,6 +73,14 @@ godot --headless --path . -s tests/test_artgen_runner.gd
 
 The first executable generator produces four 8×4 atlases (256×128 px each), applies the profile palette and seasonal grass overrides, uses a fixed recipe seed, and writes `artgen_manifest.json` with output dimensions and MD5 checksums. Repeating the same recipe/profile/seed must produce identical hashes.
 
+Open the read-only seasonal preview board after generation:
+
+```sh
+godot --path . res://tools/art_generation/artgen_preview_board.tscn
+```
+
+The board displays the generated preview atlases at nearest-neighbor scaling. It never writes to or replaces production assets.
+
 ### Preview safety
 
 - P1 output is restricted to `res://artgen_preview/`; the generator refuses other output roots.
