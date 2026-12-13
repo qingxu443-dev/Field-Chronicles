@@ -49,6 +49,7 @@ jobs:
           cp tests/test_daily_report_storage.gd "$TEST_PROJECT/tests/"
           cp tests/test_daily_report_coordinator.gd "$TEST_PROJECT/tests/"
           cp tests/test_daily_report_scheduler.gd "$TEST_PROJECT/tests/"
+          cp tests/test_daily_report_staged_processor.gd "$TEST_PROJECT/tests/"
           cp tests/benchmark_daily_report_max_snapshot.gd "$TEST_PROJECT/tests/"
           cat > "$TEST_PROJECT/project.godot" <<'EOF'
           config_version=5
@@ -64,4 +65,5 @@ jobs:
           "$GODOT" --headless --path "$TEST_PROJECT" --script res://tests/test_daily_report_storage.gd
           "$GODOT" --headless --path "$TEST_PROJECT" --script res://tests/test_daily_report_coordinator.gd
           "$GODOT" --headless --path "$TEST_PROJECT" --script res://tests/test_daily_report_scheduler.gd
+          "$GODOT" --headless --path "$TEST_PROJECT" --script res://tests/test_daily_report_staged_processor.gd
           "$GODOT" --headless --path "$TEST_PROJECT" --script res://tests/benchmark_daily_report_max_snapshot.gd
