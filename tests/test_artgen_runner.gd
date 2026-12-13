@@ -3,6 +3,9 @@ extends SceneTree
 const ConfigLoader = preload("res://tools/art_generation/core/artgen_config_loader.gd")
 const TerrainGenerator = preload("res://tools/art_generation/generators/terrain_atlas_generator.gd")
 const BuildingGenerator = preload("res://tools/art_generation/generators/building_sprite_generator.gd")
+const Registry = preload("res://tools/art_generation/core/artgen_generator_registry.gd")
+const OutputValidator = preload("res://tools/art_generation/core/artgen_output_validator.gd")
+const RunReport = preload("res://tools/art_generation/core/artgen_run_report.gd")
 
 const PROFILE_PATH := "res://tools/art_generation/profiles/cozy_farm.json"
 const RECIPE_PATH := "res://tools/art_generation/recipes/terrain_preview_default.json"
@@ -17,6 +20,8 @@ func _initialize() -> void:
 	_test_style_profile_changes_output()
 	_test_output_stays_in_preview_root()
 	_test_building_recipes_generate_transparent_previews()
+	_test_registry_and_output_validation()
+	_test_machine_readable_run_report()
 	print("======== ARTGEN runner tests: %d passed / %d failed ========" % [_passed, _failed])
 	quit(1 if _failed > 0 else 0)
 
@@ -158,3 +163,54 @@ func _test_building_recipes_generate_transparent_previews() -> void:
 		_check("building PNG loads: " + recipe_path.get_file(), load_error == OK)
 		var manifest_path := ProjectSettings.globalize_path(String(first.get("manifest_path", "")))
 		_check("building manifest exists: " + recipe_path.get_file(), FileAccess.file_exists(manifest_path))
+
+
+
+func _test_registry_and_output_validation() -> void:
+	var ids := Registry.get_generator_ids()
+	_check("registry exposes both allowlisted generators", ids == ["building_sprite", "terrain_atlas"])
+	var inputs := _load_inputs()
+	if not inputs.get("ok", false):
+		_check("registry validation inputs load", false, str(inputs.get("errors", [])))
+		return
+	var generated: Dictionary = Registry.generate(inputs["profile"], inputs["recipe"])
+	_check("registry dispatches registered generator", generated.get("ok", false), str(generated.get("errors", [])))
+	if not generated.get("ok", false):
+		return
+	var errors: Array[String] = OutputValidator.validate(generated, inputs["recipe"])
+	_check("shared output validator accepts valid generated PNGs", errors.is_empty(), str(errors))
+	var tampered: Dictionary = generated.duplicate(true)
+	tampered["outputs"][0]["md5"] = "invalid-checksum"
+	var tampered_errors: Array[String] = OutputValidator.validate(tampered, inputs["recipe"])
+	_check("shared output validator rejects checksum mismatch", not tampered_errors.is_empty())
+	var unknown_recipe: Dictionary = inputs["recipe"].duplicate(true)
+	unknown_recipe["generator_id"] = "unknown_generator"
+	var rejected: Dictionary = Registry.generate(inputs["profile"], unknown_recipe)
+	_check("registry rejects unknown generator IDs", not rejected.get("ok", false))
+	var version_recipe: Dictionary = inputs["recipe"].duplicate(true)
+	version_recipe["generator_version"] = "99.0.0"
+	var version_rejected: Dictionary = Registry.generate(inputs["profile"], version_recipe)
+	_check("registry rejects incompatible generator versions", not version_rejected.get("ok", false))
+
+
+func _test_machine_readable_run_report() -> void:
+	var inputs := _load_inputs()
+	if not inputs.get("ok", false):
+		_check("report inputs load", false, str(inputs.get("errors", [])))
+		return
+	var generated: Dictionary = Registry.generate(inputs["profile"], inputs["recipe"])
+	if not generated.get("ok", false):
+		_check("report generation succeeds", false, str(generated.get("errors", [])))
+		return
+	var validation_errors: Array[String] = OutputValidator.validate(generated, inputs["recipe"])
+	var report_result: Dictionary = RunReport.write_report(inputs["recipe"], inputs["profile"], generated, validation_errors, 17)
+	_check("machine-readable report writes", report_result.get("ok", false), str(report_result.get("errors", [])))
+	if not report_result.get("ok", false):
+		return
+	var report_path := ProjectSettings.globalize_path(String(report_result["path"]))
+	_check("machine-readable report exists", FileAccess.file_exists(report_path))
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(report_path))
+	_check("machine-readable report is valid JSON", typeof(parsed) == TYPE_DICTIONARY)
+	if typeof(parsed) == TYPE_DICTIONARY:
+		_check("report records successful status and seed", parsed.get("status") == "success" and parsed.get("seed") == inputs["recipe"]["seed"])
+		_check("report records output checksums", parsed.get("outputs", []).size() == 4 and not String(parsed["outputs"][0].get("md5", "")).is_empty())
