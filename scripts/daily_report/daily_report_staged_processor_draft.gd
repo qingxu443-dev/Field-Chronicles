@@ -497,3 +497,19 @@ func _process_quote_finalize_batch(batch_size: int) -> int:
 		})
 	_quote_finalize_cursor = end_index
 	return processed
+
+
+func get_history() -> Array:
+	return _history.duplicate(true)
+
+
+func get_last_generated_day_index() -> int:
+	return int(_pending_payload.get("last_generated_day_index", -1)) if _stage == "done" else _history_watermark()
+
+
+func _history_watermark() -> int:
+	var newest := -1
+	for report in _history:
+		if report is Dictionary:
+			newest = maxi(newest, int(report.get("day_index", -1)))
+	return newest
