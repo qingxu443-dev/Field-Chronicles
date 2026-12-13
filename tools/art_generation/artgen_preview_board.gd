@@ -324,14 +324,31 @@ func _sync_ai_batch_validation(result: Dictionary) -> void:
 		push_warning("Active AI batch could not be loaded.")
 		return
 	for item in result.get("validated_files", []):
-		var status_result: Dictionary = AI_BATCH_MANAGER.update_job(_active_ai_batch_id, str(item.get("deliverable_id", "")), "generated")
-		if status_result.get("ok", false):
-			AI_BATCH_MANAGER.update_job(_active_ai_batch_id, str(item.get("deliverable_id", "")), "awaiting_review")
+		var asset_id := str(item.get("deliverable_id", ""))
+		var refreshed: Dictionary = AI_BATCH_MANAGER.load_batch(_active_ai_batch_id)
+		if not refreshed.get("ok", false):
+			continue
+		var current_status := ""
+		for job in refreshed.get("batch", {}).get("jobs", []):
+			if str(job.get("deliverable_id", "")) == asset_id:
+				current_status = str(job.get("status", ""))
+				break
+		if current_status in ["pending_generation", "validation_failed", "rework"]:
+			var generated: Dictionary = AI_BATCH_MANAGER.update_job(_active_ai_batch_id, asset_id, "generated", "", [], str(item.get("sha256", "")))
+			if not generated.get("ok", false):
+				push_warning("Validated asset could not be marked generated: %s" % asset_id)
+				continue
+			current_status = "generated"
+		if current_status == "generated":
+			AI_BATCH_MANAGER.update_job(_active_ai_batch_id, asset_id, "awaiting_review", "", [], str(item.get("sha256", "")))
 	if not result.get("ok", false):
+		var failed_batch: Dictionary = AI_BATCH_MANAGER.load_batch(_active_ai_batch_id)
 		for error_text in result.get("errors", []):
-			for job in loaded.get("batch", {}).get("jobs", []):
-				if str(error_text).contains(str(job.get("deliverable_id", ""))):
-					AI_BATCH_MANAGER.update_job(_active_ai_batch_id, str(job.get("deliverable_id", "")), "validation_failed", str(error_text), [str(error_text)])
+			for job in failed_batch.get("batch", {}).get("jobs", []):
+				var asset_id := str(job.get("deliverable_id", ""))
+				var current_status := str(job.get("status", ""))
+				if str(error_text).contains(asset_id) and current_status in ["pending_generation", "generated"]:
+					AI_BATCH_MANAGER.update_job(_active_ai_batch_id, asset_id, "validation_failed", str(error_text), [str(error_text)])
 
 
 func _load_active_ai_batch() -> void:
