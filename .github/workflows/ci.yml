@@ -167,7 +167,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Continue'
-          $exe = (Resolve-Path '.tools\\godot.exe').Path
+          $exe = (Resolve-Path '.tools\godot.exe').Path
           $p = Start-Process -FilePath $exe -ArgumentList @('--headless', '--path', '.', 'res://tools/art_generation/artgen_baseline.tscn', '--quit-after', '2') -PassThru -NoNewWindow -RedirectStandardOutput 'artgen-baseline-windows.log' -RedirectStandardError 'artgen-baseline-windows.err'
           if (-not $p.WaitForExit(60000)) { $p.Kill(); throw 'ARTGEN baseline 场景检查超时 60s' }
           Get-Content artgen-baseline-windows.log -ErrorAction SilentlyContinue
