@@ -333,10 +333,10 @@ func _money(amount: int) -> String:
 	var crowns := int(value / 100)
 	var leaves := value % 100
 	if crowns > 0 and leaves > 0:
-		return "%d 榆冠 %02d 榆叶" % [crowns, leaves]
+		return "%s%d 榆冠 %02d 榆叶" % [sign, crowns, leaves]
 	if crowns > 0:
-		return "%d 榆冠" % crowns
-	return "%d 榆叶" % leaves
+		return "%s%d 榆冠" % [sign, crowns]
+	return "%s%d 榆叶" % [sign, leaves]
 
 
 func _copy_dicts(raw: Array, limit: int) -> Array:
