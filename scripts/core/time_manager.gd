@@ -7,6 +7,8 @@ signal clock_changed              # 仅表示「UI 需要刷新时钟」，不�
 signal minute_advanced(total_minutes_total: int)  # 真实推进了 1 个游戏分钟（累计值随附）
 signal simulation_tick(minutes: int)
 signal day_started(day_index: int)
+## 在所有 day_started 同步监听器完成后发出；日报在此冻结昨日数据。
+signal day_settled(day_index: int)
 signal season_started(season: int)
 signal year_started(year: int)
 signal speed_changed(index: int)
@@ -85,6 +87,8 @@ func _roll_to_next_day() -> void:
 			year += 1
 			year_started.emit(year)
 	day_started.emit(day_index)
+	# day_started 的同步监听器（市场、合同、家庭等）全部返回后，才进入统一结算屏障。
+	day_settled.emit(day_index)
 
 
 ## 睡觉/回屋：推进到次日早上 6:00
