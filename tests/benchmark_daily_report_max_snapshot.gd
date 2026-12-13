@@ -237,7 +237,7 @@ func _run_max_volume_catchup(days: int) -> Dictionary:
 			return {"ok": false, "reason": String(result.get("reason", "step_failed")), "steps": steps}
 	var total_us := Time.get_ticks_usec() - started
 	var history := scheduler.get_history()
-	var completed := not scheduler.has_pending_work() and scheduler.get_last_generated_day_index() == days - 1 and persisted.count == days
+	var completed: bool = not scheduler.has_pending_work() and scheduler.get_last_generated_day_index() == days - 1 and persisted.count == days
 	return {
 		"ok": completed,
 		"total_us": total_us,
