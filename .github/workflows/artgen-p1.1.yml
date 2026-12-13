@@ -125,7 +125,7 @@ jobs:
           $url = "https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_win64.exe.zip"
           Invoke-WebRequest -Uri $url -OutFile "$env:TEMP\godot.zip" -UseBasicParsing
           Expand-Archive -Path "$env:TEMP\godot.zip" -DestinationPath "$env:TEMP\godot" -Force
-          Copy-Item "$env:TEMP\godot\Godot_v4.7.2-stable_win64.exe" '.tools\godot.exe'
+          Copy-Item "$env:TEMP\godot\Godot_v4.7.2-stable_win64_console.exe" '.tools\godot.exe'
           & '.tools\godot.exe' --version
 
       - name: Scan project
