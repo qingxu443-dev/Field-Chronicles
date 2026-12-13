@@ -26,6 +26,8 @@ static func generate(profile: Dictionary, recipe: Dictionary) -> Dictionary:
 	var palette: Dictionary = profile.get("palette", {})
 	var seasonal: Dictionary = profile.get("seasonal_palette_overrides", {})
 	var seed_value := int(recipe.get("seed", 0))
+	var texture_density := float(profile.get("texture_density", 0.35))
+	var cluster_scale := int(profile.get("pixel_cluster_scale", 2))
 	var outputs: Array[Dictionary] = []
 	var names: Array = recipe.get("outputs", [])
 	var seasons := ["spring", "summer", "autumn", "winter"]
@@ -38,7 +40,7 @@ static func generate(profile: Dictionary, recipe: Dictionary) -> Dictionary:
 		var overrides: Dictionary = seasonal.get(season, {})
 		for key in overrides:
 			colors[key] = overrides[key]
-		var image := _build_atlas(colors, seed_value + index * 100003)
+		var image := _build_atlas(colors, seed_value + index * 100003, texture_density, cluster_scale)
 		var filename := String(names[index])
 		var absolute_path := output_dir.path_join(filename)
 		var save_error := image.save_png(absolute_path)
@@ -64,6 +66,14 @@ static func generate(profile: Dictionary, recipe: Dictionary) -> Dictionary:
 		"tile_px": TILE_PX,
 		"atlas_columns": columns,
 		"atlas_rows": rows,
+		"texture_density": texture_density,
+		"pixel_cluster_scale": cluster_scale,
+		"tile_layout": [
+			["grass", "grass", "grass", "soil", "path", "water", "water", "sand"],
+			["tall_grass", "forest", "forest", "stone", "flower", "soil", "bridge", "tilled"],
+			["shore_east", "shore_north", "shore_south", "shore_west", "deep_water", "water", "water", "path_edge"],
+			["grass_light", "grass", "grass_soft", "forest", "flower_grass", "sparse_grass", "forest", "stone_path"]
+		],
 		"outputs": outputs
 	}
 	var manifest_path := output_dir.path_join("artgen_manifest.json")
@@ -256,8 +266,6 @@ static func _draw_stone(image: Image, ox: int, oy: int, base: Color, light: Colo
 
 static func _draw_bridge(image: Image, ox: int, oy: int, base: Color, light: Color, dark: Color, rng: RandomNumberGenerator) -> void:
 	for y in range(2, 32, 6):
-		for x in 1: 
-			pass
 		for x in range(1, 31):
 			image.set_pixel(ox + x, oy + y, dark)
 			if y + 1 < 32:
@@ -283,7 +291,6 @@ static func _draw_flower_cluster(image: Image, ox: int, oy: int, rng: RandomNumb
 
 
 static func _draw_shore(image: Image, ox: int, oy: int, base: Color, water: Color, light: Color, dark: Color, rng: RandomNumberGenerator, direction: int) -> void:
-	var is_vertical_edge := direction == 0 or direction == 3
 	for step in 10:
 		var wobble := rng.randi_range(-1, 1)
 		if direction == 0:
