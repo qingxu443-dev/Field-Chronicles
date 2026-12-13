@@ -16,6 +16,7 @@ on:
       - "tests/test_daily_report_storage.gd"
       - "tests/test_daily_report_coordinator.gd"
       - "tests/test_daily_report_scheduler.gd"
+      - "tests/test_daily_report_staged_processor.gd"
       - "tests/benchmark_daily_report_max_snapshot.gd"
       - ".github/workflows/daily-report-foundation.yml"
   workflow_dispatch:
