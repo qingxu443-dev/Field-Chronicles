@@ -100,6 +100,7 @@ func _test_highlights_are_real_deduped_and_limited() -> void:
 func _test_invalid_inputs_rejected() -> void:
 	var negative_day := Builder.build_report(-1, 100, {})
 	var negative_time := Builder.build_report(1, -1, {})
+	var missing_source := Builder.build_report(1, 100, {})
 	var invalid_array := Builder.build_report(1, 100, {"transactions": "not_array"})
 	var incomplete_transaction := Builder.build_report(1, 100, {
 		"transactions": [{"day_index": 1, "category": "sale"}],
