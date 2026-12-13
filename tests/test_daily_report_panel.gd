@@ -94,7 +94,7 @@ func _test_currency_format(panel: Control) -> void:
 
 
 func _test_event_text_and_mobile_scroll(panel: Control) -> void:
-	var lines := panel._event_lines([
+	var lines: Array = panel._event_lines([
 		{"message_key": "harvest_first", "display_text": "第一次收获番茄 ×4"},
 		{"message_key": "research_done"},
 	])
