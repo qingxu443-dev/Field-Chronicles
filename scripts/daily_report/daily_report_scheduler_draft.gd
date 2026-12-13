@@ -53,7 +53,7 @@ func enqueue_day_settled(
 	if _pending_target_day_index < 0:
 		if target_day_index <= watermark:
 			return _result(true, "already_generated")
-			_next_day_index = watermark + 1
+		_next_day_index = watermark + 1
 		_pending_target_day_index = target_day_index
 	else:
 		_pending_target_day_index = maxi(_pending_target_day_index, target_day_index)
