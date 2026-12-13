@@ -94,7 +94,7 @@ func _run(coordinator, new_day_index: int) -> Dictionary:
 
 func _test_first_day_generation() -> void:
 	_reset_fixtures()
-	var coordinator := _new_coordinator()
+	var coordinator = _new_coordinator()
 	var result := _run(coordinator, 1)
 	_check("first settled day generates day zero", bool(result.ok) and int(result.created_count) == 1)
 	_check("generation watermark advances after persist", coordinator.get_last_generated_day_index() == 0)
@@ -104,7 +104,7 @@ func _test_first_day_generation() -> void:
 
 func _test_duplicate_signal_is_idempotent() -> void:
 	_reset_fixtures()
-	var coordinator := _new_coordinator()
+	var coordinator = _new_coordinator()
 	_run(coordinator, 2)
 	var persist_count := persist_calls.size()
 	var provider_count := provider_calls.size()
@@ -117,7 +117,7 @@ func _test_duplicate_signal_is_idempotent() -> void:
 
 func _test_multi_day_catch_up() -> void:
 	_reset_fixtures()
-	var coordinator := _new_coordinator()
+	var coordinator = _new_coordinator()
 	var result := _run(coordinator, 4)
 	_check("multi-day catch-up creates every missing day", bool(result.ok) and int(result.created_count) == 3)
 	_check("provider called in chronological order", provider_calls == [0, 1, 2])
@@ -128,7 +128,7 @@ func _test_multi_day_catch_up() -> void:
 
 func _test_snapshot_failure_can_retry() -> void:
 	_reset_fixtures()
-	var coordinator := _new_coordinator()
+	var coordinator = _new_coordinator()
 	provider_fail_day = 1
 	var failed_result := _run(coordinator, 3)
 	_check("snapshot failure stops catch-up", not bool(failed_result.ok) and int(failed_result.failed_day_index) == 1)
@@ -142,7 +142,7 @@ func _test_snapshot_failure_can_retry() -> void:
 
 func _test_persist_failure_does_not_advance_watermark() -> void:
 	_reset_fixtures()
-	var coordinator := _new_coordinator()
+	var coordinator = _new_coordinator()
 	persist_fail_day = 1
 	var failed_result := _run(coordinator, 3)
 	_check("persistence failure is surfaced", not bool(failed_result.ok) and String(failed_result.reason) == "persist_failed")
@@ -156,7 +156,7 @@ func _test_persist_failure_does_not_advance_watermark() -> void:
 
 func _test_invalid_snapshot_is_rejected() -> void:
 	_reset_fixtures()
-	var coordinator := _new_coordinator()
+	var coordinator = _new_coordinator()
 	var bad_provider := func(_day_index: int) -> Dictionary:
 		return {"ok": true, "snapshots": {"ledger_entries": "not_array"}}
 	var result := coordinator.process_day_settled(2, 3000, bad_provider, Callable(self, "_persist"))
@@ -170,7 +170,7 @@ func _test_invalid_snapshot_is_rejected() -> void:
 
 func _test_restore_is_transactional() -> void:
 	_reset_fixtures()
-	var coordinator := _new_coordinator()
+	var coordinator = _new_coordinator()
 	_run(coordinator, 2)
 	var previous_history := coordinator.get_history()
 	var previous_watermark := coordinator.get_last_generated_day_index()
@@ -185,7 +185,7 @@ func _test_restore_is_transactional() -> void:
 
 func _test_five_day_history_limit() -> void:
 	_reset_fixtures()
-	var coordinator := _new_coordinator()
+	var coordinator = _new_coordinator()
 	for new_day in range(1, 8):
 		var result := _run(coordinator, new_day)
 		_check("sequential day %d settles" % new_day, bool(result.ok))
@@ -197,7 +197,7 @@ func _test_five_day_history_limit() -> void:
 
 func _test_persist_payload_isolated() -> void:
 	_reset_fixtures()
-	var coordinator := _new_coordinator()
+	var coordinator = _new_coordinator()
 	_run(coordinator, 2)
 	persisted_payload.reports[0].summary.income_alf = -100
 	_check("persist callback cannot mutate coordinator history", int(coordinator.get_history()[0].summary.income_alf) == 0)
@@ -208,7 +208,7 @@ func _test_persist_payload_isolated() -> void:
 
 func _test_invalid_arguments() -> void:
 	_reset_fixtures()
-	var coordinator := _new_coordinator()
+	var coordinator = _new_coordinator()
 	var invalid_time := coordinator.process_day_settled(2, -1, Callable(self, "_provide"), Callable(self, "_persist"))
 	_check("negative generation time rejected", not bool(invalid_time.ok) and String(invalid_time.reason) == "invalid_generated_time")
 	var invalid_callbacks := coordinator.process_day_settled(2, 100, Callable(), Callable())
