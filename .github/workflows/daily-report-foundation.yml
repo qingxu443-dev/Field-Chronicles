@@ -13,6 +13,7 @@ on:
       - "scripts/daily_report/daily_report_panel_draft.gd"
       - "tests/test_daily_report_panel.gd"
       - "tests/test_daily_report_storage.gd"
+      - "tests/test_daily_report_coordinator.gd"
       - ".github/workflows/daily-report-foundation.yml"
   workflow_dispatch:
 
@@ -43,6 +44,7 @@ jobs:
           cp tests/test_daily_report_adapter.gd "$TEST_PROJECT/tests/"
           cp tests/test_daily_report_panel.gd "$TEST_PROJECT/tests/"
           cp tests/test_daily_report_storage.gd "$TEST_PROJECT/tests/"
+          cp tests/test_daily_report_coordinator.gd "$TEST_PROJECT/tests/"
           cat > "$TEST_PROJECT/project.godot" <<'EOF'
           config_version=5
           [application]
@@ -55,3 +57,4 @@ jobs:
           "$GODOT" --headless --path "$TEST_PROJECT" --script res://tests/test_daily_report_adapter.gd
           "$GODOT" --headless --path "$TEST_PROJECT" --script res://tests/test_daily_report_panel.gd
           "$GODOT" --headless --path "$TEST_PROJECT" --script res://tests/test_daily_report_storage.gd
+          "$GODOT" --headless --path "$TEST_PROJECT" --script res://tests/test_daily_report_coordinator.gd
