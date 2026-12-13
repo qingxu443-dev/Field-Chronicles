@@ -73,18 +73,29 @@ Godot：4.7.2 stable
 - `ui_smoke`：73 项。
 - `test_art_assets`：60 项。
 - 全量回归结果见提交说明与 `docs/development/overnight_water_market_progress.md`。
+- Windows 本机（Godot 4.7.2、RTX 5060 / OpenGL Compatibility）复跑：`test_market_patch` 43/0、`test_market` 125/0、`ui_smoke` 73/0、`test_art_assets` 60/0。
 
-## 4. 明确未完成
+## 4. Windows 本机验收记录
+
+- 代码源：`d19301d` 快照，解压到 `C:\Users\26676\Doubao\chats\2026-12-12\new-chat\FieldChronicles-mkt`。
+- 资源：用 `tools/bootstrap.ps1` 调用 `tools/pack_assets.gd` 打包本地已授权素材包，再 `--import`。
+- 首次失败：`test_art_assets` 59/1，失败项 `approved 资源路径全部存在 ["art.cursor"]`。根因是 `cursor.png` 只由 `gen_assets.gd` 生成，`pack_assets.gd` 的干净克隆路径不生成；Windows 全新解压暴露了 Linux 工作区残留文件掩盖的问题。已在 `pack_assets.gd` 补齐光标生成，复测 60/0。
+- 实机启动：游戏窗口正常创建，世界、HUD、时间条与像素素材渲染正常，无脚本错误。
+- 市场面板：通过 `FC_UI_MARKET=1` 调试入口在 Windows 实际渲染，确认商户状态、当班雇员/工资、分类下拉、数量框、行情列表与“买 1”按钮可见；另以 480×800 窗口验证窄屏布局能进入市场面板。
+- 证据截图：`art/screenshot_windows_market.png`、`art/screenshot_windows_market_narrow.png`（截图属本地验收产物，按 `.gitignore` 不入库）。
+- 边界：本轮 GUI 只做“实际启动 + 面板渲染”验收；买/卖/订单交付/存档读档的点击全流程由 Windows headless 自动化套件覆盖，尚未做人工逐按钮点测。
+
+## 5. 明确未完成
 
 - 多商品整批原子交易；当前只有单商品数量交易。
 - Android 真机/模拟器验收；当前只有窄屏布局代码与 Windows/Linux headless。
-- Windows 本地 GUI 截图；需在 Windows 环境用 Godot 4.7.2 实际打开市场、合同、追偿面板。
+- Windows 人工逐按钮点测（买卖、订单交付、存档读档）；当前完成实际启动/面板渲染与 headless 自动化，不等同人工点测。
 - 雇员的实际经营效果（服务容量/排队/效率）与雇佣/解雇 UI。
 - claim 的争议、豁免、宽限期、利息、信用恢复数值。
 - 候选美术包的逐文件许可复核与正式替换。
 - 市场分类筛选在 Android 触屏上的 44dp 触控区实测。
 
-## 5. 参数边界
+## 6. 参数边界
 
 以下均为待平衡参数，不是最终设计：
 

@@ -1452,3 +1452,17 @@ func _pack_ui() -> void:
 	_ui_rect(btn, 4, 42, 43, 43, UI_WOOD_D)
 	_ui_bevel(btn, Rect2i(0, 0, 48, 48), UI_INK, UI_INK)
 	save(btn, "ui_button.png")
+
+	# 交互光标：清单登记为正式资源，pack 路径也必须生成；
+	# 否则干净克隆 + assets/packs 的机器会缺 art/cursor.png（Windows 首验曾因此 59/1）。
+	var cur := canvas(32, 32)
+	for i in 32:
+		_px(cur, i, 0, Color("#ffe9a3"))
+		_px(cur, i, 31, Color("#ffe9a3"))
+		_px(cur, 0, i, Color("#ffe9a3"))
+		_px(cur, 31, i, Color("#ffe9a3"))
+	_ui_rect(cur, 1, 1, 30, 1, Color(1, 0.92, 0.64, 0.45))
+	_ui_rect(cur, 1, 30, 30, 1, Color(1, 0.92, 0.64, 0.45))
+	_ui_rect(cur, 1, 1, 1, 30, Color(1, 0.92, 0.64, 0.45))
+	_ui_rect(cur, 30, 1, 1, 30, Color(1, 0.92, 0.64, 0.45))
+	save(cur, "cursor.png")

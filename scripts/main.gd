@@ -30,6 +30,10 @@ func _ready() -> void:
 	AudioManager.set_ambience("menu", 1.0)
 	if OS.get_cmdline_user_args().has("--demo") or OS.get_cmdline_args().has("--demo"):
 		_setup_demo()
+	if _has_arg("--ui-market") or OS.get_environment("FC_UI_MARKET") == "1":
+		# 本机 GUI 验收：等读档与 HUD 初始化结束后打开行情面板，再截图/人工操作
+		await get_tree().create_timer(0.8).timeout
+		hud.call("open_panel", "market")
 
 
 func _build_world() -> void:
