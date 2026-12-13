@@ -18,7 +18,8 @@ permissions:
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # Do not cancel an in-flight validation run when another commit is pushed to this branch.
+  cancel-in-progress: false
 
 env:
   GODOT_VERSION: "4.7.2"
@@ -158,11 +159,15 @@ jobs:
           Get-Content windows-assets.log -ErrorAction SilentlyContinue
           Get-Content windows-assets.err -ErrorAction SilentlyContinue
           if ($g.ExitCode -ne 0) { throw "占位美术生成失败，退出码 $($g.ExitCode)" }
+          $generatorErrors = Select-String -Path windows-assets.log,windows-assets.err -Pattern 'SCRIPT ERROR|Parse Error|Failed to load' -ErrorAction SilentlyContinue
+          if ($generatorErrors) { throw '占位美术生成日志包含脚本/解析/加载错误' }
           $p = Start-Process -FilePath $exe -ArgumentList @('--headless', '--editor', '--quit', '--path', '.') -PassThru -NoNewWindow -RedirectStandardOutput 'windows-import.log' -RedirectStandardError 'windows-import.err'
           if (-not $p.WaitForExit(180000)) { $p.Kill(); throw 'Windows 项目导入超时 180s' }
           Get-Content windows-import.log -ErrorAction SilentlyContinue
           Get-Content windows-import.err -ErrorAction SilentlyContinue
           if ($p.ExitCode -ne 0) { throw "Windows 项目导入失败，退出码 $($p.ExitCode)" }
+          $importErrors = Select-String -Path windows-import.log,windows-import.err -Pattern 'SCRIPT ERROR|Parse Error|Failed to load' -ErrorAction SilentlyContinue
+          if ($importErrors) { throw 'Windows 项目导入日志包含脚本/解析/加载错误' }
 
       - name: Windows boot smoke
         shell: pwsh
