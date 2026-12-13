@@ -25,6 +25,5 @@ jobs:
           curl -fsSL --retry 3 -o /tmp/godot.zip "https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip"
           unzip -q /tmp/godot.zip -d /tmp/godot
           chmod +x /tmp/godot/Godot_v4.7.2-stable_linux.x86_64
-          echo "/tmp/godot" >> "$GITHUB_PATH"
       - name: Run isolated history tests
-        run: godot --headless --path . --script res://tests/test_daily_report_history.gd
+        run: /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/test_daily_report_history.gd
