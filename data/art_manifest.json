@@ -121,7 +121,7 @@
       "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
       "license_ref": "project-generated",
       "status": "approved",
-      "note": "由 ARTGEN item_icon_atlas 1.0.0 生成并经 2026-12-14 人工确认；保留 8×6 映射，土豆/胡萝卜改为收获物图标，输出 SHA-256 fdd3ae0f526764311523ea4817908e7bda24f3faeca8848a35b04dba82596c92；旧图备份 docs/development/backups/artgen_20261214_item_icons.png。"
+      "note": "2026-12-14 在 ARTGEN item_icon_atlas 1.0.0 基线上补饲料/鸡蛋/牛奶三枚图标并重新生成；SHA-256 0473282e0b4f84737edc293a4314cd285637a75b8c543b0f7a16f4967029c459；旧图备份 docs/development/backups/item_icons_before_animals_20261214.png。"
     },
     {
       "asset_id": "art.objects",

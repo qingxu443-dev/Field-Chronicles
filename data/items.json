@@ -1,157 +1,187 @@
 {
-    "tools": [
-        {
-            "id": "hoe",
-            "name": "锄头",
-            "icon": 0,
-            "desc": "开垦土地，把生土变成可耕作的田垄。"
-        },
-        {
-            "id": "watering_can",
-            "name": "水壶",
-            "icon": 1,
-            "desc": "为土地与作物浇水，提升土壤湿度。"
-        },
-        {
-            "id": "sickle",
-            "name": "镰刀",
-            "icon": 2,
-            "desc": "收割成熟的作物。"
-        },
-        {
-            "id": "seed_bag",
-            "name": "种子袋",
-            "icon": 3,
-            "desc": "在已开垦的土地上播种当前选中的种子。"
-        }
-    ],
-    "special": [
-        {
-            "id": "coin",
-            "name": "金币",
-            "icon": 4,
-            "desc": "农场流通货币。"
-        },
-        {
-            "id": "crate",
-            "name": "木箱",
-            "icon": 5,
-            "desc": "仓库中的储物木箱。"
-        },
-        {
-            "id": "timber",
-            "name": "木料",
-            "icon": 5,
-            "price": 12,
-            "desc": "扩建和修屋用的成材木料，种子商店有卖。"
-        },
-        {
-            "id": "stone",
-            "name": "石料",
-            "icon": 5,
-            "price": 8,
-            "desc": "打地基、垒墙用的石料。种子商店每天限量出售。"
-        },
-        {
-            "id": "compost",
-            "name": "堆肥",
-            "icon": 5,
-            "price": 40,
-            "type": "fertilizer",
-            "nutrient": {"n": 8, "p": 8, "k": 8},
-            "desc": "腐熟的秸秆与厩肥，补氮磷钾各 8 点；选中后对着开垦过的地使用种子袋动作。"
-        },
-        {
-            "id": "plank",
-            "name": "木板",
-            "icon": 5,
-            "price": 20,
-            "desc": "工坊木工台刨出来的木板，细木活和家具都离不开。"
-        },
-        {
-            "id": "flour",
-            "name": "面粉",
-            "icon": 5,
-            "price": 30,
-            "type": "crafted",
-            "desc": "磨坊把小麦磨成的细面粉，可继续烘烤或出售。"
-        },
-        {
-            "id": "bread",
-            "name": "面包",
-            "icon": 5,
-            "price": 55,
-            "type": "crafted",
-            "desc": "用面粉烘烤的主食，镇上家庭愿意购买。"
-        },
-        {
-            "id": "jam",
-            "name": "果酱",
-            "icon": 5,
-            "price": 48,
-            "type": "crafted",
-            "desc": "草莓慢熬成的果酱，保存期长，适合出售。"
-        },
-            {
-                "id": "cornmeal",
-                "name": "玉米粉",
-                "icon": 4,
-                "price": 22,
-                "desc": "粗磨的玉米粉，煮粥或做饼都用得上。"
-            },
-            {
-                "id": "food_strawberry_jam",
-                "name": "草莓果酱",
-                "icon": 6,
-                "price": 38,
-                "shelf_hours": 168,
-                "type": "food",
-                "desc": "熬好的草莓酱，开盖即食，也能入菜。"
-            },
-            {
-                "id": "food_pumpkin_puree",
-                "name": "南瓜果泥",
-                "icon": 6,
-                "price": 26,
-                "shelf_hours": 96,
-                "type": "food",
-                "desc": "细腻的南瓜泥，做汤做饼都合适。"
-            },
-            {
-                "id": "dried_strawberry",
-                "name": "草莓干",
-                "icon": 6,
-                "price": 44,
-                "shelf_hours": 720,
-                "type": "food",
-                "desc": "烘干的草莓，酸甜耐放。"
-            },
-            {
-                "id": "dried_tomato",
-                "name": "番茄干",
-                "icon": 6,
-                "price": 40,
-                "shelf_hours": 720,
-                "type": "food",
-                "desc": "风干的番茄片，煮汤时很提味。"
-            }
-    ],
-    "furniture": [
-        {
-            "id": "furniture_stool",
-            "name": "木凳",
-            "icon": 5,
-            "price": 60,
-            "sprite": "chair_wood",
-            "desc": "一把结实的木凳，可以摆进屋里。"
-        },
-        {
-            "id": "furniture_lamp",
-            "name": "落地灯",
-            "icon": 4,
-            "price": 140,
-            "sprite": "nightstand_lamp",
-            "desc": "带灯罩的落地灯，夜里点亮屋子。"
-        }
-    ]
+  "tools": [
+    {
+      "id": "hoe",
+      "name": "锄头",
+      "icon": 0,
+      "desc": "开垦土地，把生土变成可耕作的田垄。"
+    },
+    {
+      "id": "watering_can",
+      "name": "水壶",
+      "icon": 1,
+      "desc": "为土地与作物浇水，提升土壤湿度。"
+    },
+    {
+      "id": "sickle",
+      "name": "镰刀",
+      "icon": 2,
+      "desc": "收割成熟的作物。"
+    },
+    {
+      "id": "seed_bag",
+      "name": "种子袋",
+      "icon": 3,
+      "desc": "在已开垦的土地上播种当前选中的种子。"
+    }
+  ],
+  "special": [
+    {
+      "id": "coin",
+      "name": "金币",
+      "icon": 4,
+      "desc": "农场流通货币。"
+    },
+    {
+      "id": "crate",
+      "name": "木箱",
+      "icon": 5,
+      "desc": "仓库中的储物木箱。"
+    },
+    {
+      "id": "timber",
+      "name": "木料",
+      "icon": 5,
+      "price": 12,
+      "desc": "扩建和修屋用的成材木料，种子商店有卖。"
+    },
+    {
+      "id": "stone",
+      "name": "石料",
+      "icon": 5,
+      "price": 8,
+      "desc": "打地基、垒墙用的石料。种子商店每天限量出售。"
+    },
+    {
+      "id": "compost",
+      "name": "堆肥",
+      "icon": 5,
+      "price": 40,
+      "type": "fertilizer",
+      "nutrient": {
+        "n": 8,
+        "p": 8,
+        "k": 8
+      },
+      "desc": "腐熟的秸秆与厩肥，补氮磷钾各 8 点；选中后对着开垦过的地使用种子袋动作。"
+    },
+    {
+      "id": "plank",
+      "name": "木板",
+      "icon": 5,
+      "price": 20,
+      "desc": "工坊木工台刨出来的木板，细木活和家具都离不开。"
+    },
+    {
+      "id": "flour",
+      "name": "面粉",
+      "icon": 5,
+      "price": 30,
+      "type": "crafted",
+      "desc": "磨坊把小麦磨成的细面粉，可继续烘烤或出售。"
+    },
+    {
+      "id": "bread",
+      "name": "面包",
+      "icon": 5,
+      "price": 55,
+      "type": "crafted",
+      "desc": "用面粉烘烤的主食，镇上家庭愿意购买。"
+    },
+    {
+      "id": "jam",
+      "name": "果酱",
+      "icon": 5,
+      "price": 48,
+      "type": "crafted",
+      "desc": "草莓慢熬成的果酱，保存期长，适合出售。"
+    },
+    {
+      "id": "cornmeal",
+      "name": "玉米粉",
+      "icon": 4,
+      "price": 22,
+      "desc": "粗磨的玉米粉，煮粥或做饼都用得上。"
+    },
+    {
+      "id": "food_strawberry_jam",
+      "name": "草莓果酱",
+      "icon": 6,
+      "price": 38,
+      "shelf_hours": 168,
+      "type": "food",
+      "desc": "熬好的草莓酱，开盖即食，也能入菜。"
+    },
+    {
+      "id": "food_pumpkin_puree",
+      "name": "南瓜果泥",
+      "icon": 6,
+      "price": 26,
+      "shelf_hours": 96,
+      "type": "food",
+      "desc": "细腻的南瓜泥，做汤做饼都合适。"
+    },
+    {
+      "id": "dried_strawberry",
+      "name": "草莓干",
+      "icon": 6,
+      "price": 44,
+      "shelf_hours": 720,
+      "type": "food",
+      "desc": "烘干的草莓，酸甜耐放。"
+    },
+    {
+      "id": "dried_tomato",
+      "name": "番茄干",
+      "icon": 6,
+      "price": 40,
+      "shelf_hours": 720,
+      "type": "food",
+      "desc": "风干的番茄片，煮汤时很提味。"
+    },
+    {
+      "id": "feed_grain",
+      "name": "谷物饲料",
+      "icon": 44,
+      "price": 10,
+      "type": "special",
+      "desc": "鸡和牛的口粮。畜栏面板可直接购买，也可从背包喂食。"
+    },
+    {
+      "id": "egg",
+      "name": "鸡蛋",
+      "icon": 45,
+      "price": 22,
+      "shelf_hours": 336,
+      "type": "produce",
+      "desc": "母鸡每天下的蛋，可出售或做料理。"
+    },
+    {
+      "id": "milk",
+      "name": "牛奶",
+      "icon": 46,
+      "price": 38,
+      "shelf_hours": 72,
+      "type": "produce",
+      "desc": "奶牛当天产的奶，放久了会坏。"
+    }
+  ],
+  "furniture": [
+    {
+      "id": "furniture_stool",
+      "name": "木凳",
+      "icon": 5,
+      "price": 60,
+      "sprite": "chair_wood",
+      "desc": "一把结实的木凳，可以摆进屋里。"
+    },
+    {
+      "id": "furniture_lamp",
+      "name": "落地灯",
+      "icon": 4,
+      "price": 140,
+      "sprite": "nightstand_lamp",
+      "desc": "带灯罩的落地灯，夜里点亮屋子。"
+    }
+  ]
 }

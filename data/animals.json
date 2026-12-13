@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "note": "P5 畜牧候选数值；面板式畜栏，暂不做场景内动物行走与畜舍建筑。",
+  "max_animals": 8,
+  "feed_price": 10,
+  "happiness_start": 72,
+  "happiness_feed_bonus": 6,
+  "happiness_missed_day_loss": 8,
+  "happiness_produce_floor": 30,
+  "species": [
+    {
+      "id": "chicken",
+      "name": "母鸡",
+      "housing": "鸡舍",
+      "buy_price": 120,
+      "sell_price": 60,
+      "feed_item": "feed_grain",
+      "feed_per_day": 1,
+      "produce_item": "egg",
+      "produce_amount": [1, 2],
+      "produce_days": 1,
+      "bio": "每天下一个蛋；饿一天会掉精神，连着饿就不下蛋。"
+    },
+    {
+      "id": "cow",
+      "name": "奶牛",
+      "housing": "牛棚",
+      "buy_price": 480,
+      "sell_price": 240,
+      "feed_item": "feed_grain",
+      "feed_per_day": 2,
+      "produce_item": "milk",
+      "produce_amount": [2, 3],
+      "produce_days": 1,
+      "bio": "每天产奶；胃口大，一天要两份饲料。"
+    }
+  ]
+}

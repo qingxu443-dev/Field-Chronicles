@@ -189,6 +189,22 @@ static func _draw_item(img: Image, ox: int, oy: int, id: String, art_by_id: Dict
 		_sack(img, ox, oy, Color("#6f7a42"), Color("#4b542b"))
 		_disc(img, ox + 16, oy + 17, 4, Color("#9ac05a"))
 		return
+	if id == "feed_grain":
+		_sack(img, ox, oy, Color("#c9a06a"), Color("#7a5a34"))
+		for k in range(4):
+			_disc(img, ox + 11 + (k % 2) * 9, oy + 16 + (k / 2) * 6, 2.2, Color("#e0b94f"))
+		return
+	if id == "egg":
+		_ellipse(img, ox + 16, oy + 17, 7, 9, Color("#efe3c8"))
+		_ellipse(img, ox + 15, oy + 16, 5, 7, Color("#fbf4e4"))
+		_px(img, ox + 13, oy + 12, Color("#ffffff"))
+		return
+	if id == "milk":
+		_rect(img, ox + 10, oy + 9, 12, 18, Color("#e8eef0"))
+		_rect(img, ox + 11, oy + 10, 10, 15, Color("#fbfdfd"))
+		_rect(img, ox + 12, oy + 5, 8, 5, Color("#7fa4b0"))
+		_rect(img, ox + 14, oy + 15, 4, 5, Color("#6f9aa8"))
+		return
 	if id in ["flour", "cornmeal"]:
 		_sack(img, ox, oy, Color("#efe3c8"), Color("#c9b995"))
 		_rect(img, ox + 8, oy + 12, 16, 6, Color("#d9b45c") if id == "cornmeal" else Color("#e8d7b0"))

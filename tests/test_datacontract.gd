@@ -303,7 +303,7 @@ func _test_time_entry_point() -> void:
 
 # ---------------------------------------------------------------- 存档块
 func _test_save_blocks() -> void:
-	_check("存档版本 >= 19", SaveManager.SAVE_VERSION >= 19, "%d" % SaveManager.SAVE_VERSION)
+	_check("存档版本 >= 20", SaveManager.SAVE_VERSION >= 20, "%d" % SaveManager.SAVE_VERSION)
 	var required: Array = SaveManager.REQUIRED_KEYS
 	for key in ["calendar", "economy", "inventory", "soil", "buildings"]:
 		_check("必需存档块 %s 仍在" % key, required.has(key))
@@ -314,6 +314,11 @@ func _test_save_blocks() -> void:
 	_check("存档含 kitchen 制作队列", fresh.has("kitchen"), str(fresh.get("kitchen", {}).keys()))
 	_check("存档含 production 加工队列", fresh.has("production"), str(fresh.get("production", {}).keys()))
 	_check("存档含 breeding 育种谱系", fresh.has("breeding"), str(fresh.get("breeding", {}).keys()))
+	_check("存档含 animals 畜栏", fresh.has("animals"), str(fresh.get("animals", {}).keys()))
+	var animal_data: Variant = _load("res://data/animals.json")
+	_check("畜牧数据可解析", typeof(animal_data) == TYPE_DICTIONARY)
+	if typeof(animal_data) == TYPE_DICTIONARY:
+		_check("畜牧包含母鸡与奶牛", (animal_data.get("species", []) as Array).size() >= 2)
 	var breed_data: Variant = _load("res://data/breeding.json")
 	_check("育种数据可解析", typeof(breed_data) == TYPE_DICTIONARY)
 	if typeof(breed_data) == TYPE_DICTIONARY:

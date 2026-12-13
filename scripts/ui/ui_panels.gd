@@ -225,6 +225,7 @@ func _build() -> void:
 		"codex": _build_codex()
 		"journal": _build_journal()
 		"breeding": _build_breeding()
+		"animals": _build_animals()
 		"daily_report": _build_daily_report()
 		"research": _build_research()
 		"pet": _build_pet()
@@ -1021,6 +1022,8 @@ func _build_journal() -> void:
 	body.add_child(report_button)
 	var breed_button := _btn_wide("种子谱系 · %d 个品种" % BreedingManager.varieties.size(), func(): open("breeding"))
 	body.add_child(breed_button)
+	var animal_button := _btn_wide("畜栏 · %d 只动物" % AnimalManager.animals.size(), func(): open("animals"))
+	body.add_child(animal_button)
 	var bar := HBoxContainer.new()
 	body.add_child(bar)
 	var filters := [["", "全部"], ["plant", "播种"], ["harvest", "收获"], ["season", "季节"],
@@ -1176,6 +1179,118 @@ func _on_breed_cross() -> void:
 	else:
 		GameManager.notify("杂交失败：%s" % String(r.get("reason", "")))
 	_rebuild()
+
+
+
+func _build_animals() -> void:
+	title.text = "畜栏 · %d/%d 只" % [AnimalManager.animals.size(), AnimalManager.max_animals]
+	body.add_child(_hint("每天喂一次，次日收取蛋/奶。饿一天掉精神，精神低于 30 会停产。购买与饲料都从家庭资金直接结算。"))
+	var bar := HBoxContainer.new()
+	body.add_child(bar)
+	bar.add_child(_hint("饲料：%d 份（每份 %d 金）" % [InventoryManager.get_count("feed_grain"), AnimalManager.feed_price]))
+	var buy_feed := _btn("买 1 份饲料")
+	buy_feed.pressed.connect(func(): _on_buy_feed(1))
+	bar.add_child(buy_feed)
+	var buy_feed5 := _btn("买 5 份")
+	buy_feed5.pressed.connect(func(): _on_buy_feed(5))
+	bar.add_child(buy_feed5)
+	var v := _make_scroll()
+	v.add_child(_section("购买动物"))
+	var shop := HBoxContainer.new()
+	v.add_child(shop)
+	for sid in AnimalManager.order:
+		var sp := AnimalManager.get_def(String(sid))
+		var b := _btn("买%s %d 金" % [String(sp.get("name", sid)), int(sp.get("buy_price", 0))])
+		b.pressed.connect(func(): _on_buy_animal(String(sid)))
+		shop.add_child(b)
+	v.add_child(_section("畜栏"))
+	if AnimalManager.animals.is_empty():
+		v.add_child(_hint("畜栏还是空的。先买一只母鸡或奶牛。"))
+	for raw in AnimalManager.animals:
+		var a: Dictionary = raw
+		var sp := AnimalManager.get_def(String(a.get("species", "")))
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 8)
+		var nm := _label("%s" % String(a.get("name", a.get("id", ""))), 15)
+		nm.custom_minimum_size = Vector2(110, 0)
+		row.add_child(nm)
+		var info := _label("精神 %d · %s · 待收 %d" % [
+			int(a.get("happiness", 0)), AnimalManager.status_text(String(a.get("id", ""))
+			), int(a.get("pending", 0))], 14)
+		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		info.add_theme_color_override("font_color", Color("#6e6252"))
+		row.add_child(info)
+		var feed_btn := _btn("喂食")
+		feed_btn.pressed.connect(func(): _on_feed_animal(String(a.get("id", ""))))
+		row.add_child(feed_btn)
+		var collect_btn := _btn("收取")
+		collect_btn.pressed.connect(func(): _on_collect_animal(String(a.get("id", ""))))
+		row.add_child(collect_btn)
+		var sell_btn := _btn("出售")
+		sell_btn.pressed.connect(func(): _on_sell_animal(String(a.get("id", ""))))
+		row.add_child(sell_btn)
+		v.add_child(row)
+		v.add_child(_hint("　%s" % String(sp.get("bio", ""))))
+	v.add_child(_hint("提示：动物会在每天清晨结算产出；前一天喂过才会产。"))
+
+
+func _on_buy_animal(sid: String) -> void:
+	var r := AnimalManager.buy(sid)
+	if bool(r.get("ok", false)):
+		GameManager.notify("买下了 %s" % String((r.get("animal", {}) as Dictionary).get("name", sid)))
+	else:
+		GameManager.notify("买不了：%s" % _animal_reason(String(r.get("reason", ""))))
+	_rebuild()
+
+
+func _on_buy_feed(n: int) -> void:
+	var r := AnimalManager.buy_feed(n)
+	if bool(r.get("ok", false)):
+		GameManager.notify("买到 %d 份饲料" % n)
+	else:
+		GameManager.notify("买不了：%s" % _animal_reason(String(r.get("reason", ""))))
+	_rebuild()
+
+
+func _on_feed_animal(aid: String) -> void:
+	var r := AnimalManager.feed(aid)
+	if bool(r.get("ok", false)):
+		GameManager.notify("喂食完成")
+	else:
+		GameManager.notify("喂不了：%s" % _animal_reason(String(r.get("reason", ""))))
+	_rebuild()
+
+
+func _on_collect_animal(aid: String) -> void:
+	var r := AnimalManager.collect(aid)
+	if bool(r.get("ok", false)):
+		var item := InventoryManager.item_name(String(r.get("item", "")))
+		GameManager.notify("收到 %s ×%d" % [item, int(r.get("amount", 0))])
+	else:
+		GameManager.notify("收不了：%s" % _animal_reason(String(r.get("reason", ""))))
+	_rebuild()
+
+
+func _on_sell_animal(aid: String) -> void:
+	var r := AnimalManager.sell(aid)
+	if bool(r.get("ok", false)):
+		GameManager.notify("卖出，得到 %d 金" % int(r.get("price", 0)))
+	else:
+		GameManager.notify("卖不了：%s" % _animal_reason(String(r.get("reason", ""))))
+	_rebuild()
+
+
+func _animal_reason(code: String) -> String:
+	match code:
+		"no_money": return "钱不够"
+		"pen_full": return "畜栏满了（最多 %d 只）" % AnimalManager.max_animals
+		"feed_short": return "饲料不够"
+		"already_fed": return "今天已经喂过了"
+		"nothing_to_collect": return "现在没有可收的"
+		"bag_full": return "背包放不下"
+		"pending_uncollected": return "还有产物没收取"
+		"unknown_animal": return "找不到这只动物"
+		_: return code
 
 
 func _build_daily_report() -> void:

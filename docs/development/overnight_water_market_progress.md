@@ -519,3 +519,14 @@
 - 验收图 `docs/development/screenshots/infrastructure_official_contact.png`（按运行时尺寸展示）。
 - 测试 0 失败：art_assets 67、facility_registry 36、facility_placement 51、water_save 28、water_network 68、water_diagnostics 47、irrigation_auto 56。
 - 未做：1600×720 场景内逐设施人工点测（本轮无 GUI 截图）、Android 真机验收；64px 2×2 图在 32px 网格下的视觉膨胀需下次进游戏确认。
+
+## 第二十七阶段：P5 面板式畜牧（2026-12-14）
+
+- 新增 `data/animals.json`：母鸡 120 金、奶牛 480 金；饲料每日 1/2 份，次日产蛋/奶，精神 ≥30 才产。
+- 新增 Autoload `AnimalManager`：购买、买饲料、喂食、日切产出、收取、出售、状态文本、序列化；上限 8 只，产物未收时禁止出售，避免动物带走产物。
+- 新物品：`feed_grain` 谷物饲料 10 金、`egg` 鸡蛋 22 金、`milk` 牛奶 38 金（鸡蛋耐储 14 天、牛奶 3 天）。
+- 存档从 v19 升到 v20：新增 `animals` 块；旧档按空畜栏开始，不补造动物。
+- UI：农场日记新增“畜栏”入口；面板可买鸡/牛、买饲料、逐只喂食/收取/出售，显示精神、待收与停产状态。
+- 图标：`art/item_icons.json` 补 3 个坐标，ARTGEN 生成器新增饲料袋/鸡蛋/奶瓶画法，重新生成 `art/item_icons.png`；旧图备份 `docs/development/backups/item_icons_before_animals_20261214.png`。
+- 测试 0 失败：animals 37、breeding 44、contract 47、migration 47、save_safety 80、ui_smoke 110、art_assets 67、market 142、production 75。
+- 未做：场景内动物实体与行走、鸡舍/牛棚建筑、繁殖与幼崽、疾病、品质奶蛋、料理配方接入、Android 真机验收。

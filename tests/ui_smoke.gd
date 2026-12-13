@@ -23,7 +23,7 @@ func _ready() -> void:
 	_check("工具栏有槽位", toolbar.get_child_count() >= 4, "children=%d" % toolbar.get_child_count())
 
 	var panels: Control = hud.get("panels")
-	for mode in ["inventory", "warehouse", "shop", "market", "expand", "codex", "journal", "breeding", "research", "pet", "kitchen", "pause", "settings", "save", "facility", "workshop_station", "water_diagnostics"]:
+	for mode in ["inventory", "warehouse", "shop", "market", "expand", "codex", "journal", "breeding", "animals", "research", "pet", "kitchen", "pause", "settings", "save", "facility", "workshop_station", "water_diagnostics"]:
 		hud.call("open_panel", mode)
 		await get_tree().process_frame
 		_check("面板可打开: %s" % mode, panels.visible)
@@ -48,6 +48,35 @@ func _ready() -> void:
 			_check("自交新增品种", BreedingManager.varieties.size() > before)
 	panels.call("close")
 	await get_tree().process_frame
+
+	# 农场日记提供畜栏入口；可买鸡、买饲料并喂食。
+	hud.call("open_panel", "journal")
+	await get_tree().process_frame
+	var animal_button := _find_button(panels.get("body"), "畜栏 · %d 只动物" % AnimalManager.animals.size())
+	_check("农场日记提供畜栏入口", animal_button != null)
+	if animal_button != null:
+		animal_button.emit_signal("pressed")
+		await get_tree().process_frame
+		_check("畜栏标题正确", String(panels.get("title").text).contains("畜栏"))
+		var buy_chicken := _find_button(panels.get("body"), "买母鸡 120 金")
+		_check("畜栏有买鸡按钮", buy_chicken != null)
+		if buy_chicken != null:
+			buy_chicken.emit_signal("pressed")
+			await get_tree().process_frame
+			_check("买鸡后畜栏有 1 只", AnimalManager.animals.size() == 1)
+		var buy_feed := _find_button(panels.get("body"), "买 1 份饲料")
+		if buy_feed != null:
+			buy_feed.emit_signal("pressed")
+			await get_tree().process_frame
+		_check("买到饲料", InventoryManager.get_count("feed_grain") >= 1)
+		var feed_btn := _find_button(panels.get("body"), "喂食")
+		if feed_btn != null:
+			feed_btn.emit_signal("pressed")
+			await get_tree().process_frame
+		_check("喂食后记录当日", AnimalManager.animals.size() == 1 and int(AnimalManager.animals[0].get("last_fed_day", -1)) == TimeManager.day_index)
+	panels.call("close")
+	await get_tree().process_frame
+	AnimalManager.reset_new_game()
 
 	# 农舍书桌打开农场日记后，可主动进入每日报表；日报不会自动弹出。
 	# 注入一份只用于 UI 冒烟的历史报告，验证生成时订单快照与当前订单分栏展示。

@@ -163,10 +163,10 @@ func _test_save_roundtrip() -> void:
 
 
 func _test_migration() -> void:
-	lines.append("[P4b] v18→v19 迁移")
+	lines.append("[P4b] v18→v20 迁移")
 	var old := {"version": 18, "calendar": {"day_index": 10}, "economy": {"money": 0}}
 	var out := SaveManager.migrate(old)
-	_check("版本升到 v19", int(out.get("version", 0)) == 19)
+	_check("版本升到 v20", int(out.get("version", 0)) == 20)
 	_check("迁移补育种块", out.has("breeding"))
 	_check("迁移不伪造品种", (out.get("breeding", {}) as Dictionary).get("varieties", []).size() >= 1)
 
