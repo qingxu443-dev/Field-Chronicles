@@ -98,17 +98,17 @@ func _test_matches_synchronous_pipeline() -> void:
 	var snapshots := _snapshot()
 	var adapted := Adapter.adapt(3, snapshots)
 	var expected := Builder.build_report(3, 4320, adapted.source)
-	var persisted: Dictionary = {}
+	var persisted := {"payload": {}}
 	var callback := func(payload: Dictionary) -> Dictionary:
-		persisted = payload.duplicate(true)
+		persisted.payload = payload.duplicate(true)
 		return {"ok": true}
 	var processor = Staged.new()
 	var started := processor.begin(3, 4320, snapshots, [], callback)
 	_check("valid staged task starts", bool(started.ok))
 	_run_to_completion(processor, 5)
 	_check("staged task reaches done", not processor.is_busy() and String(processor.get_status().stage) == "done")
-	_check("staged report exactly matches synchronous builder", processor.get_status().report == expected.report)
-	_check("persisted payload contains one canonical report", persisted.reports.size() == 1 and String(persisted.reports[0].report_id) == "daily_report:3")
+	_check("staged report exactly matches synchronous builder", processor.get_report() == expected.report)
+	_check("persisted payload contains one canonical report", persisted.payload.reports.size() == 1 and String(persisted.payload.reports[0].report_id) == "daily_report:3")
 
 
 func _test_batch_limit_and_resume() -> void:
@@ -147,7 +147,7 @@ func _test_quote_pairing_across_batches() -> void:
 	var processor = Staged.new()
 	processor.begin(3, 4320, snapshots, [], callback)
 	_run_to_completion(processor, 3)
-	var actual: Dictionary = processor.get_status().report
+	var actual: Dictionary = processor.get_report()
 	_check("quote pairs spanning separate batches are retained", actual.sections.market_changes.size() == 18)
 	_check("cross-batch quote results match synchronous adapter", actual == expected.report)
 
@@ -191,5 +191,6 @@ func _test_cancel_before_persist() -> void:
 
 func _test_invalid_snapshot() -> void:
 	var processor = Staged.new()
-	var result := processor.begin(3, 4320, {"ledger_entries": "bad"}, [], Callable())
+	var callback := func(_payload: Dictionary) -> bool: return true
+	var result := processor.begin(3, 4320, {"ledger_entries": "bad"}, [], callback)
 	_check("invalid snapshot is rejected before task starts", not bool(result.ok) and String(result.reason) == "invalid_snapshots")
