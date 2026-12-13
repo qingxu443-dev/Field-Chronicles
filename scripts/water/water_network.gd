@@ -195,6 +195,14 @@ func valve_open(instance_id: String) -> bool:
 		return false
 	return bool(inst.configuration.get("flow_enabled", true))
 
+func pump_source_ok(instance_id: String) -> bool:
+	var inst := _instance(instance_id)
+	if inst == null or device_role(inst) != ROLE_PUMP:
+		return false
+	return _pump_source_ok(inst)
+
+
+
 
 # ---------------------------------------------------------------- 设备命令（P5 业务 API；P6 再暴露给 UI）
 func command_device(instance_id: String, command: String, args: Dictionary = {}) -> Dictionary:

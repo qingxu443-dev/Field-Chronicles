@@ -156,6 +156,7 @@ func _build() -> void:
 		"save": _build_save()
 		"facility": _build_facility()
 		"workshop_station": _build_workshop_station()
+		"water_diagnostics": _build_water_diagnostics()
 		"dialogue": _build_dialogue()
 
 
@@ -1119,11 +1120,21 @@ func _build_facility() -> void:
 		if BuildingManager.defs.has(def_id):
 			v.add_child(_facility_build_row(String(def_id)))
 
+	var diag := WaterDiagnostics.collect()
+	var diag_btn := _btn("查看 12 类水网诊断（%d）" % int(diag.get("total", 0)))
+	diag_btn.pressed.connect(func() -> void:
+		mode = "water_diagnostics"
+		_rebuild())
+	v.add_child(diag_btn)
+	if int(diag.get("error_count", 0)) > 0:
+		v.add_child(_hint("发现 %d 个错误、%d 个警告；打开诊断查看位置与解决建议。" % [
+			int(diag.get("error_count", 0)), int(diag.get("warning_count", 0))]))
+
 	var groups := _water_network_groups()
 	if groups.is_empty():
 		v.add_child(_hint("还没有水利设施。先建一台手动水泵，再用水管连接到水箱和洒水器。"))
 	else:
-		v.add_child(_section("水网诊断"))
+		v.add_child(_section("水网拓扑"))
 		for nid in groups.keys():
 			var snap: Dictionary = WaterNetwork.get_network_snapshot(String(nid))
 			if bool(snap.get("ok", false)):
@@ -1140,6 +1151,55 @@ func _build_facility() -> void:
 		v.add_child(_facility_instance_row(inst))
 	if not any:
 		v.add_child(_hint("当前没有可管理的水利设施。"))
+
+
+func _build_water_diagnostics() -> void:
+	title.text = "水网诊断 · 12 类问题"
+	var v := _make_scroll()
+	v.add_child(_hint("诊断只读聚合，不修改水量或设施状态。每个问题给出位置、影响范围、原因和解决建议。"))
+	var diag := WaterDiagnostics.collect()
+	v.add_child(_hint("错误 %d · 警告 %d · 提示 %d · 水网 %d 组" % [
+		int(diag.get("error_count", 0)), int(diag.get("warning_count", 0)),
+		int(diag.get("total", 0)) - int(diag.get("error_count", 0)) - int(diag.get("warning_count", 0)),
+		(diag.get("networks", []) as Array).size()]))
+	var issues: Array = diag.get("issues", []) as Array
+	if issues.is_empty():
+		v.add_child(_hint("当前没有发现水网问题。"))
+	else:
+		v.add_child(_section("问题列表"))
+		for raw in issues:
+			v.add_child(_water_issue_card(raw as Dictionary))
+	var nets: Array = diag.get("networks", []) as Array
+	if not nets.is_empty():
+		v.add_child(_section("水网总览"))
+		for raw_net in nets:
+			var net: Dictionary = raw_net
+			v.add_child(_hint("网络 %s：%d 台 · 泵 %d · 箱 %d · 喷 %d · 阀 %d · 管 %d · 储水 %.2f/%.2f WU" % [
+				_short_network(String(net.get("network_id", ""))), int(net.get("member_count", 0)),
+				int(net.get("pump_count", 0)), int(net.get("tank_count", 0)),
+				int(net.get("sprinkler_count", 0)), int(net.get("valve_count", 0)),
+				int(net.get("pipe_count", 0)), float(net.get("tank_stored_mwu", 0)) / 1000.0,
+				float(net.get("tank_capacity_mwu", 0)) / 1000.0]))
+	var back := _btn("返回设施管理")
+	back.pressed.connect(func() -> void:
+		mode = "facility"
+		_rebuild())
+	v.add_child(back)
+
+
+func _water_issue_card(issue: Dictionary) -> Control:
+	var card := PanelContainer.new()
+	card.theme_type_variation = "SlotCard"
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 2)
+	card.add_child(box)
+	var sev := String(issue.get("severity", "warning"))
+	var tag := "错误" if sev == "error" else ("提示" if sev == "info" else "警告")
+	box.add_child(_label("%s · %s" % [tag, String(issue.get("name", ""))], 16))
+	box.add_child(_hint("位置 %s · %s" % [String(issue.get("location", "")), String(issue.get("scope", ""))]))
+	box.add_child(_hint("原因：%s" % String(issue.get("reason", ""))))
+	box.add_child(_hint("建议：%s" % String(issue.get("suggestion", ""))))
+	return card
 
 
 func _build_workshop_station() -> void:
@@ -1161,6 +1221,12 @@ func _build_workshop_station() -> void:
 		int(st.get("market_open_shops", 0))]))
 	v.add_child(_hint("平均耐久 %.0f%% · 待检修 %d 台 · 检修会消耗背包材料" % [
 		float(st.get("avg_durability", 1.0)) * 100.0, int(st.get("need_repair", 0))]))
+	var diag := WaterDiagnostics.collect()
+	var diag_btn := _btn("水网诊断（%d 个问题）" % int(diag.get("total", 0)))
+	diag_btn.pressed.connect(func() -> void:
+		mode = "water_diagnostics"
+		_rebuild())
+	v.add_child(diag_btn)
 	var rows := FacilityAdmin.rows()
 	if rows.is_empty():
 		v.add_child(_hint("还没有已放置的设施。先在地图或工坊里建造设施。"))

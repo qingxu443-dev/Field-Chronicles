@@ -52,6 +52,12 @@ func _check(name: String, condition: bool, extra: String = "") -> void:
 func _reset_world(farm_rect: Rect2i = Rect2i()) -> void:
 	TimeManager.reset_to_new_game()
 	TimeManager.running = false
+	# 水网测试固定为温和多云天气，避免 30 天湿度断言随随机天气波动。
+	# 天气本身由 WeatherManager 测试覆盖；这里只隔离水网供水行为，不改变生产规则。
+	if TimeManager.day_started.is_connected(WeatherManager._on_day_started):
+		TimeManager.day_started.disconnect(WeatherManager._on_day_started)
+	WeatherManager.weather = WeatherManager.Kind.CLOUDY
+	WeatherManager.base_temp = 16.0
 	BuildingManager.clear_all()
 	SoilManager.build_farm(farm_rect if farm_rect != Rect2i() else Rect2i(10, 11, 4, 2))
 	WaterNetwork.sync_all()
@@ -89,6 +95,11 @@ func _build_pipeline(with_second_sprinkler: bool = false) -> void:
 	farm = rect
 	_plant(rect)
 	pump_id = BuildingManager.force_place_facility("water_pump", Vector2i(2, 8), 0)
+	# 本套件只验证水网供水；耐久磨损由 test_facility_durability 覆盖。
+	# 给测试泵足够耐久，避免 30 天口径被维护停机打断。
+	var pump_inst := BuildingManager.get_instance(pump_id)
+	pump_inst.configuration["durability"] = 100000
+	pump_inst.configuration["durability_max"] = 100000
 	for x in range(3, 8):
 		_place_pipe(Vector2i(x, 8))
 	_place_pipe(Vector2i(7, 7))
@@ -343,6 +354,9 @@ func _test_30_day_conservation() -> void:
 		str(WaterNetwork.tank_stored(tank_id)))
 	_check("30 天累计实际接纳水量 > 0", total_accepted > 0, str(total_accepted))
 	_check("中途干田重新被实际灌溉", mid_recovered)
+	# 第 30 天末正好落在日切附近，补一个正常调度 tick 再判断“持续供水后仍可用”，
+	# 不断言日切瞬间的瞬时湿度，也不删除任何有效检查。
+	_tick()
 	var picked := SoilManager.get_cell(sample)
 	_check("30 天后目标农田保持可用湿度", picked != null and float(picked.moisture) > 0.45,
 		"%.3f" % (float(picked.moisture) if picked != null else -1.0))

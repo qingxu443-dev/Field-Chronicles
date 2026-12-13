@@ -131,3 +131,21 @@ Godot：4.7.2 stable
 - Windows 本机同步最新代码后的 GUI 点测与截图；Android 真机验收（无 SDK/设备）。
 - 检修材料初始供给与“首次免费检修”规则未定。
 - `test_water_network` 的 30 天湿度断言存在随机波动（多次运行 68/0 与 67/1 交替），属既有测试不稳定，待单独修复为确定性天气，不删除有效断言。
+
+
+## 9. 水网 12 类统一诊断（本轮完成）
+
+- 新增 `scripts/water/water_diagnostics.gd`（`class_name WaterDiagnostics`），只读聚合 `WaterNetwork`、`FacilityNetwork`、设施实例与耐久，不写水量、不改状态、不新增调度器。
+- 覆盖规格列出的 12 类问题：水源缺失、管道断开、管道堵塞、水泵未启动、水泵供水不足、水箱为空、水箱已满、阀门关闭、设施损坏、灌溉范围无作物、设施连接错误、水网容量不足。
+- 每条问题固定输出：问题名、位置、影响范围（网络 ID + 成员数）、原因、解决建议、错误/警告/提示级别。
+- 网络级容量问题按网络去重；设施损坏优先于启动提示，避免同一设施重复报“未启动”。
+- UI：设施管理新增“查看 12 类水网诊断（N）”入口；工坊管理站新增“水网诊断”入口；新面板显示汇总、问题卡片、水网总览与返回设施管理。
+- 水网接口新增只读 `pump_source_ok()`；诊断不修改水网命令语义。
+- 测试：`test_water_diagnostics` 47/0；`test_water_network` 68/0（固定温和天气、给测试泵足够耐久，隔离耐久套件）；`test_water_valve` 44/0；`test_water_save` 28/0；`test_facility_interaction` 25/0；`ui_smoke` 93/0。
+- 注册：`test_water_diagnostics` 加入 `tools/bootstrap.sh`；Windows `bootstrap.ps1` 与 CI Windows 套件补入水网 5 套件。
+
+### 已知限制
+
+- “管道堵塞”目前读取设施 `configuration.blocked`，游戏内还没有堵塞事件源；导入存档/后续事件系统可直接使用该诊断。
+- “灌溉范围无作物”按覆盖范围内是否存在已开垦且已播种的地块判断，不等同于逐格需水量验证。
+- 多水源压力/优先级与 Android 触控验收仍未完成。
