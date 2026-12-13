@@ -283,8 +283,12 @@ func _market_lines(raw: Variant) -> Array:
 		return out
 	for entry in raw:
 		var direction := "上涨" if int(entry.get("change", 0)) > 0 else "下跌"
+		var shop_name := String(entry.get("shop_name", ""))
+		var item_label := String(entry.get("item_id", "未知商品"))
+		if shop_name != "":
+			item_label = "%s · %s" % [shop_name, item_label]
 		out.append("%s：%d → %d（%s）" % [
-			String(entry.get("item_id", "未知商品")),
+			item_label,
 			int(entry.get("previous_unit", 0)),
 			int(entry.get("current_unit", 0)),
 			direction,
