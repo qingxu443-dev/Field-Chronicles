@@ -34,7 +34,21 @@ jobs:
         run: |
           set -euo pipefail
           GODOT=/tmp/godot/Godot_v4.7.2-stable_linux.x86_64
-          "$GODOT" --headless --path . --script res://tests/test_daily_report_history.gd
-          "$GODOT" --headless --path . --script res://tests/test_daily_report_builder.gd
-          "$GODOT" --headless --path . --script res://tests/test_daily_report_adapter.gd
-          "$GODOT" --headless --path . --script res://tests/test_daily_report_panel.gd
+          TEST_PROJECT="$RUNNER_TEMP/daily-report-test-project"
+          mkdir -p "$TEST_PROJECT/scripts" "$TEST_PROJECT/tests"
+          cp -R scripts/daily_report "$TEST_PROJECT/scripts/"
+          cp tests/test_daily_report_history.gd "$TEST_PROJECT/tests/"
+          cp tests/test_daily_report_builder.gd "$TEST_PROJECT/tests/"
+          cp tests/test_daily_report_adapter.gd "$TEST_PROJECT/tests/"
+          cp tests/test_daily_report_panel.gd "$TEST_PROJECT/tests/"
+          cat > "$TEST_PROJECT/project.godot" <<'EOF'
+          config_version=5
+          [application]
+          config/name="Daily Report Isolated Tests"
+          [rendering]
+          renderer/rendering_method="gl_compatibility"
+          EOF
+          "$GODOT" --headless --path "$TEST_PROJECT" --script res://tests/test_daily_report_history.gd
+          "$GODOT" --headless --path "$TEST_PROJECT" --script res://tests/test_daily_report_builder.gd
+          "$GODOT" --headless --path "$TEST_PROJECT" --script res://tests/test_daily_report_adapter.gd
+          "$GODOT" --headless --path "$TEST_PROJECT" --script res://tests/test_daily_report_panel.gd
