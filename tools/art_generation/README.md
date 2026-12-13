@@ -140,9 +140,31 @@ godot --path . res://tools/art_generation/artgen_preview_board.tscn
 
 The board does not certify art quality. Reviewers should inspect the whole atlas for palette, repetition and seams, then inspect individual tiles at native pixel scale. The production atlas is loaded read-only. Generated outputs remain under `res://artgen_preview/`.
 
+## P1.6: Crop growth atlas preview (first crop vertical slice)
+
+P1.6 adds an isolated crop-atlas generator that follows the current runtime atlas geometry:
+
+- Generator: `tools/art_generation/generators/crop_atlas_generator.gd`
+- Recipe: `tools/art_generation/recipes/crop_preview_default.json`
+- Output: `res://artgen_preview/crops/crops_preview.png`
+- Geometry: 8 columns × 6 rows, each cell 32×32 px (256×192 total).
+- Column order is explicit and stable: wheat, corn, potato, carrot, tomato, strawberry, pumpkin, lettuce.
+- Row 0 represents sowing/empty soil; later rows progressively depict crop growth.
+- Seed, profile and recipe are recorded in the manifest; identical inputs must produce identical MD5.
+- Output is dispatched through the central generator registry and checked by the shared output validator.
+- CI executes the crop recipe and the runner test suite checks dimensions, readability, deterministic output and production-path isolation.
+
+Run the crop preview:
+
+```sh
+godot --headless --path . -s tools/art_generation/artgen_runner.gd -- --recipe res://tools/art_generation/recipes/crop_preview_default.json
+```
+
+Important: this is a procedural shape-and-color prototype, not a finished art replacement. It has not been approved for production use and does not write to `res://art/crops.png`. The crop atlas is compatible in geometry and column order, but visual stage semantics still require human review against the current crop renderer and crop data.
+
 ## Existing limitations and next stages
 
-1. P1.6: facility, crop, furniture and UI generators after their runtime asset contracts are inspected.
+1. P1.7: facility, furniture and UI generators after their runtime asset contracts are inspected.
 2. P1.7: Windows/Linux CI plus a documented manual visual acceptance process.
 3. P2: optional external AI image generation adapter. External model output must be treated as an untrusted source image, validated and normalized before entering the game's asset pipeline.
 
