@@ -7,6 +7,7 @@ on:
     paths:
       - "scripts/daily_report/**"
       - "tests/test_daily_report_history.gd"
+      - "tests/test_daily_report_builder.gd"
       - ".github/workflows/daily-report-foundation.yml"
   workflow_dispatch:
 
