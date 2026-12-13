@@ -34,6 +34,23 @@ jobs:
           chmod +x .tools/godot
           .tools/godot --version
 
+      - name: Validate AI image request templates
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          path = Path("tools/art_generation/ai_requests/house_interior_set_v1.json")
+          data = json.loads(path.read_text(encoding="utf-8"))
+          assert data["schema_version"] == 1
+          assert data["request_id"] == "house_interior_set_v1"
+          assert len(data["deliverables"]) == 8
+          assert len({item["id"] for item in data["deliverables"]}) == 8
+          assert all(item["width"] > 0 and item["height"] > 0 for item in data["deliverables"])
+          assert data["output_policy"]["production_root_forbidden"] is True
+          print(f"Validated {len(data['deliverables'])} AI image deliverables.")
+          PY
+
       - name: Scan project
         run: .tools/godot --headless --editor --path . --quit
 
