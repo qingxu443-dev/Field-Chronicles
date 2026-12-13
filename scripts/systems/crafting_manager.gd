@@ -85,6 +85,9 @@ func can_start(rid: String) -> Dictionary:
 		return {"ok": false, "message": "没有这个配方"}
 	if not is_unlocked(rid):
 		return {"ok": false, "message": "得先盖好工坊"}
+	var rb := String(r.get("requires_building", ""))
+	if rb != "" and not FacilityDurability.is_building_operational(rb):
+		return {"ok": false, "message": "%s当前停用或故障，先到工坊管理站检修" % rb}
 	if tasks.size() >= MAX_QUEUE:
 		return {"ok": false, "message": "队列满了（最多 %d 单）" % MAX_QUEUE}
 	for c in r.get("cost", []):
@@ -168,6 +171,10 @@ func reset() -> void:
 func _on_minute_advanced(_total: int) -> void:
 	if tasks.is_empty():
 		return
+	var active_recipe := recipe(String((tasks[0] as Dictionary).get("recipe", "")))
+	var rb := String(active_recipe.get("requires_building", ""))
+	if rb != "" and not FacilityDurability.is_building_operational(rb):
+		return
 	var t: Dictionary = tasks[0]
 	var left := int(t.get("remaining", 0)) - 1
 	if left > 0:
@@ -185,6 +192,9 @@ func _finish_first() -> void:
 	if item != "" and n > 0:
 		_add_output(item, n)
 		GameManager.notify("%s 做好了：%s×%d" % [String(r.get("name", "加工")), InventoryManager.item_name(item), n])
+	var rb := String(r.get("requires_building", ""))
+	if rb != "":
+		FacilityDurability.apply_wear_building(rb, maxi(1, int(r.get("facility_wear", 2))), "crafting")
 	changed.emit()
 
 

@@ -209,6 +209,8 @@ func command_device(instance_id: String, command: String, args: Dictionary = {})
 			var active := bool(args.get("active", false))
 			if active and String(inst.state) != FacilityInstance.STATE_ACTIVE:
 				return {"ok": false, "error": "inactive_facility", "message": "设施未启用"}
+			if active and not FacilityDurability.is_operational(instance_id):
+				return {"ok": false, "error": "durability", "message": "水泵耐久不足，先检修"}
 			if active and not _pump_source_ok(inst):
 				return {"ok": false, "error": "no_water_source", "message": "水泵没有有效水源"}
 			var st: Dictionary = pump_states.get(instance_id, {"active": false, "source_id": ""})

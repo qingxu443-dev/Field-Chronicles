@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "note": "设施耐久与维护参数，全部为待平衡参数。耐久随世界日磨损；到 0 自动故障并停用功能；检修消耗背包材料，材料进入系统消耗，不返还。",
+  "default": {
+    "max": 100,
+    "wear_per_day": 1,
+    "repair_amount": 60,
+    "repair_warn_ratio": 0.6,
+    "repair_materials": {"timber": 1}
+  },
+  "by_definition": {
+    "workshop": {"max": 150, "wear_per_day": 2, "repair_amount": 80, "repair_materials": {"timber": 1, "plank": 1}},
+    "water_pump": {"max": 90, "wear_per_day": 4, "repair_amount": 60, "repair_materials": {"timber": 1, "stone": 1}},
+    "water_tank": {"max": 120, "wear_per_day": 2, "repair_amount": 80, "repair_materials": {"timber": 1, "stone": 1}},
+    "water_sprinkler": {"max": 80, "wear_per_day": 3, "repair_amount": 60, "repair_materials": {"timber": 1, "stone": 1}},
+    "water_pipe": {"max": 200, "wear_per_day": 1, "repair_amount": 100, "repair_materials": {"stone": 1}},
+    "water_valve": {"max": 120, "wear_per_day": 1, "repair_amount": 80, "repair_materials": {"timber": 1, "stone": 1}}
+  }
+}

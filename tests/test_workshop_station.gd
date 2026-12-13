@@ -94,6 +94,8 @@ func _test_repair_fault() -> void:
 	_reset()
 	var pump := BuildingManager.force_place_facility("water_pump", Vector2i(2, 2))
 	BuildingManager.set_instance_state(pump, "faulted")
+	InventoryManager.add_item("timber", 1)
+	InventoryManager.add_item("stone", 1)
 	var r := FacilityAdmin.repair(pump)
 	_check("故障可检修", bool(r.get("ok", false)), str(r))
 	_check("检修后恢复运行", String(BuildingManager.get_instance(pump).state) == "active")

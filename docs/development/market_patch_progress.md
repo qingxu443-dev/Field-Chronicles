@@ -113,3 +113,21 @@ Godot：4.7.2 stable
 - 自动化：`tests/test_market_batch.gd` 52/0；`ui_smoke` 80/0（新增交易车渲染、加入、清空断言）；`test_market` 125/0、`test_market_patch` 43/0、`test_market_multi_shop` 32/0 回归通过；`test_artgen_config` 18/0。
 - 注册：`test_market_batch` 与 `test_artgen_config` 已加入 `tools/bootstrap.sh` / `tools/bootstrap.ps1`。
 - 未完成：Windows 交易车 GUI 点测与截图；Android 真机验收；批量交易与合同退款的组合场景仍待补测。
+
+
+## 8. 合同争议、雇员吞吐、工坊管理站与耐久（本轮完成）
+
+- 雇员服务吞吐（`ac76e2c`）：每日容量 = `base_units_per_day` + 当班雇员 `service_capacity × units_per_capacity`；只限制玩家买卖件数，批量整笔计量，失败不计，日切清零，随存档保存。`test_market_service` 25/0。
+- 合同宽限/利息/争议/信用（`72dd4d4`）：`grace_days`、`interest_daily_bps`、`dispute_window_days`、`dispute_review_days`、信用分与连续履约奖励；奖励由合同商户资金支付，保持守恒。`test_contract_dispute` 31/0，`test_contract` 28/0。
+- 工坊管理站（`6308305`）：`FacilityAdmin` 统一设施台账、统计、停用/启用、检修；工坊 `(5,5)` 木桌接入 `facility_station`；`test_workshop_station` 30/0，`test_interaction` 78/0。
+- 设施耐久（本轮）：`FacilityDurability` 自动加载；耐久写入设施 `configuration` 并随存档；基础设施/生产设施/工坊按世界日磨损，住宅与仓库不因时间磨损；耐久归零故障并停泵；工坊故障阻断加工、运行时暂停推进、完成加工按 `facility_wear` 磨损；检修检查并一次扣除背包材料，不足整笔失败。`test_facility_durability` 28/0；管理站/UI 回归 30/0、89/0。
+- 新增配置 `data/facility_maintenance.json`，所有 `max`、`wear_per_day`、`repair_amount`、`repair_warn_ratio`、检修材料均为待平衡参数。
+- 测试注册：`test_facility_durability` 已加入 `tools/bootstrap.sh`、`tools/bootstrap.ps1` 与 CI Windows 套件；CI 同时补入此前遗漏的 `test_market_service`、`test_contract_dispute`、`test_workshop_station`。
+
+### 明确未完成
+
+- 水网 12 类设施统一诊断面板与故障原因聚合。
+- ARTGEN 执行器、固定 Seed、预览验证与正式素材替换。
+- Windows 本机同步最新代码后的 GUI 点测与截图；Android 真机验收（无 SDK/设备）。
+- 检修材料初始供给与“首次免费检修”规则未定。
+- `test_water_network` 的 30 天湿度断言存在随机波动（多次运行 68/0 与 67/1 交替），属既有测试不稳定，待单独修复为确定性天气，不删除有效断言。

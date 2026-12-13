@@ -88,6 +88,7 @@ static func rows() -> Array:
 		var detail := _water_detail(inst)
 		if detail == "":
 			detail = _flow_detail(def)
+		var dur := FacilityDurability.report(inst.instance_id)
 		out.append({
 			"instance_id": inst.instance_id,
 			"definition_id": inst.definition_id,
@@ -102,6 +103,12 @@ static func rows() -> Array:
 			"detail": detail,
 			"maintenance_count": int(inst.configuration.get("maintenance_count", 0)),
 			"last_maintenance_day": int(inst.configuration.get("last_maintenance_day", -1)),
+			"durability": int(dur.get("durability", 0)),
+			"durability_max": int(dur.get("durability_max", 1)),
+			"durability_ratio": float(dur.get("ratio", 1.0)),
+			"needs_repair": bool(dur.get("needs_repair", false)),
+			"can_repair": bool(dur.get("can_repair", false)),
+			"repair_materials": dur.get("repair_materials", {}),
 		})
 	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		if String(a.get("category", "")) != String(b.get("category", "")):
@@ -116,6 +123,8 @@ static func stats() -> Dictionary:
 	var by_category: Dictionary = {}
 	var stored := 0
 	var capacity := 0
+	var durability_sum := 0.0
+	var need_repair := 0
 	for raw in rows():
 		var r: Dictionary = raw
 		total += 1
@@ -123,6 +132,9 @@ static func stats() -> Dictionary:
 		by_state[st] = int(by_state.get(st, 0)) + 1
 		var cat := String(r.get("category", "other"))
 		by_category[cat] = int(by_category.get(cat, 0)) + 1
+		durability_sum += float(r.get("durability_ratio", 1.0))
+		if bool(r.get("needs_repair", false)):
+			need_repair += 1
 		if String(r.get("definition_id", "")) == "water_tank":
 			var inst := BuildingManager.get_instance(String(r.get("instance_id", "")))
 			if inst != null:
@@ -140,6 +152,8 @@ static func stats() -> Dictionary:
 		"crafting_busy": CraftingManager.is_busy() if CraftingManager.has_method("is_busy") else false,
 		"crafting_queue": CraftingManager.queue_size() if CraftingManager.has_method("queue_size") else 0,
 		"market_open_shops": _open_market_shops(),
+		"avg_durability": durability_sum / float(maxi(total, 1)),
+		"need_repair": need_repair,
 	}
 
 
@@ -165,16 +179,6 @@ static func set_enabled(instance_id: String, enabled: bool) -> Dictionary:
 	return {"ok": true, "message": "%s已%s" % [instance_id, "启用" if enabled else "停用"], "state": next}
 
 
-## 检修：当前只恢复故障/不可用状态并记录次数；耐久与维护成本待后续模块接入。
+## 检修委托给 FacilityDurability：检查材料、扣材料、恢复耐久与运行状态。
 static func repair(instance_id: String) -> Dictionary:
-	var inst := BuildingManager.get_instance(instance_id)
-	if inst == null:
-		return {"ok": false, "message": "设施不存在"}
-	if String(inst.state) != "faulted" and String(inst.state) != "unavailable":
-		return {"ok": false, "message": "设施当前不需要检修"}
-	inst.configuration["maintenance_count"] = int(inst.configuration.get("maintenance_count", 0)) + 1
-	inst.configuration["last_maintenance_day"] = int(TimeManager.day_index)
-	var ok := BuildingManager.set_instance_state(instance_id, "active")
-	if not ok:
-		return {"ok": false, "message": "检修状态写入失败"}
-	return {"ok": true, "message": "检修完成，设施恢复运行", "maintenance_count": int(inst.configuration["maintenance_count"])}
+	return FacilityDurability.repair(instance_id)

@@ -1159,6 +1159,8 @@ func _build_workshop_station() -> void:
 		int(st.get("crafting_queue", 0)),
 		"（加工中）" if bool(st.get("crafting_busy", false)) else "",
 		int(st.get("market_open_shops", 0))]))
+	v.add_child(_hint("平均耐久 %.0f%% · 待检修 %d 台 · 检修会消耗背包材料" % [
+		float(st.get("avg_durability", 1.0)) * 100.0, int(st.get("need_repair", 0))]))
 	var rows := FacilityAdmin.rows()
 	if rows.is_empty():
 		v.add_child(_hint("还没有已放置的设施。先在地图或工坊里建造设施。"))
@@ -1208,16 +1210,20 @@ func _workshop_station_row(r: Dictionary) -> Control:
 		detail = "%s · 网络 %s" % [detail, _short_network(nid)]
 	if detail.strip_edges() != "":
 		info.add_child(_hint(detail))
+	info.add_child(_hint("耐久 %d/%d（%.0f%%）%s" % [
+		int(r.get("durability", 0)), int(r.get("durability_max", 1)),
+		float(r.get("durability_ratio", 1.0)) * 100.0,
+		" · 待检修" if bool(r.get("needs_repair", false)) else ""]))
 	if int(r.get("maintenance_count", 0)) > 0:
 		info.add_child(_hint("检修 %d 次 · 最近第 %d 天" % [
 			int(r.get("maintenance_count", 0)), int(r.get("last_maintenance_day", -1))]))
 	var iid := String(r.get("instance_id", ""))
 	var state := String(r.get("state", ""))
-	if state == "faulted" or state == "unavailable":
+	if bool(r.get("can_repair", false)):
 		var rep := _btn("检修")
 		rep.pressed.connect(_on_repair_facility.bind(iid))
 		row.add_child(rep)
-	else:
+	if state != "faulted" and state != "unavailable":
 		var enabled := state != "disabled"
 		var tg := _btn("停用" if enabled else "启用")
 		tg.pressed.connect(_on_toggle_facility_enabled.bind(iid, enabled))
