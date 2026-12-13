@@ -16,7 +16,7 @@ static func adapt(report_day_index: int, snapshots: Dictionary) -> Dictionary:
 	var orders: Array = snapshots.get("order_views", [])
 
 	var transactions := _map_transactions(ledger)
-	var harvests := _map_harvests(journal)
+	var harvests := _map_harvests(journal, report_day_index)
 	var stall_sales := _map_stall_sales(trades)
 	var market_changes := _map_market_changes(quotes, report_day_index)
 	var events := _map_journal_events(journal)
@@ -62,12 +62,12 @@ static func _map_transactions(entries: Array) -> Array:
 	return out
 
 
-static func _map_harvests(entries: Array) -> Array:
+static func _map_harvests(entries: Array, report_day_index: int) -> Array:
 	var out: Array = []
 	for entry in entries:
 		if String(entry.get("event_type", "")) != "harvest":
 			continue
-		if not entry.has("day_index"):
+		if not entry.has("day_index") or int(entry.day_index) != report_day_index:
 			continue
 		var payload: Dictionary = entry.get("payload", {}) if entry.get("payload", {}) is Dictionary else {}
 		var quantity := int(entry.get("count_total", payload.get("count", entry.get("count", 1))))
