@@ -13,6 +13,7 @@ var _failed := 0
 func _initialize() -> void:
 	_test_default_recipe_generates_all_seasons()
 	_test_generation_is_deterministic()
+	_test_style_profile_changes_output()
 	_test_output_stays_in_preview_root()
 	print("======== ARTGEN runner tests: %d passed / %d failed ========" % [_passed, _failed])
 	quit(1 if _failed > 0 else 0)
@@ -65,6 +66,32 @@ func _test_generation_is_deterministic() -> void:
 		if first_outputs[index]["md5"] != second_outputs[index]["md5"]:
 			hashes_match = false
 	_check("same profile and seed produce identical output hashes", hashes_match)
+
+
+func _test_style_profile_changes_output() -> void:
+	var inputs := _load_inputs()
+	if not inputs["ok"]:
+		_check("style inputs validate", false, str(inputs.get("errors", [])))
+		return
+	var profile: Dictionary = inputs["profile"].duplicate(true)
+	var recipe: Dictionary = inputs["recipe"].duplicate(true)
+	var baseline: Dictionary = TerrainGenerator.generate(profile, recipe)
+	profile["texture_density"] = 0.0
+	profile["outline_mode"] = "none"
+	var altered: Dictionary = TerrainGenerator.generate(profile, recipe)
+	if not baseline.get("ok", false) or not altered.get("ok", false):
+		_check("style variants generate successfully", false)
+		return
+	var baseline_outputs: Array = baseline["outputs"]
+	var altered_outputs: Array = altered["outputs"]
+	var changed := baseline_outputs.size() == altered_outputs.size()
+	for index in mini(baseline_outputs.size(), altered_outputs.size()):
+		if baseline_outputs[index]["md5"] == altered_outputs[index]["md5"]:
+			changed = false
+	_check("texture density and outline settings change generated pixels", changed)
+	var manifest_path := ProjectSettings.globalize_path(String(altered["manifest_path"]))
+	var manifest := JSON.parse_string(FileAccess.get_file_as_string(manifest_path))
+	_check("manifest records effective style settings", typeof(manifest) == TYPE_DICTIONARY and manifest.get("style", {}).get("texture_density", -1.0) == 0.0)
 
 
 func _test_output_stays_in_preview_root() -> void:
