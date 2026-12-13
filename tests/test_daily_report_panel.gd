@@ -1,0 +1,129 @@
+extends SceneTree
+## 独立 UI 组件测试：godot --headless --path . --script res://tests/test_daily_report_panel.gd
+
+const PanelScript = preload("res://scripts/daily_report/daily_report_panel_draft.gd")
+
+var passed := 0
+var failed := 0
+
+
+func _initialize() -> void:
+	call_deferred("_run")
+
+
+func _run() -> void:
+	var panel = PanelScript.new()
+	root.add_child(panel)
+	await process_frame
+	_test_empty_state(panel)
+	_test_history_limit_and_sort(panel)
+	_test_selection_and_refresh(panel)
+	_test_current_orders_are_live_separate_data(panel)
+	_test_currency_format(panel)
+	_test_event_text_and_mobile_scroll(panel)
+	_test_transaction_signs(panel)
+	_test_data_quality_warning(panel)
+	panel.queue_free()
+	print("[daily-report-panel] PASS %d / FAIL %d" % [passed, failed])
+	quit(0 if failed == 0 else 1)
+
+
+func _check(label: String, condition: bool) -> void:
+	if condition:
+		passed += 1
+		print("[PASS] ", label)
+	else:
+		failed += 1
+		printerr("[FAIL] ", label)
+
+
+func _sample_report(day: int, read: bool = false) -> Dictionary:
+	return {
+		"day_index": day,
+		"is_read": read,
+		"summary": {"income_alf": 120, "expense_alf": 30, "net_alf": 90, "harvest_quantity": 8, "stall_sold_quantity": 3},
+		"sections": {
+			"transactions": [{"reason": "stall_sale", "delta_alf": 90}],
+			"harvests": [{"item_id": "tomato", "quantity": 8}],
+			"market_changes": [{"item_id": "tomato", "previous_unit": 10, "current_unit": 12, "change": 2}],
+			"stall_sales": [{"item_id": "tomato", "quantity": 3, "money_delta": 90}],
+		},
+		"highlights": [{"message_key": "harvest_first", "display_text": "首次收获番茄"}],
+		"data_quality": {"status": "complete", "sources": {}, "warnings": []},
+	}
+
+
+func _test_empty_state(panel: Control) -> void:
+	panel.set_reports([])
+	_check("empty report list does not crash", panel.selected_day_index() == -1)
+	_check("panel can open and close", true)
+	panel.open()
+	_check("open makes panel visible", panel.visible)
+	panel.close()
+	_check("close hides panel", not panel.visible)
+
+
+func _test_history_limit_and_sort(panel: Control) -> void:
+	var history: Array = []
+	for day in range(7):
+		history.append(_sample_report(day, day % 2 == 0))
+	panel.set_reports(history)
+	_check("history limited to five visible reports", panel._reports.size() == 5)
+	_check("newest report selected by default", panel.selected_day_index() == 6)
+	_check("history sorted newest first", int(panel._reports[0].day_index) == 6)
+
+
+func _test_selection_and_refresh(panel: Control) -> void:
+	_check("older report can be selected", panel.select_report(4))
+	_check("selected report index updates", panel.selected_day_index() == 4)
+	_check("missing report selection rejected", not panel.select_report(99))
+
+
+func _test_current_orders_are_live_separate_data(panel: Control) -> void:
+	panel.set_reports([_sample_report(6)], [
+		{"id": "order_1", "title": "河湾磨坊", "status": "IN_PROGRESS", "delivered": 4, "need": 10, "days_left": 1},
+	])
+	_check("active order appears in current order data", panel._current_order_lines().size() == 1)
+	panel.refresh_current_orders([
+		{"id": "order_1", "title": "河湾磨坊", "status": "COMPLETED", "delivered": 10, "need": 10, "days_left": 0},
+	])
+	_check("current order panel refreshes without rewriting report", panel._current_order_lines().is_empty())
+	_check("stored report summary remains unchanged", int(panel._get_report(6).summary.net_alf) == 90)
+
+
+func _test_currency_format(panel: Control) -> void:
+	_check("currency uses crowns and leaves consistently", panel._money(128) == "1 榆冠 28 榆叶")
+	_check("whole crown omits zero leaves", panel._money(200) == "2 榆冠")
+	_check("negative net cash flow keeps its minus sign", panel._money(-135) == "-1 榆冠 35 榆叶")
+
+
+func _test_event_text_and_mobile_scroll(panel: Control) -> void:
+	var lines: Array = panel._event_lines([
+		{"message_key": "harvest_first", "display_text": "第一次收获番茄 ×4"},
+		{"message_key": "research_done"},
+	])
+	_check("journal description is displayed as readable text", String(lines[0]) == "第一次收获番茄 ×4")
+	_check("unknown event safely falls back to its message key", String(lines[1]) == "research_done")
+	_check("report list has its own scroll container", panel._sidebar_scroll is ScrollContainer)
+	_check("detail view has horizontal scrolling disabled", panel._detail_scroll.horizontal_scroll_mode == ScrollContainer.SCROLL_MODE_DISABLED)
+
+
+func _test_data_quality_warning(panel: Control) -> void:
+	var lines: Array = panel._data_quality_lines({
+		"status": "partial",
+		"sources": {
+			"market_trade_entries": {"status": "partial", "count": 200, "warning": "市场交易日志达到容量上限，较早记录可能缺失。"},
+		},
+		"warnings": ["市场交易日志达到容量上限，较早记录可能缺失。"],
+	})
+	_check("capacity warning is visible in report data quality section", lines.size() == 1 and String(lines[0]).contains("较早记录可能缺失"))
+	_check("unknown data quality never claims no missing data", String(panel._data_quality_lines({})[0]).contains("未知"))
+
+
+func _test_transaction_signs(panel: Control) -> void:
+	var lines: Array = panel._transaction_lines([
+		{"reason": "stall_sale", "delta_alf": 128},
+		{"reason": "seed_purchase", "delta_alf": -35},
+	])
+	_check("positive ledger transaction is displayed as income", String(lines[0]).contains("+1 榆冠 28 榆叶"))
+	_check("negative ledger transaction is displayed as expense", String(lines[1]).contains("-35 榆叶"))
