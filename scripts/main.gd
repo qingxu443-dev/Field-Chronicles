@@ -26,8 +26,11 @@ func _ready() -> void:
 	GameManager.camera_refresh_requested.connect(_refresh_camera)
 	TimeManager.season_started.connect(_on_season_started)
 	TimeManager.running = true
-	AudioManager.play_music("music.menu", 1.0)
-	AudioManager.set_ambience("menu", 1.0)
+	# 当前启动流程直接进入农场，不经过标题菜单；启动时应播放农场对应的音乐与环境音。
+	var initial_audio_profile := AudioManager.farm_profile()
+	var initial_profile_data: Dictionary = AudioManager.profiles.get(initial_audio_profile, {})
+	AudioManager.play_music(String(initial_profile_data.get("music_track_id", "music.farm")), 1.0)
+	AudioManager.set_ambience(initial_audio_profile, 1.0)
 	if OS.get_cmdline_user_args().has("--demo") or OS.get_cmdline_args().has("--demo"):
 		_setup_demo()
 
