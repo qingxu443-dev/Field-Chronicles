@@ -101,6 +101,14 @@ func _test_invalid_inputs_rejected() -> void:
 	var negative_day := Builder.build_report(-1, 100, {})
 	var negative_time := Builder.build_report(1, -1, {})
 	var invalid_array := Builder.build_report(1, 100, {"transactions": "not_array"})
+	var incomplete_transaction := Builder.build_report(1, 100, {
+		"transactions": [{"day_index": 1, "category": "sale"}],
+	})
+	var invalid_entry := Builder.build_report(1, 100, {
+		"harvests": ["not_a_dictionary"],
+	})
 	_check("negative day index rejected", not bool(negative_day.ok))
 	_check("negative generated time rejected", not bool(negative_time.ok))
 	_check("invalid source collection rejected", not bool(invalid_array.ok))
+	_check("transaction without ledger delta rejected", not bool(incomplete_transaction.ok))
+	_check("non-dictionary source entry rejected", not bool(invalid_entry.ok))
