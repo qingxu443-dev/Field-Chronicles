@@ -1,0 +1,119 @@
+extends SceneTree
+## 最大容量合成快照压力基准。
+## 该脚本只记录当前 CI 运行环境的耗时，不把桌面/Runner 数值当作 Android 性能验收。
+
+const Adapter = preload("res://scripts/daily_report/daily_report_source_adapter_draft.gd")
+const Builder = preload("res://scripts/daily_report/daily_report_builder_draft.gd")
+const Coordinator = preload("res://scripts/daily_report/daily_report_coordinator_draft.gd")
+
+var passed := 0
+var failed := 0
+
+
+func _initialize() -> void:
+	var snapshots := _build_max_snapshot()
+	var adapter_start := Time.get_ticks_usec()
+	var adapted := Adapter.adapt(1, snapshots)
+	var adapter_us := Time.get_ticks_usec() - adapter_start
+	_check("maximum-volume snapshot adapts", bool(adapted.get("ok", false)))
+
+	var builder_start := Time.get_ticks_usec()
+	var built := Builder.build_report(1, 2880, adapted.source if bool(adapted.get("ok", false)) else {})
+	var builder_us := Time.get_ticks_usec() - builder_start
+	_check("maximum-volume source builds a report", bool(built.get("ok", false)))
+
+	var coordinator := Coordinator.new()
+	var provider := func(_day_index: int) -> Dictionary:
+		return {"ok": true, "snapshots": snapshots}
+	var persist := func(_payload: Dictionary) -> Dictionary:
+		return {"ok": true}
+	var full_start := Time.get_ticks_usec()
+	var full_result := coordinator.process_day_settled(2, 2880, provider, persist)
+	var full_us := Time.get_ticks_usec() - full_start
+	_check("maximum-volume end-to-end generation succeeds", bool(full_result.get("ok", false)) and int(full_result.get("created_count", 0)) == 1)
+	_check("maximum-volume report retains five-day storage contract", coordinator.get_history().size() == 1)
+	_check("maximum-volume report has market comparison data", coordinator.get_history()[0].sections.market_changes.size() > 0)
+	_check("maximum-volume report has selected highlights", coordinator.get_history()[0].highlights.size() == 3)
+
+	print("[daily-report-benchmark] ledger=300 journal=640 trades=200 quotes=512 orders=20")
+	print("[daily-report-benchmark] adapter_us=%d builder_us=%d end_to_end_us=%d" % [adapter_us, builder_us, full_us])
+	print("[daily-report-benchmark] PASS %d / FAIL %d" % [passed, failed])
+	quit(0 if failed == 0 else 1)
+
+
+func _check(label: String, condition: bool) -> void:
+	if condition:
+		passed += 1
+		print("[PASS] ", label)
+	else:
+		failed += 1
+		printerr("[FAIL] ", label)
+
+
+func _build_max_snapshot() -> Dictionary:
+	var ledger: Array = []
+	for i in range(300):
+		ledger.append({
+			"day_index": 1,
+			"delta_alf": 100 if i % 2 == 0 else -50,
+			"tx_id": "tx_%d" % i,
+			"reason": "benchmark",
+		})
+
+	var journal: Array = []
+	for i in range(640):
+		journal.append({
+			"day_index": 1,
+			"event_type": "harvest" if i % 2 == 0 else "farm_activity",
+			"source_id": "crop_%d" % (i % 12),
+			"summary_key": "benchmark_event",
+			"daily_key": "daily_%d" % i,
+			"payload": {"count": 1, "sequence": i},
+			"count_total": 1,
+		})
+
+	var trades: Array = []
+	for i in range(200):
+		trades.append({
+			"kind": "stall",
+			"day_index": 1,
+			"item": "crop_%d" % (i % 12),
+			"count": 1,
+			"money_delta": 25,
+			"quote": {"unit": 25},
+			"trade_id": "trade_%d" % i,
+		})
+
+	var quotes: Array = []
+	for i in range(256):
+		var item_id := "crop_%d" % i
+		quotes.append({"day_index": 0, "item_id": item_id, "side": "sell", "unit": 20, "world_minutes": 100})
+		quotes.append({"day_index": 1, "item_id": item_id, "side": "sell", "unit": 21, "world_minutes": 200})
+
+	var orders: Array = []
+	for i in range(20):
+		orders.append({
+			"id": "order_%d" % i,
+			"title": "Benchmark order",
+			"status": "IN_PROGRESS",
+			"delivered": 1,
+			"need": 5,
+			"remaining": 4,
+			"deadline_day": 4,
+			"days_left": 3,
+		})
+
+	return {
+		"ledger_entries": ledger,
+		"journal_entries": journal,
+		"market_trade_entries": trades,
+		"quote_history_entries": quotes,
+		"order_views": orders,
+		"journal_descriptions": {},
+		"source_quality": {
+			"ledger_entries": {"status": "complete", "count": 300},
+			"journal_entries": {"status": "complete", "count": 640},
+			"market_trade_entries": {"status": "complete", "count": 200},
+			"quote_history_entries": {"status": "complete", "count": 512},
+		},
+	}
