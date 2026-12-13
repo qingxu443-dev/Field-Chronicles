@@ -17,6 +17,7 @@ var pending_import: Dictionary = {}  # 导入预览/确认
 var pending_export_slot: int = -1
 var pending_demolish: String = ""   # 设施拆除二次确认
 const WATER_DEF_IDS := ["water_pump", "water_tank", "water_sprinkler", "water_pipe", "water_valve", "windmill", "water_wheel"]
+const AUTOMATION_DEF_IDS := ["seed_drill"]
 const MARKET_CATEGORY_NAMES := {
 	"produce": "农产品", "seed": "种子", "crafted": "加工品", "tools": "工具",
 	"furniture": "家具", "special": "其他",
@@ -1228,13 +1229,18 @@ func _food_row(item_id: String, count: int) -> HBoxContainer:
 
 # ---------------------------------------------------------------- 设施管理（P6）
 func _build_facility() -> void:
-	title.text = "设施管理 · 水利"
+	title.text = "设施管理 · 水利与自动化"
 	var v := _make_scroll()
 	v.add_child(_hint("按住 E 操作水泵；松手停止。水泵可切到自动模式：田间缺水或水箱低于 35% 时自行启动，田间不缺水且水箱满 95% 时停机。自动模式必须由半径 4 格内的风车或水轮供能，风越小风车出力越低。手动摇泵不受动力限制。阀门按 E 开关；右键/R 旋转预览，Esc 取消放置。"))
 	v.add_child(_section("建造水利与动力设施"))
 	for def_id in WATER_DEF_IDS:
 		if BuildingManager.defs.has(def_id):
 			v.add_child(_facility_build_row(String(def_id)))
+	if not AUTOMATION_DEF_IDS.is_empty():
+		v.add_child(_section("建造农业自动化设施"))
+		for def_id in AUTOMATION_DEF_IDS:
+			if BuildingManager.defs.has(def_id):
+				v.add_child(_facility_build_row(String(def_id)))
 
 	var diag := WaterDiagnostics.collect()
 	var diag_btn := _btn("查看 12 类水网诊断（%d）" % int(diag.get("total", 0)))
@@ -1261,7 +1267,8 @@ func _build_facility() -> void:
 	for inst in BuildingManager.instances:
 		if inst is not FacilityInstance:
 			continue
-		if WaterNetwork.device_role(inst) == "":
+		var is_farm_machine := (BuildingManager.defs.get(inst.definition_id, {}) as Dictionary).has("farm_automation")
+		if WaterNetwork.device_role(inst) == "" and not is_farm_machine:
 			continue
 		any = true
 		v.add_child(_facility_instance_row(inst))
@@ -1414,6 +1421,20 @@ func _workshop_station_row(r: Dictionary) -> Control:
 	return row
 
 
+## 播种机换作物：在“背包里已有种子的作物”之间轮换；一个种子都没有时给出提示。
+func _on_cycle_drill_crop(instance_id: String) -> void:
+	var crops: Array = SeedDrillService.crops_with_seeds()
+	if crops.is_empty():
+		GameManager.notify("背包里没有种子，先去种子商店买一些")
+		return
+	var current := SeedDrillService.crop_of(instance_id)
+	var idx := crops.find(current)
+	var next: String = String(crops[(idx + 1) % crops.size()])
+	var res := SeedDrillService.set_crop(instance_id, next)
+	GameManager.notify("播种机改为种%s" % String(res.get("name", next)) if bool(res.get("ok", false)) else String(res.get("message", "设置失败")))
+	_rebuild()
+
+
 func _on_toggle_pump_auto(instance_id: String, currently_auto: bool) -> void:
 	var r := WaterNetwork.command_device(instance_id, "set_pump_auto", {"auto": not currently_auto})
 	if bool(r.get("ok", false)):
@@ -1499,7 +1520,23 @@ func _facility_instance_row(inst: FacilityInstance) -> Control:
 	var iid := inst.instance_id
 	var where := "(%d,%d)" % [inst.cell.x, inst.cell.y]
 	info.add_child(_label("%s %s" % [String(def.get("name", inst.definition_id)), where], 16))
-	info.add_child(_hint("网络：%s" % (_short_network(nid) if nid != "" else "未接入")))
+	if role != "":
+		info.add_child(_hint("网络：%s" % (_short_network(nid) if nid != "" else "未接入")))
+	if role == "":
+		var farm_def: Variant = def.get("farm_automation", {})
+		if farm_def is Dictionary and not (farm_def as Dictionary).is_empty():
+			var status := SeedDrillService.status(iid)
+			info.add_child(_hint("播种：%s · 背包种子 %d · 上次 %d 格" % [
+				String(CropManager.get_def(String(status.get("crop_id", ""))).get("name", "未设置")),
+				int(status.get("seeds", 0)), int(status.get("planted_last_tick", 0))]))
+			if String(status.get("reason", "")) != "":
+				info.add_child(_hint(String(status.get("reason", ""))))
+			var power_ratio := float(status.get("power_ratio", 1.0))
+			if power_ratio < 0.999:
+				info.add_child(_hint("动力 %.0f%%" % (power_ratio * 100.0)))
+			var cycle := _btn("换作物")
+			cycle.pressed.connect(_on_cycle_drill_crop.bind(iid))
+			row.add_child(cycle)
 	match role:
 		"pump":
 			var auto_on := WaterNetwork.pump_auto(iid)

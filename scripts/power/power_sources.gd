@@ -70,14 +70,18 @@ static func wind_strength() -> float:
 	return WeatherVisualScript.wind_strength(_wind_conf, int(WeatherManager.weather))
 
 
-## 水泵周边动力汇总。range 以格为单位（曼哈顿距离，算到动力源占地的最近一格）。
+## 水泵周边动力汇总（保留旧名字，内部走通用 supply_for）。
 static func supply_for_pump(pump_inst: FacilityInstance) -> Dictionary:
+	return supply_for(pump_inst)
+
+
+## 任意耗能设施（水泵、播种机……）周边的动力汇总。
+## 需求配置先看 `water.power`，再看 `farm_automation.power`；都没有就是不吃动力的设施。
+## range 以格为单位（曼哈顿距离，算到动力源占地的最近一格）。
+static func supply_for(pump_inst: FacilityInstance) -> Dictionary:
 	if pump_inst == null or not is_instance_valid(BuildingManager):
-		return {"supply": 0, "demand": 0, "ratio": 0.0, "sources": [], "reason": "没有水泵"}
-	var water_def: Dictionary = _water_def(pump_inst)
-	var power_def: Dictionary = {}
-	var raw: Variant = water_def.get("power", {})
-	power_def = raw if raw is Dictionary else {}
+		return {"supply": 0, "demand": 0, "ratio": 0.0, "sources": [], "reason": "没有设施"}
+	var power_def := demand_def(pump_inst)
 	var demand := maxi(int(power_def.get("demand_per_tick", DEFAULT_OUTPUT)), 0)
 	var radius := maxi(int(power_def.get("range_from_pump", DEFAULT_RANGE)), 1)
 	var sources: Array = []
@@ -110,6 +114,23 @@ static func supply_for_pump(pump_inst: FacilityInstance) -> Dictionary:
 		"sources": sources,
 		"reason": "" if supply > 0 else "半径 %d 格内没有运转的风车或水轮" % radius,
 	}
+
+
+## 设施的耗能需求配置。空字典＝不耗动力。
+static func demand_def(inst: FacilityInstance) -> Dictionary:
+	if inst == null or not is_instance_valid(BuildingManager):
+		return {}
+	var w := _water_def(inst)
+	var raw: Variant = w.get("power", {})
+	if raw is Dictionary and not (raw as Dictionary).is_empty():
+		return raw
+	var def: Dictionary = BuildingManager.defs.get(inst.definition_id, {})
+	var farm: Variant = def.get("farm_automation", {})
+	if farm is Dictionary:
+		var raw2: Variant = (farm as Dictionary).get("power", {})
+		if raw2 is Dictionary:
+			return raw2
+	return {}
 
 
 static func _water_def(inst: FacilityInstance) -> Dictionary:

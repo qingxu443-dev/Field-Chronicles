@@ -16,6 +16,7 @@
     "water_pipe": {"max": 200, "wear_per_day": 1, "repair_amount": 100, "repair_materials": {"stone": 1}},
     "water_valve": {"max": 120, "wear_per_day": 1, "repair_amount": 80, "repair_materials": {"timber": 1, "stone": 1}},
     "windmill": {"max": 120, "wear_per_day": 2, "repair_amount": 80, "repair_materials": {"timber": 1, "plank": 1}},
-    "water_wheel": {"max": 140, "wear_per_day": 2, "repair_amount": 80, "repair_materials": {"timber": 1, "stone": 1}}
+    "water_wheel": {"max": 140, "wear_per_day": 2, "repair_amount": 80, "repair_materials": {"timber": 1, "stone": 1}},
+    "seed_drill": {"max": 100, "wear_per_day": 3, "repair_amount": 60, "repair_materials": {"timber": 1, "plank": 1}}
   }
 }

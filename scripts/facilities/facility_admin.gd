@@ -64,6 +64,13 @@ static func _water_detail(inst: FacilityInstance) -> String:
 			return "水阀 · %s" % ("开启" if WaterNetwork.valve_open(inst.instance_id) else "关闭")
 		"pipe":
 			return "管道 · 只负责连通"
+	if role == "":
+		var farm: Variant = BuildingManager.defs.get(inst.definition_id, {}).get("farm_automation", {})
+		if farm is Dictionary and not (farm as Dictionary).is_empty():
+			var status := SeedDrillService.status(inst.instance_id)
+			return "播种机 · %s · 背包种子 %d · 上次 %d 格" % [
+				String(CropManager.get_def(String(status.get("crop_id", ""))).get("name", "未设置")),
+				int(status.get("seeds", 0)), int(status.get("planted_last_tick", 0))]
 	return ""
 
 

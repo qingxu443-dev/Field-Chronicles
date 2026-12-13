@@ -569,5 +569,66 @@
     },
     "save_policy": "instance",
     "performance_class": "static"
+  },
+  {
+    "id": "seed_drill",
+    "name": "播种机",
+    "category": "production",
+    "rotation_policy": "free",
+    "max_instances": 0,
+    "sprite": "res://art/water_placeholders/seed_drill_placeholder.png",
+    "size": [
+      1,
+      1
+    ],
+    "interact": "open_seed_drill",
+    "prompt": "设置播种机",
+    "show_orientation": true,
+    "default_enabled": false,
+    "capabilities": [
+      "can_rotate"
+    ],
+    "placement_rules": {
+      "allow_adjacent": true,
+      "allow_farm_edge": true
+    },
+    "build_cost": {
+      "timber": 4,
+      "stone": 2,
+      "plank": 2
+    },
+    "ports": [
+      {
+        "port_id": "power_in",
+        "resource_type": "power",
+        "direction": "input",
+        "local_anchor": [
+          0,
+          0
+        ],
+        "facing": 0
+      }
+    ],
+    "simulation_profile": {
+      "module": "farm",
+      "update": "tick",
+      "interval_minutes": 10,
+      "priority": 5,
+      "sleepable": false,
+      "batch": true
+    },
+    "farm_automation": {
+      "action": "plant",
+      "coverage_pattern": "front_3x2",
+      "cells_per_tick": 3,
+      "default_crop": "wheat",
+      "power": {
+        "demand_per_tick": 3000,
+        "range_from_machine": 4
+      },
+      "balance_note": "每 tick 3 格、动力需求 3000、半径 4 格均为待平衡参数；种子从背包扣，不做种子箱"
+    },
+    "save_policy": "instance",
+    "performance_class": "water"
   }
 ]

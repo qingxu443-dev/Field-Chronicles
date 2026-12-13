@@ -343,3 +343,12 @@
 - 面板与台账显示「自动：田间缺水 · 动力 35%」；新增截图机位 `--windmill`。
 - 测试：`test_power_sources` 53/0；`test_irrigation_auto` 改为固定雷暴天 + 一台风车后仍 56/0；回归 water_network 68、water_save 28、water_valve 44、water_diagnostics 47、facility_placement 51、facility_durability 28、facility_interaction 25、scheduler_facility 44、interaction 78、environment 81、construction 83、workshop_station 30 全 0 失败。
 - 未完成：没有电网/电缆（只能就近供能）、无燃料成本、水轮不受水文影响、诊断未加“缺动力”类别、无自动播种/收割、无 Windows 桌面点测、ci.yml 未提交、Android 未验收。
+
+### 2026-12-13 自动播种机（第九阶段）
+
+- 新增 `seed_drill` 建筑（1×1，木料4/石料2/木板2，可旋转，前方 3×2 覆盖，每 tick 3 格，动力需求 3000）。
+- `scripts/farm/seed_drill_service.gd` 注册为 `farm` 模块，接入调度器批处理；种子从背包扣，季节走 `CropManager.can_plant_season`（温室豁免），动力不足按比例减格。
+- 面板标题改「设施管理 · 水利与自动化」，新增「建造农业自动化设施」板块与「换作物」按钮；设施台账同步。
+- 测试 `test_seed_drill` 52/0；回归 power_sources / irrigation_auto / water_network / water_save / facility_* / scheduler_facility / interaction / environment / construction / save_safety / migration / art_assets / d6_integration / tools / batches / ui_smoke 全部 0 失败。
+- 截图 `seed_drill_field.png`、`seed_drill_panel.png`；文档 `docs/development/seed_drill_v1.md`。
+- 未完成：料斗/容器装种子、自动收割、数值平衡、正式美术。

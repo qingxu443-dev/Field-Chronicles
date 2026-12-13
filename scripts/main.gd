@@ -59,6 +59,8 @@ func _build_ui() -> void:
 	add_child(hud)
 
 
+var _demo_drill_id: String = ""
+
 func _bootstrap() -> void:
 	var slot := GameManager.pending_load_slot
 	GameManager.pending_load_slot = -1
@@ -98,6 +100,8 @@ func _bootstrap() -> void:
 	if _has_arg("--site-info"):
 		for pid in ["workshop_build", "storage_build", "workroom_build"]:
 			print("[site] %s -> %s" % [pid, str(ConstructionManager.site_info(pid))])
+	if _has_arg("--seed-drill") and not _has_arg("--facility-ui"):
+		_setup_seed_drill_demo()
 	if _has_arg("--facility-ui"):
 		# 调试机位：摆一组水利设施并打开设施面板，用于 UI 截图验收
 		var demo_pump := BuildingManager.force_place_facility("water_pump", Vector2i(2, 8), 0)
@@ -113,6 +117,9 @@ func _bootstrap() -> void:
 		WaterNetwork.sync_all()
 		FacilityNetwork.sync_all()
 		WaterNetwork.rebuild_dirty_components()
+		# 播种机截图机位：田边一台播种机 + 一台风车，演示田铺好后再跑一次播种。
+		if _has_arg("--seed-drill"):
+			_setup_seed_drill_demo()
 		# 自动灌溉截图机位：把演示水泵切到自动，面板上就能看到“自动模式”与原因文案。
 		if _has_arg("--auto-pump"):
 			# 先把天气定下来，否则这一 tick 的风力会跟着随机天气漂，截图与断言都对不上。
@@ -223,6 +230,20 @@ func _process(_delta: float) -> void:
 
 
 ## 调试/演示：铺一块田并种上不同阶段的作物，用于截图与人工验证
+## 调试/演示：田北边一台播种机 + 一台风车（耐久拉满），供截图与人工验收
+func _setup_seed_drill_demo() -> void:
+	var drill := BuildingManager.force_place_facility("seed_drill", Vector2i(16, 9), 2)
+	var mill := BuildingManager.force_place_facility("windmill", Vector2i(18, 7), 0)
+	for iid in [drill, mill]:
+		var machine := BuildingManager.get_instance(iid)
+		machine.configuration["durability"] = 100000
+		machine.configuration["durability_max"] = 100000
+	InventoryManager.add_item("seed_wheat", 30)
+	WaterNetwork.sync_all()
+	FacilityNetwork.sync_all()
+	_demo_drill_id = drill
+
+
 func _setup_demo() -> void:
 	var rect := WorldManager.FARM_RECT
 	if not _has_arg("--empty"):
@@ -250,8 +271,20 @@ func _setup_demo() -> void:
 						var c := SoilManager.get_cell(cell)
 						var jitter := float(absi(dx * 17 + dy * 29 + seed) % 9) / 100.0 - 0.04
 						c.growth = clampf(base + jitter, 0.06, 1.0)
+	if _demo_drill_id != "" and BuildingManager.get_instance(_demo_drill_id) != null:
+		for sy in range(10, 12):
+			for sx in range(15, 18):
+				SoilManager.set_crop(Vector2i(sx, sy), "", 0)
+		SeedDrillService.run_once(BuildingManager.get_instance(_demo_drill_id))
+		# 面板是在演示田铺好之前建的，重开一次才能显示刚播下的结果
+		if _has_arg("--facility-ui") and hud != null:
+			hud.call("open_panel", "facility")
+			hud.call("open_panel", "facility")
 	world.call("refresh_all_visuals")
 	player.position = WorldManager.cell_to_world(Vector2i(rect.position.x + 5, rect.position.y + 8))
+	if _has_arg("--drill-view"):
+		# 播种机机位：站在田北边，能看到播种机与刚播下的三行苗
+		player.position = WorldManager.cell_to_world(Vector2i(16, 12))
 	if OS.get_cmdline_user_args().has("--house") or OS.get_cmdline_args().has("--house"):
 		player.position = WorldManager.cell_to_world(Vector2i(9, 8))
 	if OS.get_cmdline_user_args().has("--shop") or OS.get_cmdline_args().has("--shop"):
