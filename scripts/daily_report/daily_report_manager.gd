@@ -107,10 +107,12 @@ func _capture_snapshot(report_day_index: int) -> Dictionary:
 	var economy := _root_node("EconomyManager")
 	var journal := _root_node("JournalManager")
 	var market := _root_node("MarketManager")
+	# ledger/log 是现有系统维护的有界只读数组；这里只传引用给 build_snapshot，
+	# 由后者仅复制目标游戏日的记录，避免每次结算都深拷贝 300/200 条无关流水。
 	var source_data := {
-		"ledger_entries": economy.call("ledger_entries", LEDGER_LIMIT) if economy != null and economy.has_method("ledger_entries") else [],
+		"ledger_entries": economy.get("ledger") if economy != null and economy.get("ledger") is Array else [],
 		"journal_entries": journal.call("timeline", {"day_index": report_day_index}) if journal != null and journal.has_method("timeline") else [],
-		"market_trade_entries": market.call("trade_log", MARKET_LOG_LIMIT) if market != null and market.has_method("trade_log") else [],
+		"market_trade_entries": market.get("log") if market != null and market.get("log") is Array else [],
 		"quote_history_entries": _quote_entries(market, report_day_index),
 		"order_views": _active_orders(market),
 		"journal_descriptions": {},
