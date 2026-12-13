@@ -20,6 +20,7 @@ var _is_paused := false
 var _is_processing := false
 var _active_day_index := -1
 var _last_error := ""
+var _awaiting_retry := false
 
 
 func restore(payload: Variant) -> Dictionary:
@@ -87,15 +88,19 @@ func process_one_batch(max_items: int = 16) -> Dictionary:
 		return _result(false, "already_processing")
 	if _is_paused:
 		return _result(true, "paused")
+	if _awaiting_retry:
+		return _failed_result(_last_error if _last_error != "" else "retry_required")
 	if not has_pending_work():
 		return _result(true, "idle")
 	if not _processor.is_busy():
 		var supplied: Variant = _snapshot_provider.call(_next_day_index)
 		if not supplied is Dictionary or not bool(supplied.get("ok", false)):
 			_last_error = String(supplied.get("reason", "snapshot_failed")) if supplied is Dictionary else "snapshot_failed"
+			_awaiting_retry = true
 			return _failed_result(_last_error)
 		if not supplied.get("snapshots", null) is Dictionary:
 			_last_error = "invalid_snapshot_payload"
+			_awaiting_retry = true
 			return _failed_result(_last_error)
 		_active_day_index = _next_day_index
 		_active_persist_callback = _persist_callback
@@ -110,6 +115,7 @@ func process_one_batch(max_items: int = 16) -> Dictionary:
 			_active_day_index = -1
 			_active_persist_callback = Callable()
 			_last_error = String(started.get("reason", "processor_begin_failed"))
+			_awaiting_retry = true
 			return _failed_result(_last_error)
 
 	_is_processing = true
@@ -117,6 +123,7 @@ func process_one_batch(max_items: int = 16) -> Dictionary:
 	_is_processing = false
 	if not bool(step_result.get("ok", false)):
 		_last_error = String(step_result.get("reason", "generation_failed"))
+		_awaiting_retry = true
 		return _failed_result(_last_error)
 
 	if String(step_result.get("stage", "")) == "done":
@@ -126,6 +133,7 @@ func process_one_batch(max_items: int = 16) -> Dictionary:
 		_active_day_index = -1
 		_active_persist_callback = Callable()
 		_last_error = ""
+		_awaiting_retry = false
 		_next_day_index = _last_generated_day_index + 1
 		if _next_day_index > _pending_target_day_index:
 			_clear_pending()
@@ -178,13 +186,19 @@ func _persist_active_payload(payload: Dictionary) -> Dictionary:
 
 
 func retry() -> Dictionary:
+	if not _awaiting_retry:
+		return _result(false, "nothing_to_retry")
 	if _processor.is_busy() and _active_day_index >= 0:
 		var retried := _processor.retry()
-		if bool(retried.get("ok", false)):
-			_last_error = ""
-		return retried
+		if not bool(retried.get("ok", false)):
+			return retried
 	_last_error = ""
+	_awaiting_retry = false
 	return _result(true, "retry_ready")
+
+
+func process_one_step(max_items: int = 16) -> Dictionary:
+	return process_one_batch(max_items)
 
 
 func cancel_current_day() -> Dictionary:
@@ -236,6 +250,8 @@ func get_status() -> Dictionary:
 		"pending_days": maxi(0, _pending_target_day_index - _next_day_index + 1) if has_pending_work() else 0,
 		"last_generated_day_index": _last_generated_day_index,
 		"last_error": _last_error,
+		"awaiting_retry": _awaiting_retry,
+		"processor_stage": String(processor_status.get("stage", "idle")),
 		"last_step_usec": int(processor_status.get("last_step_usec", 0)),
 		"max_step_usec": int(processor_status.get("max_step_usec", 0)),
 		"total_steps": int(processor_status.get("total_steps", 0)),
@@ -250,6 +266,7 @@ func _clear_pending() -> void:
 	_persist_callback = Callable()
 	_active_persist_callback = Callable()
 	_active_day_index = -1
+	_awaiting_retry = false
 
 
 func _failed_result(reason: String) -> Dictionary:
