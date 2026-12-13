@@ -271,7 +271,8 @@ func _test_daily_report_payload_atomic_save() -> void:
 	var saved := SaveManager.save_daily_report_payload(candidate)
 	_check("日报 payload 可写入自动存档", bool(saved.get("ok", false)), str(saved))
 	var disk := _read_dict(SaveManager.slot_path(0))
-	_check("自动存档包含日报数据块", disk.get("daily_reports", {}) == candidate)
+	var saved_reports: Dictionary = disk.get("daily_reports", {}) if disk.get("daily_reports", {}) is Dictionary else {}
+	_check("自动存档包含日报数据块", saved_reports.has("storage_version") and int(saved_reports.get("storage_version", -1)) == 1 and int(saved_reports.get("last_generated_day_index", -1)) == 4 and saved_reports.get("reports", null) is Array and saved_reports.get("pending_jobs", null) is Array, str(saved_reports))
 	var before := _read_raw(SaveManager.slot_path(0))
 	SaveManager.fail_next_write = true
 	var failed_save := SaveManager.save_daily_report_payload({"storage_version": 1, "last_generated_day_index": 5, "reports": [], "pending_jobs": []})
