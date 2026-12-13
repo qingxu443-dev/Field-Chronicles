@@ -123,11 +123,17 @@ jobs:
           }
           & '.tools\godot.exe' --version
 
-      - name: Import project (build global class cache)
+      - name: Generate placeholder art and import
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Continue'
           $exe = (Resolve-Path '.tools\godot.exe').Path
+          New-Item -ItemType Directory -Force -Path 'art' | Out-Null
+          $g = Start-Process -FilePath $exe -ArgumentList @('--headless', '--path', '.', '-s', 'tools/gen_assets.gd') -PassThru -NoNewWindow -RedirectStandardOutput 'windows-assets.log' -RedirectStandardError 'windows-assets.err'
+          if (-not $g.WaitForExit(180000)) { $g.Kill(); throw '占位美术生成超时 180s' }
+          Get-Content windows-assets.log -ErrorAction SilentlyContinue
+          Get-Content windows-assets.err -ErrorAction SilentlyContinue
+          if ($g.ExitCode -ne 0) { throw "占位美术生成失败，退出码 $($g.ExitCode)" }
           $p = Start-Process -FilePath $exe -ArgumentList @('--headless', '--editor', '--quit', '--path', '.') -PassThru -NoNewWindow -RedirectStandardOutput 'windows-import.log' -RedirectStandardError 'windows-import.err'
           if (-not $p.WaitForExit(180000)) { $p.Kill(); throw 'Windows 项目导入超时 180s' }
           Get-Content windows-import.log -ErrorAction SilentlyContinue
@@ -167,6 +173,8 @@ jobs:
         with:
           name: windows-logs
           path: |
+            windows-assets.log
+            windows-assets.err
             windows-import.log
             windows-import.err
             windows-boot.log
