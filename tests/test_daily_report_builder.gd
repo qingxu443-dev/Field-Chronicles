@@ -45,6 +45,7 @@ func _source() -> Dictionary:
 		],
 		"market_changes": [{"day_index": 4, "item_id": "tomato", "previous_unit": 10, "current_unit": 12}],
 		"orders": [{"order_id": "order_a", "status": "IN_PROGRESS", "delivered": 2}],
+		"data_quality": {"status": "complete", "sources": {}, "warnings": []},
 		"events": [
 			{"day_index": 4, "event_id": "e1", "message_key": "report.harvest_first", "priority": 5, "params": {"item": "tomato"}},
 			{"day_index": 4, "event_id": "e1", "message_key": "report.duplicate", "priority": 99},
