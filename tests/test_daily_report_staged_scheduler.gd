@@ -186,14 +186,14 @@ func _test_ambiguous_persist_is_idempotent() -> void:
 	_reset_fixtures()
 	var scheduler = _scheduler()
 	var durable_ids: Dictionary = {}
-	var calls := 0
+	var call_state := {"count": 0}
 	var persist := func(payload: Dictionary) -> Dictionary:
-		calls += 1
+		call_state.count += 1
 		var reports: Array = payload.get("reports", [])
 		var report_id := String(reports[0].get("report_id", "")) if not reports.is_empty() else ""
 		if not durable_ids.has(report_id):
 			durable_ids[report_id] = true
-			if calls == 1:
+			if int(call_state.count) == 1:
 				# 模拟存档已落盘，但调用方未收到成功确认。
 				return {"ok": false, "reason": "ack_lost"}
 		return {"ok": true}
@@ -207,8 +207,8 @@ func _test_ambiguous_persist_is_idempotent() -> void:
 	_check("ambiguous persistence acknowledgement requires explicit retry", bool(retry.ok) and bool(result.ok) and String(result.reason) == "completed")
 	_check("idempotent persistence stores one stable report id", durable_ids.size() == 1 and durable_ids.has("daily_report:0"))
 	print("[staged-scheduler-ambiguous-debug] calls=", calls, " retry=", retry, " result=", result, " status=", scheduler.get_status())
-	print("[daily-report-staged-scheduler-debug] ambiguous calls=%d watermark=%d result=%s" % [calls, scheduler.get_last_generated_day_index(), result])
-	_check("ambiguous persistence safely repeats callback once", calls == 2 and scheduler.get_last_generated_day_index() == 0)
+	print("[daily-report-staged-scheduler-debug] ambiguous calls=%d watermark=%d result=%s" % [int(call_state.count), scheduler.get_last_generated_day_index(), result])
+	_check("ambiguous persistence safely repeats callback once", int(call_state.count) == 2 and scheduler.get_last_generated_day_index() == 0)
 
 
 func _test_restart_resumes_from_saved_watermark() -> void:
