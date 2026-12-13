@@ -68,7 +68,7 @@ func _build_interface() -> void:
 		season_button.pressed.connect(_on_season_pressed.bind(SEASONS[i]))
 		season_row.add_child(season_button)
 
-	var compare_row := HBoxContainer.new()
+	var compare_row := VBoxContainer.new()
 	compare_row.add_theme_constant_override("separation", 12)
 	root.add_child(compare_row)
 	_generated_view = _make_image_panel(compare_row, "ARTGEN OUTPUT / 生成图")
@@ -93,7 +93,7 @@ func _build_interface() -> void:
 	_tile_row_spin = _make_spin(tile_controls, 0, 3, _tile_row)
 	_tile_row_spin.value_changed.connect(_on_tile_row_changed)
 
-	var zoom_row := HBoxContainer.new()
+	var zoom_row := VBoxContainer.new()
 	zoom_row.add_theme_constant_override("separation", 12)
 	root.add_child(zoom_row)
 	_generated_zoom = _make_image_panel(zoom_row, "生成图 · 当前 tile")
