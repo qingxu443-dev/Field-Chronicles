@@ -3,7 +3,7 @@ name: ARTGEN P1.1 Recipe Validation
 on:
   push:
     branches:
-      - feat/artgen-p1.1-runner
+      - feat/artgen-p1.1-isolated
   workflow_dispatch:
 
 permissions:
