@@ -38,21 +38,63 @@ jobs:
         run: .tools/godot --headless --editor --path . --quit
 
       - name: Validate Profile and Recipe
-        run: .tools/godot --headless --path . -s tests/test_artgen_config.gd
+        run: |
+          set -euo pipefail
+          if ! .tools/godot --headless --path . -s tests/test_artgen_config.gd > artgen-config.log 2>&1; then
+            cat artgen-config.log
+            exit 1
+          fi
+          cat artgen-config.log
+          if grep -qE 'SCRIPT ERROR|Parse Error|Failed to load' artgen-config.log; then
+            echo "Configuration validation emitted a script/parse/load error" >&2
+            exit 1
+          fi
 
       - name: Test generator determinism and outputs
-        run: .tools/godot --headless --path . -s tests/test_artgen_runner.gd
+        run: |
+          set -euo pipefail
+          if ! .tools/godot --headless --path . -s tests/test_artgen_runner.gd > artgen-tests.log 2>&1; then
+            cat artgen-tests.log
+            exit 1
+          fi
+          cat artgen-tests.log
+          if grep -qE 'SCRIPT ERROR|Parse Error|Failed to load|\[FAIL\]' artgen-tests.log; then
+            echo "Generator tests emitted a script/parse/load/test failure" >&2
+            exit 1
+          fi
 
       - name: Execute default recipe
-        run: timeout 120 .tools/godot --headless --path . --quit-after 2 -s tools/art_generation/artgen_runner.gd
+        run: |
+          set -euo pipefail
+          if ! timeout 120 .tools/godot --headless --path . --quit-after 2 -s tools/art_generation/artgen_runner.gd > artgen-runner.log 2>&1; then
+            cat artgen-runner.log
+            exit 1
+          fi
+          cat artgen-runner.log
+          if grep -qE 'SCRIPT ERROR|Parse Error|Failed to load' artgen-runner.log; then
+            echo "Recipe runner emitted a script/parse/load error" >&2
+            exit 1
+          fi
 
       - name: Preview board smoke
-        run: timeout 60 .tools/godot --headless --path . --quit-after 2 res://tools/art_generation/artgen_preview_board.tscn
+        run: |
+          set -euo pipefail
+          if ! timeout 60 .tools/godot --headless --path . --quit-after 2 res://tools/art_generation/artgen_preview_board.tscn > artgen-preview-board.log 2>&1; then
+            cat artgen-preview-board.log
+            exit 1
+          fi
+          cat artgen-preview-board.log
+          if grep -qE 'SCRIPT ERROR|Parse Error|Failed to load' artgen-preview-board.log; then
+            echo "Preview board emitted a script/parse/load error" >&2
+            exit 1
+          fi
 
-      - name: Upload preview atlases and manifest
+      - name: Upload preview atlases and logs
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: artgen-p1.1-preview
-          path: artgen_preview/terrain/*
+          path: |
+            artgen_preview/terrain/*
+            artgen-*.log
           if-no-files-found: warn
