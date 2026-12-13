@@ -41,10 +41,19 @@ godot --headless --path . -s tests/test_artgen_generators.gd
 - `docs/development/screenshots/artgen_buildings_preview.png`
 - `docs/development/screenshots/artgen_items_preview.png`
 
+## 提升结果
+
+2026-12-14 用户确认后，建筑与物品图标已提升：
+
+- 6 栋建筑按运行时尺寸拆分并替换 `art/building_*.png`：农舍/仓库/工坊 160×128，商店/储藏室/工作间 128×96；128×96 版本由 160×128 预览按最近邻缩放。
+- `art/item_icons.png` 替换为生成器 8×6 输出；`art/item_icons.json` 的 44 个映射坐标不变。
+- 土豆/胡萝卜改为块茎/根菜图标，避免继续复用作物株型导致“土豆=胡萝卜”回归。
+- 备份：`docs/development/backups/artgen_20261214_buildings/`、`docs/development/backups/artgen_20261214_item_icons.png`。
+- 正式美术测试 67 项通过。
+
 ## 未做
 
-- 两套生成器尚未提升到正式 `art/`；建筑仍使用现有正式 PNG，物品图标仍使用现有 `art/item_icons.png`。
-- 水泵、水箱、洒水器、管道、风车、水轮、播种机、收割机等基础设施/生产设施仍走 `art/water_placeholders/`。
+- 基础设施仍是预览；水泵、水箱、洒水器、管道、风车、水轮、播种机、收割机、磨坊、果酱作坊、干燥机仍走 `art/water_placeholders/`，等待占地与旋转适配。
 - 建筑生成器没有接入占地尺寸自动缩放、旋转版本或季节皮肤。
 - 物品图标没有覆盖任务道具、信件、钥匙等特殊物品。
 

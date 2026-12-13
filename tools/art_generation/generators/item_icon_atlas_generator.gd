@@ -134,6 +134,12 @@ static func _draw_item(img: Image, ox: int, oy: int, id: String, art_by_id: Dict
 	_ellipse(img, cx, bottom + 2, 9, 3, Color(0, 0, 0, 0.14))
 	if id.begins_with("crop_"):
 		var cid := id.substr(5)
+		if cid == "potato":
+			_icon_potato(img, ox, oy)
+			return
+		if cid == "carrot":
+			_icon_carrot(img, ox, oy)
+			return
 		var art := int(art_by_id.get(cid, -1))
 		if atlas_img != null and art >= 0 and art * CELL < atlas_img.get_width():
 			var region := atlas_img.get_region(Rect2i(art * CELL, 4 * CELL, CELL, CELL))
@@ -237,6 +243,29 @@ static func _produce(img: Image, ox: int, oy: int, color: String, cid: String) -
 		if cid in ["tomato", "tomato_cherry", "strawberry", "pumpkin", "soybean"]:
 			_px(img, cx, oy + 8, Color("#4f7f38"))
 			_px(img, cx - 1, oy + 8, Color("#4f7f38"))
+
+
+static func _icon_potato(img: Image, ox: int, oy: int) -> void:
+	var c := Color("#b98a54")
+	_ellipse(img, ox + 13, oy + 17, 7, 8, c.darkened(0.12))
+	_ellipse(img, ox + 13, oy + 17, 6, 7, c)
+	_ellipse(img, ox + 21, oy + 19, 5, 6, c.darkened(0.2))
+	_ellipse(img, ox + 21, oy + 19, 4, 5, c.lightened(0.06))
+	for p in [Vector2i(10, 15), Vector2i(15, 20), Vector2i(19, 16), Vector2i(23, 21)]:
+		_px(img, ox + p.x, oy + p.y, c.darkened(0.35))
+	_px(img, ox + 11, oy + 13, c.lightened(0.3))
+
+
+static func _icon_carrot(img: Image, ox: int, oy: int) -> void:
+	var orange := Color("#d9732f")
+	for k in range(3):
+		_line(img, ox + 14 + k * 2, oy + 8, ox + 12 + k * 3, oy + 2, Color("#4f7f38"))
+	_ellipse(img, ox + 16, oy + 17, 5, 9, orange.darkened(0.12))
+	_ellipse(img, ox + 16, oy + 17, 4, 8, orange)
+	_ellipse(img, ox + 16, oy + 24, 2, 5, orange.darkened(0.08))
+	_px(img, ox + 16, oy + 25, orange.darkened(0.2))
+	for k in range(3):
+		_line(img, ox + 12, oy + 12 + k * 3, ox + 19, oy + 11 + k * 3, orange.lightened(0.22))
 
 
 static func _seed_packet(img: Image, ox: int, oy: int, color: String) -> void:

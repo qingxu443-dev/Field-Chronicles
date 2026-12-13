@@ -142,6 +142,17 @@ godot --headless --path . -s tools/artgen_run.gd -- res://tools/art_generation/r
 
 Review image: `docs/development/screenshots/artgen_infrastructure_preview.png`.
 
+## P2.3: building and item-icon promotion
+
+On 2026-12-14 the building and item-icon previews were accepted and promoted:
+
+- Six building images were split from the `building_atlas` preview at their runtime sizes (160×128 for house/warehouse/workshop, 128×96 for shop/storage/workroom) and replaced `art/building_*.png` atomically.
+- `art/item_icons.png` was replaced with the 8×6 generator output; the existing `art/item_icons.json` 44-cell mapping is unchanged.
+- Potato and carrot icons now use harvested-produce shapes instead of reusing the crop plant frame, fixing the dedicated-icon regression.
+- Backups: `docs/development/backups/artgen_20261214_buildings/` and `..._item_icons.png`.
+- `data/art_manifest.json` records the ARTGEN source and output SHA-256 for all seven assets.
+- Infrastructure remains preview-only.
+
 ## Remaining stages
 
 1. Building, item-icon and infrastructure promotion: all three are preview-only; no runtime replacement yet.

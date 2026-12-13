@@ -488,3 +488,12 @@
 - 只写 `artgen_preview/infrastructure/`，正式 `art/water_placeholders/` 哈希保持不变。
 - 测试：artgen_generators 41、artgen_crops 45、config 18、pipeline 46、art_assets 67，全部通过。
 - 验收图：`docs/development/screenshots/artgen_infrastructure_preview.png`。
+
+## 第二十四阶段：ARTGEN 建筑与物品图标正式提升（2026-12-14）
+
+- 6 栋建筑从 3×2 预览拆分并替换正式 `art/building_*.png`：农舍/仓库/工坊 160×128，种子商店/储藏室/工作间 128×96。
+- `art/item_icons.png` 替换为 8×6 生成版，保留 `art/item_icons.json` 的 44 个映射坐标。
+- 土豆/胡萝卜图标改为收获物造型（块茎/根菜），修复“图标与胡萝卜相同”的美术回归。
+- 备份：`docs/development/backups/artgen_20261214_buildings/`、`artgen_20261214_item_icons.png`；素材清单记录 ARTGEN 来源与 SHA-256。
+- 测试：art_assets 67、artgen_generators 41、artgen_crops 45、config 18、pipeline 46，全部通过。
+- 未提升：基础设施 12 个候选仍为预览，待占地/旋转适配。
