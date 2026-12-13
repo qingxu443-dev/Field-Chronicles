@@ -38,12 +38,11 @@ static func adapt(report_day_index: int, snapshots: Dictionary) -> Dictionary:
 static func _validate_snapshots(snapshots: Dictionary) -> bool:
 	var keys := ["ledger_entries", "journal_entries", "market_trade_entries", "quote_history_entries", "order_views"]
 	for key in keys:
-		if snapshots.has(key) and not snapshots[key] is Array:
+		if not snapshots.has(key) or not snapshots[key] is Array:
 			return false
-		if snapshots.has(key):
-			for entry in snapshots[key]:
-				if not entry is Dictionary:
-					return false
+		for entry in snapshots[key]:
+			if not entry is Dictionary:
+				return false
 	return true
 
 
