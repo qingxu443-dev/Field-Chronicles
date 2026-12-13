@@ -406,13 +406,14 @@ func _assemble_report() -> void:
 		"data_quality": _source.data_quality.duplicate(true),
 		"is_read": false,
 	}
-	_report["report_id"] = "daily_report:%d" % _report_day_index
+	var stored_report := _report.duplicate(false)
+	stored_report["report_id"] = "daily_report:%d" % _report_day_index
 	var next_history := _history.duplicate(false)
 	for existing in next_history:
 		if existing is Dictionary and int(existing.get("day_index", -1)) == _report_day_index:
 			_failed_reason = "duplicate_day"
 			return
-	next_history.append(_report)
+	next_history.append(stored_report)
 	next_history.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		return int(a.get("day_index", -1)) > int(b.get("day_index", -1))
 	)
