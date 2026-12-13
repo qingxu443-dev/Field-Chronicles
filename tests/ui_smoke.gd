@@ -113,6 +113,7 @@ func _ready() -> void:
 	_check("行情面板显示报价历史", market_text.contains("报价历史"), market_text.substr(0, 200))
 	_check("行情面板显示合同信用", market_text.contains("合同信用与追偿"), market_text.substr(0, 240))
 	_check("行情面板显示雇员与补货", market_text.contains("雇员与自动补货"), market_text.substr(0, 240))
+	_check("行情面板显示服务吞吐", market_text.contains("今日服务吞吐"), market_text.substr(0, 240))
 	_check("行情面板显示批量交易车", market_text.contains("批量交易车"), market_text.substr(0, 240))
 	_check("行情面板有加入批次入口", market_text.contains("加入批次"), market_text.substr(0, 240))
 	var add_btn := _find_button(panels.get("body"), "加入批次")

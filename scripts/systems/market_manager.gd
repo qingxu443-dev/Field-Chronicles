@@ -69,6 +69,9 @@ var _wage_unpaid_total: int = 0
 var _restock_spend: Dictionary = {}   # shop_id -> 当日补货支出
 var _restock_day: int = -1
 var restock_failures: Array = []      # 审计：补货未完成原因
+# 雇员服务吞吐：按世界日统计已服务件数，容量来自当班雇员 service_capacity
+var _service_day: int = -1
+var _service_used: Dictionary = {}    # shop_id -> 当日已服务件数
 
 # 报价历史：只记录真实 quote 结果，不作为第二价格权威
 var quote_history: Dictionary = {}    # item_id -> Array[entry]
@@ -223,6 +226,8 @@ func reset() -> void:
 	_restock_spend.clear()
 	_restock_day = -1
 	restock_failures.clear()
+	_service_day = -1
+	_service_used.clear()
 	log.clear()
 	_tx_cache.clear()
 	_tx_order.clear()
@@ -344,6 +349,67 @@ func wage_report() -> Dictionary:
 	return {"paid_total": _wage_paid_total, "unpaid_total": _wage_unpaid_total}
 
 
+## 服务吞吐参数：均为待平衡参数，集中在 data/merchants.json 的 service 块。
+func service_config() -> Dictionary:
+	var raw: Variant = _merchant_cfg.get("service", {})
+	return (raw as Dictionary).duplicate(true) if raw is Dictionary else {}
+
+
+## 当日服务容量：基础额度 + 当班雇员 service_capacity × 每点折算件数。
+## 商户配置可用 service_capacity_override 覆盖，仅用于调参与验收。
+func service_capacity(sid: String = "") -> int:
+	var key := sid if sid != "" else shop_id
+	var cfg := merchant_config(key)
+	if cfg.has("service_capacity_override"):
+		return maxi(0, int(cfg.get("service_capacity_override", 0)))
+	var sc := service_config()
+	var base := maxi(0, int(sc.get("base_units_per_day", 120)))
+	var per := maxi(0, int(sc.get("units_per_capacity", 60)))
+	var slots := 0
+	for raw in _on_duty_employees(key):
+		slots += maxi(0, int((raw as Dictionary).get("service_capacity", 0)))
+	return base + slots * per
+
+
+func _service_sync_day() -> void:
+	var today := int(TimeManager.day_index)
+	if _service_day == today:
+		return
+	_service_day = today
+	_service_used.clear()
+
+
+func service_used(sid: String = "") -> int:
+	_service_sync_day()
+	var key := sid if sid != "" else shop_id
+	return maxi(0, int(_service_used.get(key, 0)))
+
+
+func service_report(sid: String = "") -> Dictionary:
+	var key := sid if sid != "" else shop_id
+	var cap := service_capacity(key)
+	var used := service_used(key)
+	return {"shop_id": key, "capacity": cap, "used": used,
+		"remaining": maxi(0, cap - used), "on_duty": _on_duty_employees(key).size()}
+
+
+## 交易前检查吞吐，不写入用量；返回空字符串表示可以服务。
+func _service_check(sid: String, qty: int) -> String:
+	var rep := service_report(sid)
+	if qty <= int(rep.get("remaining", 0)):
+		return ""
+	return "%s今日服务吞吐只剩 %d 件（当班 %d 人，容量 %d 件），请减少数量或等明日" % [
+		shop_name if sid == shop_id else shop_label(sid), int(rep.get("remaining", 0)),
+		int(rep.get("on_duty", 0)), int(rep.get("capacity", 0))]
+
+
+## 成功交易后记账；失败交易不得调用。
+func _service_commit(sid: String, qty: int) -> void:
+	_service_sync_day()
+	var key := sid if sid != "" else shop_id
+	_service_used[key] = maxi(0, int(_service_used.get(key, 0))) + maxi(0, qty)
+
+
 ## 工资进入系统账本（不是玩家钱包），守恒核对时单独计入。
 func wage_pool_total() -> int:
 	return _wage_paid_total
@@ -381,6 +447,8 @@ func pay_wages() -> Array:
 # ---------------------------------------------------------------- 每日刷新
 func _on_day_started(day_index: int) -> void:
 	_restock_day = -1
+	_service_day = -1
+	_service_used.clear()
 	pay_wages()
 	restock_all()
 	settle_contracts(day_index)
@@ -892,6 +960,9 @@ func _do_buy(item_id: String, qty: int, tx: String = "") -> Dictionary:
 	var st := shop_status()
 	if not bool(st.get("open", true)):
 		return _fail("%s现在%s，%s" % [shop_name, String(st.get("reason", "闭店")), next_open_text()])
+	var svc := _service_check(shop_id, qty)
+	if svc != "":
+		return _fail(svc)
 	var d := InventoryManager.get_def(item_id)
 	if d.is_empty():
 		return _fail("商店没有这件东西：%s" % item_id)
@@ -921,6 +992,7 @@ func _do_buy(item_id: String, qty: int, tx: String = "") -> Dictionary:
 	if not e.is_empty():
 		e["qty"] = maxi(0, int(e.get("qty", 0)) - qty)
 	_add_shop_funds(total)
+	_service_commit(shop_id, qty)
 	var msg := "买入 %s x%d，花费 %s" % [nm, qty, EconomyManager.format_money(total)]
 	GameManager.notify(msg)
 	_log_trade("shop", item_id, qty, q, -total, "买入")
@@ -946,6 +1018,9 @@ func _do_sell(item_id: String, qty: int, tx: String = "") -> Dictionary:
 	var st := shop_status()
 	if not bool(st.get("open", true)):
 		return _fail("%s现在%s，%s" % [shop_name, String(st.get("reason", "闭店")), next_open_text()])
+	var svc := _service_check(shop_id, qty)
+	if svc != "":
+		return _fail(svc)
 	var d := InventoryManager.get_def(item_id)
 	var dtype := String(d.get("type", ""))
 	if dtype != "produce" and dtype != "crafted":
@@ -973,6 +1048,7 @@ func _do_sell(item_id: String, qty: int, tx: String = "") -> Dictionary:
 	var e := stock_entry(item_id)
 	if not e.is_empty():
 		e["qty"] = mini(int(e.get("max", 1)), int(e.get("qty", 0)) + n)
+	_service_commit(shop_id, n)
 	var msg := "售出 %s x%d，收入 %s" % [InventoryManager.item_name(item_id), n, EconomyManager.format_money(gained)]
 	GameManager.notify(msg)
 	_log_trade("shop", item_id, n, q, gained, "售出")
@@ -1014,6 +1090,12 @@ func preview_batch(items: Array, side: String = "buy") -> Dictionary:
 	var st := shop_status()
 	if not bool(st.get("open", true)):
 		return _fail("%s现在%s，%s" % [shop_name, String(st.get("reason", "闭店")), next_open_text()])
+	var batch_qty := 0
+	for raw_q in norm.get("qty", {}).values():
+		batch_qty += int(raw_q)
+	var svc := _service_check(shop_id, batch_qty)
+	if svc != "":
+		return _fail(svc)
 	var order: Array = norm.get("order", [])
 	var qty_by_id: Dictionary = norm.get("qty", {})
 	var lines: Array = []
@@ -1101,6 +1183,7 @@ func buy_batch(items: Array, tx_id: String = "") -> Dictionary:
 		if not e2.is_empty():
 			e2["qty"] = maxi(0, int(e2.get("qty", 0)) - int(line2.get("qty", 0)))
 	_add_shop_funds(total)
+	_service_commit(shop_id, int(p.get("total_qty", 0)))
 	var msg := "批量买入 %d 种 / %d 件，共 %s" % [int(p.get("item_count", 0)),
 		int(p.get("total_qty", 0)), EconomyManager.format_money(total)]
 	GameManager.notify(msg)
@@ -1150,6 +1233,7 @@ func sell_batch(items: Array, tx_id: String = "") -> Dictionary:
 		var e2 := stock_entry(String(line2.get("id", "")))
 		if not e2.is_empty():
 			e2["qty"] = mini(int(e2.get("max", 1)), int(e2.get("qty", 0)) + int(line2.get("qty", 0)))
+	_service_commit(shop_id, int(p.get("total_qty", 0)))
 	var msg := "批量出售 %d 种 / %d 件，收入 %s" % [int(p.get("item_count", 0)),
 		int(p.get("total_qty", 0)), EconomyManager.format_money(total)]
 	GameManager.notify(msg)
@@ -1868,6 +1952,7 @@ func serialize() -> Dictionary:
 		"restock_spend": _restock_spend.duplicate(true),
 		"restock_day": _restock_day,
 		"wages": {"paid_total": _wage_paid_total, "unpaid_total": _wage_unpaid_total, "day": _wage_day},
+		"service": {"day": _service_day, "used": _service_used.duplicate(true)},
 		"quote_history": quote_history.duplicate(true),
 		"credit_profiles": credit_profiles.duplicate(true),
 		"claims": claims.duplicate(true),
@@ -1974,6 +2059,16 @@ func deserialize(d: Dictionary) -> void:
 		_wage_paid_total = maxi(0, int((wg as Dictionary).get("paid_total", 0)))
 		_wage_unpaid_total = maxi(0, int((wg as Dictionary).get("unpaid_total", 0)))
 		_wage_day = int((wg as Dictionary).get("day", -1))
+	_service_day = -1
+	_service_used.clear()
+	var sv: Variant = d.get("service", {})
+	if sv is Dictionary:
+		_service_day = int((sv as Dictionary).get("day", -1))
+		var raw_used: Variant = (sv as Dictionary).get("used", {})
+		if raw_used is Dictionary:
+			for sid in (raw_used as Dictionary).keys():
+				if shop_ids().has(String(sid)):
+					_service_used[String(sid)] = maxi(0, int((raw_used as Dictionary)[sid]))
 	quote_history.clear()
 	_history_seen.clear()
 	var qh: Variant = d.get("quote_history", {})

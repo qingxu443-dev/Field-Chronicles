@@ -73,6 +73,7 @@ if ($Test) {
     & $exe --headless --path $root res://tests/test_pet.tscn
     & $exe --headless --path $root res://tests/test_market.tscn
     & $exe --headless --path $root res://tests/test_market_batch.tscn
+    & $exe --headless --path $root res://tests/test_market_service.tscn
     & $exe --headless --path $root res://tests/test_environment.tscn
     Write-Host "[bootstrap] 运行设置中心测试 ..."
     & $exe --headless --path $root res://tests/test_settings.tscn

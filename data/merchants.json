@@ -1,6 +1,11 @@
 {
   "version": 1,
   "note": "商户营业时间、雇员与自动补货规则。营业时段、工资、预算、阈值均为待平衡参数，不是最终设计；调整后必须重跑 market/merchant 相关测试。",
+  "service": {
+    "base_units_per_day": 120,
+    "units_per_capacity": 60,
+    "note": "待平衡参数：每日服务吞吐 = base + 当班雇员 service_capacity × units_per_capacity；只限制玩家买卖件数，不影响后台合同、补货和家庭消费。"
+  },
   "profiles": {
     "general": {
       "label": "日常营业",

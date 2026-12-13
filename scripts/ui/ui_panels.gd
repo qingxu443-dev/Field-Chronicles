@@ -2070,6 +2070,10 @@ func _build_market() -> void:
 		v.add_child(_hint("· %s（%s）· %s · 日薪 %s" % [String(e.get("name", "")), String(e.get("role", "")),
 			"当班" if bool(e.get("on_duty", false)) else "不在班",
 			EconomyManager.format_money(int(e.get("wage_alf", 0)))]))
+	var svc := MarketManager.service_report()
+	v.add_child(_hint("今日服务吞吐 %d / %d 件 · 当班 %d 人 · 剩余 %d 件" % [
+		int(svc.get("used", 0)), int(svc.get("capacity", 0)),
+		int(svc.get("on_duty", 0)), int(svc.get("remaining", 0))]))
 	var fails := MarketManager.restock_failures
 	if fails.is_empty():
 		v.add_child(_hint("最近没有补货失败记录。"))
