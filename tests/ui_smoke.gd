@@ -23,6 +23,21 @@ func _ready() -> void:
 	_check("工具栏有槽位", toolbar.get_child_count() >= 4, "children=%d" % toolbar.get_child_count())
 
 	var panels: Control = hud.get("panels")
+
+	# 农舍书桌打开农场日记后，可主动进入每日报表；日报不会自动弹出。
+	hud.call("open_panel", "journal")
+	await get_tree().process_frame
+	var daily_report_button := _find_button(panels.get("body"), "每日报表")
+	_check("农场日记提供每日报表入口", daily_report_button != null)
+	if daily_report_button != null:
+		daily_report_button.emit_signal("pressed")
+		await get_tree().process_frame
+		var daily_view: Control = panels.get("_daily_report_view")
+		_check("每日报表从日记入口打开", daily_view != null and daily_view.visible)
+		_check("每日报表标题正确", _all_text(daily_view).contains("农场日志 · 每日报表"))
+	panels.call("close")
+	await get_tree().process_frame
+
 	for mode in ["inventory", "warehouse", "shop", "market", "expand", "codex", "journal", "research", "pet", "kitchen", "pause", "settings", "save", "facility", "workshop_station", "water_diagnostics"]:
 		hud.call("open_panel", mode)
 		await get_tree().process_frame
