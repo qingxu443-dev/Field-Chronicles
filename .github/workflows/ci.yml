@@ -156,7 +156,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Continue'
-          $suites = @('test_household','test_contract','test_market_patch','test_market_batch','test_production_chain','test_economy_simulation','test_market_multi_shop','test_market_service','test_contract_dispute','test_workshop_station','test_facility_durability','test_water_network','test_water_save','test_water_valve','test_water_diagnostics','test_facility_interaction')
+          $suites = @('test_migration','test_save_safety','ui_smoke','test_household','test_contract','test_market_patch','test_market_batch','test_production_chain','test_economy_simulation','test_market_multi_shop','test_market_service','test_contract_dispute','test_workshop_station','test_facility_durability','test_water_network','test_water_save','test_water_valve','test_water_diagnostics','test_facility_interaction')
           $failed = @()
           $exe = (Resolve-Path '.tools\godot.exe').Path
           foreach ($s in $suites) {
@@ -166,6 +166,20 @@ jobs:
             if ($p.ExitCode -ne 0) { $failed += $s }
           }
           if ($failed.Count -gt 0) { throw ("Windows 套件失败: " + ($failed -join ',')) }
+
+      - name: Windows Daily Report Runtime
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $exe = (Resolve-Path '.tools\godot.exe').Path
+          $log = 'daily-report-runtime-windows.log'
+          $err = 'daily-report-runtime-windows.err'
+          $p = Start-Process -FilePath $exe -ArgumentList @('--headless', '--path', '.', '--script', 'res://tests/test_daily_report_runtime.gd') -PassThru -NoNewWindow -RedirectStandardOutput $log -RedirectStandardError $err
+          if (-not $p.WaitForExit(180000)) { $p.Kill(); throw '日报运行时测试超时 180s' }
+          Get-Content $log -ErrorAction SilentlyContinue
+          Get-Content $err -ErrorAction SilentlyContinue
+          if ($p.ExitCode -ne 0) { throw "日报运行时测试失败，退出码 $($p.ExitCode)" }
+          if ((Select-String -Path $log,$err -Pattern 'SCRIPT ERROR|Parse Error|FAIL' -ErrorAction SilentlyContinue)) { throw '日报运行时测试日志包含错误' }
 
       - name: Windows ARTGEN preview suites
         shell: pwsh
