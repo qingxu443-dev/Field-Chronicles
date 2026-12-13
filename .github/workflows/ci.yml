@@ -160,8 +160,8 @@ jobs:
           Get-Content windows-preflight.log -ErrorAction SilentlyContinue
           Get-Content windows-preflight.err -ErrorAction SilentlyContinue
           if ($scan.ExitCode -ne 0) { throw "Windows 首次项目扫描失败，退出码 $($scan.ExitCode)" }
-          $scanErrors = Select-String -Path windows-preflight.log,windows-preflight.err -Pattern 'SCRIPT ERROR|Parse Error|Failed to load' -ErrorAction SilentlyContinue
-          if ($scanErrors) { throw 'Windows 首次项目扫描包含脚本/解析/加载错误' }
+          # First scan may log unresolved class_name references while creating the global class cache.
+          # Strict checks apply to the generator and the second import below.
           $g = Start-Process -FilePath $exe -ArgumentList @('--headless', '--path', '.', '-s', 'tools/gen_assets.gd') -PassThru -NoNewWindow -RedirectStandardOutput 'windows-assets.log' -RedirectStandardError 'windows-assets.err'
           if (-not $g.WaitForExit(180000)) { $g.Kill(); throw '占位美术生成超时 180s' }
           Get-Content windows-assets.log -ErrorAction SilentlyContinue
