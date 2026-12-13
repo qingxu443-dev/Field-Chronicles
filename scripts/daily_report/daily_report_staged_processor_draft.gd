@@ -173,6 +173,10 @@ func get_status() -> Dictionary:
 	return _status(_failed_reason == "", _failed_reason if _failed_reason != "" else _stage)
 
 
+func get_report() -> Dictionary:
+	return _report.duplicate(true) if _stage == "done" else {}
+
+
 func _validate_snapshot_shape(snapshots: Dictionary) -> bool:
 	var required_arrays := ["ledger_entries", "journal_entries", "market_trade_entries", "quote_history_entries", "order_views"]
 	for key in required_arrays:
@@ -274,7 +278,7 @@ func _finalize_quote_changes() -> void:
 	var out: Array = []
 	for key in _quote_latest:
 		var parts := String(key).split("|")
-		if parts.size() != 3:
+		if parts.size() != 3 or int(parts[2]) != _report_day_index:
 			continue
 		var previous_key := "%s|%s|%d" % [parts[0], parts[1], _report_day_index - 1]
 		var current_key := "%s|%s|%d" % [parts[0], parts[1], _report_day_index]
