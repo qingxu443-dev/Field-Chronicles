@@ -1,6 +1,6 @@
 # ARTGEN：AI 美术生成工具快速使用说明
 
-> 当前状态：ARTGEN 已完成 P1.6 作物预览，并进入 P1.7 水利设施预览生成阶段。本文描述仓库中已经存在的工具，不把规划中的能力写成已实现功能。
+> 当前状态：ARTGEN 已完成 P1.6 作物预览，并完成 P1.7 水利设施首版概念预览生成器；水利设施仍处于视觉审查阶段。本文描述仓库中已经存在的工具，不把规划中的能力写成已实现功能。
 
 ## 1. 能力边界
 
@@ -8,7 +8,10 @@ ARTGEN 是 Godot 项目内的配置驱动美术生成工具链。AI 可以通过
 
 当前已注册的生成器有：
 
-- `terrain_atlas`：生成四季地形图集，每张 8×4 格、单格 32px，即 256×128 PNG。\n- `building_sprite`：生成独立建筑概念预览，当前支持 `greenhouse`、`cellar_hatch`、`porch` 三种类型，输出 128×96 透明 PNG。\n- `water_facility`：生成手动水泵、水箱、方向洒水器、水管、水阀五张独立概念图；水箱 64×64，其余为 32×32，输出透明 PNG。
+- `terrain_atlas`：生成四季地形图集，每张 8×4 格、单格 32px，即 256×128 PNG。
+- `building_sprite`：生成独立建筑概念预览，当前支持 `greenhouse`、`cellar_hatch`、`porch` 三种类型，输出 128×96 透明 PNG。
+- `crop_atlas`：生成八种作物、六阶段的程序化图集预览；它不是完整作物动画或正式美术套件。
+- `water_facility`：生成手动水泵、水箱、方向洒水器、水管、水阀五张独立概念图；水箱 64×64，其余为 32×32，输出透明 PNG。
 
 当前不应宣称已经支持完整可直接接入游戏的建筑套件、家具、角色、作物动画或 UI 图集。建筑生成器目前是单张概念预览，不包含碰撞、锚点、动画或正式图集坐标。旧版 `tools/gen_assets.gd` 仍可生成更广泛的程序化占位图集，但它属于旧式固定脚本，不等同于 P1.1 的通用 Recipe 生成器。
 
@@ -70,7 +73,27 @@ godot --headless --path . -s tools/art_generation/artgen_runner.gd -- --help
 
 默认地形结果写入 `res://artgen_preview/terrain/`。建筑 Recipe 分别写入 `res://artgen_preview/buildings/greenhouse/`、`cellar_hatch/`、`porch/`，每个目录包含 PNG 与 `artgen_manifest.json`。清单记录生成器、Recipe、Profile、固定随机种子、尺寸及 MD5。
 
-## 4. 运行建筑预览\n\n分别运行以下命令：\n\n```bash\ngodot --headless --path . -s tools/art_generation/artgen_runner.gd -- --recipe res://tools/art_generation/recipes/greenhouse_preview.json\ngodot --headless --path . -s tools/art_generation/artgen_runner.gd -- --recipe res://tools/art_generation/recipes/cellar_hatch_preview.json\ngodot --headless --path . -s tools/art_generation/artgen_runner.gd -- --recipe res://tools/art_generation/recipes/porch_preview.json\n```\n\n输出为透明背景的 128×96 PNG。当前预览板尚未加入建筑图像的专用展示布局，可通过图像查看器打开生成 PNG；这不代表已完成游戏内验收。\n\n## 5. 运行水利设施预览\n\n```bash\ngodot --headless --path . -s tools/art_generation/artgen_runner.gd -- --recipe res://tools/art_generation/recipes/water_facility_preview.json\n```\n\n结果写入 `res://artgen_preview/water_facilities/`，包含五张 PNG 和 `artgen_manifest.json`。这些图是概念预览；贴图没有定义逻辑端口的精确像素锚点，也没有验证旋转后的实际游戏表现。\n\n## 6. 查看预览
+## 4. 运行建筑预览
+
+分别运行以下命令：
+
+```bash
+godot --headless --path . -s tools/art_generation/artgen_runner.gd -- --recipe res://tools/art_generation/recipes/greenhouse_preview.json
+godot --headless --path . -s tools/art_generation/artgen_runner.gd -- --recipe res://tools/art_generation/recipes/cellar_hatch_preview.json
+godot --headless --path . -s tools/art_generation/artgen_runner.gd -- --recipe res://tools/art_generation/recipes/porch_preview.json
+```
+
+输出为透明背景的 128×96 PNG。当前预览板尚未加入建筑图像的专用展示布局，可通过图像查看器打开生成 PNG；这不代表已完成游戏内验收。
+
+## 5. 运行水利设施预览
+
+```bash
+godot --headless --path . -s tools/art_generation/artgen_runner.gd -- --recipe res://tools/art_generation/recipes/water_facility_preview.json
+```
+
+结果写入 `res://artgen_preview/water_facilities/`，包含五张 PNG 和 `artgen_manifest.json`。这些图是概念预览；贴图没有定义逻辑端口的精确像素锚点，也没有验证旋转后的实际游戏表现。
+
+## 6. 查看预览
 
 先完成初始化与资源导入，再运行：
 
@@ -78,7 +101,7 @@ godot --headless --path . -s tools/art_generation/artgen_runner.gd -- --help
 godot --path . res://tools/art_generation/artgen_preview_board.tscn
 ```
 
-当前预览板可检查生成的四季地形图集和三种建筑概念图；它不是完整的 ARTGEN 图像编辑器，也不会自动将预览图替换进游戏。
+当前预览板可检查生成的四季地形图集、三种建筑概念图和五种水利设施概念图；它不是完整的 ARTGEN 图像编辑器，也不会自动将预览图替换进游戏。
 
 ## 7. 配置修改规则
 
@@ -136,7 +159,9 @@ CI 还会执行默认 Recipe、预览板冒烟和 Windows/Linux 相关检查。C
 - Recipe runner 当前注册 `terrain_atlas`、`building_sprite`、`crop_atlas` 与 `water_facility`。
 - Profile 的统一读取模型为 `tools/art_generation/core/artgen_profile.gd`；当前只支持 schema v1，暂不提供自动迁移。
 - 生成器注册与分发统一由 `tools/art_generation/core/artgen_generator_registry.gd` 管理；新增生成器必须在此显式注册并声明版本。
-- Runner 在成功退出前会运行共享输出检查，验证预览目录路径、Recipe 声明、PNG 可读性、尺寸和 MD5。每次有效 Recipe 执行会在 `res://artgen_preview/reports/` 写入机器可读 JSON 报告。\n- `building_sprite` 仅生成温室、地窖盖板、门廊/阳台的独立概念图；不是完整建筑组件，也未验证正式游戏的锚点、碰撞、遮挡层级、动画或图集坐标。\n- `water_facility` 仅生成五种水利设施的独立概念图；不是连接状态图集，也未验证旋转、逻辑端口像素位置、碰撞或正式游戏内表现。
+- Runner 在成功退出前会运行共享输出检查，验证预览目录路径、Recipe 声明、PNG 可读性、尺寸和 MD5。每次有效 Recipe 执行会在 `res://artgen_preview/reports/` 写入机器可读 JSON 报告。
+- `building_sprite` 仅生成温室、地窖盖板、门廊/阳台的独立概念图；不是完整建筑组件，也未验证正式游戏的锚点、碰撞、遮挡层级、动画或图集坐标。
+- `water_facility` 仅生成五种水利设施的独立概念图；不是连接状态图集，也未验证旋转、逻辑端口像素位置、碰撞或正式游戏内表现。首版生成器已通过 Linux headless CI，但视觉审查和游戏内验收仍未完成。
 - 风格参数目前已接入地形生成器，但其视觉效果仍需人工审美验收；配置项生效不等于已经达到正式美术质量。
 - 地形生成器当前会消费轮廓模式、对比度、明暗强度档位、纹理密度和像素簇尺度；有效风格参数也会写入 manifest。不同生成器未来可以逐步扩展同一套 Profile 约定。
 - 预览板是检查场景，不是可视化图层编辑器。
