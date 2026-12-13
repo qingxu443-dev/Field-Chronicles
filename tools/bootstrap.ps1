@@ -35,6 +35,16 @@ Write-Host "[bootstrap] Godot: $exe"
 
 if (-not (Test-Path "$root\art")) { New-Item -ItemType Directory -Path "$root\art" | Out-Null }
 
+# 首次编辑器扫描会建立 .godot/global_script_class_cache.cfg；干净克隆中必须先于 -s 工具脚本执行。
+Write-Host "[bootstrap] 0/2 首次项目扫描（建立全局脚本类缓存）..."
+$preflight = Start-Process -FilePath $exe -ArgumentList @("--headless", "--editor", "--path", $root, "--quit") -PassThru -NoNewWindow -RedirectStandardOutput "$root\bootstrap-preflight.log" -RedirectStandardError "$root\bootstrap-preflight.err"
+if (-not $preflight.WaitForExit(180000)) { $preflight.Kill(); throw "首次项目扫描超时 180s" }
+Get-Content "$root\bootstrap-preflight.log" -ErrorAction SilentlyContinue
+Get-Content "$root\bootstrap-preflight.err" -ErrorAction SilentlyContinue
+if ($preflight.ExitCode -ne 0) { throw "首次项目扫描失败，退出码 $($preflight.ExitCode)" }
+$preflightErrors = Select-String -Path "$root\bootstrap-preflight.log","$root\bootstrap-preflight.err" -Pattern "SCRIPT ERROR|Parse Error|Failed to load" -ErrorAction SilentlyContinue
+if ($preflightErrors) { throw "首次项目扫描出现脚本/解析/加载错误" }
+
 if (Test-Path "$root\assets\packs") {
     Write-Host "[bootstrap] 1/2 打包正式素材（assets/packs 已就位）..."
     & $exe --headless --path $root -s tools/pack_assets.gd
