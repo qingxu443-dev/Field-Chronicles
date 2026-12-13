@@ -23,15 +23,19 @@ func _initialize() -> void:
 	_check("maximum-volume source builds a report", bool(built.get("ok", false)))
 
 	var coordinator := Coordinator.new()
-	var provider := func(_day_index: int) -> Dictionary:
-		return {"ok": true, "snapshots": snapshots}
 	var persist := func(_payload: Dictionary) -> Dictionary:
 		return {"ok": true}
+	var seed_provider := func(_day_index: int) -> Dictionary:
+		return {"ok": true, "snapshots": _build_empty_snapshot()}
+	var seed_result := coordinator.process_day_settled(1, 1440, seed_provider, persist)
+	_check("benchmark seeds the previous day before timing", bool(seed_result.get("ok", false)))
+	var provider := func(_day_index: int) -> Dictionary:
+		return {"ok": true, "snapshots": snapshots}
 	var full_start := Time.get_ticks_usec()
 	var full_result := coordinator.process_day_settled(2, 2880, provider, persist)
 	var full_us := Time.get_ticks_usec() - full_start
 	_check("maximum-volume end-to-end generation succeeds", bool(full_result.get("ok", false)) and int(full_result.get("created_count", 0)) == 1)
-	_check("maximum-volume report retains five-day storage contract", coordinator.get_history().size() == 1)
+	_check("maximum-volume report history remains bounded", coordinator.get_history().size() == 2)
 	_check("maximum-volume report has market comparison data", coordinator.get_history()[0].sections.market_changes.size() > 0)
 	_check("maximum-volume report has selected highlights", coordinator.get_history()[0].highlights.size() == 3)
 
@@ -115,5 +119,21 @@ func _build_max_snapshot() -> Dictionary:
 			"journal_entries": {"status": "complete", "count": 640},
 			"market_trade_entries": {"status": "complete", "count": 200},
 			"quote_history_entries": {"status": "complete", "count": 512},
+		},
+	}
+
+
+func _build_empty_snapshot() -> Dictionary:
+	return {
+		"ledger_entries": [],
+		"journal_entries": [],
+		"market_trade_entries": [],
+		"quote_history_entries": [],
+		"order_views": [],
+		"source_quality": {
+			"ledger_entries": {"status": "complete", "count": 0},
+			"journal_entries": {"status": "complete", "count": 0},
+			"market_trade_entries": {"status": "complete", "count": 0},
+			"quote_history_entries": {"status": "complete", "count": 0},
 		},
 	}
