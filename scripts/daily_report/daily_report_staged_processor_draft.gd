@@ -121,6 +121,8 @@ func process_one_step(max_items: int = 16) -> Dictionary:
 			processed = _process_adapt_batch(batch_size)
 		"quotes":
 			processed = _process_quote_batch(batch_size)
+		"quote_finalize":
+			processed = _process_quote_finalize_batch(batch_size)
 		"build":
 			processed = _process_build_batch(batch_size)
 		"assemble":
@@ -248,10 +250,12 @@ func _process_adapt_batch(batch_size: int) -> int:
 func _process_quote_batch(batch_size: int) -> int:
 	var entries: Array = _snapshots.quote_history_entries
 	if _cursor >= entries.size():
-		_finalize_quote_changes()
-		_stage = "build"
+		_quote_keys = _quote_latest.keys()
+		_quote_keys.sort()
+		_quote_finalize_cursor = 0
+		_quote_changes.clear()
+		_stage = "quote_finalize"
 		_cursor = 0
-		_build_index = 0
 		return 0
 	var end_index := mini(_cursor + batch_size, entries.size())
 	var processed := end_index - _cursor
