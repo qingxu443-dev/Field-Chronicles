@@ -225,6 +225,25 @@ func wholesale_cost(item_id: String) -> int:
 	return maxi(1, int(round(float(base) * _wholesale_margin)))
 
 
+func stock_of_shop(sid: String, item_id: String) -> int:
+	var ledger: Dictionary = _stocks.get(sid, {})
+	var e: Dictionary = ledger.get(item_id, {})
+	return int(e.get("qty", 0))
+
+
+func stock_items_of(sid: String) -> Array:
+	var ledger: Dictionary = _stocks.get(sid, {})
+	var out: Array = ledger.keys()
+	out.sort()
+	return out
+
+
+func wholesale_items() -> Array:
+	var out: Array = _wholesale_stock.keys()
+	out.sort()
+	return out
+
+
 func wholesale_stock_of(item_id: String) -> int:
 	var e: Dictionary = _wholesale_stock.get(item_id, {})
 	return int(e.get("qty", 0)) if not e.is_empty() else 0
