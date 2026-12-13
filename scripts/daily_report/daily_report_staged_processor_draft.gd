@@ -309,6 +309,8 @@ func _finalize_quote_changes() -> void:
 			"change": current_unit - previous_unit,
 		})
 	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		if String(a.shop_id) != String(b.shop_id):
+			return String(a.shop_id) < String(b.shop_id)
 		if String(a.item_id) != String(b.item_id):
 			return String(a.item_id) < String(b.item_id)
 		return String(a.side) < String(b.side)
@@ -486,10 +488,10 @@ func _process_quote_finalize_batch(batch_size: int) -> int:
 	var processed := end_index - _quote_finalize_cursor
 	for i in range(_quote_finalize_cursor, end_index):
 		var parts := String(_quote_keys[i]).split("|")
-		if parts.size() != 3 or int(parts[2]) != _report_day_index:
+		if parts.size() != 4 or int(parts[3]) != _report_day_index:
 			continue
-		var previous_key := "%s|%s|%d" % [parts[0], parts[1], _report_day_index - 1]
-		var current_key := "%s|%s|%d" % [parts[0], parts[1], _report_day_index]
+		var previous_key := "%s|%s|%s|%d" % [parts[0], parts[1], parts[2], _report_day_index - 1]
+		var current_key := "%s|%s|%s|%d" % [parts[0], parts[1], parts[2], _report_day_index]
 		if not _quote_latest.has(previous_key) or not _quote_latest.has(current_key):
 			continue
 		var previous: Dictionary = _quote_latest[previous_key]
@@ -500,8 +502,10 @@ func _process_quote_finalize_batch(batch_size: int) -> int:
 			continue
 		_quote_changes.append({
 			"day_index": _report_day_index,
-			"item_id": parts[0],
-			"side": parts[1],
+			"shop_id": parts[0],
+			"shop_name": String(current.get("shop_name", parts[0])),
+			"item_id": parts[1],
+			"side": parts[2],
 			"previous_unit": previous_unit,
 			"current_unit": current_unit,
 			"change": current_unit - previous_unit,
