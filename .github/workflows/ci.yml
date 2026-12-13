@@ -98,7 +98,7 @@ jobs:
         run: |
           set -euo pipefail
           LOG=artgen-fallback-tests.log
-          .tools/godot --headless --path . res://tests/test_art_assets.tscn > "$LOG" 2>&1 || { cat "$LOG"; exit 1; }
+          .tools/godot --headless --path . res://tests/test_art_assets.tscn --quit-after 600 > "$LOG" 2>&1 || { cat "$LOG"; exit 1; }
           cat "$LOG"
           if grep -qE 'SCRIPT ERROR|Parse Error|Failed to load' "$LOG"; then
             echo "ARTGEN fallback art suite contains script/parse/load errors" >&2
@@ -113,6 +113,8 @@ jobs:
           path: |
             ci-tests.log
             ci-boot.log
+            artgen-baseline.log
+            artgen-fallback-tests.log
           if-no-files-found: ignore
 
   windows-headless:
@@ -191,7 +193,7 @@ jobs:
         run: |
           $ErrorActionPreference = 'Continue'
           $exe = (Resolve-Path '.tools\\godot.exe').Path
-          $p = Start-Process -FilePath $exe -ArgumentList @('--headless', '--path', '.', 'res://tests/test_art_assets.tscn') -PassThru -NoNewWindow -RedirectStandardOutput 'artgen-fallback-tests-windows.log' -RedirectStandardError 'artgen-fallback-tests-windows.err'
+          $p = Start-Process -FilePath $exe -ArgumentList @('--headless', '--path', '.', 'res://tests/test_art_assets.tscn', '--quit-after', '600') -PassThru -NoNewWindow -RedirectStandardOutput 'artgen-fallback-tests-windows.log' -RedirectStandardError 'artgen-fallback-tests-windows.err'
           if (-not $p.WaitForExit(180000)) { $p.Kill(); throw 'ARTGEN fallback 美术测试超时 180s' }
           Get-Content artgen-fallback-tests-windows.log -ErrorAction SilentlyContinue
           Get-Content artgen-fallback-tests-windows.err -ErrorAction SilentlyContinue
@@ -225,6 +227,8 @@ jobs:
             windows-import.err
             windows-boot.log
             windows-boot.err
+            artgen-fallback-tests-windows.log
+            artgen-fallback-tests-windows.err
             *-windows.log
             *-windows.err
           if-no-files-found: ignore
