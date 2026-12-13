@@ -64,6 +64,13 @@ static func generate(profile: Dictionary, recipe: Dictionary) -> Dictionary:
 		"tile_px": TILE_PX,
 		"atlas_columns": columns,
 		"atlas_rows": rows,
+		"style": {
+			"outline_mode": profile.get("outline_mode", "soft_dark"),
+			"contrast": profile.get("contrast", "medium"),
+			"shading_steps": profile.get("shading_steps", 3),
+			"texture_density": profile.get("texture_density", 0.35),
+			"pixel_cluster_scale": profile.get("pixel_cluster_scale", 2)
+		},
 		"outputs": outputs
 	}
 	var manifest_path := output_dir.path_join("artgen_manifest.json")
