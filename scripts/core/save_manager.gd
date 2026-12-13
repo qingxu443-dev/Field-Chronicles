@@ -19,7 +19,7 @@ signal saved(slot: int)
 signal deleted(slot: int)
 signal loaded(slot: int)
 
-const SAVE_VERSION := 13
+const SAVE_VERSION := 14
 ## 支持从哪些旧版本迁移（低于此版本一律当 v1 处理）
 const MIN_MIGRATABLE_VERSION := 1
 const SAVE_DIR := "user://saves"
@@ -142,6 +142,7 @@ func _collect() -> Dictionary:
 		"pets": PetManager.serialize(),
 		# D10：商店库存 / 收购订单 / 交易日志（资金与报价仍只在 economy 块）
 		"market": MarketManager.serialize(),
+		"households": HouseholdManager.serialize(),
 		# D11：室内环境（灯具开关 / 住宅扩建等级）；季节与天气仍只在 calendar / weather 块
 		"environment": InteriorEnvironment.serialize(),
 		# D12：施工订单（备料/施工中/已完成）+ 工坊加工队列与待领取成品
@@ -294,6 +295,8 @@ func _migrate_step(data: Dictionary, from_version: int) -> Dictionary:
 			out = _migrate_11_to_12(out)
 		12:
 			out = _migrate_12_to_13(out)
+		13:
+			out = _migrate_13_to_14(out)
 	return out
 
 
@@ -306,6 +309,16 @@ func _migrate_11_to_12(data: Dictionary) -> Dictionary:
 	if not out.has("facility_operations"):
 		out["facility_operations"] = {"schema_version": 1, "op_seq": 0, "operations": {}, "demolished": {}}
 	out["version"] = 12
+	return out
+
+
+## v13 → v14：补 households 块。老档没有居民家庭时给空块，由 HouseholdManager 按配置初始化；
+## 不在迁移函数里凭空给家庭发钱，初始公账与预算在运行时按 households.json 建立。
+func _migrate_13_to_14(data: Dictionary) -> Dictionary:
+	var out: Dictionary = data.duplicate(true)
+	if not out.has("households"):
+		out["households"] = {"version": 1, "village_fund": 0, "households": {}}
+	out["version"] = 14
 	return out
 
 
@@ -689,6 +702,8 @@ func apply_save_data(data: Dictionary) -> Dictionary:
 	PetManager.deserialize(data.get("pets", {}))
 	# D10：商店库存 / 收购订单 / 交易日志（老档没有这块时按「今天刚补货、没有订单」处理）
 	MarketManager.deserialize(data.get("market", {}))
+	# M4：居民家庭（老档没有这块时由 HouseholdManager 初始化户册与有限公账）
+	HouseholdManager.deserialize(data.get("households", {}))
 	# D11：室内环境（老档没有这块时按「灯全亮、未扩建」处理）
 	InteriorEnvironment.deserialize(data.get("environment", {}))
 	# D12：施工订单与加工队列（老档没有时为空，并把已扩建/已落位的工程补记为完工）

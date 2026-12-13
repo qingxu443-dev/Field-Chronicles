@@ -13,7 +13,8 @@ signal market_changed
 signal orders_changed
 
 const DATA_PATH := "res://data/market.json"
-const SAVE_BLOCK_VERSION := 5
+const CONTRACT_PATH := "res://data/contracts.json"
+const SAVE_BLOCK_VERSION := 7
 const LOG_CAP := 200
 const TX_CACHE_CAP := 64
 const DEFAULT_COOLDOWN_DAYS := 2
@@ -39,6 +40,12 @@ var _wholesale_funds: int = 0
 var _wholesale_name: String = "河湾区批发行"
 var _wholesale_margin: float = 0.6
 var restock_log: Array = []        # 最近补货采购（审计用，不是权威库存）
+var stall_open: bool = false
+var stall_stock: Dictionary = {}    # item_id -> qty，玩家摊位上的自有货物
+var stall_prices: Dictionary = {}   # item_id -> ALF 单价
+var stall_revenue: int = 0
+var contracts: Dictionary = {}      # template_id -> 合同记录
+var contract_templates: Dictionary = {}
 var orders: Dictionary = {}       # order_id -> {status, accepted_day, deadline_day, completed_day, delivered, tx}
 var log: Array = []               # 交易日志（审计 / 日记摘要用，不作为真实状态）
 var templates: Array = []         # 订单模板（只读配置）
@@ -90,6 +97,24 @@ func _load_config() -> void:
 	for t in _config.get("orders", []):
 		if typeof(t) == TYPE_DICTIONARY:
 			templates.append((t as Dictionary).duplicate(true))
+	_load_contract_templates()
+
+
+func _load_contract_templates() -> void:
+	contract_templates.clear()
+	var f := FileAccess.open(CONTRACT_PATH, FileAccess.READ)
+	if f == null:
+		push_warning("[market] 读不到 %s" % CONTRACT_PATH)
+		return
+	var data: Variant = JSON.parse_string(f.get_as_text())
+	if typeof(data) != TYPE_DICTIONARY:
+		return
+	for raw in (data as Dictionary).get("templates", []):
+		if typeof(raw) == TYPE_DICTIONARY:
+			var t: Dictionary = raw
+			var tid := String(t.get("id", ""))
+			if tid != "":
+				contract_templates[tid] = t.duplicate(true)
 
 
 func reset() -> void:
@@ -121,6 +146,10 @@ func reset() -> void:
 	_wholesale_stock.clear()
 	_wholesale_funds = 0
 	restock_log.clear()
+	stall_open = false
+	stall_stock.clear()
+	stall_prices.clear()
+	stall_revenue = 0
 	var whole: Dictionary = _config.get("wholesale", {}) if typeof(_config.get("wholesale", {})) == TYPE_DICTIONARY else {}
 	_wholesale_name = String(whole.get("name", "河湾区批发行"))
 	_wholesale_margin = clampf(float(whole.get("margin", 0.6)), 0.1, 1.0)
@@ -137,6 +166,7 @@ func reset() -> void:
 	var default_sid := String((_shops[0] as Dictionary).get("shop_id", shop_id))
 	_apply_shop_config(default_sid)
 	orders.clear()
+	contracts.clear()
 	log.clear()
 	_tx_cache.clear()
 	_tx_order.clear()
@@ -148,6 +178,7 @@ func reset() -> void:
 # ---------------------------------------------------------------- 每日刷新
 func _on_day_started(day_index: int) -> void:
 	restock_all()
+	settle_contracts(day_index)
 	expire_due_orders(day_index)
 	market_changed.emit()
 	orders_changed.emit()
@@ -205,6 +236,115 @@ func wholesale_funds() -> int:
 
 func wholesale_name() -> String:
 	return _wholesale_name
+
+
+## ---------------------------------------------------------------- 玩家摊位
+func stock_stall(item_id: String, qty: int, unit_price: int = -1) -> Dictionary:
+	if qty <= 0:
+		return _fail("数量不对")
+	var have := InventoryManager.count_in("bag", item_id)
+	if have < qty:
+		return _fail("背包里只有 %d 份%s" % [have, InventoryManager.item_name(item_id)])
+	var removed := InventoryManager.remove_from("bag", item_id, qty)
+	if removed < qty:
+		if removed > 0:
+			InventoryManager.add_item(item_id, removed)
+		return _fail("上架失败，物品未扣除")
+	stall_stock[item_id] = int(stall_stock.get(item_id, 0)) + qty
+	if unit_price > 0:
+		stall_prices[item_id] = unit_price
+	market_changed.emit()
+	return {"ok": true, "message": "上架 %s x%d" % [InventoryManager.item_name(item_id), qty]}
+
+
+func withdraw_stall(item_id: String, qty: int) -> Dictionary:
+	var have := int(stall_stock.get(item_id, 0))
+	if qty <= 0 or have < qty:
+		return _fail("摊位上的%s不够" % InventoryManager.item_name(item_id))
+	var added := InventoryManager.add_item(item_id, qty)
+	if added < qty:
+		if added > 0:
+			InventoryManager.remove_from("bag", item_id, added)
+		return _fail("背包放不下，未下架")
+	stall_stock[item_id] = have - qty
+	if int(stall_stock[item_id]) <= 0:
+		stall_stock.erase(item_id)
+	market_changed.emit()
+	return {"ok": true, "message": "下架 %s x%d" % [InventoryManager.item_name(item_id), qty]}
+
+
+func set_stall_price(item_id: String, unit_price: int) -> bool:
+	if unit_price <= 0 or not stall_stock.has(item_id):
+		return false
+	stall_prices[item_id] = unit_price
+	market_changed.emit()
+	return true
+
+
+func stall_price(item_id: String) -> int:
+	return int(stall_prices.get(item_id, 0))
+
+
+## 家庭从摊位购买：摊位库存减少、玩家资金增加；tx 幂等。
+func buy_from_stall(item_id: String, qty: int, max_unit: int, tx_id: String = "") -> Dictionary:
+	var tx := _tx_id(tx_id)
+	var cached := _tx_lookup(tx)
+	if not cached.is_empty():
+		return cached
+	var res := _do_stall_buy(item_id, qty, max_unit, tx)
+	_tx_store(tx, res)
+	return res
+
+
+func _do_stall_buy(item_id: String, qty: int, max_unit: int, tx: String) -> Dictionary:
+	var have := int(stall_stock.get(item_id, 0))
+	var unit := stall_price(item_id)
+	if qty <= 0 or have < qty or unit <= 0:
+		return _fail("摊位上没有足够的%s" % InventoryManager.item_name(item_id))
+	if max_unit > 0 and unit > max_unit:
+		return _fail("摊位价格高于家庭接受上限")
+	var total := unit * qty
+	var credit := EconomyManager.credit(total, "stall_sale", tx)
+	if not bool(credit.get("ok", false)):
+		return _fail("摊位结算失败")
+	stall_stock[item_id] = have - qty
+	if int(stall_stock[item_id]) <= 0:
+		stall_stock.erase(item_id)
+	stall_revenue += total
+	_log_trade("stall", item_id, qty, {"unit": unit, "total": total}, total, "摊位售出")
+	market_changed.emit()
+	return {"ok": true, "message": "摊位售出 %s x%d，收入 %s" % [InventoryManager.item_name(item_id), qty,
+		EconomyManager.format_money(total)], "total": total, "unit": unit, "qty": qty}
+
+
+## 家庭从商户购买：商户库存减少、商户资金增加；tx 幂等。
+func sell_to_household(shop_sid: String, item_id: String, qty: int, max_unit: int, tx_id: String = "", unit_price: int = -1) -> Dictionary:
+	var tx := _tx_id(tx_id)
+	var cached := _tx_lookup(tx)
+	if not cached.is_empty():
+		return cached
+	var res := _do_household_buy(shop_sid, item_id, qty, max_unit, tx, unit_price)
+	_tx_store(tx, res)
+	return res
+
+
+func _do_household_buy(shop_sid: String, item_id: String, qty: int, max_unit: int, tx: String, unit_price: int = -1) -> Dictionary:
+	if qty <= 0 or not _stocks.has(shop_sid):
+		return _fail("购买参数不对")
+	var ledger: Dictionary = _stocks[shop_sid]
+	if not ledger.has(item_id) or int((ledger[item_id] as Dictionary).get("qty", 0)) < qty:
+		return _fail("%s 没有足够的%s" % [shop_label(shop_sid), InventoryManager.item_name(item_id)])
+	var q := quote(item_id, qty, "buy")
+	var unit := unit_price if unit_price > 0 else int(q.get("unit", 0))
+	if unit <= 0:
+		return _fail("没有有效报价")
+	if max_unit > 0 and unit > max_unit:
+		return _fail("价格高于家庭接受上限")
+	(ledger[item_id] as Dictionary)["qty"] = int((ledger[item_id] as Dictionary).get("qty", 0)) - qty
+	_add_shop_funds(unit * qty, shop_sid)
+	market_changed.emit()
+	return {"ok": true, "unit": unit, "total": unit * qty, "qty": qty,
+		"message": "家庭从%s购入 %s x%d" % [shop_label(shop_sid), InventoryManager.item_name(item_id), qty]}
 
 
 ## 商户间转移：库存与资金同时移动，任一侧不足整笔失败。
@@ -787,6 +927,123 @@ func expire_due_orders(day_index: int = -1) -> int:
 	return n
 
 
+# ---------------------------------------------------------------- 长期合同
+func contract_template(tid: String) -> Dictionary:
+	return (contract_templates.get(tid, {}) as Dictionary).duplicate(true)
+
+
+func contract_template_ids() -> Array:
+	var out: Array = contract_templates.keys()
+	out.sort()
+	return out
+
+
+func active_contract(tid: String) -> Dictionary:
+	var c: Dictionary = contracts.get(tid, {})
+	return c if String(c.get("status", "")) == "ACTIVE" else {}
+
+
+## 接合同：次日起按日结算；同一模板不能同时接两份。tx 幂等。
+func accept_contract(tid: String, tx_id: String = "") -> Dictionary:
+	var tx := _tx_id(tx_id)
+	var cached := _tx_lookup(tx)
+	if not cached.is_empty():
+		return cached
+	var res := _do_accept_contract(tid, tx)
+	_tx_store(tx, res)
+	return res
+
+
+func _do_accept_contract(tid: String, tx: String) -> Dictionary:
+	var t := contract_template(tid)
+	if t.is_empty():
+		return _fail("没有这个合同")
+	if not active_contract(tid).is_empty():
+		return _fail("这份合同已经在执行")
+	var today := int(TimeManager.day_index)
+	var days := maxi(1, int(t.get("days", 7)))
+	contracts[tid] = {
+		"id": tid, "title": String(t.get("title", tid)), "publisher": String(t.get("publisher", "镇上")),
+		"shop_id": String(t.get("shop_id", "grain_exchange")), "item": String(t.get("item", "")),
+		"qty_per_day": maxi(1, int(t.get("qty_per_day", 1))), "days": days,
+		"unit_price": maxi(1, int(t.get("unit_price", 1))),
+		"penalty_per_missing": maxi(0, int(t.get("penalty_per_missing", 0))),
+		"start_day": today + 1, "end_day": today + days, "last_settled_day": today,
+		"delivered_total": 0, "paid_total": 0, "missed_total": 0, "penalty_total": 0,
+		"unpaid_penalty": 0, "status": "ACTIVE", "tx": tx,
+	}
+	market_changed.emit()
+	return {"ok": true, "message": "已接下合同「%s」，明日起每日交 %d 份" % [
+		String(t.get("title", tid)), int(t.get("qty_per_day", 1))], "contract": contracts[tid]}
+
+
+## 每日结算：先交当日份额，再按交付量付款；缺货按单位扣违约金，玩家余额不足时不产生负余额。
+func settle_contracts(day_index: int = -1) -> Array:
+	var today := day_index if day_index >= 0 else int(TimeManager.day_index)
+	var results: Array = []
+	for tid in contracts.keys():
+		var c: Dictionary = contracts[tid]
+		if String(c.get("status", "")) != "ACTIVE":
+			continue
+		if today < int(c.get("start_day", today)) or int(c.get("last_settled_day", -1)) >= today:
+			continue
+		var item := String(c.get("item", ""))
+		var need := maxi(0, int(c.get("qty_per_day", 0)))
+		var have := InventoryManager.count_in("bag", item)
+		var deliver := mini(need, have)
+		if deliver > 0:
+			var removed := InventoryManager.remove_from("bag", item, deliver)
+			deliver = removed
+		var unit := maxi(0, int(c.get("unit_price", 0)))
+		var reward := deliver * unit
+		if reward > 0:
+			EconomyManager.credit(reward, "contract", "contract_pay_%s_%d" % [tid, today])
+			_add_shop_funds(-reward, String(c.get("shop_id", "grain_exchange")))
+		var missing := need - deliver
+		var want_penalty := missing * maxi(0, int(c.get("penalty_per_missing", 0)))
+		var paid_penalty := 0
+		if want_penalty > 0:
+			paid_penalty = mini(want_penalty, EconomyManager.money)
+			if paid_penalty > 0 and EconomyManager.debit(paid_penalty, "contract_penalty",
+				"contract_pen_%s_%d" % [tid, today]).get("ok", false):
+				_add_shop_funds(paid_penalty, String(c.get("shop_id", "grain_exchange")))
+			else:
+				paid_penalty = 0
+			c["unpaid_penalty"] = int(c.get("unpaid_penalty", 0)) + (want_penalty - paid_penalty)
+		c["delivered_total"] = int(c.get("delivered_total", 0)) + deliver
+		c["paid_total"] = int(c.get("paid_total", 0)) + reward
+		c["missed_total"] = int(c.get("missed_total", 0)) + missing
+		c["penalty_total"] = int(c.get("penalty_total", 0)) + paid_penalty
+		c["last_settled_day"] = today
+		if today >= int(c.get("end_day", today)):
+			c["status"] = "COMPLETED" if int(c.get("missed_total", 0)) == 0 else "BREACHED"
+		contracts[tid] = c
+		results.append({"id": tid, "day": today, "delivered": deliver, "reward": reward,
+			"missing": missing, "penalty": paid_penalty, "status": String(c.get("status", ""))})
+	if not results.is_empty():
+		market_changed.emit()
+	return results
+
+
+func contracts_view() -> Array:
+	var out: Array = []
+	for tid in contracts.keys():
+		var c: Dictionary = contracts[tid]
+		out.append({
+			"id": tid, "title": String(c.get("title", tid)), "publisher": String(c.get("publisher", "")),
+			"item": String(c.get("item", "")), "qty_per_day": int(c.get("qty_per_day", 0)),
+			"unit_price": int(c.get("unit_price", 0)), "days": int(c.get("days", 0)),
+			"start_day": int(c.get("start_day", 0)), "end_day": int(c.get("end_day", 0)),
+			"delivered_total": int(c.get("delivered_total", 0)),
+			"paid_total": int(c.get("paid_total", 0)),
+			"missed_total": int(c.get("missed_total", 0)),
+			"penalty_total": int(c.get("penalty_total", 0)),
+			"unpaid_penalty": int(c.get("unpaid_penalty", 0)),
+			"status": String(c.get("status", "")),
+		})
+	return out
+
+
 # ---------------------------------------------------------------- 交易日志
 func _log_trade(kind: String, item_id: String, qty: int, q: Dictionary, money_delta: int, result: String) -> void:
 	var entry := {
@@ -844,6 +1101,9 @@ func serialize() -> Dictionary:
 		"stocks": _stocks.duplicate(true),
 		"funds": _funds.duplicate(true),
 		"wholesale": {"funds": _wholesale_funds, "stock": _wholesale_stock.duplicate(true)},
+		"stall": {"open": stall_open, "stock": stall_stock.duplicate(true),
+			"prices": stall_prices.duplicate(true), "revenue": stall_revenue},
+		"contracts": contracts.duplicate(true),
 		"restock_log": restock_log.duplicate(true),
 		"orders": orders.duplicate(true),
 		"log": log.duplicate(true),
@@ -907,6 +1167,26 @@ func deserialize(d: Dictionary) -> void:
 				if raw_w is Dictionary:
 					we0["qty"] = clampi(int((raw_w as Dictionary).get("qty", we0.get("qty", 0))), 0, int(we0.get("max", 1)))
 					_wholesale_stock[String(wiid)] = we0
+	contracts = {}
+	var cs: Variant = d.get("contracts", {})
+	if cs is Dictionary:
+		for tid in (cs as Dictionary).keys():
+			if (cs as Dictionary)[tid] is Dictionary:
+				contracts[String(tid)] = ((cs as Dictionary)[tid] as Dictionary).duplicate(true)
+	var stl: Variant = d.get("stall", {})
+	if stl is Dictionary:
+		stall_open = bool((stl as Dictionary).get("open", false))
+		stall_stock = {}
+		var ss: Variant = (stl as Dictionary).get("stock", {})
+		if ss is Dictionary:
+			for iid in (ss as Dictionary).keys():
+				stall_stock[String(iid)] = maxi(0, int((ss as Dictionary)[iid]))
+		stall_prices = {}
+		var sp: Variant = (stl as Dictionary).get("prices", {})
+		if sp is Dictionary:
+			for iid in (sp as Dictionary).keys():
+				stall_prices[String(iid)] = maxi(0, int((sp as Dictionary)[iid]))
+		stall_revenue = maxi(0, int((stl as Dictionary).get("revenue", 0)))
 	restock_log.clear()
 	for re in d.get("restock_log", []):
 		if typeof(re) == TYPE_DICTIONARY:

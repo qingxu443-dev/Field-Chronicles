@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "note": "长期供货合同模板。单价、日供货量、期限与违约金均为待平衡参数，不是最终设计。",
+  "templates": [
+    {
+      "id": "contract_wheat_week",
+      "title": "磨坊的七日小麦合同",
+      "publisher": "河湾磨坊",
+      "shop_id": "grain_exchange",
+      "item": "crop_wheat",
+      "qty_per_day": 4,
+      "days": 7,
+      "unit_price": 18,
+      "penalty_per_missing": 6
+    },
+    {
+      "id": "contract_corn_week",
+      "title": "面包房的玉米合同",
+      "publisher": "镇上面包房",
+      "shop_id": "grain_exchange",
+      "item": "crop_corn",
+      "qty_per_day": 3,
+      "days": 5,
+      "unit_price": 32,
+      "penalty_per_missing": 9
+    },
+    {
+      "id": "contract_potato_tavern",
+      "title": "小酒馆的马铃薯合同",
+      "publisher": "路口小酒馆",
+      "shop_id": "grain_exchange",
+      "item": "crop_potato",
+      "qty_per_day": 2,
+      "days": 6,
+      "unit_price": 16,
+      "penalty_per_missing": 4
+    }
+  ]
+}

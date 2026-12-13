@@ -103,12 +103,13 @@ func _test_migration() -> void:
 	}
 	var migrated := SaveManager.migrate(old)
 	var eco: Dictionary = migrated.get("economy", {})
-	_check("迁移到 v13", int(migrated.get("version", 0)) == 13, str(migrated.get("version", 0)))
+	_check("迁移到当前版本", int(migrated.get("version", 0)) == SaveManager.SAVE_VERSION, str(migrated.get("version", 0)))
 	_check("旧 600 金币 = 600 ALF", int(eco.get("money", 0)) == 600, str(eco.get("money", 0)))
 	_check("货币标记为 ALF", String(eco.get("currency", "")) == "ALF")
 	_check("1 ACR = 100 ALF", int(eco.get("alf_per_acr", 0)) == 100)
 	_check("补齐空流水", eco.get("ledger", null) is Array)
-	_check("迁移幂等", int((SaveManager.migrate(migrated) as Dictionary).get("version", 0)) == 13)
+	_check("迁移幂等", int((SaveManager.migrate(migrated) as Dictionary).get("version", 0)) == SaveManager.SAVE_VERSION)
+	_check("补齐 households 块", migrated.get("households", null) is Dictionary)
 
 
 func _test_serialize_roundtrip() -> void:
