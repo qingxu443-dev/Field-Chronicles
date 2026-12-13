@@ -57,6 +57,7 @@ static func build_report(report_day_index: int, generated_at_world_minutes: int,
 			"events": events,
 		},
 		"highlights": _build_highlights(events, report_day_index),
+		"data_quality": source.data_quality.duplicate(true),
 		"is_read": false,
 	}
 	return {"ok": true, "report": report, "reason": "built"}
