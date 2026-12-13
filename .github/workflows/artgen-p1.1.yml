@@ -93,6 +93,19 @@ jobs:
             exit 1
           fi
 
+      - name: Test AI model job builder
+        run: |
+          set -euo pipefail
+          if ! .tools/godot --headless --path . -s tests/test_artgen_ai_job_builder.gd > artgen-ai-job-tests.log 2>&1; then
+            cat artgen-ai-job-tests.log
+            exit 1
+          fi
+          cat artgen-ai-job-tests.log
+          if grep -qE 'SCRIPT ERROR|Parse Error|Failed to load|\\[FAIL\\]' artgen-ai-job-tests.log; then
+            echo "AI job builder tests emitted an error" >&2
+            exit 1
+          fi
+
       - name: Execute default recipe
         run: |
           set -euo pipefail
