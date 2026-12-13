@@ -37,6 +37,12 @@ func _initialize() -> void:
 		quit(1)
 		return
 	var profile: Dictionary = profile_result["data"]
+	if String(recipe.get("profile_id", "")) != String(profile.get("profile_id", "")):
+		printerr("[ARTGEN] Recipe profile_id does not match the loaded Profile.")
+		printerr("[ARTGEN] Recipe expects: ", recipe.get("profile_id", ""))
+		printerr("[ARTGEN] Loaded profile: ", profile.get("profile_id", ""))
+		quit(1)
+		return
 
 	var generator_id := String(recipe.get("generator_id", ""))
 	if not ALLOWED_GENERATORS.has(generator_id):
