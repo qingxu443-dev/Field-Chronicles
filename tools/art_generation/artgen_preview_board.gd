@@ -43,7 +43,7 @@ func _ready() -> void:
 	root.add_child(grid)
 
 	for index in SEASONS.size():
-		var season := SEASONS[index]
+		var season: String = String(SEASONS[index])
 		var panel := PanelContainer.new()
 		panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
