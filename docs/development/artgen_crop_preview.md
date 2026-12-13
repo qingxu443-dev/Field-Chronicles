@@ -54,6 +54,10 @@ godot --headless --path . -s tests/test_artgen_crops.gd
 
 新增像素原语 `_leaf_blade`（锥形叶片）、`_ring`（同心层环）、`_thick_line`（粗茎）。验收图见 `docs/development/screenshots/artgen_crops_compare_7.png`（七种问题作物 × 5 阶段放大 3 倍）。
 
+## 验收结论
+
+2026-12-14 用户确认七种问题作物“都可以了”，本轮预览定稿。正式 `art/` 未替换，后续提升需另开阶段。
+
 ## 这一版没做
 
 - 提升：没有写 `art/`、没有备份/回滚、没有更新 `data/art_manifest.json` 的溯源字段。
