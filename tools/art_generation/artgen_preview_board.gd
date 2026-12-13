@@ -13,6 +13,7 @@ const AI_STAGING_ROOT := "res://artgen_preview/ai_import/house_interior_set_v1/"
 const AI_VALIDATOR = preload("res://tools/art_generation/core/artgen_ai_import_validator.gd")
 const AI_JOB_BUILDER = preload("res://tools/art_generation/core/artgen_ai_job_builder.gd")
 const AI_BATCH_MANAGER = preload("res://tools/art_generation/core/artgen_ai_batch_manager.gd")
+const AI_PRODUCTION_IMPORTER = preload("res://tools/art_generation/core/artgen_ai_production_importer.gd")
 const AI_ACTIVE_BATCH_PATH := "user://artgen_ai_active_batch.txt"
 const PANEL_BG := Color("#f3ead8")
 const INK := Color("#3f392f")
@@ -203,6 +204,10 @@ func _build_interface() -> void:
 	validate_button.text = "验证导入文件 / Validate"
 	validate_button.pressed.connect(_validate_ai_import)
 	ai_actions.add_child(validate_button)
+	var dry_run_button := Button.new()
+	dry_run_button.text = "生成正式接入计划 / Dry-run"
+	dry_run_button.pressed.connect(_build_ai_production_dry_run)
+	ai_actions.add_child(dry_run_button)
 	var export_jobs_button := Button.new()
 	export_jobs_button.text = "导出模型任务包 / Export Jobs"
 	export_jobs_button.pressed.connect(_export_ai_jobs)
@@ -282,6 +287,32 @@ func _export_ai_jobs() -> void:
 		_ai_import_summary.add_theme_color_override("font_color", OK)
 	else:
 		_ai_import_summary.text = "任务导出失败：%s" % "; ".join(result.get("errors", []))
+		_ai_import_summary.add_theme_color_override("font_color", WARN)
+
+
+func _build_ai_production_dry_run() -> void:
+	if _active_ai_batch_id.is_empty():
+		_ai_import_summary.text = "请先导出任务包并创建批次"
+		_ai_import_summary.add_theme_color_override("font_color", WARN)
+		return
+	var request: Variant = _read_json(AI_REQUEST_PATH)
+	var manifest: Variant = _read_json(AI_STAGING_ROOT.path_join("source_manifest.json"))
+	var loaded: Dictionary = AI_BATCH_MANAGER.load_batch(_active_ai_batch_id)
+	if typeof(request) != TYPE_DICTIONARY or typeof(manifest) != TYPE_DICTIONARY or not loaded.get("ok", false):
+		_ai_import_summary.text = "无法读取请求、来源清单或当前批次"
+		_ai_import_summary.add_theme_color_override("font_color", WARN)
+		return
+	var plan: Dictionary = AI_PRODUCTION_IMPORTER.build_plan(loaded.get("batch", {}), request, manifest, AI_STAGING_ROOT)
+	var saved: Dictionary = AI_PRODUCTION_IMPORTER.write_plan(plan)
+	if not saved.get("ok", false):
+		_ai_import_summary.text = "接入计划保存失败：%s" % "; ".join(saved.get("errors", []))
+		_ai_import_summary.add_theme_color_override("font_color", WARN)
+		return
+	if plan.get("approved_for_commit", false):
+		_ai_import_summary.text = "Dry-run 通过：%d 项；计划已保存，尚未写入正式素材" % plan.get("entries", []).size()
+		_ai_import_summary.add_theme_color_override("font_color", OK)
+	else:
+		_ai_import_summary.text = "Dry-run 被阻断：%d 项问题；计划已保存供检查" % plan.get("errors", []).size()
 		_ai_import_summary.add_theme_color_override("font_color", WARN)
 
 
