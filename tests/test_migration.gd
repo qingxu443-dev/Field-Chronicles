@@ -23,6 +23,8 @@ func _ready() -> void:
 	_test_backup_created()
 	_test_write_failure_keeps_old()
 	_test_migration_write_failure_keeps_v1()
+	_test_daily_report_payload_atomic_save()
+	_test_day_settled_barrier()
 	_cleanup()
 	print("-------------------------------------")
 	for l in lines:
@@ -96,6 +98,7 @@ func _make_v1_on_disk() -> Dictionary:
 	d["version"] = 1
 	d.erase("containers")
 	d.erase("batches")
+	d.erase("daily_reports")
 	var cal: Dictionary = d.get("calendar", {})
 	cal["total_minutes"] = 420
 	cal["day_index"] = 3
@@ -134,6 +137,9 @@ func _test_migration_is_pure() -> void:
 	_check("加工块补齐输出槽与 v2 标记", (m.get("production", {}) as Dictionary).has("buffers")
 		and int((m.get("production", {}) as Dictionary).get("version", 0)) == 2)
 	_check("原档字段全部保留", m.get("economy", {}).get("money", 0) == 999 and m.has("soil") and m.has("buildings"))
+	var reports: Dictionary = m.get("daily_reports", {})
+	_check("旧档迁移补齐日报存档块", reports.has("storage_version") and reports.has("pending_jobs"))
+	_check("旧档不伪造过去日报", reports.get("reports", []).is_empty() and int(reports.get("last_generated_day_index", -1)) == 2)
 
 
 # ---------------------------------------------------------------- 2. 读档即迁移并写回
@@ -253,3 +259,52 @@ func _test_migration_write_failure_keeps_v1() -> void:
 	_check("迁移写回失败时磁盘仍是 v1", _read_raw(SaveManager.slot_path(SLOT)) == before)
 	var disk := _read_dict(SaveManager.slot_path(SLOT))
 	_check("磁盘上仍缺累计分钟字段", not disk.get("calendar", {}).has("world_minutes_total"))
+
+
+# ---------------------------------------------------------------- DR-17 日报数据块原子写入
+func _test_daily_report_payload_atomic_save() -> void:
+	print("[DR17] 日报数据块进入正式自动存档并保持原子写入")
+	for p in [SaveManager.slot_path(0), SaveManager.backup_path(0), SaveManager.slot_path(0) + ".tmp"]:
+		if FileAccess.file_exists(p):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(p))
+	var candidate := {"storage_version": 1, "last_generated_day_index": 4, "reports": [], "pending_jobs": []}
+	var saved := SaveManager.save_daily_report_payload(candidate)
+	_check("日报 payload 可写入自动存档", bool(saved.get("ok", false)), str(saved))
+	var disk := _read_dict(SaveManager.slot_path(0))
+	_check("自动存档包含日报数据块", disk.get("daily_reports", {}) == candidate)
+	var before := _read_raw(SaveManager.slot_path(0))
+	SaveManager.fail_next_write = true
+	var failed_save := SaveManager.save_daily_report_payload({"storage_version": 1, "last_generated_day_index": 5, "reports": [], "pending_jobs": []})
+	_check("日报原子写入故障会返回失败", not bool(failed_save.get("ok", true)))
+	_check("日报写入失败不破坏旧自动存档", _read_raw(SaveManager.slot_path(0)) == before)
+	for p in [SaveManager.slot_path(0), SaveManager.backup_path(0), SaveManager.slot_path(0) + ".tmp"]:
+		if FileAccess.file_exists(p):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(p))
+
+
+# ---------------------------------------------------------------- DR-17 统一日结算屏障
+func _test_day_settled_barrier() -> void:
+	print("[DR17] day_settled 必须晚于全部同步 day_started 监听器")
+	var events: Array = []
+	var on_started := func(day_index: int) -> void:
+		events.append({"type": "started", "day_index": day_index})
+	var on_settled := func(day_index: int) -> void:
+		events.append({"type": "settled", "day_index": day_index})
+	TimeManager.day_started.connect(on_started)
+	TimeManager.day_settled.connect(on_settled)
+	TimeManager.total_minutes = TimeManager.MINUTES_PER_DAY - 1
+	TimeManager.world_minutes_total = TimeManager.MINUTES_PER_DAY - 1
+	TimeManager.day_index = 0
+	TimeManager.day = 1
+	TimeManager.season = 0
+	TimeManager.year = 1
+	TimeManager._sim_accum = 0
+	TimeManager.advance_minutes(1)
+	TimeManager.day_started.disconnect(on_started)
+	TimeManager.day_settled.disconnect(on_settled)
+	_check("跨日先发 day_started 再发 day_settled",
+		events.size() == 2 and String(events[0].type) == "started" and String(events[1].type) == "settled",
+		str(events))
+	_check("两个结算事件使用相同的新游戏日",
+		events.size() == 2 and int(events[0].day_index) == 1 and int(events[1].day_index) == 1,
+		str(events))
