@@ -80,6 +80,19 @@ jobs:
             exit 1
           fi
 
+      - name: Test AI image import validator
+        run: |
+          set -euo pipefail
+          if ! .tools/godot --headless --path . -s tests/test_artgen_ai_import_validator.gd > artgen-ai-import-tests.log 2>&1; then
+            cat artgen-ai-import-tests.log
+            exit 1
+          fi
+          cat artgen-ai-import-tests.log
+          if grep -qE 'SCRIPT ERROR|Parse Error|Failed to load|\\[FAIL\\]' artgen-ai-import-tests.log; then
+            echo "AI image import validator tests emitted an error" >&2
+            exit 1
+          fi
+
       - name: Execute default recipe
         run: |
           set -euo pipefail
