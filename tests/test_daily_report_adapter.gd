@@ -122,6 +122,13 @@ func _test_adapter_output_builds_report() -> void:
 	var adapted := Adapter.adapt(8, _snapshots())
 	var built := Builder.build_report(8, 12000, adapted.source)
 	_check("adapted data is accepted by report builder", bool(built.ok))
+	_check("complete source metadata stays complete", String(built.report.data_quality.status) == "complete")
 	_check("report cash flow uses ledger only", int(built.report.summary.net_alf) == 110)
+	var partial_snapshots := _snapshots()
+	partial_snapshots.source_quality.market_trade_entries = {"status": "partial", "count": 200, "warning": "市场交易日志达到容量上限，较早记录可能缺失。"}
+	var partial_adapted := Adapter.adapt(8, partial_snapshots)
+	var partial_report := Builder.build_report(8, 12000, partial_adapted.source)
+	_check("capacity-limited source marks report partial", String(partial_report.report.data_quality.status) == "partial")
+	_check("capacity warning is preserved", partial_report.report.data_quality.warnings.size() == 1)
 	_check("report contains mapped harvest quantity", int(built.report.summary.harvest_quantity) == 10)
 	_check("report contains mapped stall sales quantity", int(built.report.summary.stall_sold_quantity) == 3)
