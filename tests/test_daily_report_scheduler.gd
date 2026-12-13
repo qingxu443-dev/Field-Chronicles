@@ -158,7 +158,9 @@ func _test_provider_failure_retry() -> void:
 	_check("snapshot provider failure is reported for current day", not bool(failed_result.ok) and int(failed_result.failed_day_index) == 1)
 	_check("failed provider date remains queued", int(scheduler.get_status().next_day_index) == 1 and int(scheduler.get_status().pending_days) == 2)
 	provider_fail_day = -1
+	var retry_ready := scheduler.retry()
 	var retried := _drain_until_day_complete(scheduler, 1)
+	_check("provider failure enters explicit retry state", bool(retry_ready.ok))
 	_check("provider failure can retry without repeating earlier day", bool(retried.ok) and provider_calls == [0, 1, 1])
 
 
@@ -266,7 +268,6 @@ func _test_persist_idempotency_after_ambiguous_failure() -> void:
 	_check("ambiguous persistence acknowledgement is surfaced", not bool(failed.get("ok", false)))
 	var retry := scheduler.retry()
 	var completed := _drain_until_day_complete(scheduler, 0)
-	print("[daily-report-idempotency-debug] retry=", retry, " completed=", completed, " persisted_ids=", persistent_reports.keys(), " persist_calls=", persist_calls)
 	_check("idempotent retry succeeds after first write may already exist", bool(retry.ok) and bool(completed.ok) and persistent_reports.size() == 1 and persist_calls.size() == 2)
 
 
