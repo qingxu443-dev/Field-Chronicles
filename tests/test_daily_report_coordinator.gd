@@ -209,9 +209,13 @@ func _test_persist_payload_isolated() -> void:
 func _test_invalid_arguments() -> void:
 	_reset_fixtures()
 	var coordinator = _new_coordinator()
+	_run(coordinator, 1)
 	var invalid_time := coordinator.process_day_settled(2, -1, Callable(self, "_provide"), Callable(self, "_persist"))
 	_check("negative generation time rejected", not bool(invalid_time.ok) and String(invalid_time.reason) == "invalid_generated_time")
+	_check("invalid time response preserves existing watermark", int(invalid_time.last_generated_day_index) == 0)
 	var invalid_callbacks := coordinator.process_day_settled(2, 100, Callable(), Callable())
 	_check("invalid callbacks rejected", not bool(invalid_callbacks.ok) and String(invalid_callbacks.reason) == "invalid_callback")
+	_check("invalid callback response preserves existing watermark", int(invalid_callbacks.last_generated_day_index) == 0)
 	var no_completed_day := coordinator.process_day_settled(0, 100, Callable(), Callable())
 	_check("day zero has no completed previous day", bool(no_completed_day.ok) and String(no_completed_day.reason) == "no_completed_day")
+	_check("no-op response preserves existing watermark", int(no_completed_day.last_generated_day_index) == 0)
