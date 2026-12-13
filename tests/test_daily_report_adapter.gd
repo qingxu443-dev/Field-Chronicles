@@ -36,9 +36,10 @@ func _snapshots() -> Dictionary:
 			{"ledger_id": "led_2", "day_index": 8, "delta_alf": -20, "tx_id": "tx_seed", "reason": "seed_purchase"},
 			{"ledger_id": "led_3", "day_index": 7, "delta_alf": 500, "tx_id": "old", "reason": "old"},
 		],
+		"journal_descriptions": {"j_1": "第一次收获番茄 ×4", "8|harvest|corn": "收获玉米 ×6"},
 		"journal_entries": [
 			{"journal_event_id": "j_1", "event_type": "harvest", "day_index": 8, "source_id": "tomato", "summary_key": "harvest", "payload": {"count": 4}, "count": 1},
-			{"daily_key": "8|harvest|corn", "event_type": "harvest", "day_index": 8, "source_id": "corn", "summary_key": "harvest", "payload": {"count": 2}, "count": 1, "count_total": 6},
+			{"journal_event_id": "j_agg", "daily_key": "8|harvest|corn", "event_type": "harvest", "day_index": 8, "source_id": "corn", "summary_key": "harvest", "payload": {"count": 2}, "count": 1, "count_total": 6},
 			{"journal_event_id": "j_2", "event_type": "order", "day_index": 8, "source_id": "order_wheat", "summary_key": "order_done", "payload": {"a": "River Mill"}, "count": 1},
 			{"journal_event_id": "j_old", "event_type": "harvest", "day_index": 7, "source_id": "potato", "summary_key": "harvest", "payload": {"count": 99}, "count": 1},
 		],
@@ -74,6 +75,8 @@ func _test_journal_harvest_and_event_mapping() -> void:
 	_check("daily aggregate harvest quantity preserved", int(harvests[1].quantity) == 6)
 	_check("journal event key preserved", String(events[0].message_key) == "harvest")
 	_check("important events have higher priority", int(events[0].priority) > int(events[1].priority))
+	_check("daily aggregate is not mistaken for important single event", int(events[1].priority) == 10)
+	_check("existing journal description is carried into report", String(events[0].display_text) == "第一次收获番茄 ×4")
 
 
 func _test_stall_trade_mapping() -> void:
