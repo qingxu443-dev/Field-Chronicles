@@ -451,7 +451,7 @@ func _gen_item_icons() -> void:
 		for crop in crops:
 			var crop_id := String(crop.get("id", ""))
 			for prefix in ["crop_", "seed_"]:
-				var key := prefix + crop_id
+				var key: String = String(prefix) + crop_id
 				if not crop_id.is_empty() and not ids.has(key):
 					ids.append(key)
 	var im := new_img(T * 8, T * 5)
