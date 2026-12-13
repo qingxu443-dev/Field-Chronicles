@@ -121,6 +121,7 @@ static func _build_highlights(events: Array, day_index: int) -> Array:
 		candidates.append({
 			"event_id": event_id,
 			"message_key": message_key,
+			"display_text": String(event.get("display_text", "")),
 			"params": (event.get("params", {}) as Dictionary).duplicate(true) if event.get("params", {}) is Dictionary else {},
 			"priority": int(event.get("priority", 0)),
 			"selection_key": hash("%d:%s" % [day_index, event_id]),
