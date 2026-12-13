@@ -91,11 +91,11 @@ The board displays the generated preview atlases at nearest-neighbor scaling. It
 
 ## P1.2: Building sprite previews (first building vertical slice)\n\nP1.2 adds a second allowlisted generator for transparent, single-object building concept sprites.\n\n- Generator: `tools/art_generation/generators/building_sprite_generator.gd`\n- Recipes: `greenhouse_preview.json`, `cellar_hatch_preview.json`, `porch_preview.json` under `tools/art_generation/recipes/`\n- Supported types: `greenhouse`, `cellar_hatch`, `porch`\n- Output: 128×96 RGBA PNGs under `res://artgen_preview/buildings/`, each with a manifest and checksum.\n\nRun each recipe explicitly:\n\n```sh\ngodot --headless --path . -s tools/art_generation/artgen_runner.gd -- --recipe res://tools/art_generation/recipes/greenhouse_preview.json\ngodot --headless --path . -s tools/art_generation/artgen_runner.gd -- --recipe res://tools/art_generation/recipes/cellar_hatch_preview.json\ngodot --headless --path . -s tools/art_generation/artgen_runner.gd -- --recipe res://tools/art_generation/recipes/porch_preview.json\n```\n\nThese are intentionally isolated concept previews. They do not yet conform to a verified production building atlas, collision footprint, anchor, animation, or runtime scene contract, and must not replace `art/` assets.\n\n## Existing limitations and next stages
 
-1. P1.2: typed profile model, shared palette/scale accessors, and schema migration policy.
-2. P1.3: formal generator registry interface, shared output validator, and machine-readable generation report.
-3. P1.4: interactive visual comparison board for preview vs current production atlases.
-4. P1.5: additional generators for buildings, facilities, crops, furniture and UI assets.
-5. P1.6: Windows/Linux CI plus a documented manual visual acceptance process.
+1. P1.3: typed profile model, shared palette/scale accessors, and schema migration policy.
+2. P1.4: formal generator registry interface, shared output validator, and machine-readable generation report.
+3. P1.5: interactive visual comparison board for preview vs current production atlases.
+4. P1.6: additional facility, crop, furniture and UI generators after their runtime asset contracts are inspected.
+5. P1.7: Windows/Linux CI plus a documented manual visual acceptance process.
 6. P2: optional external AI image generation adapter. External model output must be treated as an untrusted source image, validated and normalized before entering the game's asset pipeline.
 
 ## Acceptance boundaries
