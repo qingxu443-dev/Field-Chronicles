@@ -690,5 +690,22 @@
     },
     "save_policy": "instance",
     "performance_class": "water"
-  }
+  },
+    {
+        "id": "mill",
+        "name": "磨坊",
+        "category": "production",
+        "rotation_policy": "free",
+        "max_instances": 0,
+        "sprite": "res://art/water_placeholders/windmill_placeholder.png",
+        "size": [2, 2],
+        "interact": "open_mill",
+        "prompt": "打开磨坊（加工谷物）",
+        "build_cost": {"plank": 4, "timber": 8, "stone": 4},
+        "capabilities": ["processing"],
+        "default_enabled": true,
+        "save_policy": "instance",
+        "simulation_profile": {"batch": true, "interval_minutes": 10, "module": "none", "priority": 9, "sleepable": true, "update": "event"},
+        "_note": "P3 磨坊垂直切片：贴图暂用风车占位；生产本体由 ProductionManager 负责，设施只提供实例与入口"
+    }
 ]

@@ -40,6 +40,22 @@ func _ready() -> void:
 			hud.call("set_touch_mode", true)
 	if OS.get_cmdline_user_args().has("--demo") or OS.get_cmdline_args().has("--demo"):
 		_setup_demo()
+	if _has_arg("--ui-mill"):
+		# 本机 GUI 验收：放一台磨坊、塞点小麦，然后打开磨坊面板截图
+		await get_tree().create_timer(0.8).timeout
+		var mill_res := {"ok": false, "message": "找不到空地"}
+		for py in range(WorldManager.MAP_H):
+			for px in range(WorldManager.MAP_W):
+				if bool(BuildingManager.can_place_building("mill", Vector2i(px, py)).get("ok", false)):
+					mill_res = BuildingManager.place_facility("mill", Vector2i(px, py))
+					break
+			if bool(mill_res.get("ok", false)):
+				break
+		if bool(mill_res.get("ok", false)):
+			InventoryManager.add_to("warehouse", "crop_wheat", 10)
+			hud.call("open_mill", String(mill_res.get("instance_id", "")))
+		else:
+			GameManager.notify(String(mill_res.get("message", "磨坊放置失败")))
 	if _has_arg("--ui-market") or OS.get_environment("FC_UI_MARKET") == "1":
 		# 本机 GUI 验收：等读档与 HUD 初始化结束后打开行情面板，再截图/人工操作
 		await get_tree().create_timer(0.8).timeout

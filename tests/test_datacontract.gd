@@ -20,10 +20,11 @@ const ITEM_FILES := [
 	"res://data/crafting_recipes.json",
 	"res://data/construction_projects.json",
 	"res://data/market.json",
+	"res://data/processing_recipes.json",
 ]
 ## 建筑/设施上所有已实现的交互动作，新增动作必须同步登记
 const KNOWN_INTERACTIONS := [
-	"enter", "open_seed_drill", "open_tank", "operate_pump", "rotate_sprinkler", "toggle_valve",
+	"enter", "open_seed_drill", "open_tank", "operate_pump", "rotate_sprinkler", "toggle_valve", "open_mill",
 ]
 
 
@@ -35,6 +36,7 @@ func _ready() -> void:
 	_test_building_contract()
 	_test_container_contract()
 	_test_recipe_contract()
+	_test_processing_contract()
 	_test_project_contract()
 	_test_market_contract()
 	_test_time_entry_point()
@@ -68,7 +70,7 @@ func _test_files_parse() -> void:
 	for p in ITEM_FILES:
 		if _load(p) == null:
 			bad.append(p)
-	_check("9 份数据 JSON 全部可解析", bad.is_empty(), str(bad))
+	_check("10 份数据 JSON 全部可解析", bad.is_empty(), str(bad))
 
 
 # ---------------------------------------------------------------- 作物
@@ -152,7 +154,7 @@ func _test_building_contract() -> void:
 				problems.append("%s 端口方向非法" % bid)
 			ports_needed.append(bid)
 	_check("建筑/设施 id 无重复", ids.size() == _unique(ids).size(), str(ids))
-	_check("15 个建筑尺寸合法、交互动作全部已登记", problems.is_empty(), str(problems))
+	_check("16 个建筑尺寸合法、交互动作全部已登记", problems.is_empty(), str(problems))
 	_check("7 个带端口的设施端口定义完整", _unique(ports_needed).size() == 7, str(_unique(ports_needed)))
 
 
@@ -212,6 +214,29 @@ func _test_recipe_contract() -> void:
 			cproblems.append("%s 产物 %s 未登记" % [rid, String(out.get("item", ""))])
 	_check("工坊配方 id 无重复", cids.size() == _unique(cids).size(), str(cids))
 	_check("7 道工坊配方材料/产物合法", cids.size() == 7 and cproblems.is_empty(), str(cproblems))
+
+
+# ---------------------------------------------------------------- 加工配方（P3）
+func _test_processing_contract() -> void:
+	var d: Dictionary = _load("res://data/processing_recipes.json")
+	var problems: Array = []
+	var facilities: Array = []
+	for r in d.get("recipes", []):
+		var rid := String(r.get("id", ""))
+		facilities.append(String(r.get("facility", "")))
+		for inp in r.get("inputs", []):
+			if InventoryManager.get_def(String(inp.get("item", ""))).is_empty():
+				problems.append("%s 输入 %s 未登记" % [rid, String(inp.get("item", ""))])
+		for o in r.get("outputs", []):
+			if InventoryManager.get_def(String(o.get("item", ""))).is_empty():
+				problems.append("%s 产物 %s 未登记" % [rid, String(o.get("item", ""))])
+		if int(r.get("minutes", 0)) <= 0:
+			problems.append("%s 时长非法" % rid)
+		if not BuildingManager.defs.has(String(r.get("facility", ""))):
+			problems.append("%s 设施 %s 未定义" % [rid, String(r.get("facility", ""))])
+	_check("2 条加工配方输入/产物/设施合法", problems.is_empty() and (d.get("recipes", []) as Array).size() == 2, str(problems))
+	var mill: Dictionary = BuildingManager.defs.get("mill", {})
+	_check("磨坊已登记且可交互", String(mill.get("interact", "")) == "open_mill" and mill.has("build_cost"))
 
 
 # ---------------------------------------------------------------- 建造项目
@@ -284,6 +309,7 @@ func _test_save_blocks() -> void:
 	_check("存档含 batches 块", fresh.has("batches"), str(fresh.keys()))
 	_check("存档含 crafting 生产队列", fresh.has("crafting"), str(fresh.get("crafting", {}).keys()))
 	_check("存档含 kitchen 制作队列", fresh.has("kitchen"), str(fresh.get("kitchen", {}).keys()))
+	_check("存档含 production 加工队列", fresh.has("production"), str(fresh.get("production", {}).keys()))
 
 
 # ---------------------------------------------------------------- 工具

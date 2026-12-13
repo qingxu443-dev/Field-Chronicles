@@ -130,6 +130,7 @@ func _test_migration_is_pure() -> void:
 		"%d vs %d" % [int(cal.get("world_minutes_total", -1)), expect])
 	_check("迁移不修改入参", JSON.stringify(v1) == snapshot)
 	_check("补齐容器与批次占位块", m.has("containers") and m.has("batches"))
+	_check("补齐加工生产队列占位块", m.has("production") and (m.get("production", {}) as Dictionary).has("queues"))
 	_check("原档字段全部保留", m.get("economy", {}).get("money", 0) == 999 and m.has("soil") and m.has("buildings"))
 
 

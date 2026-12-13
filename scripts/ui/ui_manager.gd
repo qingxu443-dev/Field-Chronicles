@@ -461,6 +461,12 @@ func set_prompt(text: String) -> void:
 	prompt_label.text = key + text
 
 
+## P3：打开某台磨坊设施面板（面板内容按实例读 ProductionManager 状态）
+func open_mill(instance_id: String) -> void:
+	AudioManager.play_ui("ui.open")
+	panels.open_mill(instance_id)
+
+
 func open_panel(mode: String) -> void:
 	AudioManager.play_ui("ui.open")
 	if mode == "shop" or mode == "market":

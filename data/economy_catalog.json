@@ -417,6 +417,17 @@
             "sellable": true,
             "tradeable": true,
             "enabled": true
+        },
+        "cornmeal": {
+            "name": "玉米粉",
+            "category": "crafted",
+            "source": "processing_recipes.json",
+            "base_buy": 0,
+            "base_sell": 24,
+            "buyable": false,
+            "sellable": true,
+            "tradeable": true,
+            "enabled": true
         }
     }
 }

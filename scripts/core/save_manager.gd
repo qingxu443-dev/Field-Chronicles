@@ -19,7 +19,7 @@ signal saved(slot: int)
 signal deleted(slot: int)
 signal loaded(slot: int)
 
-const SAVE_VERSION := 15
+const SAVE_VERSION := 16
 ## 支持从哪些旧版本迁移（低于此版本一律当 v1 处理）
 const MIN_MIGRATABLE_VERSION := 1
 const SAVE_DIR := "user://saves"
@@ -151,6 +151,8 @@ func _collect() -> Dictionary:
 		# 工坊阶段（W0–W4）：只有等级这一份权威状态，施工记录仍由 construction 块保存
 		"workshop": WorkshopManager.serialize(),
 		"crafting": CraftingManager.serialize(),
+		# P3：加工设施生产队列（磨坊垂直切片）
+		"production": ProductionManager.serialize(),
 		# D16：野外树石的已清理格子（捡走的石头、清掉的树不会重新长出来）
 		"world_objects": WorldObjectManager.serialize(),
 		# D18：工具耐久 / 水壶水量 / 快捷栏种子引用与当前选择（唯一权威状态在各自服务里）
@@ -302,6 +304,8 @@ func _migrate_step(data: Dictionary, from_version: int) -> Dictionary:
 			out = _migrate_13_to_14(out)
 		14:
 			out = _migrate_14_to_15(out)
+		15:
+			out = _migrate_15_to_16(out)
 	return out
 
 
@@ -312,6 +316,16 @@ func _migrate_14_to_15(data: Dictionary) -> Dictionary:
 	if not out.has("workshop"):
 		out["workshop"] = {"version": 1, "level": 0}
 	out["version"] = 15
+	return out
+
+
+## v15 → v16：补 production 块（加工设施生产队列）。老档按「所有设施空闲、无历史产出」初始化，
+## 旧库存与批次一律不动；已完成但仍在面板展示的 recent 允许为空。
+func _migrate_15_to_16(data: Dictionary) -> Dictionary:
+	var out: Dictionary = data.duplicate(true)
+	if not out.has("production"):
+		out["production"] = {"version": 1, "queues": {}, "recent": [], "seq": 0, "tx": {}}
+	out["version"] = 16
 	return out
 
 
@@ -661,7 +675,7 @@ func validate_save_data(data: Dictionary) -> Dictionary:
 			return _res(false, CODE_DATA_INVALID, "资金字段类型错误")
 		if float(eco["money"]) < 0.0 or float(eco["money"]) > 1000000000.0:
 			return _res(false, CODE_DATA_INVALID, "资金数值越界")
-	for optional in ["containers", "room_state", "weather", "kitchen", "batches", "npcs", "journal", "codex", "research", "pets", "market", "environment", "construction", "crafting", "workshop", "world_objects", "tool_states", "hotbar", "water", "facility_operations"]:
+	for optional in ["containers", "room_state", "weather", "kitchen", "batches", "npcs", "journal", "codex", "research", "pets", "market", "environment", "construction", "crafting", "workshop", "production", "world_objects", "tool_states", "hotbar", "water", "facility_operations"]:
 		if data.has(optional) and typeof(data[optional]) != TYPE_DICTIONARY:
 			return _res(false, CODE_DATA_INVALID, "存档数据块类型错误：%s" % optional, {"key": optional})
 	return _res(true, CODE_OK, "")
@@ -728,6 +742,8 @@ func apply_save_data(data: Dictionary) -> Dictionary:
 	WorkshopManager.deserialize(data.get("workshop", {}))
 	ConstructionManager.reconcile()
 	CraftingManager.deserialize(data.get("crafting", {}))
+	# P3：加工生产队列（老档为空队列，不改变已有库存）
+	ProductionManager.deserialize(data.get("production", {}))
 	# D18：工具状态与快捷栏（必须在 InventoryManager 之后，种子引用要按真实背包校验）
 	ToolStateService.deserialize(data.get("tool_states", {}))
 	HotbarService.deserialize(data.get("hotbar", {}))

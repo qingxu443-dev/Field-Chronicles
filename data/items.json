@@ -82,7 +82,14 @@
             "price": 48,
             "type": "crafted",
             "desc": "草莓慢熬成的果酱，保存期长，适合出售。"
-        }
+        },
+            {
+                "id": "cornmeal",
+                "name": "玉米粉",
+                "icon": 4,
+                "price": 22,
+                "desc": "粗磨的玉米粉，煮粥或做饼都用得上。"
+            }
     ],
     "furniture": [
         {

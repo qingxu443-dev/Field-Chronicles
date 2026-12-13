@@ -1,0 +1,44 @@
+{
+    "version": 1,
+    "note": "P3 磨坊垂直切片；只使用已注册物品（crop_wheat/crop_corn/flour/cornmeal），不虚构辅料",
+    "recipes": [
+        {
+            "id": "mill_wheat_flour",
+            "name": "小麦磨粉",
+            "facility": "mill",
+            "minutes": 120,
+            "inputs": [
+                {
+                    "item": "crop_wheat",
+                    "need": 5
+                }
+            ],
+            "outputs": [
+                {
+                    "item": "flour",
+                    "n": 4
+                }
+            ],
+            "desc": "小麦过磨，出粉四袋；数量差是工艺损耗（麸皮暂未注册，不生成隐藏物品）。"
+        },
+        {
+            "id": "mill_corn_meal",
+            "name": "玉米粗磨",
+            "facility": "mill",
+            "minutes": 100,
+            "inputs": [
+                {
+                    "item": "crop_corn",
+                    "need": 5
+                }
+            ],
+            "outputs": [
+                {
+                    "item": "cornmeal",
+                    "n": 4
+                }
+            ],
+            "desc": "玉米粗磨成玉米粉，供后续食品链；同样不产出未注册副产物。"
+        }
+    ]
+}

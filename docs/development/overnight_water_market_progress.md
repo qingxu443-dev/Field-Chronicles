@@ -413,3 +413,14 @@
 - 手机端二次确认：订单面板“接下”改为两步——第一次点进入确认态（按钮变“确认接下”），第二次点同一条才真正接单；换面板/重开面板自动清掉确认态，避免误触与残留。
 - 订单与批次品质联动（高品质加价）本轮**未做**：需要先定品质档位与价格系数口径，留给 P3 与加工品质一起定，避免现在拍一个数再返工。
 - 回归（0 失败）：market 142（新增 17 条：上限 12 条 + 过期幂等 5 条）、runner 173、ui_smoke 93、save_safety 80；桌面 1600×720 实拍行情面板正常，未出 APK。
+
+## 第十七阶段：P3 加工生产内核（磨坊垂直切片，2026-12-13）
+
+按《农场食品加工产业链规格》§16 的顺序「统一生产内核 → 单设施垂直切片」落地了磨坊，不铺开果酱/干燥：
+
+- 新服务 `ProductionManager`：配方校验、入队即原子扣料（只查仓库）、任务队列上限 5、`QUEUED→RUNNING→DELIVERED` 状态、按 `TimeManager.minute_advanced` 逐分钟推进、完成直接入仓、取消未开工任务退料、`tx` 幂等。
+- 数据：`mill` 设施（2×2，`open_mill`）、`processing_recipes.json` 两道谷物配方、新物品 `cornmeal` 及经济目录条目。
+- 存档 v15 → v16：补 `production` 块（空队列初始化，不动旧库存）；契约文档与契约测试同步。
+- 交互：玩家对磨坊按 E 打开面板；面板显示配方材料够不够、单批耗时、队列、最近产出；玉米粉不足时按钮置灰。
+- 明确没做：输出槽容量与阻塞、品质数值继承、副产品、能源/用水/维护费、多生产槽与升级。
+- 验收 0 失败：production 47、contract 38、migration 36、save_transfer 34、facility_registry 36、facility_placement 51、kitchen 55、workshop_station 30、facility_network 24、batch_time 19、batches 65、market 142、save_safety 80、ui_smoke 93、runner 173；桌面实拍 `docs/development/screenshots/mill_panel.png`。
