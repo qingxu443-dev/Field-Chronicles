@@ -48,7 +48,7 @@ func _source() -> Dictionary:
 		"events": [
 			{"day_index": 4, "event_id": "e1", "message_key": "report.harvest_first", "priority": 5, "params": {"item": "tomato"}},
 			{"day_index": 4, "event_id": "e1", "message_key": "report.duplicate", "priority": 99},
-			{"day_index": 4, "event_id": "e2", "message_key": "report.order_progress", "priority": 8},
+			{"day_index": 4, "event_id": "e2", "message_key": "report.order_progress", "display_text": "交付订单：河湾磨坊", "priority": 8},
 			{"day_index": 4, "event_id": "e3", "message_key": "report.weather", "priority": 2},
 			{"day_index": 4, "event_id": "e4", "message_key": "report.market", "priority": 1},
 			{"day_index": 3, "event_id": "old", "message_key": "report.old", "priority": 100},
