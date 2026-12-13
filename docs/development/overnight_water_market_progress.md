@@ -195,5 +195,5 @@
 | 经济模拟/压力 | `test_economy_simulation` 12/0 | 自动化通过 |
 | 全量逻辑回归 | 38 套 / 0 失败 | 自动化通过 |
 | Windows 本地 GUI | 工具通道异常，未执行 | 待实机验收 |
-| Windows CI headless | run 49060603679：boot + 5 套件 111/0 | 通过 |
+| Windows CI headless | run 49061091980（27e469c）：boot + 全量 Linux/Windows 均通过；Windows 5 核心套件 111/0 | 通过 |
 | Android 实机 | 无 SDK/设备 | 待实机验收 |
