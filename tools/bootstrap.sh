@@ -35,6 +35,24 @@ fi
 echo "[bootstrap] Godot: $GODOT_BIN"
 mkdir -p art
 
+# First editor scan builds Godot's global class cache (.godot/global_script_class_cache.cfg).
+# GDScript tools invoked with -s may load autoloads before that cache exists on a clean clone.
+echo "[bootstrap] 0/2 首次项目扫描（建立全局脚本类缓存）..."
+PREFLIGHT_LOG="$(mktemp)"
+if ! "$GODOT_BIN" --headless --editor --path "$ROOT" --quit >"$PREFLIGHT_LOG" 2>&1; then
+  cat "$PREFLIGHT_LOG"
+  rm -f "$PREFLIGHT_LOG"
+  echo "[bootstrap] 首次项目扫描失败" >&2
+  exit 1
+fi
+cat "$PREFLIGHT_LOG"
+if grep -qE 'SCRIPT ERROR|Parse Error|Failed to load' "$PREFLIGHT_LOG"; then
+  rm -f "$PREFLIGHT_LOG"
+  echo "[bootstrap] 首次项目扫描出现脚本/解析/加载错误" >&2
+  exit 1
+fi
+rm -f "$PREFLIGHT_LOG"
+
 if [ -d assets/packs ]; then
   echo "[bootstrap] 1/2 打包正式素材（assets/packs 已就位）..."
   "$GODOT_BIN" --headless --path "$ROOT" -s tools/pack_assets.gd
