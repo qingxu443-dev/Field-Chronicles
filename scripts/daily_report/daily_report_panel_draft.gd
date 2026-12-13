@@ -328,6 +328,7 @@ func _transaction_lines(raw: Variant) -> Array:
 
 
 func _money(amount: int) -> String:
+	var sign := "-" if amount < 0 else ""
 	var value := absi(amount)
 	var crowns := int(value / 100)
 	var leaves := value % 100
