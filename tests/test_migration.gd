@@ -309,3 +309,28 @@ func _test_day_settled_barrier() -> void:
 	_check("两个结算事件使用相同的新游戏日",
 		events.size() == 2 and int(events[0].day_index) == 1 and int(events[1].day_index) == 1,
 		str(events))
+
+	# 再验证 Autoload 日报管理器确实订阅该屏障并冻结当日快照。
+	var old_world: Node2D = GameManager.world
+	var old_player: Node2D = GameManager.player
+	var old_time: Dictionary = TimeManager.serialize()
+	var dummy_world := Node2D.new()
+	var dummy_player := Node2D.new()
+	GameManager.world = dummy_world
+	GameManager.player = dummy_player
+	DailyReportManager.reset_new_game()
+	TimeManager.day_index = 2
+	TimeManager.world_minutes_total = 2880
+	TimeManager.day_settled.emit(2)
+	var pending_block: Dictionary = DailyReportManager.serialize()
+	var pending_jobs: Array = pending_block.get("pending_jobs", [])
+	_check("日报管理器订阅 day_settled 并冻结上一游戏日", pending_jobs.size() == 1 and int(pending_jobs[0].get("day_index", -1)) == 1)
+	if pending_jobs.size() == 1:
+		var frozen: Dictionary = pending_jobs[0].get("snapshots", {})
+		_check("结算时快照包含账本日记市场和订单数据", frozen.has("ledger_entries") and frozen.has("journal_entries") and frozen.has("market_trade_entries") and frozen.has("quote_history_entries") and frozen.has("order_views"))
+	DailyReportManager.reset_new_game()
+	GameManager.world = old_world
+	GameManager.player = old_player
+	dummy_world.free()
+	dummy_player.free()
+	TimeManager.deserialize(old_time)
