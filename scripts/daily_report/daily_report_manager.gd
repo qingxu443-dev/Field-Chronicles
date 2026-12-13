@@ -296,7 +296,7 @@ func restore(payload: Variant, current_day_index: int = 0) -> Dictionary:
 		return {"ok": false, "reason": String(decoded.get("reason", "daily_report_restore_failed"))}
 	_history = _copy_dicts(decoded.get("history", []))
 	_last_generated_day_index = int(decoded.get("last_generated_day_index", -1))
-	if _history.is_empty() and _last_generated_day_index < 0 and current_day_index > 0:
+	if _history.is_empty() and _last_generated_day_index < 0 and current_day_index > 0 and (not pending is Array or pending.is_empty()):
 		# 旧存档没有日报数据：从当前已结束的前一日建立水位，不伪造历史报告。
 		_last_generated_day_index = current_day_index - 1
 	_pending_jobs = []
