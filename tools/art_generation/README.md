@@ -106,6 +106,17 @@ godot --headless --path . -s tests/test_artgen_config.gd
 godot --headless --path . -s tests/test_artgen_runner.gd
 ```
 
+## P1.4: Registry, output validation and run reports
+
+P1.4 formalizes the generator execution contract.
+
+- Registry: `tools/art_generation/core/artgen_generator_registry.gd` is the only generator allowlist and dispatch point. Each entry declares its ID, version, script and description.
+- Shared validator: `tools/art_generation/core/artgen_output_validator.gd` verifies output paths, recipe-declared filenames, file existence, PNG readability, dimensions and MD5 checksums before the runner returns success.
+- Machine report: `tools/art_generation/core/artgen_run_report.gd` writes `res://artgen_preview/reports/<recipe_id>_report.json`, including status, recipe/generator/profile versions, seed, duration, errors and output metadata.
+- Runner: `artgen_runner.gd` delegates to the registry, validates outputs and writes the report. Unknown generator IDs and mismatched generator versions are rejected.
+
+Every successful run now requires all declared outputs to pass the shared validator. Failed generation attempts also write a report when the recipe and profile were loaded successfully.
+
 ## Existing limitations and next stages
 
 1. P1.4: formal generator registry interface, shared output validator, and machine-readable generation report.
