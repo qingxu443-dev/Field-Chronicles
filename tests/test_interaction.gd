@@ -73,7 +73,7 @@ func _money() -> int:
 
 # ---------------------------------------------------------------- I1
 func _test_registry() -> void:
-	print("[I1] 37 个交互目标注册表")
+	print("[I1] 38 个交互目标注册表")
 	var rows := InteractionRouter.matrix()
 	var ids := InteractionRouter.action_ids()
 	var configs := 0
@@ -83,7 +83,7 @@ func _test_registry() -> void:
 			doors += 1
 		else:
 			configs += 1
-	_check("目标总数 = 37（31 配置 + 6 自动出口）", rows.size() == 37 and configs == 31 and doors == 6, "实际 %d（%d+%d）" % [rows.size(), configs, doors])
+	_check("目标总数 = 38（32 配置 + 6 自动出口）", rows.size() == 38 and configs == 32 and doors == 6, "实际 %d（%d+%d）" % [rows.size(), configs, doors])
 	_check("action_id 无重复", InteractionRouter.duplicate_ids().is_empty(), str(InteractionRouter.duplicate_ids()))
 	_check("action_id 列表与矩阵等长", ids.size() == rows.size())
 	_check("三间房出口 ID 齐全", InteractionRouter.has("house_door") and InteractionRouter.has("warehouse_door") and InteractionRouter.has("shop_door"))
@@ -96,7 +96,7 @@ func _test_registry() -> void:
 	_check("house 目标数 = 15 配置 + 门（D11 两盏灯）", int(per_room["house"]) == 16, str(per_room["house"]))
 	_check("warehouse 目标数 = 4 配置 + 门", int(per_room["warehouse"]) == 5, str(per_room["warehouse"]))
 	_check("shop 目标数 = 7 配置 + 门", int(per_room["shop"]) == 8, str(per_room["shop"]))
-	_check("workshop 目标数 = 3 配置 + 门（D12 图纸/木工台/材料架）", int(per_room["workshop"]) == 4, str(per_room["workshop"]))
+	_check("workshop 目标数 = 4 配置 + 门（图纸/木工台/材料架/管理站）", int(per_room["workshop"]) == 5, str(per_room["workshop"]))
 	_check("工匠对话目标按日程现算", not InteractionRouter.definition("artisan_talk").is_empty())
 	_check("storage 目标数 = 1 配置 + 门", int(per_room["storage"]) == 2, str(per_room["storage"]))
 	_check("workroom 目标数 = 1 配置 + 门", int(per_room["workroom"]) == 2, str(per_room["workroom"]))
@@ -125,7 +125,7 @@ func _test_types() -> void:
 			narrative += 1
 	_check("所有 action_type 都在白名单", bad_type == 0, "越界 %d" % bad_type)
 	_check("所有目标都有合法分类", bad_cat == 0, "非法 %d" % bad_cat)
-	_check("功能类 34 个 / 叙事类 3 个（D12 图纸/木工台/材料架/工匠入库）", functional == 34 and narrative == 3, "%d/%d" % [functional, narrative])
+	_check("功能类 35 个 / 叙事类 3 个（图纸/木工台/材料架/管理站/工匠入库）", functional == 35 and narrative == 3, "%d/%d" % [functional, narrative])
 	var exit_cat := true
 	for r in ROOMS:
 		var d := InteractionRouter.definition("%s_door" % String(r))

@@ -155,6 +155,7 @@ func _build() -> void:
 		"settings": _build_settings()
 		"save": _build_save()
 		"facility": _build_facility()
+		"workshop_station": _build_workshop_station()
 		"dialogue": _build_dialogue()
 
 
@@ -1139,6 +1140,101 @@ func _build_facility() -> void:
 		v.add_child(_facility_instance_row(inst))
 	if not any:
 		v.add_child(_hint("当前没有可管理的水利设施。"))
+
+
+func _build_workshop_station() -> void:
+	title.text = "工坊管理站 · 设施台账"
+	var v := _make_scroll()
+	v.add_child(_hint("管理站在工坊规划桌旁：这里统一查看设施状态、位置、网络、产能与统计，并可停用/启用或检修。"))
+	var st := FacilityAdmin.stats()
+	v.add_child(_section("总览"))
+	v.add_child(_hint("设施 %d 台 · 运行 %d · 停用 %d · 故障 %d · 水网 %d 组" % [
+		int(st.get("total", 0)), int((st.get("by_state", {}) as Dictionary).get("active", 0)),
+		int((st.get("by_state", {}) as Dictionary).get("disabled", 0)),
+		int((st.get("by_state", {}) as Dictionary).get("faulted", 0)),
+		int(st.get("networks", 0))]))
+	v.add_child(_hint("储水 %.2f / %.2f WU · 加工队列 %d%s · 营业商户 %d" % [
+		float(st.get("water_stored_mwu", 0)) / 1000.0,
+		float(st.get("water_capacity_mwu", 0)) / 1000.0,
+		int(st.get("crafting_queue", 0)),
+		"（加工中）" if bool(st.get("crafting_busy", false)) else "",
+		int(st.get("market_open_shops", 0))]))
+	var rows := FacilityAdmin.rows()
+	if rows.is_empty():
+		v.add_child(_hint("还没有已放置的设施。先在地图或工坊里建造设施。"))
+		return
+	var order := ["building", "infrastructure", "production", "storage", "other"]
+	for cat in order:
+		var group: Array = []
+		for raw in rows:
+			if String((raw as Dictionary).get("category", "")) == String(cat):
+				group.append(raw)
+		if group.is_empty():
+			continue
+		v.add_child(_section("%s · %d" % [FacilityAdmin.category_label(String(cat)), group.size()]))
+		for raw in group:
+			v.add_child(_workshop_station_row(raw as Dictionary))
+	var status_counts: Dictionary = st.get("by_state", {})
+	var parts: Array = []
+	for key in status_counts.keys():
+		parts.append("%s %d" % [FacilityAdmin.state_label(String(key)), int(status_counts[key])])
+	if not parts.is_empty():
+		v.add_child(_hint("状态统计：" + " · ".join(parts)))
+
+
+func _workshop_station_row(r: Dictionary) -> Control:
+	var def: Dictionary = BuildingManager.defs.get(String(r.get("definition_id", "")), {})
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	var icon := TextureRect.new()
+	var tex := load(String(def.get("sprite", "")))
+	if tex != null:
+		icon.texture = tex
+	icon.custom_minimum_size = Vector2(34, 34)
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	row.add_child(icon)
+	var info := VBoxContainer.new()
+	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	info.add_theme_constant_override("separation", 1)
+	row.add_child(info)
+	var cell: Array = r.get("cell", [0, 0])
+	info.add_child(_label("%s · %s · (%d,%d) 朝向 %d" % [
+		String(r.get("name", "")), String(r.get("state_label", "")),
+		int(cell[0]), int(cell[1]), int(r.get("orientation", 0))], 16))
+	var detail := String(r.get("detail", ""))
+	var nid := String(r.get("network_id", ""))
+	if nid != "":
+		detail = "%s · 网络 %s" % [detail, _short_network(nid)]
+	if detail.strip_edges() != "":
+		info.add_child(_hint(detail))
+	if int(r.get("maintenance_count", 0)) > 0:
+		info.add_child(_hint("检修 %d 次 · 最近第 %d 天" % [
+			int(r.get("maintenance_count", 0)), int(r.get("last_maintenance_day", -1))]))
+	var iid := String(r.get("instance_id", ""))
+	var state := String(r.get("state", ""))
+	if state == "faulted" or state == "unavailable":
+		var rep := _btn("检修")
+		rep.pressed.connect(_on_repair_facility.bind(iid))
+		row.add_child(rep)
+	else:
+		var enabled := state != "disabled"
+		var tg := _btn("停用" if enabled else "启用")
+		tg.pressed.connect(_on_toggle_facility_enabled.bind(iid, enabled))
+		row.add_child(tg)
+	return row
+
+
+func _on_toggle_facility_enabled(instance_id: String, currently_enabled: bool) -> void:
+	var r := FacilityAdmin.set_enabled(instance_id, not currently_enabled)
+	GameManager.notify(String(r.get("message", "状态切换失败")))
+	_rebuild()
+
+
+func _on_repair_facility(instance_id: String) -> void:
+	var r := FacilityAdmin.repair(instance_id)
+	GameManager.notify(String(r.get("message", "检修失败")))
+	_rebuild()
 
 
 func _water_network_groups() -> Dictionary:

@@ -23,12 +23,21 @@ func _ready() -> void:
 	_check("工具栏有槽位", toolbar.get_child_count() >= 4, "children=%d" % toolbar.get_child_count())
 
 	var panels: Control = hud.get("panels")
-	for mode in ["inventory", "warehouse", "shop", "market", "expand", "codex", "journal", "research", "pet", "kitchen", "pause", "settings", "save"]:
+	for mode in ["inventory", "warehouse", "shop", "market", "expand", "codex", "journal", "research", "pet", "kitchen", "pause", "settings", "save", "facility", "workshop_station"]:
 		hud.call("open_panel", mode)
 		await get_tree().process_frame
 		_check("面板可打开: %s" % mode, panels.visible)
 		panels.call("close")
 		await get_tree().process_frame
+
+	hud.call("open_panel", "workshop_station")
+	await get_tree().process_frame
+	var station_text := _all_text(panels.get("body"))
+	_check("管理站标题", String(panels.get("title").text).contains("设施台账"), String(panels.get("title").text))
+	_check("管理站显示总览", station_text.contains("总览"), station_text.substr(0, 160))
+	_check("管理站显示设施分组", station_text.contains("建筑") or station_text.contains("水利与基础设施"), station_text.substr(0, 240))
+	panels.call("close")
+	await get_tree().process_frame
 
 	# 设置中心：分类可切换、控件接真实设置、辅助设置即时生效
 	hud.call("open_panel", "settings")

@@ -1245,7 +1245,11 @@
         "cell": [
           5,
           5
-        ]
+        ],
+        "action_type": "facility_station",
+        "action_id": "workshop_facility_station",
+        "prompt": "查看设施台账",
+        "text": "桌面摊着设施台账：水网、建筑、产能与故障都记在同一页。"
       },
       {
         "name": "chair_wood",

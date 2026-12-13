@@ -86,6 +86,13 @@ const TYPE_DEFS := {
 		"ok": "翻开了扩建图纸",
 		"fail": "图纸现在翻不开",
 	},
+	"facility_station": {
+		"category": "functional",
+		"business": "工坊管理站：统一查看设施状态、位置、网络、产能与统计（W-9）",
+		"save": "buildings",
+		"ok": "翻开了设施台账",
+		"fail": "台账现在翻不开",
+	},
 	"crafting": {
 		"category": "functional",
 		"business": "打开工坊木工台：选配方、看加工队列、取走成品（D12）",
@@ -475,6 +482,8 @@ func _service_of(action_type: String) -> String:
 			return "InteriorEnvironment（灯具光效，不耗燃料）"
 		"deed_archive":
 			return "ConstructionManager（施工订单 / 工期推进）"
+		"facility_station":
+			return "FacilityAdmin + BuildingManager（设施台账 / 状态 / 统计）"
 		"crafting":
 			return "CraftingManager（配方队列 / 木工台）"
 		"journal":
@@ -742,6 +751,9 @@ func _dispatch(d: Dictionary, ctx: Dictionary) -> Dictionary:
 			return _ok(d)
 		"deed_archive":
 			_open_panel("expand")
+			return _ok(d)
+		"facility_station":
+			_open_panel("workshop_station")
 			return _ok(d)
 		"crafting":
 			_open_panel("craft")
