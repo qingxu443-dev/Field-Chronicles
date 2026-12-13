@@ -131,6 +131,9 @@ func _test_migration_is_pure() -> void:
 	_check("迁移不修改入参", JSON.stringify(v1) == snapshot)
 	_check("补齐容器与批次占位块", m.has("containers") and m.has("batches"))
 	_check("原档字段全部保留", m.get("economy", {}).get("money", 0) == 999 and m.has("soil") and m.has("buildings"))
+	var reports: Dictionary = m.get("daily_reports", {})
+	_check("旧档迁移补齐日报存档块", reports.has("storage_version") and reports.has("pending_jobs"))
+	_check("旧档不伪造过去日报", reports.get("reports", []).is_empty() and int(reports.get("last_generated_day_index", -1)) == 2)
 
 
 # ---------------------------------------------------------------- 2. 读档即迁移并写回
