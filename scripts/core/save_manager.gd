@@ -77,6 +77,8 @@ func _on_day_started(_day_index: int) -> void:
 
 
 func _save_day_autosave() -> void:
+	if not _day_autosave_queued:
+		return
 	_day_autosave_queued = false
 	if GameManager.world != null and GameManager.player != null:
 		save_game(0, true)
@@ -433,7 +435,10 @@ func delete_slot(slot: int) -> Dictionary:
 func save_game(slot: int, silent: bool = false) -> Dictionary:
 	if not _is_valid_slot(slot):
 		return _res(false, CODE_INVALID_SLOT, "存档槽位不合法（%d）" % slot, {"slot": slot})
-	return _write_slot(slot, _collect(), silent)
+	var result := _write_slot(slot, _collect(), silent)
+	if slot == 0 and bool(result.get("ok", false)):
+		_day_autosave_queued = false
+	return result
 
 
 ## 日报事务专用：将候选日报历史与待处理队列写入自动存档槽。
@@ -446,7 +451,10 @@ func save_daily_report_payload(payload: Dictionary) -> Dictionary:
 		return _res(false, CODE_DATA_INVALID, "日报存档块结构无效")
 	var data := _collect()
 	data["daily_reports"] = payload.duplicate(true)
-	return _write_slot(0, data, true)
+	var result := _write_slot(0, data, true)
+	if bool(result.get("ok", false)):
+		_day_autosave_queued = false
+	return result
 
 
 ## 供导入/迁移使用：把已解码校验的数据写到指定槽位（保留事务备份与回滚）
