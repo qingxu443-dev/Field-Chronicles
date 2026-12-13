@@ -56,6 +56,12 @@ func _snapshots() -> Dictionary:
 		"order_views": [
 			{"id": "order_wheat", "title": "River Mill", "status": "IN_PROGRESS", "delivered": 4, "need": 10, "remaining": 6, "deadline_day": 10, "days_left": 2, "reward_paid": 60},
 		],
+		"source_quality": {
+			"ledger_entries": {"status": "complete", "count": 3},
+			"journal_entries": {"status": "complete", "count": 4},
+			"market_trade_entries": {"status": "complete", "count": 2},
+			"quote_history_entries": {"status": "complete", "count": 4},
+		},
 	}
 
 
