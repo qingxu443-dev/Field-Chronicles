@@ -569,10 +569,13 @@ func _test_time_semantics() -> void:
 	_check("切倍速会请求刷新 HUD", clock_hits[0] > c0, "%d → %d" % [c0, clock_hits[0]])
 	_check("切倍速不推进累计世界分钟", TimeManager.get_world_minutes_total() == w0)
 	_check("切倍速不发 minute_advanced", minute_hits[0] == 0, "实际 %d" % minute_hits[0])
-	# 4x 之后必须能回到 1x（手机上只有一个倍速按钮，卡在 4x 就没法降速了）
-	TimeManager.set_speed(3)
+	# 速度档只保留 暂停/1x/2x：2x 之后回到暂停，暂停再切回 1x（4x 已删除）
+	TimeManager.set_speed(2)
 	TimeManager.cycle_speed()
-	_check("4x 再切回到 1x", TimeManager.speed_index == 1, "index=%d" % TimeManager.speed_index)
+	_check("2x 之后切回暂停", TimeManager.speed_index == 0, "index=%d" % TimeManager.speed_index)
+	TimeManager.cycle_speed()
+	_check("暂停之后切回 1x", TimeManager.speed_index == 1, "index=%d" % TimeManager.speed_index)
+	_check("速度档只有三档", TimeManager.SPEED_VALUES.size() == 3 and TimeManager.SPEED_NAMES.size() == 3)
 	TimeManager.set_speed(1)
 
 	# 2. 推进 N 分钟只结算 N 分钟；非法推进不产生事件

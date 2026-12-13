@@ -381,7 +381,7 @@
 - 触屏点击落点：`InputManager` 触摸按下先 `player.aim_at_mouse()`，点哪格结算哪格、角色同向转身；够不到的格子只提示“太远了”，不会偷偷改成结算面前那格；瞄准 3 秒内按“用”仍沿用。
 - 雨效：`weather_visual._view_size()` 从“像素当世界单位”改为按 `canvas_transform` 换算（手机 2800×1260 画布拉伸 2.2 倍时雨幕原本铺到屏幕外），并按视野面积放大粒子数 1–2.6 倍。
 - 手机入口：左上角新增 `菜单`（暂停面板：存档/设置/倍速/退出）与 `地图`。
-- 倍速：`cycle_speed()` 在 4x 上 `clamp` 卡死，改为 1x→2x→4x→1x 循环。
+- 倍速：`cycle_speed()` 在 4x 上 `clamp` 卡死；按 2026-12-13 决策删除 4x，档位改为 暂停/1x/2x，循环 暂停→1x→2x→暂停。
 - 顺带：摇杆 0.16 死区；面板列表支持按住拖动滚动。
 - 回归（0 失败）：runner 158、ui_smoke 93、interaction 82、tools 85、weather 71、room_state 85、d6 19、facility_placement 51、settings 59、environment 81。
 - APK 0.7.0（versionCode 70）。

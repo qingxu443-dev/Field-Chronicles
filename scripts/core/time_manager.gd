@@ -17,8 +17,9 @@ const SEASON_NAMES := ["春", "夏", "秋", "冬"]
 const START_CLOCK := 360  # 06:00
 const SIM_STEP := 10      # 每 10 游戏分钟做一次农业模拟
 const SECONDS_PER_MINUTE := 0.45
-const SPEED_VALUES := [0.0, 1.0, 2.0, 4.0]
-const SPEED_NAMES := ["暂停", "1x", "2x", "4x"]
+## 2026-12-13 决策：速度只保留 暂停 / 1x / 2x，4x 删除
+const SPEED_VALUES := [0.0, 1.0, 2.0]
+const SPEED_NAMES := ["暂停", "1x", "2x"]
 
 var total_minutes: int = START_CLOCK
 ## 累计世界分钟：只由 advance_minutes/sleep 真实推进，切换倍速、刷新 HUD、读档都不会改它。
@@ -126,12 +127,8 @@ func set_speed(index: int) -> void:
 
 
 func cycle_speed() -> void:
-	# 速度是 暂停 → 1x → 2x → 4x 的循环，4x 之后要回到 1x（不能停在 4x，
-	# 也不能循环回"暂停"——玩家按一下倍速按钮，本意是"再快一点"，不是停表）
-	if speed_index >= SPEED_VALUES.size() - 1:
-		set_speed(1)
-	else:
-		set_speed(speed_index + 1)
+	# 循环：暂停 → 1x → 2x → 暂停（4x 已按 2026-12-13 决策移除）
+	set_speed((speed_index + 1) % SPEED_VALUES.size())
 
 
 func get_speed_name() -> String:
