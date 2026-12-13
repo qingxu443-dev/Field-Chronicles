@@ -101,6 +101,9 @@ func _bootstrap() -> void:
 	if _has_arg("--facility-ui"):
 		# 调试机位：摆一组水利设施并打开设施面板，用于 UI 截图验收
 		var demo_pump := BuildingManager.force_place_facility("water_pump", Vector2i(2, 8), 0)
+		# 动力截图机位：在泵旁边放一台风车，用来截“自动 + 动力 xx%”的组合状态。
+		if _has_arg("--windmill"):
+			BuildingManager.force_place_facility("windmill", Vector2i(0, 4), 0)
 		BuildingManager.force_place_facility("water_valve", Vector2i(3, 8), 0)
 		BuildingManager.force_place_facility("water_tank", Vector2i(8, 7), 0)
 		BuildingManager.force_place_facility("water_sprinkler", Vector2i(11, 10), 2)
@@ -112,6 +115,8 @@ func _bootstrap() -> void:
 		WaterNetwork.rebuild_dirty_components()
 		# 自动灌溉截图机位：把演示水泵切到自动，面板上就能看到“自动模式”与原因文案。
 		if _has_arg("--auto-pump"):
+			# 先把天气定下来，否则这一 tick 的风力会跟着随机天气漂，截图与断言都对不上。
+			_force_weather_from_args()
 			WaterNetwork.set_pump_auto(demo_pump, true)
 			# 跑一个 tick，让面板显示真实的自动判定结果（开机原因），而不是空白的“未运行”。
 			WaterNetwork.settle_tick({
@@ -317,13 +322,7 @@ func _setup_demo() -> void:
 	if wq != "":
 		SettingsManager.set_value("visual.weather_quality", int(wq), false)
 		SettingsManager.setting_changed.emit("visual.weather_quality", int(wq))
-	var warg := _arg_value("--weather")
-	if warg != "":
-		var table := {"sunny": WeatherManager.Kind.SUNNY, "cloudy": WeatherManager.Kind.CLOUDY,
-			"rain": WeatherManager.Kind.RAIN, "storm": WeatherManager.Kind.STORM}
-		var kind: int = int(table.get(warg, WeatherManager.Kind.SUNNY))
-		WeatherManager.weather = kind
-		WeatherManager.weather_changed.emit()
+	_force_weather_from_args()
 	if _has_arg("--snow"):
 		WeatherManager.weather = WeatherManager.Kind.RAIN
 		WeatherManager.base_temp = -3.0
@@ -405,6 +404,17 @@ func _setup_demo() -> void:
 		_capture_and_quit()
 	if OS.get_cmdline_user_args().has("--fps") or OS.get_cmdline_args().has("--fps"):
 		_report_fps()
+
+
+## 调试：把 --weather=sunny|cloudy|rain|storm 落到 WeatherManager。
+func _force_weather_from_args() -> void:
+	var warg := _arg_value("--weather")
+	if warg == "":
+		return
+	var table := {"sunny": WeatherManager.Kind.SUNNY, "cloudy": WeatherManager.Kind.CLOUDY,
+		"rain": WeatherManager.Kind.RAIN, "storm": WeatherManager.Kind.STORM}
+	WeatherManager.weather = int(table.get(warg, WeatherManager.Kind.SUNNY))
+	WeatherManager.weather_changed.emit()
 
 
 func _enable_touch_later() -> void:

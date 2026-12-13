@@ -334,3 +334,12 @@
 - 水网存档 v2 → v3（`pump_states.<id>.auto`），老档缺字段按手动读入，不会因读档把泵点着。
 - 测试：`test_irrigation_auto` 56/0；water_network 68、water_save 28、water_valve 44、water_diagnostics 47、scheduler_facility 44、facility_durability 28、facility_interaction 25 全 0 失败。
 - 未完成：自动泵不耗油不耗电（动力设施未做）、水源无上限、无按天配额、无自动播种/收获、无 Windows 人工截图、ci.yml 未登记、Android 未验收。详见 `irrigation_auto_v1.md`。
+
+### 2026-12-13 动力设施（第八阶段）
+
+- 新增 `windmill`（风车）与 `water_wheel`（水轮）：2×2，额定 9000 动力/tick、供能半径 4 格；风车随天气（晴 0.35 → 暴 1.15 倍率），水轮恒定 1.0 且必须紧挨水面（`placement_rules.allow_bank` + `require_water_adjacent`）。
+- 水泵 `water.power`：自动模式必须有动力，动力 0 不启动、0–100% 按倍率降速、手动摇泵不吃动力（`manual_ok`）。
+- 动力是纯计算层 `scripts/power/power_sources.gd`，风车/水轮 `module=none` 不进 tick 批处理，也不新增存档字段（水网仍是 v3）。
+- 面板与台账显示「自动：田间缺水 · 动力 35%」；新增截图机位 `--windmill`。
+- 测试：`test_power_sources` 53/0；`test_irrigation_auto` 改为固定雷暴天 + 一台风车后仍 56/0；回归 water_network 68、water_save 28、water_valve 44、water_diagnostics 47、facility_placement 51、facility_durability 28、facility_interaction 25、scheduler_facility 44、interaction 78、environment 81、construction 83、workshop_station 30 全 0 失败。
+- 未完成：没有电网/电缆（只能就近供能）、无燃料成本、水轮不受水文影响、诊断未加“缺动力”类别、无自动播种/收割、无 Windows 桌面点测、ci.yml 未提交、Android 未验收。

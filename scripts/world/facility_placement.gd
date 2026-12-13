@@ -12,7 +12,7 @@ extends Node2D
 ## - Esc / B：取消放置（由 Main 路由）。
 
 const TILE := 32
-const WATER_BUILD_IDS := ["water_pump", "water_tank", "water_sprinkler", "water_pipe", "water_valve"]
+const WATER_BUILD_IDS := ["water_pump", "water_tank", "water_sprinkler", "water_pipe", "water_valve", "windmill", "water_wheel"]
 
 var active: bool = false
 var definition_id: String = ""
@@ -43,7 +43,7 @@ func begin(def_id: String) -> Dictionary:
 	if not BuildingManager.defs.has(def_id):
 		return {"ok": false, "message": "没有这种设施：%s" % def_id}
 	if not WATER_BUILD_IDS.has(def_id):
-		return {"ok": false, "message": "当前只开放水利设施建造"}
+		return {"ok": false, "message": "当前只开放水利与动力设施建造"}
 	definition_id = def_id
 	orientation = 0
 	_preview_key = ""

@@ -241,6 +241,8 @@ func can_place_building(id: String, cell: Vector2i, orientation: int = 0,
 		WorldManager.FARM_RECT.size + Vector2i(FARM_MARGIN * 2, FARM_MARGIN * 2))
 	var placement_rules: Dictionary = (defs[id] as Dictionary).get("placement_rules", {})
 	var allow_farm_edge := bool(placement_rules.get("allow_farm_edge", false))
+	# 水轮一类设施允许落在河岸软土上，普通建筑仍然不行。
+	var allow_bank := bool(placement_rules.get("allow_bank", false))
 	# 管道/洒水器可贴田埂，但不能占实际耕地；普通建筑仍保留一格缓冲。
 	var farm_block := Rect2i(WorldManager.FARM_RECT.position, WorldManager.FARM_RECT.size) if allow_farm_edge else farm
 	if fp.intersects(farm_block):
@@ -256,12 +258,26 @@ func can_place_building(id: String, cell: Vector2i, orientation: int = 0,
 			var c := Vector2i(x, y)
 			if _is_water(c):
 				return {"ok": false, "reason": "这里有水面"}
-			if _is_bank(c):
+			if _is_bank(c) and not allow_bank:
 				return {"ok": false, "reason": "河岸太软，打不了地基"}
 			if _is_path(c):
 				return {"ok": false, "reason": "不能压在道路上"}
 			if _is_forest(c):
 				return {"ok": false, "reason": "林子太密，先清一片地"}
+	# 水轮必须真正挨着水面，否则放上去也只是摆设。
+	if bool(placement_rules.get("require_water_adjacent", false)):
+		var touches := false
+		for x in range(fp.position.x - 1, fp.end.x + 1):
+			for y in range(fp.position.y - 1, fp.end.y + 1):
+				if fp.has_point(Vector2i(x, y)):
+					continue
+				if _is_water(Vector2i(x, y)):
+					touches = true
+					break
+			if touches:
+				break
+		if not touches:
+			return {"ok": false, "reason": "必须紧挨水面才能架水轮"}
 	# 已有设施：普通建筑留一格间距；管道等明确允许贴边的设施只禁止占地重叠。
 	var allow_adjacent := bool((defs[id] as Dictionary).get("placement_rules", {}).get("allow_adjacent", false))
 	for inst in instances:
@@ -447,6 +463,15 @@ func _river_center(y: int) -> int:
 func _is_water(c: Vector2i) -> bool:
 	var cx := _river_center(c.y)
 	return c.x >= cx and c.x <= cx + 3
+
+
+## 只读地形查询：水轮、风车放置提示与测试需要判断某格是不是水面/河岸。
+func is_water_cell(c: Vector2i) -> bool:
+	return _is_water(c)
+
+
+func is_bank_cell(c: Vector2i) -> bool:
+	return _is_bank(c)
 
 
 func _is_bank(c: Vector2i) -> bool:

@@ -19,6 +19,8 @@ extends Node
 signal water_settled(network_id: String, result: Dictionary)
 signal conservation_failed(network_id: String, delta_mwu: int)
 
+const PowerSources := preload("res://scripts/power/power_sources.gd")
+
 const MWU_PER_WU := 1000
 const ROLE_PIPE := "pipe"
 const ROLE_PUMP := "pump"
@@ -37,6 +39,7 @@ const DEFAULT_AUTO_HIGH_RATIO := 0.95
 var tank_states: Dictionary = {}   # instance_id -> {stored_mwu, capacity_mwu, inlet_open, outlet_open}
 var pump_states: Dictionary = {}   # instance_id -> {active, source_id, auto}
 var auto_reasons: Dictionary = {}  # instance_id -> 最近一次自动判定的原因（诊断/UI 只读）
+var power_reasons: Dictionary = {} # instance_id -> 最近一次动力不足的原因（诊断/UI 只读）
 var last_ledgers: Dictionary = {}  # network_id -> result Dictionary
 var load_errors: Array = []
 
@@ -82,6 +85,7 @@ func sync_all() -> void:
 		if not seen.has(String(iid)):
 			pump_states.erase(iid)
 			auto_reasons.erase(String(iid))
+			power_reasons.erase(String(iid))
 	for iid in tank_states.keys():
 		if not seen.has(String(iid)):
 			tank_states.erase(iid)
@@ -99,6 +103,7 @@ func _on_facility_placed(instance_id: String) -> void:
 func _on_facility_removed(instance_id: String) -> void:
 	pump_states.erase(instance_id)
 	auto_reasons.erase(instance_id)
+	power_reasons.erase(instance_id)
 	tank_states.erase(instance_id)
 	_invalidate_cache()
 
@@ -117,6 +122,7 @@ func _on_facilities_reloaded() -> void:
 func _on_facilities_cleared() -> void:
 	pump_states.clear()
 	auto_reasons.clear()
+	power_reasons.clear()
 	tank_states.clear()
 	last_ledgers.clear()
 	_cursors.clear()
@@ -215,6 +221,15 @@ func pump_auto(instance_id: String) -> bool:
 
 func pump_auto_reason(instance_id: String) -> String:
 	return String(auto_reasons.get(instance_id, ""))
+
+
+## 最近一次结算用的动力倍率（1.0 = 满功率）。没配置动力的水泵恒为 1.0。
+func pump_power_ratio(instance_id: String) -> float:
+	return float((pump_states.get(instance_id, {}) as Dictionary).get("power_ratio", 1.0))
+
+
+func pump_power_reason(instance_id: String) -> String:
+	return String(power_reasons.get(instance_id, ""))
 
 
 ## 自动泵开关。开启时校验角色、水源与耐久；关闭时立刻停机，避免留下“自动开起来的泵”。
@@ -525,20 +540,30 @@ func _apply_auto_pumps(view: Dictionary) -> void:
 		if not _pump_source_ok(inst):
 			_set_auto_pump(iid, false, "自动：没有有效水源")
 			continue
+		# 自动泵必须由风车/水轮供能；手动摇泵不受这条限制（玩家自己出力）。
+		var power_def := _pump_power_def(inst)
+		var power_ratio := 1.0
+		if not power_def.is_empty():
+			power_ratio = _refresh_power(inst)
+			if power_ratio <= 0.0:
+				_set_auto_pump(iid, false, "自动：没有动力（%s）" % String(
+					PowerSources.supply_for_pump(inst).get("reason", "半径为 0")))
+				continue
 		var low := clampf(float(_automation_def(inst).get("low_ratio", DEFAULT_AUTO_LOW_RATIO)), 0.0, 1.0)
 		var high := clampf(float(_automation_def(inst).get("high_ratio", DEFAULT_AUTO_HIGH_RATIO)), low, 1.0)
 		var active := pump_active(iid)
 		var high_water := ratio < 0.0 or ratio >= high
+		var power_note := "" if power_ratio >= 0.999 else " · 动力 %.0f%%" % (power_ratio * 100.0)
 		if active:
 			if thirsty:
-				_set_auto_pump(iid, true, "自动：田间缺水")
+				_set_auto_pump(iid, true, "自动：田间缺水" + power_note)
 			elif not high_water:
-				_set_auto_pump(iid, true, "自动：水箱未满")
+				_set_auto_pump(iid, true, "自动：水箱未满" + power_note)
 			else:
 				_set_auto_pump(iid, false, "自动：田间不缺水且水箱已满")
 		else:
 			if thirsty:
-				_set_auto_pump(iid, true, "自动：田间缺水")
+				_set_auto_pump(iid, true, "自动：田间缺水" + power_note)
 			elif ratio >= 0.0 and ratio < low:
 				_set_auto_pump(iid, true, "自动：水箱低于 %.0f%%" % (low * 100.0))
 			else:
@@ -721,7 +746,34 @@ func _pump_output(inst: FacilityInstance, scale: float) -> int:
 	if inst == null:
 		return 0
 	var rate := maxi(int(_water_def(inst).get("pump_mwu_per_tick", DEFAULT_PUMP_MWU_PER_TICK)), 0)
-	return int(round(float(rate) * scale))
+	var ratio := 1.0
+	# 只有自动模式吃动力：手动摇泵按满速出水，玩家自己出力就是动力。
+	if pump_auto(inst.instance_id) and not _pump_power_def(inst).is_empty():
+		ratio = _refresh_power(inst)
+	return int(round(float(rate) * scale * ratio))
+
+
+## 水泵当前的动力配置（data/buildings.json 的 water.power）。空字典＝不耗动力。
+func _pump_power_def(inst: FacilityInstance) -> Dictionary:
+	var raw: Variant = _water_def(inst).get("power", {})
+	return raw if raw is Dictionary else {}
+
+
+## 重新计算并缓存动力倍率，供结算、面板与台账共用。
+func _refresh_power(inst: FacilityInstance) -> float:
+	if inst == null:
+		return 1.0
+	if _pump_power_def(inst).is_empty():
+		return 1.0
+	var res := PowerSources.supply_for_pump(inst)
+	var ratio := float(res.get("capped_ratio", 0.0))
+	var st: Dictionary = pump_states.get(inst.instance_id, {})
+	st["power_ratio"] = ratio
+	st["power_supply"] = int(res.get("supply", 0))
+	st["power_demand"] = int(res.get("demand", 0))
+	pump_states[inst.instance_id] = st
+	power_reasons[inst.instance_id] = String(res.get("reason", ""))
+	return ratio
 
 
 func _tank_rate_out(inst: FacilityInstance, scale: float) -> int:
@@ -864,6 +916,10 @@ func get_device_connection_state(instance_id: String) -> Dictionary:
 		out["active"] = pump_active(instance_id)
 		out["auto"] = pump_auto(instance_id)
 		out["auto_reason"] = pump_auto_reason(instance_id)
+		out["power_ratio"] = pump_power_ratio(instance_id)
+		out["power_supply"] = int((pump_states.get(instance_id, {}) as Dictionary).get("power_supply", 0))
+		out["power_demand"] = int((pump_states.get(instance_id, {}) as Dictionary).get("power_demand", 0))
+		out["power_reason"] = String(power_reasons.get(instance_id, ""))
 		out["source_id"] = String((pump_states.get(instance_id, {}) as Dictionary).get("source_id", ""))
 	elif role == ROLE_TANK:
 		var st: Dictionary = tank_states.get(instance_id, {})
@@ -994,6 +1050,7 @@ func serialize() -> Dictionary:
 func deserialize(d: Dictionary) -> Dictionary:
 	pump_states.clear()
 	auto_reasons.clear()
+	power_reasons.clear()
 	tank_states.clear()
 	last_ledgers.clear()
 	_cursors.clear()

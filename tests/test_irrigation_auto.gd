@@ -49,7 +49,9 @@ func _reset_world(farm_rect: Rect2i = Rect2i()) -> void:
 	TimeManager.running = false
 	if TimeManager.day_started.is_connected(WeatherManager._on_day_started):
 		TimeManager.day_started.disconnect(WeatherManager._on_day_started)
-	WeatherManager.weather = WeatherManager.Kind.CLOUDY
+	# 自动泵需要动力：本套件固定雷暴天（风车因子 1.15 → 封顶 1.0），
+	# 让“水泵满速 9 WU”的口径不被风力打折干扰；风力映射本身由 test_power_sources 覆盖。
+	WeatherManager.weather = WeatherManager.Kind.STORM
 	WeatherManager.base_temp = 16.0
 	BuildingManager.clear_all()
 	SoilManager.build_farm(farm_rect if farm_rect != Rect2i() else Rect2i(10, 11, 4, 2))
@@ -96,6 +98,11 @@ func _build_pipeline() -> void:
 	var pump_inst := BuildingManager.get_instance(pump_id)
 	pump_inst.configuration["durability"] = 100000
 	pump_inst.configuration["durability_max"] = 100000
+	# 给自动泵配一台风车：自动化必须有动力，这条链在本套件里始终接通。
+	var mill := BuildingManager.force_place_facility("windmill", Vector2i(0, 4), 0)
+	var mill_inst := BuildingManager.get_instance(mill)
+	mill_inst.configuration["durability"] = 100000
+	mill_inst.configuration["durability_max"] = 100000
 	for x in range(3, 8):
 		_place_pipe(Vector2i(x, 8))
 	_place_pipe(Vector2i(7, 7))

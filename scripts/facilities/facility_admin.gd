@@ -46,9 +46,11 @@ static func _water_detail(inst: FacilityInstance) -> String:
 			var mode := "自动" if WaterNetwork.pump_auto(inst.instance_id) else "手动"
 			var running := "运行中" if WaterNetwork.pump_active(inst.instance_id) else "未运行"
 			var reason := WaterNetwork.pump_auto_reason(inst.instance_id)
+			var power := WaterNetwork.pump_power_ratio(inst.instance_id)
+			var power_text := "" if power >= 0.999 else " · 动力 %.0f%%" % (power * 100.0)
 			if mode == "自动" and reason != "":
-				return "%s泵 · %s · %s" % [mode, running, reason]
-			return "%s泵 · %s" % [mode, running]
+				return "%s泵 · %s · %s%s" % [mode, running, reason, power_text]
+			return "%s泵 · %s%s" % [mode, running, power_text]
 		"tank":
 			var st := WaterNetwork.get_device_connection_state(inst.instance_id)
 			return "储水 %.2f / %.2f WU · 进水%s · 出水%s" % [

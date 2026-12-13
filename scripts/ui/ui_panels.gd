@@ -16,7 +16,7 @@ var pending_delete_slot: int = -1    # 存档删除二次确认
 var pending_import: Dictionary = {}  # 导入预览/确认
 var pending_export_slot: int = -1
 var pending_demolish: String = ""   # 设施拆除二次确认
-const WATER_DEF_IDS := ["water_pump", "water_tank", "water_sprinkler", "water_pipe", "water_valve"]
+const WATER_DEF_IDS := ["water_pump", "water_tank", "water_sprinkler", "water_pipe", "water_valve", "windmill", "water_wheel"]
 const MARKET_CATEGORY_NAMES := {
 	"produce": "农产品", "seed": "种子", "crafted": "加工品", "tools": "工具",
 	"furniture": "家具", "special": "其他",
@@ -1230,8 +1230,8 @@ func _food_row(item_id: String, count: int) -> HBoxContainer:
 func _build_facility() -> void:
 	title.text = "设施管理 · 水利"
 	var v := _make_scroll()
-	v.add_child(_hint("按住 E 操作水泵；松手停止。水泵可切到自动模式：田间缺水或水箱低于 35% 时自行启动，田间不缺水且水箱满 95% 时停机。阀门按 E 开关；右键/R 旋转预览，Esc 取消放置。"))
-	v.add_child(_section("建造水利设施"))
+	v.add_child(_hint("按住 E 操作水泵；松手停止。水泵可切到自动模式：田间缺水或水箱低于 35% 时自行启动，田间不缺水且水箱满 95% 时停机。自动模式必须由半径 4 格内的风车或水轮供能，风越小风车出力越低。手动摇泵不受动力限制。阀门按 E 开关；右键/R 旋转预览，Esc 取消放置。"))
+	v.add_child(_section("建造水利与动力设施"))
 	for def_id in WATER_DEF_IDS:
 		if BuildingManager.defs.has(def_id):
 			v.add_child(_facility_build_row(String(def_id)))
@@ -1510,6 +1510,11 @@ func _facility_instance_row(inst: FacilityInstance) -> Control:
 					state_text, " · " + reason if reason != "" else ""]))
 			else:
 				info.add_child(_hint("手动泵：%s · 需在现场按住 E" % state_text))
+			var power_ratio := WaterNetwork.pump_power_ratio(iid)
+			if power_ratio < 0.999:
+				info.add_child(_hint("动力 %.0f%%%s" % [
+					power_ratio * 100.0,
+					" · " + WaterNetwork.pump_power_reason(iid) if WaterNetwork.pump_power_reason(iid) != "" else ""]))
 			var auto_btn := _btn("切到手动" if auto_on else "开启自动")
 			auto_btn.pressed.connect(_on_toggle_pump_auto.bind(iid, auto_on))
 			row.add_child(auto_btn)

@@ -170,6 +170,13 @@
         "low_ratio": 0.35,
         "high_ratio": 0.95,
         "balance_note": "低/高水位阈值是待平衡参数，等待经济与灌溉节奏校准"
+      },
+      "power": {
+        "demand_per_tick": 9000,
+        "range_from_pump": 4,
+        "manual_ok": true,
+        "auto_needs_power": true,
+        "balance_note": "自动泵必须由半径 4 格内的风车/水轮供能；手动摇泵不受动力限制"
       }
     },
     "save_policy": "instance",
@@ -474,5 +481,93 @@
     "default_configuration": {
       "flow_enabled": true
     }
+  },
+  {
+    "id": "windmill",
+    "name": "风车",
+    "category": "infrastructure",
+    "rotation_policy": "none",
+    "max_instances": 0,
+    "sprite": "res://art/water_placeholders/windmill_placeholder.png",
+    "size": [
+      2,
+      2
+    ],
+    "interact": "",
+    "prompt": "",
+    "default_enabled": false,
+    "capabilities": [],
+    "placement_rules": {
+      "allow_adjacent": false,
+      "allow_farm_edge": false
+    },
+    "build_cost": {
+      "timber": 8,
+      "stone": 4,
+      "plank": 3
+    },
+    "simulation_profile": {
+      "module": "none",
+      "update": "event",
+      "interval_minutes": 10,
+      "priority": 9,
+      "sleepable": true,
+      "batch": true
+    },
+    "power": {
+      "role": "source",
+      "kind": "wind",
+      "output_per_tick": 9000,
+      "range": 4,
+      "wind_base": 0.30,
+      "wind_gain": 1.0,
+      "max_factor": 1.15,
+      "balance_note": "9000 动力/tick、风力映射 0.30+风强、半径 4 格均为待平衡参数"
+    },
+    "save_policy": "instance",
+    "performance_class": "static"
+  },
+  {
+    "id": "water_wheel",
+    "name": "水轮",
+    "category": "infrastructure",
+    "rotation_policy": "none",
+    "max_instances": 0,
+    "sprite": "res://art/water_placeholders/water_wheel_placeholder.png",
+    "size": [
+      2,
+      2
+    ],
+    "interact": "",
+    "prompt": "",
+    "default_enabled": false,
+    "capabilities": [],
+    "placement_rules": {
+      "allow_adjacent": false,
+      "allow_farm_edge": false,
+      "allow_bank": true,
+      "require_water_adjacent": true
+    },
+    "build_cost": {
+      "timber": 6,
+      "stone": 8
+    },
+    "simulation_profile": {
+      "module": "none",
+      "update": "event",
+      "interval_minutes": 10,
+      "priority": 9,
+      "sleepable": true,
+      "batch": true
+    },
+    "power": {
+      "role": "source",
+      "kind": "water",
+      "output_per_tick": 9000,
+      "range": 4,
+      "balance_note": "水轮不受天气影响，稳定 9000 动力/tick；半径 4 格为待平衡参数"
+    },
+    "save_policy": "instance",
+    "performance_class": "static"
   }
 ]
