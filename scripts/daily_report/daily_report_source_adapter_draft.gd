@@ -139,9 +139,10 @@ static func _map_market_changes(entries: Array, report_day_index: int) -> Array:
 		var day := int(entry.day_index)
 		if day != report_day_index and day != report_day_index - 1:
 			continue
+		var shop_id := String(entry.get("shop_id", ""))
 		var item_id := String(entry.item_id)
 		var side := String(entry.get("side", "sell"))
-		var key := "%s|%s|%d" % [item_id, side, day]
+		var key := "%s|%s|%s|%d" % [shop_id, item_id, side, day]
 		var old: Dictionary = latest_by_day.get(key, {})
 		if old.is_empty() or int(entry.get("world_minutes", 0)) > int(old.get("world_minutes", 0)):
 			latest_by_day[key] = entry.duplicate(true)
@@ -149,12 +150,13 @@ static func _map_market_changes(entries: Array, report_day_index: int) -> Array:
 	var out: Array = []
 	for key in latest_by_day:
 		var parts := String(key).split("|")
-		if parts.size() != 3 or int(parts[2]) != report_day_index:
+		if parts.size() != 4 or int(parts[3]) != report_day_index:
 			continue
-		var item_id := parts[0]
-		var side := parts[1]
+		var shop_id := parts[0]
+		var item_id := parts[1]
+		var side := parts[2]
 		var current: Dictionary = latest_by_day[key]
-		var previous_key := "%s|%s|%d" % [item_id, side, report_day_index - 1]
+		var previous_key := "%s|%s|%s|%d" % [shop_id, item_id, side, report_day_index - 1]
 		if not latest_by_day.has(previous_key):
 			continue
 		var previous: Dictionary = latest_by_day[previous_key]
@@ -164,6 +166,8 @@ static func _map_market_changes(entries: Array, report_day_index: int) -> Array:
 			continue
 		out.append({
 			"day_index": report_day_index,
+			"shop_id": shop_id,
+			"shop_name": String(current.get("shop_name", shop_id)),
 			"item_id": item_id,
 			"side": side,
 			"previous_unit": previous_unit,
@@ -171,6 +175,8 @@ static func _map_market_changes(entries: Array, report_day_index: int) -> Array:
 			"change": current_unit - previous_unit,
 		})
 	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		if String(a.shop_id) != String(b.shop_id):
+			return String(a.shop_id) < String(b.shop_id)
 		if String(a.item_id) != String(b.item_id):
 			return String(a.item_id) < String(b.item_id)
 		return String(a.side) < String(b.side)
