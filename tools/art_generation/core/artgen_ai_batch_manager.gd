@@ -126,7 +126,7 @@ static func summarize(batch: Dictionary) -> Dictionary:
 static func _aggregate_status(jobs: Array) -> String:
 	if jobs.is_empty():
 		return "empty"
-	var counts := summarize({"jobs": jobs})["counts"]
+	var counts: Dictionary = summarize({"jobs": jobs}).get("counts", {})
 	if int(counts["rework"]) > 0:
 		return "needs_rework"
 	if int(counts["validation_failed"]) > 0:
