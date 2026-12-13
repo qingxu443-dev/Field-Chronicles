@@ -121,6 +121,10 @@ func _test_mobile_touch_layout(panel: Control) -> void:
 	var date_button: Button = panel._sidebar.get_child(0)
 	_check("date buttons have at least 48 logical pixels of touch height", date_button.custom_minimum_size.y >= 72.0)
 	_check("date buttons have a generous touch width", date_button.custom_minimum_size.x >= 120.0)
+	var outer: VBoxContainer = panel._frame.get_child(0).get_child(0)
+	var header: HBoxContainer = outer.get_child(0)
+	var close_button: Button = header.get_child(1)
+	_check("close button has a phone-friendly touch target", close_button.custom_minimum_size.x >= 100.0 and close_button.custom_minimum_size.y >= 56.0)
 	_check("detail area keeps horizontal scrolling disabled", panel._detail_scroll.horizontal_scroll_mode == ScrollContainer.SCROLL_MODE_DISABLED)
 
 
