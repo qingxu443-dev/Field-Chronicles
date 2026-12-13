@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "recipe_id": "porch_preview",
+  "recipe_version": 1,
+  "generator_id": "building_sprite",
+  "generator_version": "1.0.0",
+  "profile_id": "cozy_farm",
+  "seed": 20261215,
+  "output_root": "res://artgen_preview/buildings/porch",
+  "parameters": {
+    "asset_type": "porch",
+    "width": 128,
+    "height": 96
+  },
+  "outputs": [
+    "porch_preview.png"
+  ]
+}
