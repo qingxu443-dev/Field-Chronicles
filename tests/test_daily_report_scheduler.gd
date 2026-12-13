@@ -266,6 +266,7 @@ func _test_persist_idempotency_after_ambiguous_failure() -> void:
 	_check("ambiguous persistence acknowledgement is surfaced", not bool(failed.get("ok", false)))
 	var retry := scheduler.retry()
 	var completed := _drain_until_day_complete(scheduler, 0)
+	print("[daily-report-idempotency-debug] retry=", retry, " completed=", completed, " persisted_ids=", persistent_reports.keys(), " persist_calls=", persist_calls)
 	_check("idempotent retry succeeds after first write may already exist", bool(retry.ok) and bool(completed.ok) and persistent_reports.size() == 1 and persist_calls.size() == 2)
 
 
