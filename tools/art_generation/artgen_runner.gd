@@ -5,10 +5,11 @@ extends SceneTree
 
 const ConfigLoader = preload("res://tools/art_generation/core/artgen_config_loader.gd")
 const TerrainGenerator = preload("res://tools/art_generation/generators/terrain_atlas_generator.gd")
-const BuildingGenerator = preload("res://tools/art_generation/generators/building_sprite_generator.gd")
+const Registry = preload("res://tools/art_generation/core/artgen_generator_registry.gd")
+const OutputValidator = preload("res://tools/art_generation/core/artgen_output_validator.gd")
+const RunReport = preload("res://tools/art_generation/core/artgen_run_report.gd")
 const DEFAULT_RECIPE := "res://tools/art_generation/recipes/terrain_preview_default.json"
 const DEFAULT_PROFILE := "res://tools/art_generation/profiles/cozy_farm.json"
-const ALLOWED_GENERATORS := ["terrain_atlas", "building_sprite"]
 
 
 func _initialize() -> void:
@@ -51,16 +52,25 @@ func _initialize() -> void:
 		quit(1)
 		return
 
-	var result: Dictionary
-	match generator_id:
-		"terrain_atlas":
-			result = TerrainGenerator.generate(profile, recipe)
-		"building_sprite":
-			result = BuildingGenerator.generate(profile, recipe)
-		_:
-			result = {"ok": false, "errors": ["No implementation registered for generator: %s" % generator_id]}
+	var started_msec := Time.get_ticks_msec()
+	var result: Dictionary = Registry.generate(profile, recipe)
+	var validation_errors: Array[String] = []
+	if result.get("ok", false):
+		validation_errors = OutputValidator.validate(result, recipe)
+	var duration_msec := Time.get_ticks_msec() - started_msec
+	var report_result: Dictionary = RunReport.write_report(recipe, profile, result, validation_errors, duration_msec)
+	if not report_result.get("ok", false):
+		_report_errors("Run report failed", report_result.get("errors", []))
+		quit(1)
+		return
 	if not result.get("ok", false):
 		_report_errors("Generation failed", result.get("errors", []))
+		print("[ARTGEN] Report: ", report_result.get("path", ""))
+		quit(1)
+		return
+	if not validation_errors.is_empty():
+		_report_errors("Output validation failed", validation_errors)
+		print("[ARTGEN] Report: ", report_result.get("path", ""))
 		quit(1)
 		return
 
@@ -71,6 +81,7 @@ func _initialize() -> void:
 	for output in result.get("outputs", []):
 		print("[ARTGEN] ", output.get("path", ""), "  ", output.get("width", 0), "×", output.get("height", 0), "  md5=", output.get("md5", ""))
 	print("[ARTGEN] Manifest: ", result.get("manifest_path", ""))
+	print("[ARTGEN] Report: ", report_result.get("path", ""))
 	quit(0)
 
 
@@ -94,5 +105,5 @@ func _print_help() -> void:
 	print("ARTGEN recipe runner")
 	print("  --recipe <res://...json>   Select a validated recipe.")
 	print("  --help                     Show this help.")
-	print("Registered generators: terrain_atlas, building_sprite")
+	print("Registered generators: ", ", ".join(Registry.get_generator_ids()))
 	print("All generator output is restricted to res://artgen_preview/.")
