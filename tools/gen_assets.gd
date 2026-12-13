@@ -585,7 +585,7 @@ func _crop_cell(im: Image, ox: int, oy: int, crop: int, stage: int, info: Dictio
 	var form := String(info["form"])
 	var cx := 16
 	var bottom := 30
-	var h: int = [3, 8, 14, 19, 24][stage]
+	var h: int = [3, 8, 14, 19, 24, 27][stage]
 	# 根影
 	disc(im, ox + cx, oy + bottom, 5, Color(0, 0, 0, 0.10))
 	if stage == 0:
