@@ -211,8 +211,8 @@
 - 水网 12 类统一诊断：`7df3ee3`，`test_water_diagnostics` 47/0。
 - ARTGEN 预览生成管线：`638eaea`，`test_artgen_config` 18/0、`test_artgen_pipeline` 46/0。
 - 全量 Linux bootstrap（`--skip-art`）：退出码 0；新增耐久、水网诊断、ARTGEN 输出确定性测试。
-- Windows CI run 49074791585（`638eaea`）：Linux 与 Windows 作业均成功；Windows 16 个核心套件全部 0 失败，boot smoke 通过。
-- Windows CI run（`b96d06e`）：已加入 ARTGEN 两套脚本测试，结果见 GitHub Actions。
+- Windows CI run 49075293995（`d64857a`）：Linux 与 Windows 作业均成功；Windows 16 个核心套件全部 0 失败，boot smoke 通过。
+- Windows CI run 49075293995（`d64857a`）：16 个核心套件、ARTGEN config 18/0 与 pipeline 46/0 全部通过，Linux 与 Windows 作业均成功。
 
 ### 仍未完成
 

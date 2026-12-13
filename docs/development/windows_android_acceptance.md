@@ -7,7 +7,7 @@ Godot：4.7.2
 ## 结论先行
 
 - **Windows 本地 GUI 实机：未执行，不能记为通过。**
-- **Windows CI headless：已通过。** run 49074791585（提交 `638eaea`），Windows boot 无脚本错误，16 个核心套件全部 0 失败。
+- **Windows CI headless：已通过。** run 49075293995（提交 `d64857a`），Windows boot 无脚本错误，16 个核心套件全部 0 失败，ARTGEN config 18/0、pipeline 46/0。
 - **Android：未开始，缺 SDK 与设备，保留待验收清单。**
 
 ## Windows 本地工具通道记录
@@ -62,7 +62,7 @@ Get-Content windows-boot.log
 - 核心套件：`test_household`、`test_contract`、`test_production_chain`、`test_economy_simulation`、`test_market`、`test_market_multi_shop`、`ui_smoke`
 - 日志作为 `windows-logs` artifact 上传
 
-这次实际运行结果（run 49074791585，提交 `638eaea`）：
+这次实际运行结果（run 49075293995，提交 `d64857a`）：
 
 - Windows boot smoke：通过。
 - `test_household`：24 / 0。
