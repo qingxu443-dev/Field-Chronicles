@@ -2,6 +2,7 @@ extends SceneTree
 
 const ConfigLoader = preload("res://tools/art_generation/core/artgen_config_loader.gd")
 const TerrainGenerator = preload("res://tools/art_generation/generators/terrain_atlas_generator.gd")
+const BuildingGenerator = preload("res://tools/art_generation/generators/building_sprite_generator.gd")
 
 const PROFILE_PATH := "res://tools/art_generation/profiles/cozy_farm.json"
 const RECIPE_PATH := "res://tools/art_generation/recipes/terrain_preview_default.json"
@@ -15,6 +16,7 @@ func _initialize() -> void:
 	_test_generation_is_deterministic()
 	_test_style_profile_changes_output()
 	_test_output_stays_in_preview_root()
+	_test_building_recipes_generate_transparent_previews()
 	print("======== ARTGEN runner tests: %d passed / %d failed ========" % [_passed, _failed])
 	quit(1 if _failed > 0 else 0)
 
@@ -113,3 +115,39 @@ func _check(label: String, condition: bool, detail: String = "") -> void:
 	else:
 		_failed += 1
 		printerr("[FAIL] ", label, " ", detail)
+
+
+func _test_building_recipes_generate_transparent_previews() -> void:
+	var recipe_paths := [
+		"res://tools/art_generation/recipes/greenhouse_preview.json",
+		"res://tools/art_generation/recipes/cellar_hatch_preview.json",
+		"res://tools/art_generation/recipes/porch_preview.json"
+	]
+	var profile_result: Dictionary = ConfigLoader.load_profile(PROFILE_PATH)
+	_check("building profile validates", profile_result.get("ok", false), str(profile_result.get("errors", [])))
+	if not profile_result.get("ok", false):
+		return
+	var profile: Dictionary = profile_result["data"]
+	for recipe_path in recipe_paths:
+		var recipe_result: Dictionary = ConfigLoader.load_recipe(recipe_path)
+		_check("building recipe validates: " + recipe_path.get_file(), recipe_result.get("ok", false), str(recipe_result.get("errors", [])))
+		if not recipe_result.get("ok", false):
+			continue
+		var recipe: Dictionary = recipe_result["data"]
+		var first: Dictionary = BuildingGenerator.generate(profile, recipe)
+		var second: Dictionary = BuildingGenerator.generate(profile, recipe)
+		_check("building generation succeeds: " + recipe_path.get_file(), first.get("ok", false), str(first.get("errors", [])))
+		if not first.get("ok", false) or not second.get("ok", false):
+			continue
+		var output: Dictionary = first["outputs"][0]
+		var repeat_output: Dictionary = second["outputs"][0]
+		_check("building preview is 128×96: " + recipe_path.get_file(), output["width"] == 128 and output["height"] == 96)
+		_check("building preview retains transparent background: " + recipe_path.get_file(), int(output.get("transparent_pixels", 0)) > 0)
+		_check("building output is deterministic: " + recipe_path.get_file(), output["md5"] == repeat_output["md5"])
+		_check("building preview remains isolated: " + recipe_path.get_file(), String(output["path"]).begins_with("res://artgen_preview/"))
+		var absolute_path := ProjectSettings.globalize_path(String(output["path"]))
+		var image := Image.new()
+		var load_error := image.load(absolute_path)
+		_check("building PNG loads: " + recipe_path.get_file(), load_error == OK)
+		var manifest_path := ProjectSettings.globalize_path(String(first.get("manifest_path", "")))
+		_check("building manifest exists: " + recipe_path.get_file(), FileAccess.file_exists(manifest_path))
