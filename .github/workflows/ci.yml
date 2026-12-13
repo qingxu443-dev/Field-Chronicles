@@ -83,6 +83,17 @@ jobs:
             exit 1
           fi
 
+      - name: ARTGEN baseline scene smoke
+        run: |
+          set -euo pipefail
+          LOG=artgen-baseline.log
+          timeout 60 .tools/godot --headless --path . res://tools/art_generation/artgen_baseline.tscn --quit-after 2 > "$LOG" 2>&1
+          cat "$LOG"
+          if grep -qE 'SCRIPT ERROR|Parse Error|Failed to load' "$LOG"; then
+            echo "ARTGEN baseline scene contains script/parse/load errors" >&2
+            exit 1
+          fi
+
       - name: Upload CI logs
         if: always()
         uses: actions/upload-artifact@v4
@@ -151,6 +162,18 @@ jobs:
           Get-Content windows-boot.err -ErrorAction SilentlyContinue
           if ($p.ExitCode -ne 0) { throw "Windows 启动冒烟失败，退出码 $($p.ExitCode)" }
           if ((Select-String -Path windows-boot.log,windows-boot.err -Pattern 'SCRIPT ERROR|Parse Error|Failed to load' -ErrorAction SilentlyContinue)) { throw 'Windows 启动日志包含脚本/解析/加载错误' }
+
+      - name: Windows ARTGEN baseline scene smoke
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $exe = (Resolve-Path '.tools\\godot.exe').Path
+          $p = Start-Process -FilePath $exe -ArgumentList @('--headless', '--path', '.', 'res://tools/art_generation/artgen_baseline.tscn', '--quit-after', '2') -PassThru -NoNewWindow -RedirectStandardOutput 'artgen-baseline-windows.log' -RedirectStandardError 'artgen-baseline-windows.err'
+          if (-not $p.WaitForExit(60000)) { $p.Kill(); throw 'ARTGEN baseline 场景检查超时 60s' }
+          Get-Content artgen-baseline-windows.log -ErrorAction SilentlyContinue
+          Get-Content artgen-baseline-windows.err -ErrorAction SilentlyContinue
+          if ($p.ExitCode -ne 0) { throw "ARTGEN baseline 场景检查失败，退出码 $($p.ExitCode)" }
+          if ((Select-String -Path artgen-baseline-windows.log,artgen-baseline-windows.err -Pattern 'SCRIPT ERROR|Parse Error|Failed to load' -ErrorAction SilentlyContinue)) { throw 'ARTGEN baseline 日志包含脚本/解析/加载错误' }
 
       - name: Windows core suites
         shell: pwsh
