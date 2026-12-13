@@ -1,0 +1,94 @@
+{
+  "schema_version": 1,
+  "request_id": "house_interior_set_v1",
+  "asset_family": "house_interior",
+  "style_profile": "cozy_farm",
+  "canvas": {
+    "tile_px": 32,
+    "background": "transparent",
+    "pixel_art": true
+  },
+  "deliverables": [
+    {
+      "id": "floor_wood",
+      "width": 32,
+      "height": 32,
+      "frames": 1,
+      "usage": "seamless floor tile"
+    },
+    {
+      "id": "wall_wood",
+      "width": 32,
+      "height": 32,
+      "frames": 1,
+      "usage": "interior wall tile"
+    },
+    {
+      "id": "window_wall",
+      "width": 32,
+      "height": 32,
+      "frames": 1,
+      "usage": "wall segment with window"
+    },
+    {
+      "id": "door_wall",
+      "width": 32,
+      "height": 32,
+      "frames": 1,
+      "usage": "wall segment with door"
+    },
+    {
+      "id": "bed_single",
+      "width": 64,
+      "height": 64,
+      "frames": 1,
+      "usage": "single bed furniture sprite"
+    },
+    {
+      "id": "table_small",
+      "width": 64,
+      "height": 64,
+      "frames": 1,
+      "usage": "small table furniture sprite"
+    },
+    {
+      "id": "chair_wood",
+      "width": 32,
+      "height": 32,
+      "frames": 1,
+      "usage": "wooden chair sprite"
+    },
+    {
+      "id": "stove",
+      "width": 64,
+      "height": 64,
+      "frames": 1,
+      "usage": "interior stove sprite"
+    }
+  ],
+  "constraints": [
+    "top-down orthographic view",
+    "cozy European countryside farmhouse",
+    "consistent light direction from upper-left",
+    "crisp pixel clusters; no blur, anti-aliasing, gradients or painterly texture",
+    "each deliverable must be a separate transparent PNG; do not combine into a sheet",
+    "do not add text, labels, shadows outside sprite bounds, mockup scenes or UI frames"
+  ],
+  "review": {
+    "required": true,
+    "checks": [
+      "dimensions",
+      "alpha_channel",
+      "pixel_art_edges",
+      "palette_consistency",
+      "tile_seam_if_applicable",
+      "in_game_scale",
+      "license_and_source_record"
+    ]
+  },
+  "output_policy": {
+    "staging_root": "res://artgen_preview/ai_import/house_interior_set_v1/",
+    "production_root_forbidden": true,
+    "overwrite_existing": false
+  }
+}
