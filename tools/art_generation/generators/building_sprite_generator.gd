@@ -89,6 +89,7 @@ static func _draw_greenhouse(image: Image, wood: Color, glass: Color, leaf: Colo
 	_fill(image, Rect2i(17, 47, 94, 34), shadow)
 	_fill(image, Rect2i(21, 43, 86, 34), wood)
 	_fill(image, Rect2i(25, 25, 78, 49), glass)
+	_fill_triangle(image, Vector2i(17, 47), Vector2i(64, 10), Vector2i(111, 47), glass.darkened(0.04))
 	_line(image, Vector2i(17, 47), Vector2i(64, 10), shadow)
 	_line(image, Vector2i(64, 10), Vector2i(111, 47), shadow)
 	_line(image, Vector2i(21, 44), Vector2i(64, 15), wood.lightened(0.22))
@@ -120,6 +121,7 @@ static func _draw_porch(image: Image, wood: Color, stone: Color, highlight: Colo
 	_fill(image, Rect2i(14, 54, 100, 27), shadow)
 	_fill(image, Rect2i(17, 49, 94, 27), wood)
 	_fill(image, Rect2i(10, 43, 108, 8), stone)
+	_fill_triangle(image, Vector2i(10, 43), Vector2i(64, 20), Vector2i(118, 43), wood.darkened(0.18))
 	_line(image, Vector2i(10, 43), Vector2i(64, 20), highlight)
 	_line(image, Vector2i(64, 20), Vector2i(118, 43), highlight)
 	_line(image, Vector2i(17, 43), Vector2i(17, 75), shadow)
@@ -130,6 +132,25 @@ static func _draw_porch(image: Image, wood: Color, stone: Color, highlight: Colo
 	for x in range(24, 108, 14):
 		_line(image, Vector2i(x, 53), Vector2i(x, 74), shadow)
 	_fill(image, Rect2i(52, 54, 24, 22), wood.darkened(0.12))
+
+
+
+static func _fill_triangle(image: Image, a: Vector2i, b: Vector2i, c: Vector2i, color: Color) -> void:
+	var min_x := maxi(0, mini(a.x, mini(b.x, c.x)))
+	var max_x := mini(image.get_width() - 1, maxi(a.x, maxi(b.x, c.x)))
+	var min_y := maxi(0, mini(a.y, mini(b.y, c.y)))
+	var max_y := mini(image.get_height() - 1, maxi(a.y, maxi(b.y, c.y)))
+	var area := float((b.x - a.x) * (c.y - a.y) - (c.x - a.x) * (b.y - a.y))
+	if is_zero_approx(area):
+		return
+	for y in range(min_y, max_y + 1):
+		for x in range(min_x, max_x + 1):
+			var point := Vector2i(x, y)
+			var w0 := float((b.x - point.x) * (c.y - point.y) - (c.x - point.x) * (b.y - point.y)) / area
+			var w1 := float((c.x - point.x) * (a.y - point.y) - (a.x - point.x) * (c.y - point.y)) / area
+			var w2 := 1.0 - w0 - w1
+			if w0 >= 0.0 and w1 >= 0.0 and w2 >= 0.0:
+				image.set_pixel(x, y, color)
 
 
 static func _fill(image: Image, rect: Rect2i, color: Color) -> void:
