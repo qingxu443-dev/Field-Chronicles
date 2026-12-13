@@ -11,6 +11,7 @@ const AI_REVIEW_PATH := "user://artgen_ai_import_review.json"
 const AI_REQUEST_PATH := "res://tools/art_generation/ai_requests/house_interior_set_v1.json"
 const AI_STAGING_ROOT := "res://artgen_preview/ai_import/house_interior_set_v1/"
 const AI_VALIDATOR = preload("res://tools/art_generation/core/artgen_ai_import_validator.gd")
+const AI_JOB_BUILDER = preload("res://tools/art_generation/core/artgen_ai_job_builder.gd")
 const PANEL_BG := Color("#f3ead8")
 const INK := Color("#3f392f")
 const MUTED := Color("#766d5e")
@@ -198,6 +199,10 @@ func _build_interface() -> void:
 	validate_button.text = "验证导入文件 / Validate"
 	validate_button.pressed.connect(_validate_ai_import)
 	ai_actions.add_child(validate_button)
+	var export_jobs_button := Button.new()
+	export_jobs_button.text = "导出模型任务包 / Export Jobs"
+	export_jobs_button.pressed.connect(_export_ai_jobs)
+	ai_actions.add_child(export_jobs_button)
 	_ai_import_summary = _add_label(ai_actions, "尚未执行导入验证", 11, MUTED)
 	_ai_import_summary.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_ai_import_grid = GridContainer.new()
@@ -250,6 +255,22 @@ func _build_ai_import_cards() -> void:
 		review.select(clampi(int(_ai_review_status.get(asset_id, 0)), 0, 2))
 		review.item_selected.connect(_on_ai_review_selected.bind(asset_id))
 		column.add_child(review)
+
+
+func _export_ai_jobs() -> void:
+	var request: Variant = _read_json(AI_REQUEST_PATH)
+	if typeof(request) != TYPE_DICTIONARY:
+		_ai_import_summary.text = "失败：AI 请求模板无法读取"
+		_ai_import_summary.add_theme_color_override("font_color", WARN)
+		return
+	var output_dir := "res://artgen_preview/ai_jobs/%s" % str(request.get("request_id", "invalid"))
+	var result: Dictionary = AI_JOB_BUILDER.write_job_package(request, output_dir)
+	if result.get("ok", false):
+		_ai_import_summary.text = "已导出 %d 个独立任务文件；尚未向模型提交" % result.get("jobs", []).size()
+		_ai_import_summary.add_theme_color_override("font_color", OK)
+	else:
+		_ai_import_summary.text = "任务导出失败：%s" % "; ".join(result.get("errors", []))
+		_ai_import_summary.add_theme_color_override("font_color", WARN)
 
 
 func _validate_ai_import() -> void:
