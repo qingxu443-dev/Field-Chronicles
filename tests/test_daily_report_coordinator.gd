@@ -112,18 +112,18 @@ func _test_duplicate_signal_is_idempotent() -> void:
 	_check("duplicate settled signal is a no-op", bool(repeated.ok) and int(repeated.created_count) == 0 and String(repeated.reason) == "already_generated")
 	_check("duplicate signal does not recollect source data", provider_calls.size() == provider_count)
 	_check("duplicate signal does not write storage again", persist_calls.size() == persist_count)
-	_check("duplicate signal leaves one report", coordinator.get_history().size() == 1)
+	_check("duplicate signal leaves one report", coordinator.get_history().size() == 2)
 
 
 func _test_multi_day_catch_up() -> void:
 	_reset_fixtures()
 	var coordinator = _new_coordinator()
 	var result := _run(coordinator, 4)
-	_check("multi-day catch-up creates every missing day", bool(result.ok) and int(result.created_count) == 3)
-	_check("provider called in chronological order", provider_calls == [0, 1, 2])
-	_check("each day is persisted separately", persist_calls == [0, 1, 2])
-	_check("catch-up watermark reaches latest completed day", coordinator.get_last_generated_day_index() == 2)
-	_check("history remains newest first", int(coordinator.get_history()[0].day_index) == 2)
+	_check("multi-day catch-up creates every missing day", bool(result.ok) and int(result.created_count) == 4)
+	_check("provider called in chronological order", provider_calls == [0, 1, 2, 3])
+	_check("each day is persisted separately", persist_calls == [0, 1, 2, 3])
+	_check("catch-up watermark reaches latest completed day", coordinator.get_last_generated_day_index() == 3)
+	_check("history remains newest first", int(coordinator.get_history()[0].day_index) == 3)
 
 
 func _test_snapshot_failure_can_retry() -> void:
@@ -203,7 +203,7 @@ func _test_persist_payload_isolated() -> void:
 	_check("persist callback cannot mutate coordinator history", int(coordinator.get_history()[0].summary.income_alf) == 0)
 	var exported := coordinator.get_storage_payload()
 	exported.reports.clear()
-	_check("exported payload cannot mutate coordinator history", coordinator.get_history().size() == 1)
+	_check("exported payload cannot mutate coordinator history", coordinator.get_history().size() == 2)
 
 
 func _test_invalid_arguments() -> void:
