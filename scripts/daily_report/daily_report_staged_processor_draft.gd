@@ -136,6 +136,9 @@ func process_one_step(max_items: int = 16) -> Dictionary:
 			_failed_reason = "invalid_stage"
 			result_reason = _failed_reason
 
+	if _failed_reason != "" and result_reason == "progress":
+		result_reason = _failed_reason
+
 	_last_step_usec = Time.get_ticks_usec() - started
 	_max_step_usec = maxi(_max_step_usec, _last_step_usec)
 	_total_steps += 1
