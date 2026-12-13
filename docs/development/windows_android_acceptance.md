@@ -7,7 +7,7 @@ Godot：4.7.2
 ## 结论先行
 
 - **Windows 本地图形实机：已执行并通过启动验收。** Godot 4.7.2 在本机打开真实窗口，窗口标题为 `沃野纪事 Field Chronicles (DEBUG)`，主场景正常渲染；截图见 `docs/development/screenshots/windows_gui_boot.png`。
-- **Windows 本机 headless 与自动化：已通过。** 启动 smoke 退出码 0、无脚本错误；16 个核心套件 532 项 0 失败；ARTGEN config 18/0、pipeline 46/0。原始结果见 `docs/development/windows_local_suites.log`。
+- **Windows 本机 headless 与自动化：已通过。** 启动 smoke 退出码 0、无脚本错误；16 个核心套件 532 项 0 失败；`ui_smoke` 93/0；交互矩阵 `test_pet` 86/0；ARTGEN config 18/0、pipeline 46/0。原始结果见 `docs/development/windows_local_suites.log`。
 - **Windows CI headless：已通过。** run 49075293995（提交 `d64857a`），Linux 与 Windows 作业均成功。
 - **Android：未开始，缺 SDK 与设备，保留待验收清单。**
 
@@ -34,6 +34,7 @@ Godot_v4.7.2-stable_win64.exe --path .
 - headless 启动退出码 0，`win-boot.err` 无 `SCRIPT ERROR / Parse Error / Failed to load`。
 - GUI 进程保持运行，`MainWindowTitle=沃野纪事 Field Chronicles (DEBUG)`，窗口尺寸 1302×776（DPI 感知），截图成功。
 - 16 个核心套件全部 `exit=0`，合计 532 项 0 失败。
+- `ui_smoke` 93/0；`test_pet` 86/0。
 - ARTGEN config 18/0、pipeline 46/0。
 
 注意：以上是 **Windows 本机启动与自动化验收**。截图只证明主场景真实渲染，不等同于人工逐项点测所有面板；市场买卖、订单交付、存档读档和水网操作由对应自动化套件证明。

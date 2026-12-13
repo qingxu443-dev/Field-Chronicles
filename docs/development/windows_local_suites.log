@@ -18,3 +18,5 @@ test_facility_interaction exit=0 ======== 水利交互通过 25 / 失败 0 =====
 FAILED=
 test_artgen_config exit=0 ======== ARTGEN config tests: 18 passed / 0 failed ========
 test_artgen_pipeline exit=0 ======== ARTGEN pipeline tests: 46 passed / 0 failed ========
+ui_smoke exit=0 ======== UI 通过 93 / 失败 0 ========
+test_pet exit=0 ======== 宠物通过 86 / 失败 0 ========
