@@ -7,6 +7,10 @@ const SEASONS := ["spring", "summer", "autumn", "winter"]
 const SEASON_NAMES := ["Spring / 春", "Summer / 夏", "Autumn / 秋", "Winter / 冬"]
 const TILE_PX := 32
 const REVIEW_PATH := "user://artgen_review.json"
+const AI_REVIEW_PATH := "user://artgen_ai_import_review.json"
+const AI_REQUEST_PATH := "res://tools/art_generation/ai_requests/house_interior_set_v1.json"
+const AI_STAGING_ROOT := "res://artgen_preview/ai_import/house_interior_set_v1/"
+const AI_VALIDATOR = preload("res://tools/art_generation/core/artgen_ai_import_validator.gd")
 const PANEL_BG := Color("#f3ead8")
 const INK := Color("#3f392f")
 const MUTED := Color("#766d5e")
@@ -26,10 +30,14 @@ var _production_status: Label
 var _review_option: OptionButton
 var _tile_col_spin: SpinBox
 var _tile_row_spin: SpinBox
+var _ai_review_status: Dictionary = {}
+var _ai_import_grid: GridContainer
+var _ai_import_summary: Label
 
 
 func _ready() -> void:
 	_load_reviews()
+	_load_ai_reviews()
 	_build_interface()
 	_refresh()
 
@@ -179,6 +187,131 @@ func _build_interface() -> void:
 		else:
 			_add_label(column, "尚未生成，请运行 water_facility_preview Recipe", 10, WARN)
 		column.add_child(preview)
+
+
+	_add_label(root, "AI IMAGE IMPORT  /  AI 美术导入审核", 18, INK)
+	_add_label(root, "外部模型生成的图片先进入隔离暂存区。这里负责查看、验证和记录人工审核；不会自动替换正式素材。", 11, MUTED)
+	var ai_actions := HBoxContainer.new()
+	ai_actions.add_theme_constant_override("separation", 8)
+	root.add_child(ai_actions)
+	var validate_button := Button.new()
+	validate_button.text = "验证导入文件 / Validate"
+	validate_button.pressed.connect(_validate_ai_import)
+	ai_actions.add_child(validate_button)
+	_ai_import_summary = _add_label(ai_actions, "尚未执行导入验证", 11, MUTED)
+	_ai_import_summary.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_ai_import_grid = GridContainer.new()
+	_ai_import_grid.columns = 2
+	_ai_import_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_ai_import_grid.add_theme_constant_override("h_separation", 12)
+	_ai_import_grid.add_theme_constant_override("v_separation", 12)
+	root.add_child(_ai_import_grid)
+	_build_ai_import_cards()
+
+
+func _build_ai_import_cards() -> void:
+	for child in _ai_import_grid.get_children():
+		child.queue_free()
+	var parsed: Variant = _read_json(AI_REQUEST_PATH)
+	if typeof(parsed) != TYPE_DICTIONARY:
+		_add_label(_ai_import_grid, "AI 请求模板无法读取。", 11, WARN)
+		return
+	var deliverables: Array = parsed.get("deliverables", [])
+	for item in deliverables:
+		if typeof(item) != TYPE_DICTIONARY:
+			continue
+		var asset_id := str(item.get("id", ""))
+		var panel := PanelContainer.new()
+		panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		panel.add_theme_stylebox_override("panel", _panel_style())
+		_ai_import_grid.add_child(panel)
+		var column := VBoxContainer.new()
+		column.add_theme_constant_override("separation", 5)
+		panel.add_child(column)
+		_add_label(column, asset_id, 13, INK)
+		_add_label(column, "%d × %d px · %s" % [int(item.get("width", 0)), int(item.get("height", 0)), str(item.get("usage", ""))], 10, MUTED)
+		var preview := TextureRect.new()
+		preview.custom_minimum_size = Vector2(128, 112)
+		preview.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		preview.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		preview.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		preview.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		var image_path := AI_STAGING_ROOT.path_join(asset_id + ".png")
+		if ResourceLoader.exists(image_path):
+			preview.texture = load(image_path) as Texture2D
+		else:
+			preview.custom_minimum_size = Vector2(128, 112)
+		column.add_child(preview)
+		_add_label(column, "已放入暂存区" if preview.texture != null else "等待生成 / 尚无 PNG", 10, OK if preview.texture != null else WARN)
+		var review := OptionButton.new()
+		review.add_item("未审查", 0)
+		review.add_item("人工通过", 1)
+		review.add_item("需要返工", 2)
+		review.select(clampi(int(_ai_review_status.get(asset_id, 0)), 0, 2))
+		review.item_selected.connect(_on_ai_review_selected.bind(asset_id))
+		column.add_child(review)
+
+
+func _validate_ai_import() -> void:
+	var request: Variant = _read_json(AI_REQUEST_PATH)
+	var manifest: Variant = _read_json(AI_STAGING_ROOT.path_join("source_manifest.json"))
+	if typeof(request) != TYPE_DICTIONARY:
+		_ai_import_summary.text = "失败：AI 请求模板无法读取"
+		_ai_import_summary.add_theme_color_override("font_color", WARN)
+		return
+	if typeof(manifest) != TYPE_DICTIONARY:
+		_ai_import_summary.text = "未找到 source_manifest.json；请先导入图片及来源记录"
+		_ai_import_summary.add_theme_color_override("font_color", WARN)
+		return
+	var result: Dictionary = AI_VALIDATOR.validate(request, manifest, AI_STAGING_ROOT)
+	var validated_count := result.get("validated_files", []).size()
+	if result.get("ok", false):
+		_ai_import_summary.text = "机器验证通过：%d 张；仍需逐张人工审核" % validated_count
+		_ai_import_summary.add_theme_color_override("font_color", OK)
+	else:
+		_ai_import_summary.text = "机器验证失败：%d 项问题" % result.get("errors", []).size()
+		_ai_import_summary.add_theme_color_override("font_color", WARN)
+	var report := {
+		"request_id": request.get("request_id", ""),
+		"status": "passed" if result.get("ok", false) else "failed",
+		"validated_files": result.get("validated_files", []),
+		"errors": result.get("errors", [])
+	}
+	var report_file := FileAccess.open("user://artgen_ai_import_validation.json", FileAccess.WRITE)
+	if report_file != null:
+		report_file.store_string(JSON.stringify(report, "  ") + "\\n")
+		report_file.close()
+
+
+func _on_ai_review_selected(index: int, asset_id: String) -> void:
+	_ai_review_status[asset_id] = index
+	_save_ai_reviews()
+
+
+func _load_ai_reviews() -> void:
+	var parsed: Variant = _read_json(AI_REVIEW_PATH)
+	if typeof(parsed) == TYPE_DICTIONARY:
+		_ai_review_status = parsed
+
+
+func _save_ai_reviews() -> void:
+	var file := FileAccess.open(AI_REVIEW_PATH, FileAccess.WRITE)
+	if file == null:
+		push_warning("ARTGEN AI review status could not be saved.")
+		return
+	file.store_string(JSON.stringify(_ai_review_status, "  ") + "\\n")
+	file.close()
+
+
+func _read_json(path: String) -> Variant:
+	if not FileAccess.file_exists(path):
+		return null
+	var file := FileAccess.open(path, FileAccess.READ)
+	if file == null:
+		return null
+	var parsed: Variant = JSON.parse_string(file.get_as_text())
+	file.close()
+	return parsed
 
 
 func _make_image_panel(parent: Container, heading: String) -> TextureRect:
