@@ -96,6 +96,7 @@ func _make_v1_on_disk() -> Dictionary:
 	d["version"] = 1
 	d.erase("containers")
 	d.erase("batches")
+	d.erase("daily_reports")
 	var cal: Dictionary = d.get("calendar", {})
 	cal["total_minutes"] = 420
 	cal["day_index"] = 3
