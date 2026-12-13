@@ -18,7 +18,7 @@ var _late_remind_minute: int = -1
 func _ready() -> void:
 	randomize()
 	var build_version := str(ProjectSettings.get_setting("application/config/version", "0.0.0"))
-	DisplayServer.window_set_title("沃野纪事 Field Chronicles · v%s · 6c5fd1f" % build_version)
+	DisplayServer.window_set_title("沃野纪事 Field Chronicles · v%s · 146d44e" % build_version)
 	_build_world()
 	_build_ui()
 	_bootstrap()
