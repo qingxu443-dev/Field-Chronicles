@@ -1,6 +1,6 @@
 # ARTGEN 水利设施美术接口规格（P1.7）
 
-状态：接口调查完成；生成器尚未实现；本文件不代表素材已接入游戏。
+状态：接口调查与首版生成器已完成；五张概念预览已通过 ARTGEN Linux headless CI。视觉质量审查、旋转方向核验和游戏内验收仍未完成；本文件不代表素材已接入游戏。
 
 ## 1. 运行时约束来源
 
@@ -47,7 +47,7 @@
 
 统一要求：透明 RGBA、32 px 基础像素网格、nearest-neighbor 友好、统一描边/光源方向/色彩层级；不带文字、UI、背景方块或洋红占位标记。
 
-## 5. 当前明确的缺口与禁止假设
+## 5. 首版生成器实现状态\n\n已新增 `water_facility` 生成器（v1.0.0）及 `water_facility_preview.json` Recipe，生成结果写入 `res://artgen_preview/water_facilities/`：\n\n| 输出文件 | 尺寸 | 对应设施 |\n|---|---:|---|\n| `water_pump_preview.png` | 32×32 | 手动水泵 |\n| `water_tank_preview.png` | 64×64 | 水箱（2×2） |\n| `water_sprinkler_preview.png` | 32×32 | 方向洒水器 |\n| `water_pipe_preview.png` | 32×32 | 水管 |\n| `water_valve_preview.png` | 32×32 | 水阀 |\n\n当前 manifest 记录生成器、Recipe、Profile、seed、尺寸、MD5 和设施 ID。图像仍为程序化概念图；生成器没有实现管道邻接形态、设施动画或端口像素定位。\n\n## 6. 当前明确的缺口与禁止假设
 
 - 目前未发现水利设施专用的多状态动画/贴图状态切换契约。
 - 水管连接拓扑虽由端口网络计算，但不能仅凭网络存在就推断渲染器会按邻接状态切换贴图。
@@ -55,7 +55,7 @@
 - 不应自动改写 `data/buildings.json` 的 sprite 路径。生成素材需先人工审查，再另开生产接入任务。
 - 现有占位素材明确标记为 P5/P6 原型占位，正式替换属于独立验收步骤。
 
-## 6. 验收门槛
+## 7. 验收门槛
 
 自动化：
 - 所有输出位于 `res://artgen_preview/`。
