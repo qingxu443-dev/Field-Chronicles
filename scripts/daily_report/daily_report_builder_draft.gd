@@ -73,7 +73,7 @@ static func _valid_source_arrays(source: Dictionary) -> bool:
 	}
 	for key in required_fields:
 		if not source.has(key):
-			continue
+			return false
 		var collection: Variant = source[key]
 		if not collection is Array:
 			return false
