@@ -36,7 +36,7 @@ func _check(label: String, condition: bool) -> void:
 		printerr("[FAIL] ", label)
 
 
-func _new_coordinator() -> Coordinator:
+func _new_coordinator():
 	var coordinator := Coordinator.new()
 	var restored := coordinator.restore({})
 	_check("empty payload restores as empty history", bool(restored.ok))
@@ -83,7 +83,7 @@ func _reset_fixtures() -> void:
 	persisted_payload = {}
 
 
-func _run(coordinator: Coordinator, new_day_index: int) -> Dictionary:
+func _run(coordinator, new_day_index: int) -> Dictionary:
 	return coordinator.process_day_settled(
 		new_day_index,
 		new_day_index * 1440,
