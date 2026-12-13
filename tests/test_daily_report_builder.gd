@@ -94,6 +94,7 @@ func _test_highlights_are_real_deduped_and_limited() -> void:
 	_check("highlights limited to three", highlights.size() == 3)
 	_check("duplicate event ids removed", highlights.filter(func(h): return String(h.event_id) == "e1").size() == 1)
 	_check("highest priority highlight selected", String(highlights[0].event_id) == "e2")
+	_check("highlight preserves readable journal description", String(highlights[0].display_text) == "交付订单：河湾磨坊")
 	_check("highlight keeps source event id", String(highlights[0].event_id) == "e2")
 
 
