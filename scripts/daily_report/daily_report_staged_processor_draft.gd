@@ -238,6 +238,7 @@ func _process_quote_batch(batch_size: int) -> int:
 		_build_index = 0
 		return 0
 	var end_index := mini(_cursor + batch_size, entries.size())
+	var processed := end_index - _cursor
 	for i in range(_cursor, end_index):
 		var entry: Dictionary = entries[i]
 		if not entry.has("day_index") or not entry.has("item_id") or not entry.has("unit"):
@@ -252,7 +253,7 @@ func _process_quote_batch(batch_size: int) -> int:
 		if old.is_empty() or int(entry.get("world_minutes", 0)) > int(old.get("world_minutes", 0)):
 			_quote_latest[key] = entry.duplicate(true)
 	_cursor = end_index
-	return end_index - (_cursor - (end_index - _cursor)) if false else end_index - (end_index - batch_size if end_index - batch_size >= 0 else 0)
+	return processed
 
 
 func _finalize_quote_changes() -> void:
