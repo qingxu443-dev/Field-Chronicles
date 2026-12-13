@@ -19,6 +19,7 @@ func _initialize() -> void:
 	_test_snapshot_failure_retry()
 	_test_persist_failure_retry()
 	_test_ambiguous_persist_is_idempotent()
+	_test_reentrant_callbacks_are_rejected()
 	_test_restart_resumes_from_saved_watermark()
 	_test_queue_extension_and_duplicate_enqueue()
 	_test_restore_clears_runtime_queue()
@@ -207,6 +208,30 @@ func _test_ambiguous_persist_is_idempotent() -> void:
 	_check("ambiguous persistence acknowledgement requires explicit retry", bool(retry.ok) and bool(result.ok) and String(result.reason) == "completed")
 	_check("idempotent persistence stores one stable report id", durable_ids.size() == 1 and durable_ids.has("daily_report:0"))
 	_check("ambiguous persistence safely repeats callback once", int(call_state.count) == 2 and scheduler.get_last_generated_day_index() == 0)
+
+
+func _test_reentrant_callbacks_are_rejected() -> void:
+	_reset_fixtures()
+	var scheduler = _scheduler()
+	var reentry := {"provider_process": {}, "provider_enqueue": {}, "persist_process": {}}
+	var provider := func(day_index: int) -> Dictionary:
+		reentry.provider_process = scheduler.process_one_step(2)
+		reentry.provider_enqueue = scheduler.enqueue_day_settled(2, 2880, Callable(self, "_provide"), Callable(self, "_persist"))
+		return {"ok": true, "snapshots": _snapshot(day_index, 2)}
+	var persist := func(_payload: Dictionary) -> Dictionary:
+		reentry.persist_process = scheduler.process_one_step(2)
+		return {"ok": true}
+	scheduler.enqueue_day_settled(1, 1440, provider, persist)
+	var guard := 0
+	while scheduler.has_pending_work() and guard < 1000:
+		var step: Dictionary = scheduler.process_one_step(2)
+		guard += 1
+		if not bool(step.get("ok", false)):
+			break
+	_check("reentrant process call from snapshot provider is rejected", String(reentry.provider_process.get("reason", "")) == "already_processing")
+	_check("reentrant enqueue from snapshot provider is rejected", String(reentry.provider_enqueue.get("reason", "")) == "already_processing")
+	_check("reentrant process call from persist callback is rejected", String(reentry.persist_process.get("reason", "")) == "already_processing")
+	_check("reentrant callback attempts do not duplicate report dates", scheduler.get_last_generated_day_index() == 0 and scheduler.get_history().size() == 1)
 
 
 func _test_restart_resumes_from_saved_watermark() -> void:
