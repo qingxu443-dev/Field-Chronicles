@@ -31,6 +31,7 @@ func _ready() -> void:
 	_test_dedicated_crop_art()
 	_test_ui_kit()
 	_test_season_grass_contrast()
+	_test_asset_manifest()
 	print("-------------------------------------")
 	for l in lines:
 		print(l)
@@ -375,3 +376,68 @@ func _test_wide_furniture() -> void:
 				seam.append("%s 第 %d 格太空" % [key, half])
 	_check("宽版家具清单齐全（%d 件）" % need.size(), miss.is_empty(), "缺: %s" % str(miss))
 	_check("宽版家具左右两格都有实体像素", seam.is_empty(), "问题: %s" % str(seam))
+
+
+## MKT-P4：资源清单来源、唯一性、路径与候选包许可。
+func _test_asset_manifest() -> void:
+	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/art_manifest.json"))
+	if typeof(data) != TYPE_DICTIONARY:
+		_check("art_manifest.json 可解析", false)
+		return
+	_check("清单有版本与说明", data.has("version") and data.has("note"))
+	var ids := {}
+	var missing: Array = []
+	var bad_source: Array = []
+	for raw in data.get("assets", []):
+		if typeof(raw) != TYPE_DICTIONARY:
+			_check("清单条目是对象", false)
+			continue
+		var e: Dictionary = raw
+		var aid := String(e.get("asset_id", ""))
+		var path := String(e.get("path", ""))
+		if aid == "" or ids.has(aid):
+			_check("asset_id 唯一：%s" % aid, false)
+		ids[aid] = true
+		if String(e.get("status", "")) != "approved":
+			continue
+		if path == "" or not FileAccess.file_exists(path):
+			missing.append(aid)
+		for k in ["source_package", "author", "source_url", "license_ref", "status"]:
+			if String(e.get(k, "")) == "":
+				bad_source.append("%s.%s" % [aid, k])
+	_check("approved 资源路径全部存在", missing.is_empty(), str(missing))
+	_check("approved 资源来源与许可字段完整", bad_source.is_empty(), str(bad_source))
+	_check("正式资源 asset_id 不重复（%d 条）" % ids.size(), ids.size() == (data.get("assets", []) as Array).size())
+	var pkg_bad: Array = []
+	for raw_p in data.get("packages", []):
+		if typeof(raw_p) != TYPE_DICTIONARY:
+			continue
+		var p: Dictionary = raw_p
+		if String(p.get("status", "")) == "candidate":
+			for k in ["author", "license_ref", "intended_use"]:
+				if String(p.get(k, "")) == "":
+					pkg_bad.append("%s.%s" % [String(p.get("package_id", "")), k])
+			if String(p.get("license_ref", "")) != "unverified" and String(p.get("source_url", "")) == "":
+				pkg_bad.append("%s.source_url" % String(p.get("package_id", "")))
+			if String(p.get("license_ref", "")) == "unverified" and String(p.get("note", "")) == "":
+				pkg_bad.append("%s.note" % String(p.get("package_id", "")))
+	_check("候选包登记作者/来源/许可/用途", pkg_bad.is_empty(), str(pkg_bad))
+	# 商品图标映射必须指向真实 item_id；不允许把未登记 id 当正式图
+	var icons: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://art/item_icons.json"))
+	var items: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/items.json"))
+	var crops: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/crops.json"))
+	var valid := {}
+	if typeof(items) == TYPE_DICTIONARY:
+		for group in (items as Dictionary).values():
+			for it in group:
+				valid[String(it.get("id", ""))] = true
+	if typeof(crops) == TYPE_ARRAY:
+		for c in crops:
+			valid["crop_" + String(c.get("id", ""))] = true
+			valid["seed_" + String(c.get("id", ""))] = true
+	var orphan: Array = []
+	if typeof(icons) == TYPE_DICTIONARY:
+		for iid in (icons as Dictionary).keys():
+			if not valid.has(String(iid)):
+				orphan.append(String(iid))
+	_check("图标映射没有孤立 item_id", orphan.is_empty(), str(orphan))

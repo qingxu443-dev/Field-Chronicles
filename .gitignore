@@ -7,6 +7,7 @@ build/
 # 美术产物：由 tools/pack_assets.gd（正式素材）或 tools/gen_assets.gd（临时程序化素材）生成，不入库
 # 首次克隆后运行 tools/bootstrap.ps1（或 bootstrap.sh）生成到 art/
 art/*.png
+!art/item_icons.png
 art/*.import
 
 # 正式素材源文件：授权为「可商用、禁止再分发素材文件本身」，因此不入库

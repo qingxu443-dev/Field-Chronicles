@@ -14,7 +14,11 @@ signal orders_changed
 
 const DATA_PATH := "res://data/market.json"
 const CONTRACT_PATH := "res://data/contracts.json"
-const SAVE_BLOCK_VERSION := 7
+const MERCHANT_PATH := "res://data/merchants.json"
+const SAVE_BLOCK_VERSION := 9
+const QUOTE_HISTORY_CAP := 512
+const QUOTE_HISTORY_PER_ITEM := 48
+const CLAIM_CAP := 128
 const LOG_CAP := 200
 const TX_CACHE_CAP := 64
 const DEFAULT_COOLDOWN_DAYS := 2
@@ -55,6 +59,26 @@ var _tx_cache: Dictionary = {}    # tx_id -> 结果（随存档持久化，跨�
 var _tx_order: Array = []
 var _tx_seq: int = 0
 var _loaded := false
+
+# 商户经营配置（营业时间 / 雇员 / 自动补货）
+var _merchant_cfg: Dictionary = {}
+var _merchant_profiles: Dictionary = {}
+var _wage_paid_total: int = 0
+var _wage_day: int = -1
+var _wage_unpaid_total: int = 0
+var _restock_spend: Dictionary = {}   # shop_id -> 当日补货支出
+var _restock_day: int = -1
+var restock_failures: Array = []      # 审计：补货未完成原因
+
+# 报价历史：只记录真实 quote 结果，不作为第二价格权威
+var quote_history: Dictionary = {}    # item_id -> Array[entry]
+var _history_seen: Dictionary = {}    # signature -> true
+
+# 合同信用与追偿
+var credit_profiles: Dictionary = {}
+var claims: Dictionary = {}
+var _claim_seq: int = 0
+var _claim_order: Array = []
 
 
 func _ready() -> void:
@@ -98,6 +122,26 @@ func _load_config() -> void:
 		if typeof(t) == TYPE_DICTIONARY:
 			templates.append((t as Dictionary).duplicate(true))
 	_load_contract_templates()
+	_load_merchants()
+
+
+func _load_merchants() -> void:
+	_merchant_cfg = {}
+	_merchant_profiles = {}
+	var f := FileAccess.open(MERCHANT_PATH, FileAccess.READ)
+	if f == null:
+		push_warning("[market] 读不到 %s，商户营业与雇员使用默认开放" % MERCHANT_PATH)
+		return
+	var data: Variant = JSON.parse_string(f.get_as_text())
+	if typeof(data) != TYPE_DICTIONARY:
+		push_warning("[market] merchants.json 解析失败")
+		return
+	_merchant_cfg = data
+	var profiles: Variant = (data as Dictionary).get("profiles", {})
+	if profiles is Dictionary:
+		for pid in (profiles as Dictionary).keys():
+			if (profiles as Dictionary)[pid] is Dictionary:
+				_merchant_profiles[String(pid)] = ((profiles as Dictionary)[pid] as Dictionary).duplicate(true)
 
 
 func _load_contract_templates() -> void:
@@ -167,6 +211,18 @@ func reset() -> void:
 	_apply_shop_config(default_sid)
 	orders.clear()
 	contracts.clear()
+	credit_profiles.clear()
+	claims.clear()
+	_claim_order.clear()
+	_claim_seq = 0
+	quote_history.clear()
+	_history_seen.clear()
+	_wage_paid_total = 0
+	_wage_unpaid_total = 0
+	_wage_day = -1
+	_restock_spend.clear()
+	_restock_day = -1
+	restock_failures.clear()
 	log.clear()
 	_tx_cache.clear()
 	_tx_order.clear()
@@ -175,8 +231,157 @@ func reset() -> void:
 	orders_changed.emit()
 
 
+# ---------------------------------------------------------------- 商户经营
+func merchant_config(sid: String) -> Dictionary:
+	var all: Variant = _merchant_cfg.get("merchants", {})
+	if all is Dictionary and (all as Dictionary).has(sid):
+		return ((all as Dictionary)[sid] as Dictionary).duplicate(true)
+	return {}
+
+
+func merchant_profile(sid: String) -> Dictionary:
+	var cfg := merchant_config(sid)
+	var pid := String(cfg.get("profile", "general"))
+	var p: Variant = _merchant_profiles.get(pid, {})
+	return (p as Dictionary).duplicate(true) if p is Dictionary else {}
+
+
+## 0=周一 … 6=周日；只用于营业日规则，不替代世界时间。
+func world_weekday() -> int:
+	return posmod(int(TimeManager.day_index) + 1, 7)
+
+
+## 营业状态由世界时间与 merchants.json 计算；UI 只读，不自行判断。
+func shop_status(sid: String = "") -> Dictionary:
+	var key := sid if sid != "" else shop_id
+	var profile := merchant_profile(key)
+	if profile.is_empty():
+		return {"open": true, "reason": "未配置营业时间，默认开放", "next_open_minutes": -1,
+			"on_duty": _on_duty_employees(key).size(), "profile_id": ""}
+	var open_min := posmod(int(profile.get("open_minute", 0)), 1440)
+	var close_min := posmod(int(profile.get("close_minute", 1440)), 1440)
+	var now := posmod(int(TimeManager.total_minutes), 1440)
+	var closed_days: Array = profile.get("closed_weekdays", [])
+	var weekday := world_weekday()
+	if closed_days.has(weekday):
+		return {"open": false, "reason": "今日休息", "next_open_minutes": _minutes_until_open(open_min, true),
+			"on_duty": 0, "profile_id": String(profile.get("label", ""))}
+	var is_open := false
+	if open_min == close_min:
+		is_open = true
+	elif open_min < close_min:
+		is_open = now >= open_min and now < close_min
+	else:
+		is_open = now >= open_min or now < close_min
+	if is_open:
+		return {"open": true, "reason": "营业中", "next_open_minutes": 0,
+			"on_duty": _on_duty_employees(key).size(), "profile_id": String(profile.get("label", ""))}
+	var reason := "尚未开门" if now < open_min else "今日已闭店"
+	return {"open": false, "reason": reason, "next_open_minutes": _minutes_until_open(open_min, now >= close_min),
+		"on_duty": 0, "profile_id": String(profile.get("label", ""))}
+
+
+func _minutes_until_open(open_min: int, tomorrow: bool) -> int:
+	var now := posmod(int(TimeManager.total_minutes), 1440)
+	var delta := posmod(open_min - now, 1440)
+	if delta == 0:
+		return 0
+	if tomorrow:
+		return delta
+	return delta
+
+
+func next_open_text(sid: String = "") -> String:
+	var st := shop_status(sid)
+	if bool(st.get("open", false)):
+		return "营业中"
+	var mins := int(st.get("next_open_minutes", -1))
+	if mins < 0:
+		return String(st.get("reason", "休息"))
+	return "%s · %d 小时 %d 分后开门" % [String(st.get("reason", "闭店")), int(mins / 60), mins % 60]
+
+
+func _employee_list(sid: String) -> Array:
+	var cfg := merchant_config(sid)
+	var out: Array = cfg.get("employees", [])
+	return out
+
+
+func _on_duty_employees(sid: String) -> Array:
+	var out: Array = []
+	var now := posmod(int(TimeManager.total_minutes), 1440)
+	for raw in _employee_list(sid):
+		if typeof(raw) != TYPE_DICTIONARY:
+			continue
+		var e: Dictionary = raw
+		if String(e.get("status", "active")) != "active":
+			continue
+		var a := posmod(int(e.get("shift_start", 0)), 1440)
+		var b := posmod(int(e.get("shift_end", 1440)), 1440)
+		var on := (now >= a and now < b) if a < b else (now >= a or now < b)
+		if on:
+			out.append(e.duplicate(true))
+	return out
+
+
+func employee_roster(sid: String = "") -> Array:
+	var key := sid if sid != "" else shop_id
+	var out: Array = []
+	for raw in _employee_list(key):
+		if typeof(raw) != TYPE_DICTIONARY:
+			continue
+		var e: Dictionary = (raw as Dictionary).duplicate(true)
+		e["on_duty"] = false
+		for on in _on_duty_employees(key):
+			if String((on as Dictionary).get("id", "")) == String(e.get("id", "")):
+				e["on_duty"] = true
+		e["shop_id"] = key
+		out.append(e)
+	return out
+
+
+func wage_report() -> Dictionary:
+	return {"paid_total": _wage_paid_total, "unpaid_total": _wage_unpaid_total}
+
+
+## 工资进入系统账本（不是玩家钱包），守恒核对时单独计入。
+func wage_pool_total() -> int:
+	return _wage_paid_total
+
+
+## 每日工资：从商户资金扣到系统工资账本，不进入玩家钱包；资金不足记未付，不产生负余额。
+func pay_wages() -> Array:
+	var results: Array = []
+	var today := int(TimeManager.day_index)
+	if _wage_day == today:
+		return results
+	_wage_day = today
+	for sid in shop_ids():
+		for raw in _employee_list(String(sid)):
+			if typeof(raw) != TYPE_DICTIONARY:
+				continue
+			var e: Dictionary = raw if raw is Dictionary else {}
+			if String(e.get("status", "active")) != "active":
+				continue
+			var wage := maxi(0, int(e.get("wage_alf", 0)))
+			if wage <= 0:
+				continue
+			if shop_funds(String(sid)) >= wage:
+				_add_shop_funds(-wage, String(sid))
+				_wage_paid_total += wage
+				results.append({"shop": sid, "employee": String(e.get("id", "")), "paid": wage, "unpaid": 0})
+			else:
+				_wage_unpaid_total += wage
+				results.append({"shop": sid, "employee": String(e.get("id", "")), "paid": 0, "unpaid": wage})
+	if not results.is_empty():
+		market_changed.emit()
+	return results
+
+
 # ---------------------------------------------------------------- 每日刷新
 func _on_day_started(day_index: int) -> void:
+	_restock_day = -1
+	pay_wages()
 	restock_all()
 	settle_contracts(day_index)
 	expire_due_orders(day_index)
@@ -184,36 +389,86 @@ func _on_day_started(day_index: int) -> void:
 	orders_changed.emit()
 
 
-## 每日补货：所有商户按配置的 restock 回补，不超过上限（不凭空复制稀有种子）
-## 每日补货：商户向批发行采购，库存和资金同时转移；批发行库存/资金有限，不做凭空生成。
-func restock_all() -> void:
-	for sid in _stocks.keys():
+## 每日补货：按商户规则向批发行采购；库存、资金、预算、阈值同时约束。
+## 失败只记录原因，不凭空生成库存；同一世界日重复调用不会重复扣预算。
+func restock_all(force: bool = false) -> void:
+	var today := int(TimeManager.day_index)
+	if int(_restock_day) != today:
+		_restock_day = today
+		_restock_spend.clear()
+	for sid_v in _stocks.keys():
+		var sid := String(sid_v)
+		var cfg := merchant_config(sid)
+		var rule: Dictionary = cfg.get("restock", {}) if cfg.get("restock", {}) is Dictionary else {}
+		var enabled := bool(rule.get("enabled", true))
+		if not enabled and not force:
+			_note_restock_fail(sid, "", "规则停用")
+			continue
+		var budget := maxi(0, int(rule.get("daily_budget_alf", 20000)))
+		var spent := int(_restock_spend.get(sid, 0))
+		var threshold := clampf(float(rule.get("threshold_ratio", 0.0)), 0.0, 1.0)
 		var ledger: Dictionary = _stocks[sid]
-		for iid in ledger.keys():
+		for iid_v in ledger.keys():
+			var iid := String(iid_v)
 			var e: Dictionary = ledger[iid]
-			var mx := int(e.get("max", 1))
-			var want := mini(mx - int(e.get("qty", 0)), int(e.get("restock", 0)))
+			var mx := maxi(1, int(e.get("max", 1)))
+			var qty := int(e.get("qty", 0))
+			if float(qty) / float(mx) >= threshold and qty >= mx:
+				continue
+			if qty >= mx:
+				continue
+			var want := mini(mx - qty, int(e.get("restock", 0)))
 			if want <= 0:
+				_note_restock_fail(sid, iid, "未配置补货量")
 				continue
 			var cost_unit := wholesale_cost(iid)
 			if cost_unit <= 0:
+				_note_restock_fail(sid, iid, "没有批发报价")
 				continue
 			var funds := shop_funds(sid)
 			var affordable := int(funds / cost_unit) if cost_unit > 0 else 0
+			var budget_left := maxi(0, budget - spent)
+			var budget_affordable := int(budget_left / cost_unit)
 			var whole_qty := wholesale_stock_of(iid)
-			var n := mini(want, mini(affordable, whole_qty))
+			var n := mini(want, mini(affordable, mini(whole_qty, budget_affordable)))
 			if n <= 0:
+				var why := "采购预算不足"
+				if affordable <= 0:
+					why = "商户资金不足"
+				elif whole_qty <= 0:
+					why = "批发行缺货"
+				elif budget_affordable <= 0:
+					why = "当日补货预算不足"
+				_note_restock_fail(sid, iid, why)
 				continue
 			var total := cost_unit * n
-			_stocks[sid][iid]["qty"] = int(e.get("qty", 0)) + n
+			ledger[iid]["qty"] = qty + n
 			_wholesale_stock[iid]["qty"] = whole_qty - n
 			_add_shop_funds(-total, sid)
 			_wholesale_funds += total
-			restock_log.append({"day": int(TimeManager.day_index), "shop": sid, "item": iid,
-				"qty": n, "unit": cost_unit, "total": total})
+			_restock_spend[sid] = spent + total
+			spent += total
+			restock_log.append({"day": today, "shop": sid, "item": iid, "qty": n,
+				"unit": cost_unit, "total": total})
 	while restock_log.size() > 256:
 		restock_log.pop_front()
+	while restock_failures.size() > 128:
+		restock_failures.pop_front()
 	market_changed.emit()
+
+
+func _note_restock_fail(sid: String, item_id: String, reason: String) -> void:
+	restock_failures.append({"day": int(TimeManager.day_index), "shop": sid,
+		"item": item_id, "reason": reason})
+	# 同一商户同一天同一原因只留一条，避免 UI 日志膨胀
+	var seen := 0
+	for raw in restock_failures:
+		var f: Dictionary = raw
+		if int(f.get("day", -1)) == int(TimeManager.day_index) and String(f.get("shop", "")) == sid \
+				and String(f.get("item", "")) == item_id and String(f.get("reason", "")) == reason:
+			seen += 1
+	if seen > 1:
+		restock_failures.pop_back()
 
 
 ## 批发行供货价：目录买入基准价 × 批发折扣，至少 1 ALF。
@@ -502,7 +757,84 @@ func supply_factor(item_id: String, side: String) -> float:
 
 # ---------------------------------------------------------------- 报价（统一入口，实现在 EconomyManager）
 func quote(item_id: String, qty: int = 1, side: String = "sell", extra: Dictionary = {}) -> Dictionary:
-	return EconomyManager.quote(item_id, qty, side, extra)
+	var q := EconomyManager.quote(item_id, qty, side, extra)
+	_record_quote(item_id, q, side)
+	return q
+
+
+## 报价历史只记录 EconomyManager 真实返回的报价；按 quote_id 去重，不补造旧数据。
+func _record_quote(item_id: String, q: Dictionary, side: String) -> void:
+	if q.is_empty():
+		return
+	var qid := String(q.get("quote_id", ""))
+	if qid == "":
+		return
+	var key := "%s|%s|%s|%s" % [shop_id, item_id, side, qid]
+	if _history_seen.has(key):
+		return
+	_history_seen[key] = true
+	var entry := {
+		"item_id": item_id,
+		"shop_id": shop_id,
+		"world_minutes": int(TimeManager.world_minutes_total),
+		"day_index": int(TimeManager.day_index),
+		"unit": int(q.get("unit", 0)),
+		"version": int(q.get("version", 0)),
+		"side": "buy" if side == "buy" else "sell",
+		"quote_id": qid,
+		"source": "quote",
+	}
+	var arr: Array = quote_history.get(item_id, [])
+	arr.append(entry)
+	while arr.size() > QUOTE_HISTORY_PER_ITEM:
+		var old: Dictionary = arr.pop_front()
+		_history_seen.erase("%s|%s|%s|%s" % [String(old.get("shop_id", "")), item_id,
+			String(old.get("side", "")), String(old.get("quote_id", ""))])
+	quote_history[item_id] = arr
+	while _quote_history_count() > QUOTE_HISTORY_CAP:
+		_trim_oldest_history()
+
+
+func _quote_history_count() -> int:
+	var n := 0
+	for k in quote_history.keys():
+		n += (quote_history[k] as Array).size()
+	return n
+
+
+func _trim_oldest_history() -> void:
+	var oldest_item := ""
+	var oldest_at := 1 << 60
+	for k in quote_history.keys():
+		var arr: Array = quote_history[k]
+		if arr.is_empty():
+			quote_history.erase(k)
+			continue
+		if int((arr[0] as Dictionary).get("world_minutes", 0)) < oldest_at:
+			oldest_at = int((arr[0] as Dictionary).get("world_minutes", 0))
+			oldest_item = String(k)
+	if oldest_item == "":
+		return
+	var a: Array = quote_history[oldest_item]
+	if not a.is_empty():
+		var old: Dictionary = a.pop_front()
+		_history_seen.erase("%s|%s|%s|%s" % [String(old.get("shop_id", "")), oldest_item,
+			String(old.get("side", "")), String(old.get("quote_id", ""))])
+	if a.is_empty():
+		quote_history.erase(oldest_item)
+	else:
+		quote_history[oldest_item] = a
+
+
+## 报价历史视图：只读，区分买入/卖出；当前价另由 quote() 返回。
+func quote_history_view(item_id: String, limit: int = 12) -> Array:
+	var arr: Array = quote_history.get(item_id, [])
+	var out: Array = []
+	var i := arr.size() - 1
+	while i >= 0 and out.size() < maxi(1, limit):
+		out.append((arr[i] as Dictionary).duplicate(true))
+		i -= 1
+	return out
 
 
 # ---------------------------------------------------------------- 交易（幂等）
@@ -557,6 +889,9 @@ func buy(item_id: String, qty: int = 1, tx_id: String = "") -> Dictionary:
 func _do_buy(item_id: String, qty: int, tx: String = "") -> Dictionary:
 	if qty <= 0:
 		return _fail("数量不对")
+	var st := shop_status()
+	if not bool(st.get("open", true)):
+		return _fail("%s现在%s，%s" % [shop_name, String(st.get("reason", "闭店")), next_open_text()])
 	var d := InventoryManager.get_def(item_id)
 	if d.is_empty():
 		return _fail("商店没有这件东西：%s" % item_id)
@@ -608,6 +943,9 @@ func sell(item_id: String, qty: int = 1, tx_id: String = "") -> Dictionary:
 func _do_sell(item_id: String, qty: int, tx: String = "") -> Dictionary:
 	if qty <= 0:
 		return _fail("数量不对")
+	var st := shop_status()
+	if not bool(st.get("open", true)):
+		return _fail("%s现在%s，%s" % [shop_name, String(st.get("reason", "闭店")), next_open_text()])
 	var d := InventoryManager.get_def(item_id)
 	var dtype := String(d.get("type", ""))
 	if dtype != "produce" and dtype != "crafted":
@@ -947,6 +1285,149 @@ func expire_due_orders(day_index: int = -1) -> int:
 	return n
 
 
+# ---------------------------------------------------------------- 合同信用与追偿
+func _credit(key: String = "player") -> Dictionary:
+	if not credit_profiles.has(key):
+		credit_profiles[key] = {
+			"counterparty_id": key, "contract_days": 0, "fulfilled_days": 0,
+			"partial_days": 0, "missed_days": 0, "breach_events": 0,
+			"missed_units": 0, "outstanding_alf": 0, "last_event_day": -1,
+			"status": "neutral",
+		}
+	return credit_profiles[key]
+
+
+func _refresh_credit_status(key: String = "player") -> void:
+	var c := _credit(key)
+	var outstanding := 0
+	for cid in claims.keys():
+		var cl: Dictionary = claims[cid]
+		if String(cl.get("counterparty_id", "player")) == key and String(cl.get("status", "")) != "SETTLED":
+			outstanding += maxi(0, int(cl.get("amount", 0)) - int(cl.get("paid", 0)))
+	c["outstanding_alf"] = outstanding
+	var status := "neutral"
+	if outstanding > 0:
+		status = "restricted" if int(c.get("breach_events", 0)) >= 2 else "watch"
+	elif int(c.get("missed_days", 0)) > 0:
+		status = "watch"
+	elif int(c.get("fulfilled_days", 0)) >= 3:
+		status = "trusted"
+	c["status"] = status
+	credit_profiles[key] = c
+
+
+func credit_view(key: String = "player") -> Dictionary:
+	_refresh_credit_status(key)
+	var c: Dictionary = _credit(key).duplicate(true)
+	c["recovery_hint"] = _credit_recovery_hint(c)
+	var open_claims: Array = []
+	for cid in claims.keys():
+		var cl: Dictionary = claims[cid]
+		if String(cl.get("counterparty_id", "player")) == key and String(cl.get("status", "")) != "SETTLED":
+			open_claims.append(cl.duplicate(true))
+	c["open_claims"] = open_claims
+	return c
+
+
+func _credit_recovery_hint(c: Dictionary) -> String:
+	if int(c.get("outstanding_alf", 0)) > 0:
+		return "先结清未付追偿，再连续按期交付 3 天可恢复信用。"
+	if int(c.get("missed_days", 0)) > 0:
+		return "连续按期交付 3 天即可回到稳定状态。"
+	if int(c.get("fulfilled_days", 0)) >= 3:
+		return "履约稳定；继续按期交付保持信用。"
+	return "尚无足够履约记录。"
+
+
+func _record_contract_day(tid: String, day: int, deliver: int, need: int, missing: int,
+		want_penalty: int, paid_penalty: int, item: String) -> void:
+	var c := _credit("player")
+	c["contract_days"] = int(c.get("contract_days", 0)) + 1
+	c["last_event_day"] = day
+	if missing <= 0:
+		c["fulfilled_days"] = int(c.get("fulfilled_days", 0)) + 1
+	elif deliver > 0:
+		c["partial_days"] = int(c.get("partial_days", 0)) + 1
+	else:
+		c["missed_days"] = int(c.get("missed_days", 0)) + 1
+	if missing > 0:
+		c["breach_events"] = int(c.get("breach_events", 0)) + 1
+		c["missed_units"] = int(c.get("missed_units", 0)) + missing
+	credit_profiles["player"] = c
+	if want_penalty > 0:
+		_create_claim(tid, day, item, missing, want_penalty, paid_penalty)
+	_refresh_credit_status("player")
+
+
+func _create_claim(tid: String, day: int, item: String, missing: int, amount: int, paid: int) -> void:
+	var claim_id := "claim_%s_%d" % [tid, day]
+	if claims.has(claim_id):
+		return
+	var outstanding := maxi(0, amount - paid)
+	var cl := {
+		"claim_id": claim_id, "contract_id": tid, "counterparty_id": "player",
+		"item": item, "missing_units": missing, "amount": amount, "paid": paid,
+		"created_day": day, "status": "SETTLED" if outstanding <= 0 else "OPEN",
+		"source": "contract_penalty_snapshot", "last_action_day": day,
+	}
+	claims[claim_id] = cl
+	_claim_order.append(claim_id)
+	_claim_seq += 1
+	while _claim_order.size() > CLAIM_CAP:
+		var old := String(_claim_order.pop_front())
+		claims.erase(old)
+	_refresh_credit_status("player")
+
+
+## 清偿追偿：只走 EconomyManager.debit 与统一资金流水；资金不足时部分支付，不产生负余额。
+func pay_claim(claim_id: String, tx_id: String = "") -> Dictionary:
+	var tx := _tx_id(tx_id)
+	var cached := _tx_lookup(tx)
+	if not cached.is_empty():
+		return cached
+	var res := _do_pay_claim(claim_id, tx)
+	_tx_store(tx, res)
+	return res
+
+
+func _do_pay_claim(claim_id: String, tx: String) -> Dictionary:
+	if not claims.has(claim_id):
+		return _fail("没有这条追偿记录")
+	var cl: Dictionary = claims[claim_id]
+	var outstanding := maxi(0, int(cl.get("amount", 0)) - int(cl.get("paid", 0)))
+	if outstanding <= 0:
+		cl["status"] = "SETTLED"
+		claims[claim_id] = cl
+		return {"ok": true, "message": "该追偿已结清", "paid": 0, "outstanding": 0}
+	var pay := mini(outstanding, maxi(0, int(EconomyManager.money)))
+	if pay <= 0:
+		return _fail("资金不足，未结金额 %s" % EconomyManager.format_money(outstanding))
+	var r := EconomyManager.debit(pay, "claim_payment", tx)
+	if not bool(r.get("ok", false)):
+		return _fail("追偿扣款失败，未结金额 %s" % EconomyManager.format_money(outstanding))
+	cl["paid"] = int(cl.get("paid", 0)) + pay
+	cl["last_action_day"] = int(TimeManager.day_index)
+	var left := maxi(0, int(cl.get("amount", 0)) - int(cl.get("paid", 0)))
+	cl["status"] = "SETTLED" if left <= 0 else "OPEN"
+	claims[claim_id] = cl
+	_refresh_credit_status("player")
+	market_changed.emit()
+	return {"ok": true, "message": "已清偿 %s，未结 %s" % [EconomyManager.format_money(pay),
+		EconomyManager.format_money(left)], "paid": pay, "outstanding": left, "tx": tx}
+
+
+func claims_view(open_only: bool = false) -> Array:
+	var out: Array = []
+	for cid in _claim_order:
+		if not claims.has(cid):
+			continue
+		var cl: Dictionary = claims[cid]
+		if open_only and String(cl.get("status", "")) == "SETTLED":
+			continue
+		out.append(cl.duplicate(true))
+	return out
+
+
 # ---------------------------------------------------------------- 长期合同
 func contract_template(tid: String) -> Dictionary:
 	return (contract_templates.get(tid, {}) as Dictionary).duplicate(true)
@@ -1037,6 +1518,7 @@ func settle_contracts(day_index: int = -1) -> Array:
 		c["missed_total"] = int(c.get("missed_total", 0)) + missing
 		c["penalty_total"] = int(c.get("penalty_total", 0)) + paid_penalty
 		c["last_settled_day"] = today
+		_record_contract_day(tid, today, deliver, need, missing, want_penalty, paid_penalty, item)
 		if today >= int(c.get("end_day", today)):
 			c["status"] = "COMPLETED" if int(c.get("missed_total", 0)) == 0 else "BREACHED"
 		contracts[tid] = c
@@ -1182,6 +1664,15 @@ func serialize() -> Dictionary:
 			"prices": stall_prices.duplicate(true), "revenue": stall_revenue},
 		"contracts": contracts.duplicate(true),
 		"restock_log": restock_log.duplicate(true),
+		"restock_failures": restock_failures.duplicate(true),
+		"restock_spend": _restock_spend.duplicate(true),
+		"restock_day": _restock_day,
+		"wages": {"paid_total": _wage_paid_total, "unpaid_total": _wage_unpaid_total, "day": _wage_day},
+		"quote_history": quote_history.duplicate(true),
+		"credit_profiles": credit_profiles.duplicate(true),
+		"claims": claims.duplicate(true),
+		"claim_order": _claim_order.duplicate(true),
+		"claim_seq": _claim_seq,
 		"orders": orders.duplicate(true),
 		"log": log.duplicate(true),
 		"tx_seq": _tx_seq,
@@ -1268,6 +1759,50 @@ func deserialize(d: Dictionary) -> void:
 	for re in d.get("restock_log", []):
 		if typeof(re) == TYPE_DICTIONARY:
 			restock_log.append((re as Dictionary).duplicate(true))
+	restock_failures.clear()
+	for rf in d.get("restock_failures", []):
+		if typeof(rf) == TYPE_DICTIONARY:
+			restock_failures.append((rf as Dictionary).duplicate(true))
+	_restock_spend.clear()
+	var rs: Variant = d.get("restock_spend", {})
+	if rs is Dictionary:
+		for sid in (rs as Dictionary).keys():
+			_restock_spend[String(sid)] = maxi(0, int((rs as Dictionary)[sid]))
+	_restock_day = int(d.get("restock_day", -1))
+	var wg: Variant = d.get("wages", {})
+	if wg is Dictionary:
+		_wage_paid_total = maxi(0, int((wg as Dictionary).get("paid_total", 0)))
+		_wage_unpaid_total = maxi(0, int((wg as Dictionary).get("unpaid_total", 0)))
+		_wage_day = int((wg as Dictionary).get("day", -1))
+	quote_history.clear()
+	_history_seen.clear()
+	var qh: Variant = d.get("quote_history", {})
+	if qh is Dictionary:
+		for iid in (qh as Dictionary).keys():
+			var arr: Array = []
+			for raw_e in (qh as Dictionary)[iid]:
+				if typeof(raw_e) == TYPE_DICTIONARY:
+					var entry: Dictionary = (raw_e as Dictionary).duplicate(true)
+					arr.append(entry)
+					_history_seen["%s|%s|%s|%s" % [String(entry.get("shop_id", "")), String(iid),
+						String(entry.get("side", "")), String(entry.get("quote_id", ""))]] = true
+			quote_history[String(iid)] = arr
+	credit_profiles.clear()
+	var cp: Variant = d.get("credit_profiles", {})
+	if cp is Dictionary:
+		for key in (cp as Dictionary).keys():
+			if (cp as Dictionary)[key] is Dictionary:
+				credit_profiles[String(key)] = ((cp as Dictionary)[key] as Dictionary).duplicate(true)
+	claims.clear()
+	_claim_order.clear()
+	var clm: Variant = d.get("claims", {})
+	if clm is Dictionary:
+		for cid in (clm as Dictionary).keys():
+			if (clm as Dictionary)[cid] is Dictionary:
+				claims[String(cid)] = ((clm as Dictionary)[cid] as Dictionary).duplicate(true)
+	for raw_cid in d.get("claim_order", []):
+		_claim_order.append(String(raw_cid))
+	_claim_seq = int(d.get("claim_seq", 0))
 	var st: Dictionary = d.get("stock", {}) if typeof(d.get("stock", {})) == TYPE_DICTIONARY else {}
 	for iid in st.keys():
 		var e: Dictionary = st[iid]

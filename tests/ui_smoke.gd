@@ -109,6 +109,10 @@ func _ready() -> void:
 	_check("行情面板显示合同", market_text.contains("长期供货合同"), market_text.substr(0, 200))
 	_check("行情面板显示玩家摊位", market_text.contains("玩家摊位"), market_text.substr(0, 200))
 	_check("行情面板显示经营报表", market_text.contains("经营报表"), market_text.substr(0, 200))
+	_check("行情面板显示分类筛选", market_text.contains("全部分类"), market_text.substr(0, 200))
+	_check("行情面板显示报价历史", market_text.contains("报价历史"), market_text.substr(0, 200))
+	_check("行情面板显示合同信用", market_text.contains("合同信用与追偿"), market_text.substr(0, 240))
+	_check("行情面板显示雇员与补货", market_text.contains("雇员与自动补货"), market_text.substr(0, 240))
 	_check("切换收购站", MarketManager.select_shop("grain_exchange"))
 	panels.call("_rebuild")
 	await get_tree().process_frame

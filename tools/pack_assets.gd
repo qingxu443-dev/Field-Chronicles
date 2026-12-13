@@ -597,10 +597,9 @@ const ITEM_ICONS := [
 	["seed_strawberry", "core/native/items/seeds_strawberry.png", 2, Color(1, 1, 1)],
 	["seed_tomato", "core/native/items/seeds_tomato.png", 2, Color(1, 1, 1)],
 	["seed_lettuce", "gen:seed_lettuce", 2, Color(1, 1, 1)],
-	["egg", "core/native/items/egg_basket.png", 2, Color(1, 1, 1)],
-	["milk", "core/native/items/milk_bottle.png", 2, Color(1, 1, 1)],
-	["furniture_bed", "house/native/furniture/bed_red.png", 2, Color(1, 1, 1)],
-	["furniture_shelf", "house/native/furniture/bookshelf.png", 2, Color(1, 1, 1)],
+	["flour", "gen:flour", 2, Color(1, 1, 1)],
+	["bread", "gen:bread", 2, Color(1, 1, 1)],
+	["jam", "gen:jam", 2, Color(1, 1, 1)],
 	# 变种作物：共用同族素材，用色偏区分（硬粒小麦偏金、樱桃番茄偏红、冰生菜偏青）
 	["crop_wheat_durum", "core/native/items/harvest_wheat.png", 2, Color(1.08, 1.02, 0.78)],
 	["crop_tomato_cherry", "core/native/items/harvest_tomato.png", 2, Color(1.1, 0.84, 0.84)],
@@ -1246,6 +1245,8 @@ const GEN_PALETTE := {
 	"s": Color8(176, 178, 182),
 	"S": Color8(132, 134, 140),
 	"t": Color8(88, 90, 96),
+	"r": Color8(168, 44, 56),
+	"R": Color8(216, 96, 84),
 }
 
 const GEN_CROPS := {
@@ -1333,6 +1334,24 @@ const GEN_ICONS := {
 		"..ohhhhhssssSo..", ".ohhhsssssssSSo.", ".ohhssssssssSSo.", ".osssssssssStSo.",
 		".ossssssssSttSo.", "..oSSssssSttSo..", "..oSSSsssSttSo..", "...oSSSStttSo...",
 		"....oooooooo....", "................", "................", "................",
+	],
+	"flour": [
+		"................", "................", "....oooooooo....", "...opPPPPPPpo...",
+		"..opPPPPPPPPpo..", "..oPppppppppPo..", "..oPppppppppPo..", "..oPppppppppPo..",
+		"..oPppppppppPo..", "..oPppppppppPo..", "..oPppppppppPo..", "..oPppppppppPo..",
+		"..oPppppppppPo..", "...oPPPPPPPPo...", "....oooooooo....", "................",
+	],
+	"bread": [
+		"................", "................", "....oooooooo....", "..ooBBBBBBBBoo..",
+		".oBBBBBBBBBBBBo.", "oBBnBBBBBBnBBBBo", "oBBBBBBBBBBBBBBo", "oBnBBBBBBBBBnBBo",
+		"oBBBBBBBBBBBBBBo", "oBnBBBBBBBBBnBBo", ".oBBBBBBBBBBBBo.", "..oBBBBBBBBBBo..",
+		"...oooooooooo...", "................", "................", "................",
+	],
+	"jam": [
+		"................", "................", ".....oooooo.....", "....oRRRRRRo....",
+		"...oRRRRRRRRo...", "...oooooooooo...", "..orrrrrrrrrro..", "..orrrrrrrrrro..",
+		"..orrrrrrrrrro..", "..orrrrrrrrrro..", "..orrrrrrrrrro..", "..orrrrrrrrrro..",
+		"..orrrrrrrrrro..", "..oooooooooooo..", "................", "................",
 	],
 	"plank": [
 		"................", "................", "..oooooooooooo..", "..oBBBBBBBBBBo..",

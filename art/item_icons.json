@@ -1,6 +1,10 @@
 {
+ "bread": [
+  32,
+  96
+ ],
  "coin": [
-  128,
+  96,
   128
  ],
  "crate": [
@@ -20,7 +24,7 @@
   32
  ],
  "crop_lettuce_ice": [
-  192,
+  160,
   96
  ],
  "crop_potato": [
@@ -40,7 +44,7 @@
   32
  ],
  "crop_tomato_cherry": [
-  160,
+  128,
   96
  ],
  "crop_wheat": [
@@ -48,24 +52,16 @@
   32
  ],
  "crop_wheat_durum": [
-  128,
+  96,
   96
  ],
- "egg": [
+ "flour": [
   0,
-  96
- ],
- "furniture_bed": [
-  64,
   96
  ],
  "furniture_lamp": [
   192,
   0
- ],
- "furniture_shelf": [
-  96,
-  96
  ],
  "furniture_stool": [
   160,
@@ -75,12 +71,12 @@
   0,
   0
  ],
- "milk": [
-  32,
+ "jam": [
+  64,
   96
  ],
  "plank": [
-  96,
+  64,
   128
  ],
  "seed_bag": [
@@ -100,7 +96,7 @@
   64
  ],
  "seed_lettuce_ice": [
-  32,
+  0,
   128
  ],
  "seed_potato": [
@@ -120,15 +116,15 @@
   64
  ],
  "seed_tomato_cherry": [
-  0,
-  128
+  224,
+  96
  ],
  "seed_wheat": [
   0,
   64
  ],
  "seed_wheat_durum": [
-  224,
+  192,
   96
  ],
  "sickle": [
@@ -136,7 +132,7 @@
   0
  ],
  "stone": [
-  64,
+  32,
   128
  ],
  "timber": [

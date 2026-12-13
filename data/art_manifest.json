@@ -1,0 +1,319 @@
+{
+  "version": 1,
+  "note": "正式运行素材清单。approved 表示当前工程内可追溯来源；candidate 为未导入的候选包，不得当作已批准素材。",
+  "assets": [
+    {
+      "asset_id": "art.building.house",
+      "path": "res://art/building_house.png",
+      "kind": "texture",
+      "source_package": "Field-Chronicles 项目内生成/整理",
+      "author": "Field-Chronicles 项目",
+      "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
+      "license_ref": "project-generated",
+      "status": "approved",
+      "note": "由项目占位美术管线生成或整理；不是第三方素材包导入。"
+    },
+    {
+      "asset_id": "art.building.shop",
+      "path": "res://art/building_shop.png",
+      "kind": "texture",
+      "source_package": "Field-Chronicles 项目内生成/整理",
+      "author": "Field-Chronicles 项目",
+      "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
+      "license_ref": "project-generated",
+      "status": "approved",
+      "note": "由项目占位美术管线生成或整理；不是第三方素材包导入。"
+    },
+    {
+      "asset_id": "art.building.storage",
+      "path": "res://art/building_storage.png",
+      "kind": "texture",
+      "source_package": "Field-Chronicles 项目内生成/整理",
+      "author": "Field-Chronicles 项目",
+      "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
+      "license_ref": "project-generated",
+      "status": "approved",
+      "note": "由项目占位美术管线生成或整理；不是第三方素材包导入。"
+    },
+    {
+      "asset_id": "art.building.warehouse",
+      "path": "res://art/building_warehouse.png",
+      "kind": "texture",
+      "source_package": "Field-Chronicles 项目内生成/整理",
+      "author": "Field-Chronicles 项目",
+      "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
+      "license_ref": "project-generated",
+      "status": "approved",
+      "note": "由项目占位美术管线生成或整理；不是第三方素材包导入。"
+    },
+    {
+      "asset_id": "art.building.workroom",
+      "path": "res://art/building_workroom.png",
+      "kind": "texture",
+      "source_package": "Field-Chronicles 项目内生成/整理",
+      "author": "Field-Chronicles 项目",
+      "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
+      "license_ref": "project-generated",
+      "status": "approved",
+      "note": "由项目占位美术管线生成或整理；不是第三方素材包导入。"
+    },
+    {
+      "asset_id": "art.building.workshop",
+      "path": "res://art/building_workshop.png",
+      "kind": "texture",
+      "source_package": "Field-Chronicles 项目内生成/整理",
+      "author": "Field-Chronicles 项目",
+      "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
+      "license_ref": "project-generated",
+      "status": "approved",
+      "note": "由项目占位美术管线生成或整理；不是第三方素材包导入。"
+    },
+    {
+      "asset_id": "art.crops",
+      "path": "res://art/crops.png",
+      "kind": "atlas",
+      "source_package": "Field-Chronicles 项目内生成/整理",
+      "author": "Field-Chronicles 项目",
+      "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
+      "license_ref": "project-generated",
+      "status": "approved",
+      "note": "由项目占位美术管线生成或整理；不是第三方素材包导入。"
+    },
+    {
+      "asset_id": "art.cursor",
+      "path": "res://art/cursor.png",
+      "kind": "texture",
+      "source_package": "Field-Chronicles 项目内生成/整理",
+      "author": "Field-Chronicles 项目",
+      "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
+      "license_ref": "project-generated",
+      "status": "approved",
+      "note": "由项目占位美术管线生成或整理；不是第三方素材包导入。"
+    },
+    {
+      "asset_id": "art.icons",
+      "path": "res://art/icons.png",
+      "kind": "atlas",
+      "source_package": "Field-Chronicles 项目内生成/整理",
+      "author": "Field-Chronicles 项目",
+      "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
+      "license_ref": "project-generated",
+      "status": "approved",
+      "note": "由项目占位美术管线生成或整理；不是第三方素材包导入。"
+    },
+    {
+      "asset_id": "art.interior",
+      "path": "res://art/interior.png",
+      "kind": "atlas",
+      "source_package": "Field-Chronicles 项目内生成/整理",
+      "author": "Field-Chronicles 项目",
+      "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
+      "license_ref": "project-generated",
+      "status": "approved",
+      "note": "由项目占位美术管线生成或整理；不是第三方素材包导入。"
+    },
+    {
+      "asset_id": "art.item.icons",
+      "path": "res://art/item_icons.png",
+      "kind": "atlas",
+      "source_package": "Field-Chronicles 项目内生成/整理",
+      "author": "Field-Chronicles 项目",
+      "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
+      "license_ref": "project-generated",
+      "status": "approved",
+      "note": "由项目占位美术管线生成或整理；不是第三方素材包导入。"
+    },
+    {
+      "asset_id": "art.objects",
+      "path": "res://art/objects.png",
+      "kind": "atlas",
+      "source_package": "Field-Chronicles 项目内生成/整理",
+      "author": "Field-Chronicles 项目",
+      "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
+      "license_ref": "project-generated",
+      "status": "approved",
+      "note": "由项目占位美术管线生成或整理；不是第三方素材包导入。"
+    },
+    {
+      "asset_id": "art.player",
+      "path": "res://art/player.png",
+      "kind": "atlas",
+      "source_package": "Field-Chronicles 项目内生成/整理",
+      "author": "Field-Chronicles 项目",
+      "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
+      "license_ref": "project-generated",
+      "status": "approved",
+      "note": "由项目占位美术管线生成或整理；不是第三方素材包导入。"
+    },
+    {
+      "asset_id": "art.shadow.building",
+      "path": "res://art/shadow_building.png",
+      "kind": "texture",
+      "source_package": "Field-Chronicles 项目内生成/整理",
+      "author": "Field-Chronicles 项目",
+      "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
+      "license_ref": "project-generated",
+      "status": "approved",
+      "note": "由项目占位美术管线生成或整理；不是第三方素材包导入。"
+    },
+    {
+      "asset_id": "art.shadow.prop",
+      "path": "res://art/shadow_prop.png",
+      "kind": "texture",
+      "source_package": "Field-Chronicles 项目内生成/整理",
+      "author": "Field-Chronicles 项目",
+      "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
+      "license_ref": "project-generated",
+      "status": "approved",
+      "note": "由项目占位美术管线生成或整理；不是第三方素材包导入。"
+    },
+    {
+      "asset_id": "art.soil",
+      "path": "res://art/soil.png",
+      "kind": "atlas",
+      "source_package": "Field-Chronicles 项目内生成/整理",
+      "author": "Field-Chronicles 项目",
+      "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
+      "license_ref": "project-generated",
+      "status": "approved",
+      "note": "由项目占位美术管线生成或整理；不是第三方素材包导入。"
+    },
+    {
+      "asset_id": "art.terrain",
+      "path": "res://art/terrain.png",
+      "kind": "texture",
+      "source_package": "Field-Chronicles 项目内生成/整理",
+      "author": "Field-Chronicles 项目",
+      "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
+      "license_ref": "project-generated",
+      "status": "approved",
+      "note": "由项目占位美术管线生成或整理；不是第三方素材包导入。"
+    },
+    {
+      "asset_id": "art.terrain.autumn",
+      "path": "res://art/terrain_autumn.png",
+      "kind": "atlas",
+      "source_package": "Field-Chronicles 项目内生成/整理",
+      "author": "Field-Chronicles 项目",
+      "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
+      "license_ref": "project-generated",
+      "status": "approved",
+      "note": "由项目占位美术管线生成或整理；不是第三方素材包导入。"
+    },
+    {
+      "asset_id": "art.terrain.spring",
+      "path": "res://art/terrain_spring.png",
+      "kind": "atlas",
+      "source_package": "Field-Chronicles 项目内生成/整理",
+      "author": "Field-Chronicles 项目",
+      "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
+      "license_ref": "project-generated",
+      "status": "approved",
+      "note": "由项目占位美术管线生成或整理；不是第三方素材包导入。"
+    },
+    {
+      "asset_id": "art.terrain.summer",
+      "path": "res://art/terrain_summer.png",
+      "kind": "atlas",
+      "source_package": "Field-Chronicles 项目内生成/整理",
+      "author": "Field-Chronicles 项目",
+      "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
+      "license_ref": "project-generated",
+      "status": "approved",
+      "note": "由项目占位美术管线生成或整理；不是第三方素材包导入。"
+    },
+    {
+      "asset_id": "art.terrain.winter",
+      "path": "res://art/terrain_winter.png",
+      "kind": "atlas",
+      "source_package": "Field-Chronicles 项目内生成/整理",
+      "author": "Field-Chronicles 项目",
+      "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
+      "license_ref": "project-generated",
+      "status": "approved",
+      "note": "由项目占位美术管线生成或整理；不是第三方素材包导入。"
+    },
+    {
+      "asset_id": "art.ui.button",
+      "path": "res://art/ui_button.png",
+      "kind": "texture",
+      "source_package": "Field-Chronicles 项目内生成/整理",
+      "author": "Field-Chronicles 项目",
+      "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
+      "license_ref": "project-generated",
+      "status": "approved",
+      "note": "由项目占位美术管线生成或整理；不是第三方素材包导入。"
+    },
+    {
+      "asset_id": "art.ui.panel",
+      "path": "res://art/ui_panel.png",
+      "kind": "texture",
+      "source_package": "Field-Chronicles 项目内生成/整理",
+      "author": "Field-Chronicles 项目",
+      "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
+      "license_ref": "project-generated",
+      "status": "approved",
+      "note": "由项目占位美术管线生成或整理；不是第三方素材包导入。"
+    },
+    {
+      "asset_id": "art.ui.slot",
+      "path": "res://art/ui_slot.png",
+      "kind": "texture",
+      "source_package": "Field-Chronicles 项目内生成/整理",
+      "author": "Field-Chronicles 项目",
+      "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
+      "license_ref": "project-generated",
+      "status": "approved",
+      "note": "由项目占位美术管线生成或整理；不是第三方素材包导入。"
+    }
+  ],
+  "packages": [
+    {
+      "package_id": "pipes.zip",
+      "author": "Zoedoz",
+      "source_url": "https://opengameart.org/content/pipes-and-tanks",
+      "license_ref": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "status": "candidate",
+      "intended_use": "水设施图块候选，不用于市场商品卡片",
+      "note": "公开来源与许可已登记；包内文件尚未在本仓库逐文件复核。"
+    },
+    {
+      "package_id": "automation pack.zip",
+      "author": "sierrassets",
+      "source_url": "https://sierrassets.itch.io/automation-tileset",
+      "license_ref": "custom-commercial-no-redistribution",
+      "license_url": "https://sierrassets.itch.io/automation-tileset",
+      "status": "candidate",
+      "intended_use": "P11 自动化设施候选；不代表自动补货逻辑已存在",
+      "note": "允许商用，禁止再分发/转售素材包；未取得个人订单凭证。"
+    },
+    {
+      "package_id": "pixel-ui-scifi-free-1.0.2.zip",
+      "author": "未在仓库内复核",
+      "source_url": "",
+      "license_ref": "unverified",
+      "status": "candidate",
+      "intended_use": "UI 候选，未批准",
+      "note": "未逐文件核验 README/LICENSE，不接入正式运行清单。"
+    },
+    {
+      "package_id": "Pixel_Farm_Tileset_v1.0.zip",
+      "author": "未在仓库内复核",
+      "source_url": "",
+      "license_ref": "unverified",
+      "status": "candidate",
+      "intended_use": "农产品/种子缩略图候选",
+      "note": "未逐文件核验，不替换现有图标。"
+    },
+    {
+      "package_id": "free_farm_pack_frakassets.zip",
+      "author": "未在仓库内复核",
+      "source_url": "",
+      "license_ref": "unverified",
+      "status": "candidate",
+      "intended_use": "农场设施图标候选",
+      "note": "未逐文件核验。"
+    }
+  ]
+}

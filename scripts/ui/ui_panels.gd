@@ -17,7 +17,15 @@ var pending_import: Dictionary = {}  # 导入预览/确认
 var pending_export_slot: int = -1
 var pending_demolish: String = ""   # 设施拆除二次确认
 const WATER_DEF_IDS := ["water_pump", "water_tank", "water_sprinkler", "water_pipe", "water_valve"]
+const MARKET_CATEGORY_NAMES := {
+	"produce": "农产品", "seed": "种子", "crafted": "加工品", "tools": "工具",
+	"furniture": "家具", "special": "其他",
+}
 var bag_selected: String = ""      # 背包当前选中的物品（网格点选）
+var _market_category: String = ""   # 市场分类筛选（空 = 全部）
+var _market_cat_ids: Array = []
+var _market_qty: int = 1            # 单商品批量数量，切换筛选不重置
+var _market_history_item: String = ""
 var export_dialog: FileDialog
 var import_dialog: FileDialog
 
@@ -1670,28 +1678,105 @@ func _build_market() -> void:
 			tb.pressed.connect(_on_select_shop.bind(String(sid)))
 			tabs.add_child(tb)
 		v.add_child(tabs)
+	var narrow := get_viewport_rect().size.x < 820
+	var st := MarketManager.shop_status()
+	var status_text := "营业中" if bool(st.get("open", false)) else MarketManager.next_open_text()
+	v.add_child(_section("商户状态 · %s（%s）" % [status_text, String(st.get("profile_id", "")) if String(st.get("profile_id", "")) != "" else "未配置营业时间"]))
+	v.add_child(_hint("当班雇员 %d 人 · 工资已付 %s / 未付 %s" % [int(st.get("on_duty", 0)),
+		EconomyManager.format_money(int(MarketManager.wage_report().get("paid_total", 0))),
+		EconomyManager.format_money(int(MarketManager.wage_report().get("unpaid_total", 0)))]))
+	if not bool(st.get("open", true)):
+		v.add_child(_hint("闭店期间不能提交买卖；内部合同与补货结算不因闭店中断。"))
+	var cat_set := {}
+	for iid0 in MarketManager.shop_items():
+		var ce := EconomyManager.catalog_entry(String(iid0))
+		var cat0 := String(ce.get("category", ""))
+		if cat0 != "":
+			cat_set[cat0] = true
+	for entry0 in InventoryManager.list_bag():
+		var ce2 := EconomyManager.catalog_entry(String((entry0 as Dictionary).get("id", "")))
+		var cat2 := String(ce2.get("category", ""))
+		if cat2 != "":
+			cat_set[cat2] = true
+	var cat_order := ["seed", "produce", "crafted", "tools", "furniture", "special"]
+	_market_cat_ids = [""]
+	var filter_row := HBoxContainer.new()
+	var opt := OptionButton.new()
+	opt.add_item("全部分类", 0)
+	var sel := 0
+	for cat in cat_order:
+		if not cat_set.has(cat):
+			continue
+		_market_cat_ids.append(String(cat))
+		opt.add_item(String(MARKET_CATEGORY_NAMES.get(cat, cat)), _market_cat_ids.size() - 1)
+		if String(cat) == _market_category:
+			sel = _market_cat_ids.size() - 1
+	opt.selected = sel
+	opt.item_selected.connect(_on_market_category)
+	filter_row.add_child(opt)
+	var qty_label := _label("数量")
+	filter_row.add_child(qty_label)
+	var qty_box := SpinBox.new()
+	qty_box.min_value = 1
+	qty_box.max_value = 99
+	qty_box.step = 1
+	qty_box.value = _market_qty
+	qty_box.value_changed.connect(_on_market_qty)
+	filter_row.add_child(qty_box)
+	v.add_child(filter_row)
+	if _market_category != "":
+		v.add_child(_hint("当前筛选：%s；切换分类不会清空数量。" % String(MARKET_CATEGORY_NAMES.get(_market_category, _market_category))))
+
 	if not MarketManager.is_buyer_shop():
 		v.add_child(_section("今日行情 · %s（%s）" % [MarketManager.shop_name, TimeManager.get_date_string()]))
+		var shown := 0
 		for item_id in MarketManager.shop_items():
 			var iid := String(item_id)
+			if not _market_matches(iid):
+				continue
+			shown += 1
 			var q := MarketManager.quote(iid, 1, "buy")
-			var row := HBoxContainer.new()
-			var icon := TextureRect.new()
-			icon.texture = host.call("icon_for_item", iid)
-			icon.custom_minimum_size = Vector2(32, 32)
-			icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-			icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-			row.add_child(icon)
-			var nm := _label(InventoryManager.item_name(iid))
-			nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			row.add_child(nm)
-			row.add_child(_label("%s · %s" % [EconomyManager.format_money(int(q.get("unit", 0))), MarketManager.stock_text(iid)]))
 			var sold_out := MarketManager.is_sold_out(iid)
-			var b := _btn("售罄" if sold_out else "买 1")
-			b.disabled = sold_out
-			b.pressed.connect(_on_buy_item.bind(iid, 1))
-			row.add_child(b)
-			v.add_child(row)
+			if narrow:
+				var card := VBoxContainer.new()
+				var top := HBoxContainer.new()
+				var icon0 := _market_icon(iid)
+				top.add_child(icon0)
+				var nm0 := _label(InventoryManager.item_name(iid))
+				nm0.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				top.add_child(nm0)
+				top.add_child(_label("%s · %s" % [EconomyManager.format_money(int(q.get("unit", 0))), MarketManager.stock_text(iid)]))
+				card.add_child(top)
+				var acts := HBoxContainer.new()
+				var b0 := _btn("售罄" if sold_out else "买 %d" % _market_qty)
+				b0.disabled = sold_out
+				b0.pressed.connect(_on_buy_item.bind(iid, _market_qty))
+				acts.add_child(b0)
+				var hb := _btn("历史")
+				hb.pressed.connect(_on_market_history.bind(iid))
+				acts.add_child(hb)
+				card.add_child(acts)
+				v.add_child(card)
+			else:
+				var row := HBoxContainer.new()
+				row.add_child(_market_icon(iid))
+				var nm := _label(InventoryManager.item_name(iid))
+				nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				row.add_child(nm)
+				row.add_child(_label("%s · %s" % [EconomyManager.format_money(int(q.get("unit", 0))), MarketManager.stock_text(iid)]))
+				var b := _btn("售罄" if sold_out else "买 %d" % _market_qty)
+				b.disabled = sold_out
+				b.pressed.connect(_on_buy_item.bind(iid, _market_qty))
+				row.add_child(b)
+				var hb2 := _btn("历史")
+				hb2.pressed.connect(_on_market_history.bind(iid))
+				row.add_child(hb2)
+				v.add_child(row)
+		if shown == 0:
+			v.add_child(_hint("这个分类下暂时没有商品。"))
+			var clear := _btn("清除筛选")
+			clear.pressed.connect(_on_market_clear_filter)
+			v.add_child(clear)
 		v.add_child(_hint("报价 = 基准价 × 季节 × 供需 × 当日浮动，%d 分钟一档；库存每天清晨补货，售罄要等明天。" % EconomyManager.QUOTE_TTL_MINUTES))
 
 	v.add_child(HSeparator.new())
@@ -1705,6 +1790,8 @@ func _build_market() -> void:
 			continue
 		if not EconomyManager.is_tradeable(iid_sell, "sell"):
 			continue
+		if not _market_matches(iid_sell):
+			continue
 		var qs := MarketManager.quote(iid_sell, 1, "sell")
 		if not bool(qs.get("ok", false)):
 			continue
@@ -1714,8 +1801,8 @@ func _build_market() -> void:
 		ns.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		rs.add_child(ns)
 		rs.add_child(_label(EconomyManager.format_money(int(qs.get("unit", 0)))))
-		var sb := _btn("卖 1")
-		sb.pressed.connect(_on_sell_item.bind(iid_sell, 1))
+		var sb := _btn("卖 %d" % _market_qty)
+		sb.pressed.connect(_on_sell_item.bind(iid_sell, _market_qty))
 		rs.add_child(sb)
 		v.add_child(rs)
 	if sellable == 0:
@@ -1808,6 +1895,63 @@ func _build_market() -> void:
 		v.add_child(rt)
 
 	v.add_child(HSeparator.new())
+	v.add_child(_section("报价历史"))
+	if _market_history_item == "" and not MarketManager.shop_items().is_empty():
+		_market_history_item = String(MarketManager.shop_items()[0])
+	if _market_history_item == "":
+		v.add_child(_hint("暂无商品可查报价历史。"))
+	else:
+		v.add_child(_hint("查看：%s · 仅来自真实报价快照；旧存档没有记录时显示暂无历史。" % InventoryManager.item_name(_market_history_item)))
+		var hist := MarketManager.quote_history_view(_market_history_item, 10)
+		if hist.is_empty():
+			v.add_child(_hint("暂无历史记录。"))
+		for raw_h in hist:
+			var h: Dictionary = raw_h
+			var side_name := "买入" if String(h.get("side", "")) == "buy" else "卖出"
+			v.add_child(_hint("· 第 %d 天 %02d:%02d · %s %s · v%d" % [int(h.get("day_index", 0)),
+				int(h.get("world_minutes", 0)) / 60 % 24, int(h.get("world_minutes", 0)) % 60,
+				side_name, EconomyManager.format_money(int(h.get("unit", 0))), int(h.get("version", 0))]))
+
+	v.add_child(HSeparator.new())
+	v.add_child(_section("合同信用与追偿"))
+	var credit := MarketManager.credit_view("player")
+	v.add_child(_hint("信用状态：%s · 按期 %d 天 / 部分 %d 天 / 违约 %d 天 · 未结 %s" % [
+		String(credit.get("status", "neutral")), int(credit.get("fulfilled_days", 0)),
+		int(credit.get("partial_days", 0)), int(credit.get("missed_days", 0)),
+		EconomyManager.format_money(int(credit.get("outstanding_alf", 0)))]))
+	v.add_child(_hint(String(credit.get("recovery_hint", ""))))
+	var open_claims: Array = credit.get("open_claims", [])
+	if open_claims.is_empty():
+		v.add_child(_hint("没有未结追偿。"))
+	for raw_cl in open_claims:
+		var cl: Dictionary = raw_cl
+		var cr := HBoxContainer.new()
+		var left := int(cl.get("amount", 0)) - int(cl.get("paid", 0))
+		var clt := _label("%s · 未结 %s" % [String(cl.get("claim_id", "")), EconomyManager.format_money(left)])
+		clt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		cr.add_child(clt)
+		var pb := _btn("清偿")
+		pb.disabled = int(EconomyManager.money) <= 0
+		pb.pressed.connect(_on_pay_claim.bind(String(cl.get("claim_id", ""))))
+		cr.add_child(pb)
+		v.add_child(cr)
+
+	v.add_child(HSeparator.new())
+	v.add_child(_section("雇员与自动补货"))
+	for emp in MarketManager.employee_roster():
+		var e: Dictionary = emp
+		v.add_child(_hint("· %s（%s）· %s · 日薪 %s" % [String(e.get("name", "")), String(e.get("role", "")),
+			"当班" if bool(e.get("on_duty", false)) else "不在班",
+			EconomyManager.format_money(int(e.get("wage_alf", 0)))]))
+	var fails := MarketManager.restock_failures
+	if fails.is_empty():
+		v.add_child(_hint("最近没有补货失败记录。"))
+	else:
+		var last_f: Dictionary = fails[fails.size() - 1]
+		v.add_child(_hint("最近补货异常：%s · %s" % [String(last_f.get("reason", "")),
+			InventoryManager.item_name(String(last_f.get("item", ""))) if String(last_f.get("item", "")) != "" else "整店"]))
+
+	v.add_child(HSeparator.new())
 	v.add_child(_section("玩家摊位"))
 	if MarketManager.stall_stock.is_empty():
 		v.add_child(_hint("摊位上没有货。可从背包上架，家庭会优先买摊位上的农产品与加工品。"))
@@ -1867,6 +2011,49 @@ func _build_market() -> void:
 			InventoryManager.item_name(String(tr.get("item", ""))), int(tr.get("count", 0)),
 			delta_text, int(tr.get("day_index", 0))]))
 	v.add_child(_hint("交易日志只用于核对与日记摘要，真实状态以背包、库存和资金为准。"))
+
+
+func _market_matches(item_id: String) -> bool:
+	if _market_category == "":
+		return true
+	var e := EconomyManager.catalog_entry(item_id)
+	return String(e.get("category", "")) == _market_category
+
+
+func _market_icon(item_id: String) -> TextureRect:
+	var icon := TextureRect.new()
+	icon.texture = host.call("icon_for_item", item_id)
+	icon.custom_minimum_size = Vector2(32, 32)
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	return icon
+
+
+func _on_market_category(index: int) -> void:
+	if index >= 0 and index < _market_cat_ids.size():
+		_market_category = String(_market_cat_ids[index])
+	_rebuild()
+
+
+func _on_market_qty(value: float) -> void:
+	_market_qty = clampi(int(value), 1, 99)
+
+
+func _on_market_clear_filter() -> void:
+	_market_category = ""
+	_rebuild()
+
+
+func _on_market_history(item_id: String) -> void:
+	_market_history_item = item_id
+	_rebuild()
+
+
+func _on_pay_claim(claim_id: String) -> void:
+	var r := MarketManager.pay_claim(claim_id)
+	GameManager.notify(String(r.get("message", "追偿处理失败")))
+	host.call("update_hud")
+	_rebuild()
 
 
 func _on_accept_contract(tid: String) -> void:
