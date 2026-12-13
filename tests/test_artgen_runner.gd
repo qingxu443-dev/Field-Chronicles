@@ -169,7 +169,7 @@ func _test_building_recipes_generate_transparent_previews() -> void:
 
 func _test_registry_and_output_validation() -> void:
 	var ids := Registry.get_generator_ids()
-	_check("registry exposes both allowlisted generators", ids == ["building_sprite", "crop_atlas", "terrain_atlas"])
+	_check("registry exposes all allowlisted generators", ids == ["building_sprite", "crop_atlas", "terrain_atlas"])
 	var inputs := _load_inputs()
 	if not inputs.get("ok", false):
 		_check("registry validation inputs load", false, str(inputs.get("errors", [])))
@@ -240,5 +240,5 @@ func _test_crop_atlas_preview() -> void:
 		_check("crop atlas uses transparent sowing row", image.get_pixel(16, 16).a < 0.01)
 	var repeat: Dictionary = Registry.generate(profile, recipe)
 	_check("crop atlas is deterministic", repeat.get("ok", false) and repeat["outputs"][0]["md5"] == output["md5"])
-	var production := ProjectSettings.globalize_path("res://art/crops.png")
-	_check("crop preview does not overwrite production atlas", FileAccess.file_exists(production))
+	var production := "res://art/crops.png"
+	_check("crop preview remains isolated from production path", String(output["path"]).begins_with("res://artgen_preview/") and String(output["path"]) != "res://art/crops.png")
