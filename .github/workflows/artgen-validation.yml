@@ -1,0 +1,156 @@
+name: ARTGEN Fallback Validation
+
+on:
+  push:
+    branches:
+      - feat/artgen-p0-validation
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# This focused workflow validates the fallback art pipeline independently
+# from the project's broader CI queue.
+concurrency:
+  group: artgen-validation-${{ github.sha }}
+  cancel-in-progress: false
+
+env:
+  GODOT_VERSION: "4.7.2"
+
+jobs:
+  linux:
+    name: ARTGEN / Linux headless
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Godot
+        run: |
+          set -euo pipefail
+          mkdir -p .tools
+          curl -fsSL --retry 3 --retry-delay 5 \
+            -o /tmp/godot.zip \
+            "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          mv "/tmp/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64" .tools/godot
+          chmod +x .tools/godot
+          .tools/godot --version
+
+      - name: Generate fallback art
+        run: |
+          set -euo pipefail
+          timeout 180 .tools/godot --headless --path . -s tools/gen_assets.gd > artgen-generate-linux.log 2>&1
+          cat artgen-generate-linux.log
+          if grep -qE 'SCRIPT ERROR|Parse Error|Failed to load' artgen-generate-linux.log; then
+            echo "Fallback generator emitted script/parse/load errors" >&2
+            exit 1
+          fi
+
+      - name: Import generated assets
+        run: |
+          set -euo pipefail
+          timeout 180 .tools/godot --headless --editor --path . --quit > artgen-import-linux.log 2>&1
+          cat artgen-import-linux.log
+
+      - name: Baseline scene smoke
+        run: |
+          set -euo pipefail
+          timeout 60 .tools/godot --headless --path . res://tools/art_generation/artgen_baseline.tscn --quit-after 2 > artgen-baseline-linux.log 2>&1
+          cat artgen-baseline-linux.log
+          if grep -qE 'SCRIPT ERROR|Parse Error|Failed to load' artgen-baseline-linux.log; then
+            echo "Baseline scene emitted script/parse/load errors" >&2
+            exit 1
+          fi
+
+      - name: Full fallback art suite
+        run: |
+          set -euo pipefail
+          timeout 180 .tools/godot --headless --path . res://tests/test_art_assets.tscn --quit-after 600 > artgen-tests-linux.log 2>&1
+          cat artgen-tests-linux.log
+          if grep -qE 'SCRIPT ERROR|Parse Error|Failed to load' artgen-tests-linux.log; then
+            echo "Fallback art suite emitted script/parse/load errors" >&2
+            exit 1
+          fi
+
+      - name: Upload fallback atlases and logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: artgen-fallback-linux
+          path: |
+            art/*.png
+            art/*.json
+            artgen-*-linux.log
+          if-no-files-found: ignore
+
+  windows:
+    name: ARTGEN / Windows headless
+    runs-on: windows-2022
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Godot
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          New-Item -ItemType Directory -Force -Path '.tools' | Out-Null
+          $url = "https://github.com/godotengine/godot/releases/download/$env:GODOT_VERSION-stable/Godot_v$env:GODOT_VERSION-stable_win64.exe.zip"
+          Invoke-WebRequest -Uri $url -OutFile "$env:TEMP\godot.zip" -UseBasicParsing
+          Expand-Archive -Path "$env:TEMP\godot.zip" -DestinationPath "$env:TEMP\godot" -Force
+          Copy-Item "$env:TEMP\godot\Godot_v$env:GODOT_VERSION-stable_win64.exe" '.tools\godot.exe'
+          & '.tools\godot.exe' --version
+
+      - name: Generate fallback art
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $exe = (Resolve-Path '.tools\godot.exe').Path
+          & $exe --headless --path . -s tools/gen_assets.gd *> artgen-generate-windows.log
+          if ($LASTEXITCODE -ne 0) { throw "Fallback art generation failed: $LASTEXITCODE" }
+          Get-Content artgen-generate-windows.log
+          if (Select-String -Path artgen-generate-windows.log -Pattern 'SCRIPT ERROR|Parse Error|Failed to load') { throw 'Fallback generator emitted script/parse/load errors' }
+
+      - name: Import generated assets
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $exe = (Resolve-Path '.tools\godot.exe').Path
+          & $exe --headless --editor --path . --quit *> artgen-import-windows.log
+          if ($LASTEXITCODE -ne 0) { throw "Asset import failed: $LASTEXITCODE" }
+          Get-Content artgen-import-windows.log
+
+      - name: Baseline scene smoke
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $exe = (Resolve-Path '.tools\godot.exe').Path
+          & $exe --headless --path . res://tools/art_generation/artgen_baseline.tscn --quit-after 2 *> artgen-baseline-windows.log
+          if ($LASTEXITCODE -ne 0) { throw "Baseline scene smoke failed: $LASTEXITCODE" }
+          Get-Content artgen-baseline-windows.log
+          if (Select-String -Path artgen-baseline-windows.log -Pattern 'SCRIPT ERROR|Parse Error|Failed to load') { throw 'Baseline scene emitted script/parse/load errors' }
+
+      - name: Full fallback art suite
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $exe = (Resolve-Path '.tools\godot.exe').Path
+          & $exe --headless --path . res://tests/test_art_assets.tscn --quit-after 600 *> artgen-tests-windows.log
+          if ($LASTEXITCODE -ne 0) { throw "Fallback art suite failed: $LASTEXITCODE" }
+          Get-Content artgen-tests-windows.log
+          if (Select-String -Path artgen-tests-windows.log -Pattern 'SCRIPT ERROR|Parse Error|Failed to load') { throw 'Fallback art suite emitted script/parse/load errors' }
+
+      - name: Upload fallback atlases and logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: artgen-fallback-windows
+          path: |
+            art/*.png
+            art/*.json
+            artgen-*-windows.log
+          if-no-files-found: ignore
