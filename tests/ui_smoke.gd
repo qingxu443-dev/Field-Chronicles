@@ -27,7 +27,7 @@ func _ready() -> void:
 	# 农舍书桌打开农场日记后，可主动进入每日报表；日报不会自动弹出。
 	hud.call("open_panel", "journal")
 	await get_tree().process_frame
-	var daily_report_button := _find_button(panels.get("body"), "每日报表")
+	var daily_report_button := _find_button(panels.get("body"), "每日报表 · 未读 %d" % DailyReportManager.unread_count())
 	_check("农场日记提供每日报表入口", daily_report_button != null)
 	if daily_report_button != null:
 		daily_report_button.emit_signal("pressed")
