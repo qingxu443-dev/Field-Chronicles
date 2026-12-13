@@ -110,39 +110,43 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $exe = (Resolve-Path '.tools\godot.exe').Path
-          & $exe --headless --path . -s tools/gen_assets.gd *> artgen-generate-windows.log
-          if ($LASTEXITCODE -ne 0) { throw "Fallback art generation failed: $LASTEXITCODE" }
-          Get-Content artgen-generate-windows.log
-          if (Select-String -Path artgen-generate-windows.log -Pattern 'SCRIPT ERROR|Parse Error|Failed to load') { throw 'Fallback generator emitted script/parse/load errors' }
+          $p = Start-Process -FilePath $exe -ArgumentList @('--headless', '--path', '.', '-s', 'tools/gen_assets.gd') -PassThru -Wait -NoNewWindow -RedirectStandardOutput 'artgen-generate-windows.log' -RedirectStandardError 'artgen-generate-windows.err'
+          Get-Content artgen-generate-windows.log -ErrorAction SilentlyContinue
+          Get-Content artgen-generate-windows.err -ErrorAction SilentlyContinue
+          if ($p.ExitCode -ne 0) { throw "Fallback art generation failed: $($p.ExitCode)" }
+          if (Select-String -Path artgen-generate-windows.log,artgen-generate-windows.err -Pattern 'SCRIPT ERROR|Parse Error|Failed to load' -ErrorAction SilentlyContinue) { throw 'Fallback generator emitted script/parse/load errors' }
 
       - name: Import generated assets
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
           $exe = (Resolve-Path '.tools\godot.exe').Path
-          & $exe --headless --editor --path . --quit *> artgen-import-windows.log
-          if ($LASTEXITCODE -ne 0) { throw "Asset import failed: $LASTEXITCODE" }
-          Get-Content artgen-import-windows.log
+          $p = Start-Process -FilePath $exe -ArgumentList @('--headless', '--editor', '--path', '.', '--quit') -PassThru -Wait -NoNewWindow -RedirectStandardOutput 'artgen-import-windows.log' -RedirectStandardError 'artgen-import-windows.err'
+          Get-Content artgen-import-windows.log -ErrorAction SilentlyContinue
+          Get-Content artgen-import-windows.err -ErrorAction SilentlyContinue
+          if ($p.ExitCode -ne 0) { throw "Asset import failed: $($p.ExitCode)" }
 
       - name: Baseline scene smoke
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
           $exe = (Resolve-Path '.tools\godot.exe').Path
-          & $exe --headless --path . res://tools/art_generation/artgen_baseline.tscn --quit-after 2 *> artgen-baseline-windows.log
-          if ($LASTEXITCODE -ne 0) { throw "Baseline scene smoke failed: $LASTEXITCODE" }
-          Get-Content artgen-baseline-windows.log
-          if (Select-String -Path artgen-baseline-windows.log -Pattern 'SCRIPT ERROR|Parse Error|Failed to load') { throw 'Baseline scene emitted script/parse/load errors' }
+          $p = Start-Process -FilePath $exe -ArgumentList @('--headless', '--path', '.', 'res://tools/art_generation/artgen_baseline.tscn', '--quit-after', '2') -PassThru -Wait -NoNewWindow -RedirectStandardOutput 'artgen-baseline-windows.log' -RedirectStandardError 'artgen-baseline-windows.err'
+          Get-Content artgen-baseline-windows.log -ErrorAction SilentlyContinue
+          Get-Content artgen-baseline-windows.err -ErrorAction SilentlyContinue
+          if ($p.ExitCode -ne 0) { throw "Baseline scene smoke failed: $($p.ExitCode)" }
+          if (Select-String -Path artgen-baseline-windows.log,artgen-baseline-windows.err -Pattern 'SCRIPT ERROR|Parse Error|Failed to load' -ErrorAction SilentlyContinue) { throw 'Baseline scene emitted script/parse/load errors' }
 
       - name: Full fallback art suite
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
           $exe = (Resolve-Path '.tools\godot.exe').Path
-          & $exe --headless --path . res://tests/test_art_assets.tscn --quit-after 600 *> artgen-tests-windows.log
-          if ($LASTEXITCODE -ne 0) { throw "Fallback art suite failed: $LASTEXITCODE" }
-          Get-Content artgen-tests-windows.log
-          if (Select-String -Path artgen-tests-windows.log -Pattern 'SCRIPT ERROR|Parse Error|Failed to load') { throw 'Fallback art suite emitted script/parse/load errors' }
+          $p = Start-Process -FilePath $exe -ArgumentList @('--headless', '--path', '.', 'res://tests/test_art_assets.tscn', '--quit-after', '600') -PassThru -Wait -NoNewWindow -RedirectStandardOutput 'artgen-tests-windows.log' -RedirectStandardError 'artgen-tests-windows.err'
+          Get-Content artgen-tests-windows.log -ErrorAction SilentlyContinue
+          Get-Content artgen-tests-windows.err -ErrorAction SilentlyContinue
+          if ($p.ExitCode -ne 0) { throw "Fallback art suite failed: $($p.ExitCode)" }
+          if (Select-String -Path artgen-tests-windows.log,artgen-tests-windows.err -Pattern 'SCRIPT ERROR|Parse Error|Failed to load' -ErrorAction SilentlyContinue) { throw 'Fallback art suite emitted script/parse/load errors' }
 
       - name: Upload fallback atlases and logs
         if: always()
@@ -153,4 +157,5 @@ jobs:
             art/*.png
             art/*.json
             artgen-*-windows.log
+            artgen-*-windows.err
           if-no-files-found: ignore
