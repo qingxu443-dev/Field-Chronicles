@@ -13,6 +13,18 @@ const MOISTURE_PER_WU := 0.45
 var defs: Dictionary = {}          # id -> 定义
 var cells: Dictionary = {}         # Vector2i -> SoilCell
 var farm_rect: Rect2i = Rect2i(9, 10, 18, 11)
+## 温室（D23）：建好之后这块地不受季节限制，夜间温度也有个下限
+var greenhouse_rect: Rect2i = Rect2i()
+var greenhouse_temp_floor: float = 12.0
+
+
+func in_greenhouse(cell: Vector2i) -> bool:
+	return greenhouse_rect.size.x > 0 and greenhouse_rect.has_point(cell)
+
+
+func build_greenhouse(rect: Rect2i, temp_floor: float = 12.0) -> void:
+	greenhouse_rect = rect
+	greenhouse_temp_floor = temp_floor
 
 
 class SoilCell:
@@ -220,10 +232,21 @@ func serialize() -> Dictionary:
 			"pd": c.planted_day,
 			"lc": c.last_crop,
 		})
-	return {"farm_rect": [farm_rect.position.x, farm_rect.position.y, farm_rect.size.x, farm_rect.size.y], "cells": out}
+	return {"farm_rect": [farm_rect.position.x, farm_rect.position.y, farm_rect.size.x, farm_rect.size.y],
+		"cells": out,
+		"greenhouse": [greenhouse_rect.position.x, greenhouse_rect.position.y, greenhouse_rect.size.x, greenhouse_rect.size.y],
+		"greenhouse_temp_floor": greenhouse_temp_floor}
 
 
 func deserialize(d: Dictionary) -> void:
+	var g: Array = d.get("greenhouse", [])
+	if g.size() == 4:
+		var grect := Rect2i(int(g[0]), int(g[1]), int(g[2]), int(g[3]))
+		greenhouse_rect = grect if grect.size.x > 0 and grect.size.y > 0 else Rect2i()
+	else:
+		# 老档 / 新游戏没有这一段：没温室就是没温室，不能留着上一局的
+		greenhouse_rect = Rect2i()
+	greenhouse_temp_floor = float(d.get("greenhouse_temp_floor", 12.0))
 	var r: Array = d.get("farm_rect", [])
 	if r.size() == 4:
 		var rect := Rect2i(int(r[0]), int(r[1]), int(r[2]), int(r[3]))

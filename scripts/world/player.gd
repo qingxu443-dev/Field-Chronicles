@@ -340,7 +340,7 @@ func _tool_seed(cell: Vector2i) -> void:
 	if crop_id == "":
 		GameManager.notify("背包里没有种子，去商店买一些吧")
 		return
-	if not CropManager.can_plant_season(crop_id):
+	if not CropManager.can_plant_season(crop_id, cell):
 		var def0 := CropManager.get_def(crop_id)
 		GameManager.notify("%s不适合在%s季种植" % [def0.get("name", crop_id), TimeManager.get_season_name()])
 		return

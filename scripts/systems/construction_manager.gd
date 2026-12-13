@@ -379,6 +379,12 @@ func _complete(order_id: String) -> void:
 	elif kind == "kitchen_extension":
 		# 厨房扩展：只加灶位，不动房间平面（平面另行处理）
 		KitchenManager.apply_kitchen_extension(int(eff.get("slots", 1)))
+	elif kind == "greenhouse":
+		# 温室：写入地块范围与温度下限，作物与季节判定都读它
+		var r: Array = eff.get("rect", [])
+		if r.size() == 4:
+			SoilManager.build_greenhouse(Rect2i(int(r[0]), int(r[1]), int(r[2]), int(r[3])), float(eff.get("temp_floor", 12.0)))
+			GameManager.notify("温室搭好了：这块地可以跨季种植")
 	elif kind == "container_unlock":
 		# 地窖这类：容器定义里写 requires_construction，完工记录本身就是开关
 		var cid := String(eff.get("container", ""))
@@ -435,6 +441,12 @@ func reconcile() -> void:
 	# 厨房扩展：完工记录在、灶位却没生效时补上（只加不减）
 	if completed.has("house_kitchen_extension") and KitchenManager.slots() < 2:
 		KitchenManager.apply_kitchen_extension(1)
+	# 温室：老档只有完工记录时，把地块重新写回土壤层
+	if completed.has("farm_greenhouse") and SoilManager.greenhouse_rect.size.x == 0:
+		var geff: Dictionary = project("farm_greenhouse").get("effect", {})
+		var gr: Array = geff.get("rect", [])
+		if gr.size() == 4:
+			SoilManager.build_greenhouse(Rect2i(int(gr[0]), int(gr[1]), int(gr[2]), int(gr[3])), float(geff.get("temp_floor", 12.0)))
 
 
 func reset() -> void:

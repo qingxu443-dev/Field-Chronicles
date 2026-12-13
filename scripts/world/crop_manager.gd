@@ -55,10 +55,13 @@ func get_produce_item(crop_id: String) -> String:
 	return "crop_" + crop_id
 
 
-func can_plant_season(crop_id: String) -> bool:
+## 温室里的地块不看季节；cell 传 (-1,-1) 表示不指定地块（老调用保持原语义）
+func can_plant_season(crop_id: String, cell: Vector2i = Vector2i(-1, -1)) -> bool:
 	var def := get_def(crop_id)
 	if def.is_empty():
 		return false
+	if cell.x >= 0 and cell.y >= 0 and SoilManager.in_greenhouse(cell):
+		return true
 	var seasons: Array = def.get("season", [])
 	return seasons.has(TimeManager.season)
 
@@ -135,7 +138,10 @@ func grow_pass(minutes: float, temp: float) -> Array:
 		if def.is_empty():
 			continue
 		var before := stage_index(c.growth, def)
-		c.growth = minf(c.growth + growth_delta(c, def, minutes, temp), 1.0)
+		var cell_temp := temp
+		if SoilManager.in_greenhouse(c.cell):
+			cell_temp = maxf(temp, SoilManager.greenhouse_temp_floor)
+		c.growth = minf(c.growth + growth_delta(c, def, minutes, cell_temp), 1.0)
 		var after := stage_index(c.growth, def)
 		if after != before:
 			changed.append(c.cell)

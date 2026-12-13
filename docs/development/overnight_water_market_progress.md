@@ -305,3 +305,13 @@
 - 测试：`test_cellar` 40/0；containers 89、interaction 78、environment 81、batches 65、ui_smoke 93 全 0 失败。
 - Windows：`--quit-after 600` 窗口启动 exit 0，无 SCRIPT ERROR。
 - 未完成：盖板贴图是占位（图集无 hatch/stairs）、无独立地窖场景、NPC 不会自动入窖、ci.yml 未登记、Android 未验收。
+
+### 2026-12-13 温室（第五阶段）
+
+- 新工程 `farm_greenhouse`：2200 ALF + 木料×24 + 石料×16 + 木板×6，D3、3–5 天，依赖工坊；效果 `greenhouse`，占地 6×4、温度下限 12℃（**都是待平衡参数**）。
+- `SoilManager` 增 `greenhouse_rect` / `in_greenhouse()` / `build_greenhouse()`，并把这两段写进自己的存档；老档没有这段时明确清空，不会串档。
+- `CropManager.can_plant_season()` 加可选地块参数：只有温室内才豁免季节，不传地块的老调用语义不变；`grow_pass()` 对温室内格子做 `max(温度, 12℃)`。
+- 播种改为把当前格子传进季节判定；施工 `_complete()` / `reconcile()` 负责建好与老档补写。
+- 测试：`test_greenhouse` 37/0；construction 83、runner 156、tools 81、save_safety 80、migration 35、save_transfer 34、water_network 68、water_save 28、environment 81、batches 65、ui_smoke 93 等 22 套全 0 失败。
+- Windows：`--quit-after 600` 窗口启动 exit 0，无 SCRIPT ERROR。
+- 未完成：地图上无温室外观贴图、温室设备链（加热/补光）未做、不影响 HUD 温度显示、ci.yml 未登记、Android 未验收。

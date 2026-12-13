@@ -159,6 +159,47 @@
       "worker": "artisan"
     },
     {
+      "id": "farm_greenhouse",
+      "name": "温室",
+      "category": "farm",
+      "desc": "在东侧地里搭一座木架温室：盖好之后这块地不看季节，冷天也不至于冻住不长。4×6 格的占地与 12℃ 温度下限都是待平衡参数。",
+      "cost": 2200,
+      "materials": [
+        {
+          "item": "timber",
+          "need": 24
+        },
+        {
+          "item": "stone",
+          "need": 16
+        },
+        {
+          "item": "plank",
+          "need": 6
+        }
+      ],
+      "difficulty": "D3",
+      "base_days": 3.5,
+      "workload": 3,
+      "material_tier": 3,
+      "min_days": 3,
+      "max_days": 5,
+      "requires": [
+        "workshop_build"
+      ],
+      "effect": {
+        "type": "greenhouse",
+        "rect": [
+          9,
+          10,
+          6,
+          4
+        ],
+        "temp_floor": 12.0
+      },
+      "worker": "artisan"
+    },
+    {
       "id": "house_cellar",
       "name": "地窖",
       "category": "house",
