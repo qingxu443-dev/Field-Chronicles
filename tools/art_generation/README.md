@@ -1,0 +1,107 @@
+# ARTGEN — Procedural Art Pipeline
+
+ARTGEN is the developer-side art generation and validation toolchain for Field Chronicles. It is not a player-facing editor and does not change gameplay systems.
+
+## P0: Existing production asset pipeline
+
+- `tools/gen_assets.gd`: deterministic procedural fallback art generation.
+- `tools/pack_assets.gd`: combines locally installed licensed packs. Source packs are not committed.
+- `tools/art_generation/artgen_baseline.tscn`: visual inspection board for the current production output.
+- `tests/test_art_assets.tscn`: current production-art regression suite.
+- World tile size: 32 px; large object atlas cell: 64 px.
+- Runtime texture paths under `res://art/` remain the existing compatibility contract.
+
+Run the existing generation/import pipeline:
+
+- Windows: `pwsh -File tools/bootstrap.ps1`
+- Linux/macOS: `bash tools/bootstrap.sh`
+
+Run the production visual baseline:
+
+```sh
+godot --path . res://tools/art_generation/artgen_baseline.tscn
+```
+
+The baseline displays whichever output the local bootstrap selected: `tools/pack_assets.gd` when local `assets/packs/` exists, otherwise `tools/gen_assets.gd`. Licensed source packs are excluded from Git, so appearance depends on the local installation.
+
+## P1.0: Strict Profile and Recipe configuration
+
+P1.0 adds strict JSON loading and validation.
+
+- Loader: `tools/art_generation/core/artgen_config_loader.gd`
+- Initial profile: `tools/art_generation/profiles/cozy_farm.json`
+- Example recipe: `tools/art_generation/recipes/terrain_preview_default.json`
+- Configuration tests: `tests/test_artgen_config.gd`
+
+Run configuration validation:
+
+```sh
+godot --headless --path . -s tests/test_artgen_config.gd
+```
+
+The loader rejects unknown/missing fields, invalid IDs and versions, invalid HEX colors, out-of-range visual values, unsupported schema versions, missing fixed seeds, duplicate output names, and output paths outside `res://artgen_preview/`.
+
+## P1.1: Executable recipe runner (first vertical slice)
+
+P1.1 connects the validated configuration to an actual allowlisted generator.
+
+- Runner: `tools/art_generation/artgen_runner.gd`
+- Generator registry allowlist: currently `terrain_atlas` only.
+- Generator: `tools/art_generation/generators/terrain_atlas_generator.gd`
+- Recipe: `tools/art_generation/recipes/terrain_preview_default.json`
+- Profile: `tools/art_generation/profiles/cozy_farm.json`
+- Tests: `tests/test_artgen_runner.gd`
+
+Generate the four seasonal terrain atlases into the isolated preview folder:
+
+```sh
+godot --headless --path . -s tools/art_generation/artgen_runner.gd
+```
+
+Or select another validated recipe:
+
+```sh
+godot --headless --path . -s tools/art_generation/artgen_runner.gd -- --recipe res://tools/art_generation/recipes/terrain_preview_default.json
+```
+
+Run both P1 test suites:
+
+```sh
+godot --headless --path . -s tests/test_artgen_config.gd
+godot --headless --path . -s tests/test_artgen_runner.gd
+```
+
+The first executable generator produces four 8×4 atlases (256×128 px each), applies the profile palette and seasonal grass overrides, uses a fixed recipe seed, and writes `artgen_manifest.json` with output dimensions and MD5 checksums. Repeating the same recipe/profile/seed must produce identical hashes.
+
+Open the read-only seasonal preview board after generation:
+
+```sh
+godot --path . res://tools/art_generation/artgen_preview_board.tscn
+```
+
+The board displays the generated preview atlases at nearest-neighbor scaling. It never writes to or replaces production assets.
+
+### Preview safety
+
+- P1 output is restricted to `res://artgen_preview/`; the generator refuses other output roots.
+- P1 does not write to `res://art/`, replace runtime textures, or modify gameplay data.
+- The runner uses an explicit generator allowlist. A recipe cannot supply a script path or executable expression.
+- The preview generator is a first functional vertical slice, not a claim that every terrain tile is final-quality artwork.
+- Do not copy preview output into production assets until visual review and atlas compatibility checks are complete.
+
+## Existing limitations and next stages
+
+1. P1.2: typed profile model, shared palette/scale accessors, and schema migration policy.
+2. P1.3: formal generator registry interface, shared output validator, and machine-readable generation report.
+3. P1.4: interactive visual comparison board for preview vs current production atlases.
+4. P1.5: additional generators for buildings, facilities, crops, furniture and UI assets.
+5. P1.6: Windows/Linux CI plus a documented manual visual acceptance process.
+6. P2: optional external AI image generation adapter. External model output must be treated as an untrusted source image, validated and normalized before entering the game's asset pipeline.
+
+## Acceptance boundaries
+
+- Headless generation success proves that the recipe ran and files were written; it does not prove visual quality.
+- Automated tests can verify dimensions, file readability, deterministic output, and safe paths.
+- Visual acceptance requires inspecting the generated atlas at native pixel scale and in the game's normal camera zoom.
+- Android acceptance requires running the integrated game on an Android device.
+- Licensed source packs must not be committed or redistributed when their license forbids it.
