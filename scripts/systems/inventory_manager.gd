@@ -86,7 +86,7 @@ func _build_item_defs() -> void:
 			for s in data.get("special", []):
 				item_defs[String(s["id"])] = {
 					"name": String(s.get("name", s["id"])),
-					"type": "special",
+					"type": String(s.get("type", "special")),
 					"icon": int(s.get("icon", 0)),
 					"price": int(s.get("price", 0)),
 					"desc": String(s.get("desc", "")),

@@ -590,8 +590,9 @@ func _do_sell(item_id: String, qty: int, tx: String = "") -> Dictionary:
 	if qty <= 0:
 		return _fail("数量不对")
 	var d := InventoryManager.get_def(item_id)
-	if String(d.get("type", "")) != "produce":
-		return _fail("这里只收农产品")  # 与旧口径一致：种子/工具/家具不回收
+	var dtype := String(d.get("type", ""))
+	if dtype != "produce" and dtype != "crafted":
+		return _fail("这里只收农产品与加工品")  # 种子/工具/家具不回收
 	if not _catalog_allows(item_id, "sell"):
 		return _fail("%s 未开放收购" % InventoryManager.item_name(item_id))
 	var have := InventoryManager.count_in("bag", item_id)
@@ -999,6 +1000,8 @@ func settle_contracts(day_index: int = -1) -> Array:
 		if reward > 0:
 			EconomyManager.credit(reward, "contract", "contract_pay_%s_%d" % [tid, today])
 			_add_shop_funds(-reward, String(c.get("shop_id", "grain_exchange")))
+		if deliver > 0:
+			_log_trade("contract", item, deliver, {"unit": unit, "total": reward}, reward, "合同交付")
 		var missing := need - deliver
 		var want_penalty := missing * maxi(0, int(c.get("penalty_per_missing", 0)))
 		var paid_penalty := 0
@@ -1042,6 +1045,61 @@ func contracts_view() -> Array:
 			"status": String(c.get("status", "")),
 		})
 	return out
+
+
+## 经营报表：按最近 N 天交易日志汇总玩家视角的收入/支出/净额与商品流水。
+## 只读日志与当前状态，不改任何资金或库存。
+func report(days: int = 7) -> Dictionary:
+	var span := maxi(1, days)
+	var today := int(TimeManager.day_index)
+	var since := today - span + 1
+	var income := 0
+	var expense := 0
+	var count := 0
+	var items: Dictionary = {}
+	var by_kind: Dictionary = {}
+	for raw in log:
+		var e: Dictionary = raw
+		var d := int(e.get("day_index", today))
+		if d < since:
+			continue
+		count += 1
+		var delta := int(e.get("money_delta", 0))
+		if delta > 0:
+			income += delta
+		elif delta < 0:
+			expense += -delta
+		var iid := String(e.get("item", ""))
+		if iid != "":
+			items[iid] = int(items.get(iid, 0)) + int(e.get("count", 0))
+		var kind := String(e.get("kind", "other"))
+		if not by_kind.has(kind):
+			by_kind[kind] = {"count": 0, "income": 0, "expense": 0}
+		var bk: Dictionary = by_kind[kind]
+		bk["count"] = int(bk.get("count", 0)) + 1
+		if delta > 0:
+			bk["income"] = int(bk.get("income", 0)) + delta
+		elif delta < 0:
+			bk["expense"] = int(bk.get("expense", 0)) + (-delta)
+		by_kind[kind] = bk
+	var stock_value := 0
+	for iid in stock.keys():
+		var e2: Dictionary = stock[iid]
+		var q := quote(String(iid), 1, "sell")
+		stock_value += int(e2.get("qty", 0)) * int(q.get("unit", 0))
+	var active_contracts := 0
+	for tid in contracts.keys():
+		if String((contracts[tid] as Dictionary).get("status", "")) == "ACTIVE":
+			active_contracts += 1
+	var unmet := 0
+	if HouseholdManager != null:
+		for hid in HouseholdManager.household_ids():
+			unmet += int(HouseholdManager.household(String(hid)).get("unmet_today", 0))
+	return {"days": span, "from_day": since, "to_day": today, "trade_count": count,
+		"income": income, "expense": expense, "net": income - expense,
+		"items": items, "by_kind": by_kind, "stock_value": stock_value,
+		"merchant_funds": shop_funds(), "stall_revenue": stall_revenue,
+		"active_contracts": active_contracts, "household_unmet": unmet}
 
 
 # ---------------------------------------------------------------- 交易日志

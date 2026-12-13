@@ -106,6 +106,9 @@ func _ready() -> void:
 	var market_text := _all_text(panels.get("body"))
 	_check("行情面板列出可出售背包农产品", market_text.contains("小麦"), market_text.substr(0, 120))
 	_check("行情面板显示多商户切换", market_text.contains("集市收购站"), market_text.substr(0, 160))
+	_check("行情面板显示合同", market_text.contains("长期供货合同"), market_text.substr(0, 200))
+	_check("行情面板显示玩家摊位", market_text.contains("玩家摊位"), market_text.substr(0, 200))
+	_check("行情面板显示经营报表", market_text.contains("经营报表"), market_text.substr(0, 200))
 	_check("切换收购站", MarketManager.select_shop("grain_exchange"))
 	panels.call("_rebuild")
 	await get_tree().process_frame

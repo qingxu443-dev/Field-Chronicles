@@ -201,6 +201,24 @@
                     "max": 80,
                     "restock": 0,
                     "qty": 20
+                },
+                {
+                    "item": "flour",
+                    "max": 80,
+                    "qty": 0,
+                    "restock": 0
+                },
+                {
+                    "item": "bread",
+                    "max": 80,
+                    "qty": 0,
+                    "restock": 0
+                },
+                {
+                    "item": "jam",
+                    "max": 80,
+                    "qty": 0,
+                    "restock": 0
                 }
             ]
         }

@@ -1773,6 +1773,86 @@ func _build_market() -> void:
 			v.add_child(_hint("· %s — %s" % [String(od3["title"]), String(od3["status_name"])]))
 
 	v.add_child(HSeparator.new())
+	v.add_child(_section("长期供货合同"))
+	var any_active := false
+	for tid in MarketManager.contracts.keys():
+		var c: Dictionary = MarketManager.contracts[tid]
+		if String(c.get("status", "")) != "ACTIVE":
+			continue
+		any_active = true
+		var rc := HBoxContainer.new()
+		var tc := _label("%s · %s x%d/日" % [String(c.get("title", tid)),
+			InventoryManager.item_name(String(c.get("item", ""))), int(c.get("qty_per_day", 0))])
+		tc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		rc.add_child(tc)
+		rc.add_child(_label("第 %d-%d 天 · 已交 %d · 缺 %d" % [int(c.get("start_day", 0)),
+			int(c.get("end_day", 0)), int(c.get("delivered_total", 0)), int(c.get("missed_total", 0))]))
+		v.add_child(rc)
+	if not any_active:
+		v.add_child(_hint("暂无执行中的合同。合同从次日起每日结算，缺货会扣违约金。"))
+	for tid in MarketManager.contract_template_ids():
+		if not MarketManager.active_contract(String(tid)).is_empty():
+			continue
+		var t := MarketManager.contract_template(String(tid))
+		var rt := HBoxContainer.new()
+		var tt := _label("%s · %s x%d/日" % [String(t.get("title", tid)),
+			InventoryManager.item_name(String(t.get("item", ""))), int(t.get("qty_per_day", 0))])
+		tt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		rt.add_child(tt)
+		rt.add_child(_label("%d 天 · 单价 %s · 缺 1 份罚 %s" % [int(t.get("days", 0)),
+			EconomyManager.format_money(int(t.get("unit_price", 0))),
+			EconomyManager.format_money(int(t.get("penalty_per_missing", 0)))]))
+		var ab := _btn("接下")
+		ab.pressed.connect(_on_accept_contract.bind(String(tid)))
+		rt.add_child(ab)
+		v.add_child(rt)
+
+	v.add_child(HSeparator.new())
+	v.add_child(_section("玩家摊位"))
+	if MarketManager.stall_stock.is_empty():
+		v.add_child(_hint("摊位上没有货。可从背包上架，家庭会优先买摊位上的农产品与加工品。"))
+	for iid in MarketManager.stall_stock.keys():
+		var siid := String(iid)
+		var sr := HBoxContainer.new()
+		var sn := _label("%s ×%d" % [InventoryManager.item_name(siid), int(MarketManager.stall_stock[siid])])
+		sn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		sr.add_child(sn)
+		sr.add_child(_label("标价 %s" % EconomyManager.format_money(MarketManager.stall_price(siid))))
+		var wb := _btn("下架 1")
+		wb.pressed.connect(_on_stall_withdraw.bind(siid, 1))
+		sr.add_child(wb)
+		v.add_child(sr)
+	for entry in InventoryManager.list_bag():
+		var row_bag2: Dictionary = entry
+		var biid := String(row_bag2.get("id", ""))
+		if biid == "" or not EconomyManager.is_tradeable(biid, "sell"):
+			continue
+		var br := HBoxContainer.new()
+		var bn := _label("背包：%s ×%d" % [InventoryManager.item_name(biid), int(row_bag2.get("count", 0))])
+		bn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		br.add_child(bn)
+		br.add_child(_label("建议价 %s" % EconomyManager.format_money(HouseholdManager.retail_unit(biid))))
+		var sb := _btn("上架 1")
+		sb.pressed.connect(_on_stall_stock.bind(biid, 1))
+		br.add_child(sb)
+		v.add_child(br)
+
+	v.add_child(HSeparator.new())
+	v.add_child(_section("经营报表（近 7 天）"))
+	var rep := MarketManager.report(7)
+	var rep_row := HBoxContainer.new()
+	rep_row.add_child(_label("收入 %s" % EconomyManager.format_money(int(rep.get("income", 0)))))
+	rep_row.add_child(_label("支出 %s" % EconomyManager.format_money(int(rep.get("expense", 0)))))
+	rep_row.add_child(_label("净额 %s" % EconomyManager.format_money(int(rep.get("net", 0)))))
+	rep_row.add_child(_label("交易 %d 笔" % int(rep.get("trade_count", 0))))
+	v.add_child(rep_row)
+	v.add_child(_hint("库存估值 %s · 商户周转金 %s · 摊位累计 %s · 执行中合同 %d · 家庭未满足 %d" % [
+		EconomyManager.format_money(int(rep.get("stock_value", 0))),
+		EconomyManager.format_money(int(rep.get("merchant_funds", 0))),
+		EconomyManager.format_money(int(rep.get("stall_revenue", 0))),
+		int(rep.get("active_contracts", 0)), int(rep.get("household_unmet", 0))]))
+
+	v.add_child(HSeparator.new())
 	v.add_child(_section("最近交易"))
 	var trs := MarketManager.trade_log(5)
 	if trs.is_empty():
@@ -1787,6 +1867,30 @@ func _build_market() -> void:
 			InventoryManager.item_name(String(tr.get("item", ""))), int(tr.get("count", 0)),
 			delta_text, int(tr.get("day_index", 0))]))
 	v.add_child(_hint("交易日志只用于核对与日记摘要，真实状态以背包、库存和资金为准。"))
+
+
+func _on_accept_contract(tid: String) -> void:
+	var r := MarketManager.accept_contract(tid)
+	if not bool(r.get("ok", false)):
+		GameManager.notify(String(r.get("message", "接合同失败")))
+	host.call("update_hud")
+	_rebuild()
+
+
+func _on_stall_stock(item_id: String, count: int) -> void:
+	var r := MarketManager.stock_stall(item_id, count, HouseholdManager.retail_unit(item_id))
+	if not bool(r.get("ok", false)):
+		GameManager.notify(String(r.get("message", "上架失败")))
+	host.call("update_hud")
+	_rebuild()
+
+
+func _on_stall_withdraw(item_id: String, count: int) -> void:
+	var r := MarketManager.withdraw_stall(item_id, count)
+	if not bool(r.get("ok", false)):
+		GameManager.notify(String(r.get("message", "下架失败")))
+	host.call("update_hud")
+	_rebuild()
 
 
 func _on_accept_order(order_id: String) -> void:

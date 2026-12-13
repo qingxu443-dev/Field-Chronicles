@@ -1,47 +1,80 @@
 {
-  "version": 1,
-  "note": "居民户册与家庭消费配置。以下金额与需求均为待平衡参数，不是最终设计；调整后需重跑 test_household 与经济模拟。",
-  "settings": {
-    "village_fund_alf": 120000,
-    "starting_budget_alf": 250,
-    "wage_adult_alf": 90,
-    "wage_child_alf": 30,
-    "max_retail_markup": 1.5,
-    "daily_settlement_hour": 6
-  },
-  "households": [
-    {
-      "id": "hh_lin",
-      "name": "渡口林家",
-      "adults": 2,
-      "children": 1,
-      "pantry": {"crop_wheat": 2, "crop_potato": 1},
-      "daily_demand": [
-        {"item": "crop_wheat", "qty": 2},
-        {"item": "crop_potato", "qty": 1}
-      ]
-    },
-    {
-      "id": "hh_zhou",
-      "name": "磨坊周家",
-      "adults": 1,
-      "children": 2,
-      "pantry": {"crop_corn": 1},
-      "daily_demand": [
-        {"item": "crop_corn", "qty": 2},
-        {"item": "crop_wheat", "qty": 1}
-      ]
-    },
-    {
-      "id": "hh_wu",
-      "name": "河湾吴家",
-      "adults": 2,
-      "children": 0,
-      "pantry": {"crop_potato": 1},
-      "daily_demand": [
-        {"item": "crop_potato", "qty": 2},
-        {"item": "crop_lettuce", "qty": 1}
-      ]
-    }
-  ]
+   "version": 1,
+   "note": "居民户册与家庭消费配置。以下金额与需求均为待平衡参数，不是最终设计；调整后需重跑 test_household 与经济模拟。",
+   "settings": {
+      "village_fund_alf": 120000,
+      "starting_budget_alf": 250,
+      "wage_adult_alf": 90,
+      "wage_child_alf": 30,
+      "max_retail_markup": 1.5,
+      "daily_settlement_hour": 6
+   },
+   "households": [
+      {
+         "id": "hh_lin",
+         "name": "渡口林家",
+         "adults": 2,
+         "children": 1,
+         "pantry": {
+            "crop_wheat": 2,
+            "crop_potato": 1
+         },
+         "daily_demand": [
+            {
+               "item": "crop_wheat",
+               "qty": 2
+            },
+            {
+               "item": "crop_potato",
+               "qty": 1
+            },
+            {
+               "item": "bread",
+               "qty": 1
+            }
+         ]
+      },
+      {
+         "id": "hh_zhou",
+         "name": "磨坊周家",
+         "adults": 1,
+         "children": 2,
+         "pantry": {
+            "crop_corn": 1
+         },
+         "daily_demand": [
+            {
+               "item": "crop_corn",
+               "qty": 2
+            },
+            {
+               "item": "crop_wheat",
+               "qty": 1
+            },
+            {
+               "item": "jam",
+               "qty": 1
+            }
+         ]
+      },
+      {
+         "id": "hh_wu",
+         "name": "河湾吴家",
+         "adults": 2,
+         "children": 0,
+         "pantry": {
+            "crop_potato": 1
+         },
+         "daily_demand": [
+            {
+               "item": "crop_potato",
+               "qty": 2
+            },
+            {
+               "item": "crop_lettuce",
+               "qty": 1
+            }
+         ]
+      }
+   ]
 }

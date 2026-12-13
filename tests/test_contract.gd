@@ -15,6 +15,7 @@ func _ready() -> void:
 	_test_accept()
 	_test_delivery_and_penalty()
 	_test_finish_and_save()
+	_test_report()
 	print("-------------------------------------")
 	for line in lines:
 		print(line)
@@ -103,3 +104,18 @@ func _test_finish_and_save() -> void:
 	_check("存档恢复缺货累计", int(back.get("missed_total", 0)) == missed_before,
 		"%d / %d" % [int(back.get("missed_total", 0)), missed_before])
 	_check("存档恢复合同状态", String(back.get("status", "")) == String(done.get("status", "")))
+
+
+func _test_report() -> void:
+	print("[C4] 经营报表")
+	MarketManager.reset()
+	MarketManager.accept_contract("contract_potato_tavern", "tx-contract-report")
+	InventoryManager.add_item("crop_potato", 2)
+	MarketManager.settle_contracts(int(MarketManager.contracts["contract_potato_tavern"].get("start_day", 1)))
+	var money0 := EconomyManager.money
+	var rep := MarketManager.report(7)
+	_check("报表统计交易", int(rep.get("trade_count", 0)) > 0, str(rep.get("trade_count", 0)))
+	_check("报表收入覆盖合同", int(rep.get("income", 0)) > 0, str(rep.get("income", 0)))
+	_check("报表有库存估值字段", rep.has("stock_value"))
+	_check("报表有家庭未满足字段", rep.has("household_unmet"))
+	_check("报表只读不改资金", EconomyManager.money == money0)
