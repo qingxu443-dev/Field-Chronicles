@@ -84,6 +84,19 @@
       ],
       "open": true,
       "fresh_factor": 1.0
+    },
+    {
+      "id": "house_cabinet",
+      "name": "整理柜",
+      "slots": 12,
+      "allow": [
+        "special",
+        "produce",
+        "food",
+        "seed"
+      ],
+      "open": true,
+      "fresh_factor": 1.0
     }
   ]
 }

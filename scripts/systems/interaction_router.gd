@@ -11,6 +11,7 @@ extends Node
 signal interaction_done(action_id: String, ok: bool, category: String)
 
 const DATA_PATH := "res://data/interiors.json"
+const L2_DATA_PATH := "res://data/interiors_l2.json"
 const CATEGORY_FUNCTIONAL := "functional"
 const CATEGORY_NARRATIVE := "narrative"
 
@@ -85,6 +86,20 @@ const TYPE_DEFS := {
 		"save": "environment",
 		"ok": "翻开了扩建图纸",
 		"fail": "图纸现在翻不开",
+	},
+	"house_plan": {
+		"category": "functional",
+		"business": "东厢书桌：铺开住宅规划与施工订单，确认扩建项目（D20）",
+		"save": "construction",
+		"ok": "在书桌上铺开了住宅图纸",
+		"fail": "桌上的图纸收起来了",
+	},
+	"research_desk": {
+		"category": "functional",
+		"business": "东厢书架：整理已发现的资料，进入研究台（D20）",
+		"save": "none",
+		"ok": "把散着的资料按类归好",
+		"fail": "资料被压在箱子底下了",
 	},
 	"facility_station": {
 		"category": "functional",
@@ -200,6 +215,7 @@ const CONTAINER_BY_ACTION := {
 	"warehouse_grain": "grain_bin",
 	"house_storage": "house_storage",
 	"workshop_stock": "workshop_stock",
+	"cabinet_storage": "house_cabinet",
 }
 
 var _defs: Dictionary = {}          # action_id -> definition
@@ -239,9 +255,17 @@ func reload() -> void:
 		var room: Dictionary = (data as Dictionary)[room_id]
 		_register_room(String(room_id), room)
 		_register_door(String(room_id), room)
+	# D20：扩建后的预设房间（house_l2 等）单独一份，只登记家具目标，不重复登记门
+	# （门由 InteriorWorld 按房间现生成，这里多登记会让 exit 目标撞 id）
+	var l2 := FileAccess.open(L2_DATA_PATH, FileAccess.READ)
+	if l2 != null:
+		var extra: Variant = JSON.parse_string(l2.get_as_text())
+		if typeof(extra) == TYPE_DICTIONARY:
+			for room_id in (extra as Dictionary).keys():
+				_register_room(String(room_id), (extra as Dictionary)[room_id], true)
 
 
-func _register_room(room_id: String, room: Dictionary) -> void:
+func _register_room(room_id: String, room: Dictionary, skip_existing: bool = false) -> void:
 	for p in room.get("props", []):
 		var item: Dictionary = p
 		if item.has("npc"):
@@ -251,6 +275,9 @@ func _register_room(room_id: String, room: Dictionary) -> void:
 			continue
 		var aid := String(item.get("action_id", ""))
 		if aid == "":
+			continue
+		# D20：扩建房间复用主屋的同一张床/衣柜等目标时，沿用已经登记的定义，不制造重复 id
+		if skip_existing and _defs.has(aid):
 			continue
 		var atype := String(item.get("action_type", item.get("action", "")))
 		if atype == "":
@@ -751,6 +778,12 @@ func _dispatch(d: Dictionary, ctx: Dictionary) -> Dictionary:
 			return _ok(d)
 		"deed_archive":
 			_open_panel("expand")
+			return _ok(d)
+		"house_plan":
+			_open_panel("expand")
+			return _ok(d)
+		"research_desk":
+			_open_panel("research")
 			return _ok(d)
 		"facility_station":
 			_open_panel("workshop_station")

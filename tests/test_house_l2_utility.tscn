@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://tests/test_house_l2_utility.gd" id="1_h2u"]
+
+[node name="TestHouseL2Utility" type="Node"]
+script = ExtResource("1_h2u")

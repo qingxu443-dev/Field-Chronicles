@@ -277,3 +277,12 @@
 - 存档升至 **v15**（`workshop` 块 + `_migrate_14_to_15`），读档顺序先等级后施工对账。
 - 测试：`test_workshop_upgrade` 76/0；回归 construction 83、migration 35、save_safety 80、ui_smoke 93、runner 156、market 125 等全 0 失败。
 - 未完成：W2 石材区 / W3 金属区 / W4 精密工区只有配置与缺口说明（缺石砖、铁锭、玻璃链），不接单；设备无产能加成；Android 未验收；`ci.yml` 仍因 PAT 缺 workflow scope 推不上去。
+
+### 2026-12-13 东厢实用化（第二阶段）
+
+- 书桌（11,4）改为 `house_plan` → 开扩建/施工订单面板；边桌保 `journal`；书架（22,2）改为 `research_desk` → 开研究面板。
+- 新增容器 `house_cabinet`「整理柜」（12 格，材料/农产品/食物/种子），家具摆在东厢 (5,2)。
+- `InteractionRouter.reload()` 现在也登记 `interiors_l2.json` 的家具目标（`skip_existing` 复用主屋同 id，不重复登记门）。
+- 测试：`test_house_l2_utility` 50/0；回归 interaction 78、environment 81、containers 89、ui_smoke 93、runner 156 全 0 失败。
+- 三处数量型断言按事实更新（目标 38→42、功能 35→39、容器 8→9），并把「扩建区家具必须无交互」改成白名单断言。
+- 未完成：家具自由摆放、扩建平面预览、Windows 人工点击截图、Android。

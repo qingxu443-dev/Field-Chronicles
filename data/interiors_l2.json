@@ -125,6 +125,17 @@
         "text": "炉火噼啪作响，屋里很暖。"
       },
       {
+        "name": "dresser",
+        "cell": [
+          5,
+          2
+        ],
+        "action_type": "container",
+        "action_id": "cabinet_storage",
+        "prompt": "打开整理柜",
+        "text": "柜子分了三层：上层放种子纸包，中间是工具，底下塞着账本。"
+      },
+      {
         "name": "bookshelf",
         "cell": [
           8,
@@ -168,7 +179,11 @@
         "cell": [
           22,
           2
-        ]
+        ],
+        "action_type": "research_desk",
+        "action_id": "house_l2_research_desk",
+        "prompt": "整理资料（研究台）",
+        "text": "书架下层是按类归好的样本册，缺的那些页还空着。"
       },
       {
         "name": "rug_red",
@@ -238,10 +253,10 @@
           11,
           4
         ],
-        "action_type": "journal",
-        "action_id": "house_desk",
-        "prompt": "看看桌上摊着的东西",
-        "text": "桌上摊着一张旧地图，画着河对岸的荒地。"
+        "action_type": "house_plan",
+        "action_id": "house_l2_plan_desk",
+        "prompt": "铺开住宅图纸（扩建与施工订单）",
+        "text": "桌上摊着东厢的平面图和一份施工清单，边角写满了工匠的批注。"
       },
       {
         "name": "table_wood",
@@ -298,7 +313,11 @@
         "cell": [
           20,
           4
-        ]
+        ],
+        "action_type": "journal",
+        "action_id": "house_l2_journal_desk",
+        "prompt": "翻看农场日记",
+        "text": "日记翻到最新一页，墨迹还没干透。"
       },
       {
         "name": "chair_wood",

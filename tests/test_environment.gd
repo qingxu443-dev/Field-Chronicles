@@ -97,8 +97,8 @@ func _test_config() -> void:
 	_check("扩建后门仍在底行", int(door[1]) == 10, str(door))
 	var overflow := 0
 	var door_block := 0
-	var act_props := 0
 	var names: Array = []
+	var right_actions: Array = []
 	for p in l2.get("props", []):
 		var it: Dictionary = p
 		var c: Array = it.get("cell", [0, 0])
@@ -109,10 +109,14 @@ func _test_config() -> void:
 		if bool(it.get("solid", true)) and (cell == Vector2i(int(door[0]), int(door[1])) or cell == Vector2i(int(door[0]) + 1, int(door[1]))):
 			door_block += 1
 		if it.has("action_type") and cell.x >= 20:
-			act_props += 1
+			right_actions.append(String(it.get("action_id", "")))
 	_check("扩建布局没有越界家具", overflow == 0, "越界 %d" % overflow)
 	_check("扩建布局门口两格没被实心家具挡住", door_block == 0, "挡住 %d" % door_block)
-	_check("新增的扩建区家具全部是装饰（不带交互）", act_props == 0, "带交互 %d" % act_props)
+	# D20：扩建区右半边不再是纯装饰：只允许「书架=资料台」「边桌=农场日记」两个入口，
+	# 出现第三个就说明有人往扩建区塞了没接通的假交互
+	right_actions.sort()
+	_check("扩建区右半边只有资料台与日记两个入口", right_actions == ["house_l2_journal_desk", "house_l2_research_desk"],
+		str(right_actions))
 	_check("扩建区有新窗与新地毯", names.has("window") and names.has("rug_blue"))
 
 
