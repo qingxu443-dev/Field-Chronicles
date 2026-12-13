@@ -69,10 +69,18 @@ func _ready() -> void:
 
 
 func _on_day_started(_day_index: int) -> void:
-	# 自动保存：仅在有世界与玩家时
+	# DailyReportManager 会在 day_settled 冻结本日快照；延迟保存会包含 pending_jobs。
+	if GameManager.world != null and GameManager.player != null and not _day_autosave_queued:
+		_day_autosave_queued = true
+		call_deferred("_save_day_autosave")
+
+
+func _save_day_autosave() -> void:
+	if not _day_autosave_queued:
+		return
+	_day_autosave_queued = false
 	if GameManager.world != null and GameManager.player != null:
-		# 延迟到当日其他 day_started 监听器（市场合同、家庭结算）之后，避免自动存档截到结算前状态。
-		call_deferred("save_game", 0, true)
+		save_game(0, true)
 
 
 # ---------------------------------------------------------------- 结果与槽位校验
@@ -457,7 +465,25 @@ func delete_slot(slot: int) -> Dictionary:
 func save_game(slot: int, silent: bool = false) -> Dictionary:
 	if not _is_valid_slot(slot):
 		return _res(false, CODE_INVALID_SLOT, "存档槽位不合法（%d）" % slot, {"slot": slot})
-	return _write_slot(slot, _collect(), silent)
+	var result := _write_slot(slot, _collect(), silent)
+	if slot == 0 and bool(result.get("ok", false)):
+		_day_autosave_queued = false
+	return result
+
+
+## 日报事务专用：将候选日报历史与待处理队列写入自动存档槽。
+## 只有原子写入成功，DailyReportManager 才会推进内存水位并移除待处理任务。
+func save_daily_report_payload(payload: Dictionary) -> Dictionary:
+	for key in ["storage_version", "last_generated_day_index", "reports", "pending_jobs"]:
+		if not payload.has(key):
+			return _res(false, CODE_DATA_INVALID, "日报存档块缺少字段：%s" % key, {"key": key})
+	if not payload.reports is Array or not payload.pending_jobs is Array:
+		return _res(false, CODE_DATA_INVALID, "日报存档块结构无效")
+	var data := _collect(payload)
+	var result := _write_slot(0, data, true)
+	if bool(result.get("ok", false)):
+		_day_autosave_queued = false
+	return result
 
 
 ## 供导入/迁移使用：把已解码校验的数据写到指定槽位（保留事务备份与回滚）
@@ -941,6 +967,7 @@ func start_new_game() -> void:
 	PetManager.reset_new_game()
 	# D10：新游戏恢复商店满库存、清空订单与交易日志
 	MarketManager.reset()
+	DailyReportManager.reset_new_game()
 	# D11：新游戏灯全亮、农舍未扩建
 	InteriorEnvironment.reset()
 	# D19：新游戏工坊回到 W0（未建成时不谈等级，建成后即为 W0）
