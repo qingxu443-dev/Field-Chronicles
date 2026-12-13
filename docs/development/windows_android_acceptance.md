@@ -11,6 +11,16 @@ Godot：4.7.2
 - **Windows CI headless：已通过。** run 49075293995（提交 `d64857a`），Linux 与 Windows 作业均成功。
 - **Android：未开始，缺 SDK 与设备，保留待验收清单。**
 
+## 2026-12-13 15:00 最新完整导出复验（`6c5fd1f`）
+
+此前本机目录 `FieldChronicles-dev` 是 `425e5fc` 的导出副本，只覆盖了 `farm_world.gd`、`main.gd`、`test_environment.gd` 三个文件，**不能代表最新代码**。本轮已从 `6c5fd1f` 重新导出完整工程到 `FieldChronicles-latest`，恢复正式美术并重新导入后复验：
+
+- Git HEAD：`6c5fd1f`（`fix(world): brighten dawn ambient and add storm preview switch`）。
+- Windows 本机 `test_environment`：**79 项通过 / 0 失败**，日志 `win-test_environment_latest3.log`。
+- GUI 实机截图：`docs/development/screenshots/windows_dawn_storm.png`，标题栏为 `第 1 年·春季·第 1 天 06:09 雷雨 11°C`。
+- 复现命令：`Godot_v4.7.2-stable_win64.exe --path . -- --demo --dawn --storm`。
+- 注意：`git archive` 不包含未跟踪的 `art/*.png`。完整导出后必须执行 `tools/gen_assets.gd`、`tools/pack_assets.gd` 与 Godot 编辑器导入，或复制已有正式美术，否则场景会因缺少图集而发黑。
+
 ## Windows 本地执行记录（2026-12-13 14:15–14:45）
 
 工具通道恢复后在本机 `LAPTOP-52D4UC5K` 实际执行：

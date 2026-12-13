@@ -227,3 +227,11 @@
 - 自动化通过：上述全部套件，以及 Linux/Windows CI。
 - Windows 实机（本地 GUI）：启动与主场景渲染通过；面板人工点测未完成。
 - Android 实机：未开始。
+
+
+## 2026-12-13 15:00 版本基线纠正（`6c5fd1f`）
+
+- 发现本机 `FieldChronicles-dev` 实际是 `425e5fc` 的导出副本，只覆盖了 3 个修改文件，**不是最新完整版本**；此前用它得到的截图只能证明局部代码，不代表 HEAD。
+- 已提交晨光修复 `6c5fd1f`，并从该提交重新导出完整工程 `FieldChronicles-latest`。
+- 最新完整工程在 Windows 本机 `test_environment` 为 **79/0**；GUI 截图 `docs/development/screenshots/windows_dawn_storm.png`，为 **06:09 雷雨**。
+- 完整导出必须补生成美术并重新导入，否则 `art/*.png` 缺失会导致黑底。
