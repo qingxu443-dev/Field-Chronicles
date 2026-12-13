@@ -49,6 +49,10 @@ func _initialize() -> void:
 		printerr("[ARTGEN] Allowed generators: ", ", ".join(ALLOWED_GENERATORS))
 		quit(1)
 		return
+	if generator_id == "terrain_atlas" and String(recipe.get("generator_version", "")) != TERRAIN_GENERATOR_VERSION:
+		printerr("[ARTGEN] Unsupported terrain_atlas generator version: ", recipe.get("generator_version", ""))
+		quit(1)
+		return
 
 	var result: Dictionary = TerrainGenerator.generate(profile, recipe)
 	if not result.get("ok", false):
