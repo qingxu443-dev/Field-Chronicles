@@ -1,0 +1,66 @@
+{
+  "schema_version": 1,
+  "note": "农场外探索区域：走进区域即发现；有前置的区域要先探索上一片。",
+  "regions": [
+    {
+      "id": "farm",
+      "name": "自家农场",
+      "kind": "farm",
+      "rect": [
+        0,
+        8,
+        44,
+        40
+      ],
+      "requires": [],
+      "desc": "你的田、畜舍和农舍都在这里。",
+      "forage": ""
+    },
+    {
+      "id": "forest",
+      "name": "南面林地",
+      "kind": "forest",
+      "rect": [
+        0,
+        30,
+        32,
+        18
+      ],
+      "requires": [],
+      "desc": "农场南边的老林子，林下有蘑菇和掉落的枯枝，早上露水重。",
+      "forage": "forest"
+    },
+    {
+      "id": "riverbank",
+      "name": "河岸滩地",
+      "kind": "riverbank",
+      "rect": [
+        42,
+        8,
+        2,
+        40
+      ],
+      "requires": [
+        "forest"
+      ],
+      "desc": "河湾冲出来的软土，长着野莓和芦苇。",
+      "forage": "riverbank"
+    },
+    {
+      "id": "hills",
+      "name": "东面山坡",
+      "kind": "hills",
+      "rect": [
+        50,
+        0,
+        14,
+        48
+      ],
+      "requires": [
+        "riverbank"
+      ],
+      "desc": "过河后的小山坡，野香草长在石缝里。",
+      "forage": "hills"
+    }
+  ]
+}

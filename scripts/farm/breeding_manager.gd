@@ -294,6 +294,15 @@ func keeping_multiplier(variety_id: String) -> float:
 	return _factor(variety_id, "keeping")
 
 
+## 收获时把品种记进图鉴；同一品种只记一次，之后累计收获次数
+func register_variety_harvest(crop_id: String, variety_id: String) -> void:
+	if variety_id == "":
+		return
+	CodexManager.discover("variety", variety_id, "harvest")
+	CodexManager.add_fact("variety", variety_id, "harvest", 1)
+	CodexManager.add_fact("crop", crop_id, "variety_harvest", 1)
+
+
 func trait_summary(variety_id: String) -> Dictionary:
 	return {
 		"growth": growth_multiplier(variety_id),

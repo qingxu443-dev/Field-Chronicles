@@ -775,5 +775,73 @@
     "default_enabled": false,
     "save_policy": "instance",
     "_note": "P3 保存加工：贴图暂借风车占位；生产由 ProductionManager 统一负责"
+  },
+  {
+    "id": "chicken_coop",
+    "name": "鸡舍",
+    "category": "building",
+    "rotation_policy": "free",
+    "max_instances": 1,
+    "sprite": "res://art/building_chicken_coop.png",
+    "size": [
+      2,
+      2
+    ],
+    "interact": "open_animals",
+    "prompt": "打开鸡舍（喂鸡、收蛋）",
+    "build_via": "farm_chicken_coop",
+    "default_enabled": false,
+    "save_policy": "instance",
+    "capacity": 6,
+    "_note": "畜牧场景入口；实体由 AnimalWorld 生成，数据由 AnimalManager 负责。"
+  },
+  {
+    "id": "cow_barn",
+    "name": "牛棚",
+    "category": "building",
+    "rotation_policy": "free",
+    "max_instances": 1,
+    "sprite": "res://art/building_cow_barn.png",
+    "size": [
+      3,
+      2
+    ],
+    "interact": "open_animals",
+    "prompt": "打开牛棚（喂牛、挤奶）",
+    "build_via": "farm_cow_barn",
+    "default_enabled": false,
+    "save_policy": "instance",
+    "capacity": 2,
+    "_note": "畜牧场景入口；实体由 AnimalWorld 生成，数据由 AnimalManager 负责。"
+  },
+  {
+    "id": "pickling_crocks",
+    "name": "腌渍缸",
+    "category": "production",
+    "rotation_policy": "free",
+    "max_instances": 0,
+    "sprite": "res://art/building_pickling_crocks.png",
+    "size": [
+      2,
+      2
+    ],
+    "interact": "open_processor",
+    "prompt": "打开腌渍缸（腌菜、延长保存）",
+    "build_cost": {
+      "plank": 3,
+      "timber": 6,
+      "stone": 8
+    },
+    "capabilities": [
+      "processing"
+    ],
+    "output_capacity": 20,
+    "default_enabled": false,
+    "save_policy": "instance",
+    "power": {
+      "demand_per_tick": 3000,
+      "range_from_pump": 4
+    },
+    "_note": "P3 腌渍：由 ProductionManager 统一生产；动力来自附近风车/水轮。"
   }
 ]

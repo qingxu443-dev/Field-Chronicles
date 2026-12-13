@@ -1,0 +1,258 @@
+{
+  "schema_version": 1,
+  "note": "野外采集点：每个点固定位置，采完按 respawn_days 天重新长出来。",
+  "nodes": [
+    {
+      "id": "forest_mushroom_1",
+      "region": "forest",
+      "cell": [
+        6,
+        34
+      ],
+      "item": "wild_mushroom",
+      "amount": [
+        1,
+        2
+      ],
+      "respawn_days": 3
+    },
+    {
+      "id": "forest_mushroom_2",
+      "region": "forest",
+      "cell": [
+        12,
+        35
+      ],
+      "item": "wild_mushroom",
+      "amount": [
+        1,
+        2
+      ],
+      "respawn_days": 3
+    },
+    {
+      "id": "forest_mushroom_3",
+      "region": "forest",
+      "cell": [
+        20,
+        33
+      ],
+      "item": "wild_mushroom",
+      "amount": [
+        1,
+        2
+      ],
+      "respawn_days": 3
+    },
+    {
+      "id": "forest_mushroom_4",
+      "region": "forest",
+      "cell": [
+        28,
+        36
+      ],
+      "item": "wild_mushroom",
+      "amount": [
+        1,
+        2
+      ],
+      "respawn_days": 3
+    },
+    {
+      "id": "forest_mushroom_5",
+      "region": "forest",
+      "cell": [
+        30,
+        32
+      ],
+      "item": "wild_mushroom",
+      "amount": [
+        1,
+        2
+      ],
+      "respawn_days": 3
+    },
+    {
+      "id": "forest_mushroom_6",
+      "region": "forest",
+      "cell": [
+        30,
+        35
+      ],
+      "item": "wild_mushroom",
+      "amount": [
+        1,
+        2
+      ],
+      "respawn_days": 3
+    },
+    {
+      "id": "bank_berry_1",
+      "region": "riverbank",
+      "cell": [
+        42,
+        12
+      ],
+      "item": "wild_berries",
+      "amount": [
+        1,
+        3
+      ],
+      "respawn_days": 2
+    },
+    {
+      "id": "bank_berry_2",
+      "region": "riverbank",
+      "cell": [
+        42,
+        18
+      ],
+      "item": "wild_berries",
+      "amount": [
+        1,
+        3
+      ],
+      "respawn_days": 2
+    },
+    {
+      "id": "bank_berry_3",
+      "region": "riverbank",
+      "cell": [
+        42,
+        26
+      ],
+      "item": "wild_berries",
+      "amount": [
+        1,
+        3
+      ],
+      "respawn_days": 2
+    },
+    {
+      "id": "bank_berry_4",
+      "region": "riverbank",
+      "cell": [
+        42,
+        34
+      ],
+      "item": "wild_berries",
+      "amount": [
+        1,
+        3
+      ],
+      "respawn_days": 2
+    },
+    {
+      "id": "bank_berry_5",
+      "region": "riverbank",
+      "cell": [
+        42,
+        40
+      ],
+      "item": "wild_berries",
+      "amount": [
+        1,
+        3
+      ],
+      "respawn_days": 2
+    },
+    {
+      "id": "bank_berry_6",
+      "region": "riverbank",
+      "cell": [
+        42,
+        46
+      ],
+      "item": "wild_berries",
+      "amount": [
+        1,
+        3
+      ],
+      "respawn_days": 2
+    },
+    {
+      "id": "hill_herb_1",
+      "region": "hills",
+      "cell": [
+        52,
+        8
+      ],
+      "item": "wild_herb",
+      "amount": [
+        1,
+        2
+      ],
+      "respawn_days": 4
+    },
+    {
+      "id": "hill_herb_2",
+      "region": "hills",
+      "cell": [
+        56,
+        14
+      ],
+      "item": "wild_herb",
+      "amount": [
+        1,
+        2
+      ],
+      "respawn_days": 4
+    },
+    {
+      "id": "hill_herb_3",
+      "region": "hills",
+      "cell": [
+        60,
+        20
+      ],
+      "item": "wild_herb",
+      "amount": [
+        1,
+        2
+      ],
+      "respawn_days": 4
+    },
+    {
+      "id": "hill_herb_4",
+      "region": "hills",
+      "cell": [
+        53,
+        28
+      ],
+      "item": "wild_herb",
+      "amount": [
+        1,
+        2
+      ],
+      "respawn_days": 4
+    },
+    {
+      "id": "hill_herb_5",
+      "region": "hills",
+      "cell": [
+        58,
+        34
+      ],
+      "item": "wild_herb",
+      "amount": [
+        1,
+        2
+      ],
+      "respawn_days": 4
+    },
+    {
+      "id": "hill_herb_6",
+      "region": "hills",
+      "cell": [
+        55,
+        42
+      ],
+      "item": "wild_herb",
+      "amount": [
+        1,
+        2
+      ],
+      "respawn_days": 4
+    }
+  ]
+}

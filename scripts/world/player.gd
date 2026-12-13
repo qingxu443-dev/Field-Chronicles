@@ -16,6 +16,7 @@ var selected_seed: String = ""
 ## 当前选中的肥料物品 ID（与种子互斥；由工具栏肥料槽设置）
 var selected_fertilizer: String = ""
 var use_cooldown: float = 0.0
+var _last_region_cell := Vector2i(-9999, -9999)
 var _was_moving := false
 var _step_timer := 0.0
 ## 触屏点按瞄准：点哪块地就结算哪块；3 秒内再按"用"仍沿用这次瞄准
@@ -96,6 +97,10 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	_tick_footstep(delta, _was_moving)
 	_animate(delta, _was_moving)
+	var cell_now := WorldManager.world_to_cell(global_position)
+	if cell_now != _last_region_cell:
+		_last_region_cell = cell_now
+		RegionManager.note_position(global_position)
 	_update_prompt()
 
 
@@ -384,7 +389,11 @@ func _tool_sickle(cell: Vector2i) -> void:
 	var result := CropManager.harvest(c)
 	if result.is_empty():
 		return
-	var added := InventoryManager.add_item(String(result["item"]), int(result["amount"]))
+	var created := TimeManager.get_world_minutes_total()
+	var added := InventoryManager.add_batch_to("bag", String(result["item"]), int(result["amount"]),
+		created, "harvest", String(result.get("quality", "common")), false, float(result.get("keeping", 1.0)))
+	if added > 0:
+		BreedingManager.register_variety_harvest(crop_id, String(result.get("variety_id", "")))
 	KitchenManager.note_harvest(crop_id, added)
 	# D8：真实收获 → 日记 + 图鉴（只有真的收进背包了才记）
 	if added > 0:
@@ -503,6 +512,25 @@ func _interact() -> void:
 	if not pump.is_empty():
 		_begin_pump_hold(String(pump.get("instance_id", "")))
 		return
+	# 野外采集：林地蘑菇 / 河岸野莓 / 山坡香草
+	var forage := _nearest_forage()
+	if not forage.is_empty():
+		var fr := ForageManager.pick(String(forage.get("node_id", "")))
+		if bool(fr.get("ok", false)):
+			var item := String(fr.get("item", ""))
+			var n := int(fr.get("n", 1))
+			var added := InventoryManager.add_item(item, n)
+			AudioManager.play_sfx("sfx.farming.harvest")
+			GameManager.notify("%s×%d" % [InventoryManager.item_name(item), added])
+		else:
+			GameManager.notify(String(fr.get("message", "这里采不了")))
+		return
+	# 畜牧：靠近鸡/牛先开畜栏，场景里能直接看到它们
+	var animal := _nearest_animal()
+	if not animal.is_empty():
+		GameManager.hud.call("open_panel", "animals")
+		GameManager.notify("蹲下来看了看%s" % String(animal.get("name", "它")))
+		return
 	# 野外：先看脚下的树石（捡碎石、收树桩），再看建筑门
 	if GameManager.world != null and GameManager.world.has_method("nearest_object"):
 		var obj: Dictionary = GameManager.world.call("nearest_object", global_position)
@@ -540,6 +568,8 @@ func _interact() -> void:
 			GameManager.request_enter(String(target.get("id", "")))
 		"open_mill", "open_processor":
 			GameManager.hud.call("open_processor", String(target.get("instance_id", "")))
+		"open_animals":
+			GameManager.hud.call("open_panel", "animals")
 		"shop":
 			GameManager.hud.call("open_panel", "shop")
 		"warehouse":
@@ -547,6 +577,22 @@ func _interact() -> void:
 		"sleep":
 			TimeManager.sleep_until_morning()
 			GameManager.notify("一觉睡到第二天早上 6:00")
+
+
+## 野外采集点：由 ForageWorld 管理
+func _nearest_forage() -> Dictionary:
+	var fw := get_tree().get_first_node_in_group("forage_world")
+	if fw == null or not fw.has_method("nearest"):
+		return {}
+	return fw.call("nearest", global_position)
+
+
+## 场景动物：由 AnimalWorld 管理；没有畜舍或没有动物时返回空
+func _nearest_animal() -> Dictionary:
+	var aw := get_tree().get_first_node_in_group("animal_world")
+	if aw == null or not aw.has_method("nearest"):
+		return {}
+	return aw.call("nearest", global_position)
 
 
 func _nearest_water_pump() -> Dictionary:
@@ -582,6 +628,14 @@ func _update_prompt() -> void:
 	var pump := _nearest_water_pump()
 	if not pump.is_empty():
 		GameManager.hud.call("set_prompt", "按住打水，松手停止")
+		return
+	var forage := _nearest_forage()
+	if not forage.is_empty():
+		GameManager.hud.call("set_prompt", String(forage.get("prompt", "采集")))
+		return
+	var animal := _nearest_animal()
+	if not animal.is_empty():
+		GameManager.hud.call("set_prompt", String(animal.get("prompt", "看看它")))
 		return
 	if GameManager.world != null and GameManager.world.has_method("nearest_object"):
 		var obj: Dictionary = GameManager.world.call("nearest_object", global_position)

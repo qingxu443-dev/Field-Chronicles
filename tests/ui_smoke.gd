@@ -23,7 +23,7 @@ func _ready() -> void:
 	_check("工具栏有槽位", toolbar.get_child_count() >= 4, "children=%d" % toolbar.get_child_count())
 
 	var panels: Control = hud.get("panels")
-	for mode in ["inventory", "warehouse", "shop", "market", "expand", "codex", "journal", "breeding", "animals", "research", "pet", "kitchen", "pause", "settings", "save", "facility", "workshop_station", "water_diagnostics"]:
+	for mode in ["inventory", "warehouse", "shop", "market", "expand", "codex", "journal", "breeding", "animals", "explore", "research", "pet", "kitchen", "pause", "settings", "save", "facility", "workshop_station", "water_diagnostics"]:
 		hud.call("open_panel", mode)
 		await get_tree().process_frame
 		_check("面板可打开: %s" % mode, panels.visible)
@@ -49,7 +49,8 @@ func _ready() -> void:
 	panels.call("close")
 	await get_tree().process_frame
 
-	# 农场日记提供畜栏入口；可买鸡、买饲料并喂食。
+	# 农场日记提供畜栏入口；先搭好鸡舍，再买鸡、买饲料并喂食。
+	BuildingManager.force_place("chicken_coop", Vector2i(16, 28))
 	hud.call("open_panel", "journal")
 	await get_tree().process_frame
 	var animal_button := _find_button(panels.get("body"), "畜栏 · %d 只动物" % AnimalManager.animals.size())

@@ -1,5 +1,5 @@
 extends RefCounted
-## item_icon_atlas 1.0.0 —— 读取 art/item_icons.json 的正式格子映射，
+## item_icon_atlas 1.1.0 —— 读取 art/item_icons.json 的正式格子映射，
 ## 生成 8×6、32px 的物品图标预览。作物产物直接复用 art/crops.png 的成熟帧，
 ## 种子/工具/食材/建材/家具按类别绘制；未占用的格子补通用包裹，保证整幅非空。
 
@@ -10,7 +10,7 @@ const ITEMS_PATH := "res://data/items.json"
 const CROPS_PATH := "res://data/crops.json"
 const CROP_ATLAS := "res://art/crops.png"
 const COLS := 8
-const ROWS := 6
+const ROWS := 7
 const CELL := 32
 
 const CROP_COLORS := {
@@ -198,6 +198,39 @@ static func _draw_item(img: Image, ox: int, oy: int, id: String, art_by_id: Dict
 		_ellipse(img, ox + 16, oy + 17, 7, 9, Color("#efe3c8"))
 		_ellipse(img, ox + 15, oy + 16, 5, 7, Color("#fbf4e4"))
 		_px(img, ox + 13, oy + 12, Color("#ffffff"))
+		return
+	if id == "pickled_carrot" or id == "pickled_tomato":
+		_rect(img, ox + 8, oy + 8, 16, 20, Color("#eee2c6"))
+		_rect(img, ox + 10, oy + 4, 12, 5, Color("#c44e3e") if id == "pickled_carrot" else Color("#466e3a"))
+		if id == "pickled_carrot":
+			for k in range(3):
+				_rect(img, ox + 11 + k * 5, oy + 12, 3, 14, Color("#e07a2c"))
+		else:
+			for k in range(2):
+				_disc(img, ox + 16, oy + 15 + k * 6, 5, Color("#ce3a30"))
+		return
+	if id == "bran":
+		_sack(img, ox, oy, Color("#d6ba8c"), Color("#7a5e38"))
+		_disc(img, ox + 16, oy + 20, 3, Color("#ae8a52"))
+		return
+	if id == "salt":
+		_sack(img, ox, oy, Color("#e8e8e4"), Color("#9a9a94"))
+		return
+	if id == "wild_mushroom":
+		_rect(img, ox + 13, oy + 17, 6, 10, Color("#f0e2c4"))
+		_ellipse(img, ox + 16, oy + 14, 9, 7, Color("#be4a36"))
+		_px(img, ox + 12, oy + 11, Color("#f6e2c8"))
+		_px(img, ox + 19, oy + 13, Color("#f6e2c8"))
+		return
+	if id == "wild_berries":
+		for k in range(4):
+			_disc(img, ox + 11 + (k % 2) * 7, oy + 17 + (k / 2) * 6, 4, Color("#92305a"))
+		_disc(img, ox + 19, oy + 10, 4, Color("#568c3e"))
+		return
+	if id == "wild_herb":
+		_line(img, ox + 16, oy + 10, ox + 16, oy + 28, Color("#466e36"))
+		for k in range(4):
+			_ellipse(img, ox + 10 + (k % 2) * 10, oy + 13 + (k / 2) * 7, 5, 3, Color("#70a44c"))
 		return
 	if id == "milk":
 		_rect(img, ox + 10, oy + 9, 12, 18, Color("#e8eef0"))

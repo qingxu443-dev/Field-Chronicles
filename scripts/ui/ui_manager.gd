@@ -212,6 +212,13 @@ func _build_top_bar() -> void:
 	money_label = _hud_label(EconomyManager.format_money(), 20)
 	h.add_child(money_label)
 
+	var map_button := Button.new()
+	map_button.text = "探索 (M)"
+	map_button.focus_mode = Control.FOCUS_NONE
+	map_button.custom_minimum_size = Vector2(88, 34)
+	map_button.pressed.connect(func(): open_panel("explore"))
+	h.add_child(map_button)
+
 	var facility_button := Button.new()
 	facility_button.text = "设施 (B)"
 	facility_button.focus_mode = Control.FOCUS_NONE

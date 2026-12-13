@@ -1515,6 +1515,17 @@ func _do_deliver(order_id: String, tx: String, qty: int = 0) -> Dictionary:
 	var have := InventoryManager.count_in("bag", item)
 	if have < n:
 		return _fail("背包里只有 %d 份%s，这次要交 %d 份" % [have, InventoryManager.item_name(item), n])
+	# 品质/耐储溢价：良种收成在订单里更值钱；完成「选种」研究后再加一档
+	var quality := InventoryManager.quality_in("bag", item)
+	var keep := InventoryManager.keeping_in("bag", item)
+	var premium_rate := 0.0
+	match quality:
+		"prime": premium_rate += 0.20
+		"fine": premium_rate += 0.08
+	if keep > 1.0:
+		premium_rate += minf((keep - 1.0) * 0.20, 0.04)
+	if ResearchManager.is_done("research_seed_selection"):
+		premium_rate += 0.05
 	var removed := InventoryManager.remove_from("bag", item, n)
 	if removed < n:
 		if removed > 0:
@@ -1525,6 +1536,10 @@ func _do_deliver(order_id: String, tx: String, qty: int = 0) -> Dictionary:
 	var delivered_after := delivered_before + n
 	var target_paid := total_reward if delivered_after >= need else int(floor(float(total_reward) * float(delivered_after) / float(need)))
 	var reward := maxi(0, target_paid - paid_before)
+	var premium := 0
+	if premium_rate > 0.0 and reward > 0:
+		premium = int(round(float(reward) * premium_rate))
+		reward += premium
 	if reward > 0:
 		EconomyManager.earn(reward, "market_order", tx)
 		_add_shop_funds(-reward)
@@ -1538,8 +1553,9 @@ func _do_deliver(order_id: String, tx: String, qty: int = 0) -> Dictionary:
 	if complete:
 		AudioManager.play_ui("ui.quest_complete")
 		AudioManager.play_ui("ui.coin")
-	var msg := "交付%s x%d，获得 %s（进度 %d/%d）" % [InventoryManager.item_name(item), n,
-		EconomyManager.format_money(reward), delivered_after, need]
+	var msg := "交付%s x%d，获得 %s%s（进度 %d/%d）" % [InventoryManager.item_name(item), n,
+		EconomyManager.format_money(reward), "（含品质溢价 %s）" % EconomyManager.format_money(premium) if premium > 0 else "",
+		delivered_after, need]
 	GameManager.notify(msg)
 	_log_trade("order", item, n, quote(item, n, "sell", {"order_bonus": 1.0}), reward, "订单交付")
 	if complete:
@@ -1547,7 +1563,8 @@ func _do_deliver(order_id: String, tx: String, qty: int = 0) -> Dictionary:
 			"order_done:%s:%d" % [order_id, int(TimeManager.day_index)])
 	orders_changed.emit()
 	return {"ok": true, "message": msg, "gained": reward, "spent": 0, "delivered": n,
-		"complete": complete, "order": order_view(order_id), "tx": tx}
+		"complete": complete, "order": order_view(order_id), "tx": tx,
+		"quality": quality, "premium": premium}
 
 
 ## 取消：只改状态，不扣物品、不发奖励；可重复订单按冷却回到可接。

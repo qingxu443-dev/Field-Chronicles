@@ -136,6 +136,12 @@ func display_name(kind: String, id: String) -> String:
 			return String(KitchenManager.get_recipe(id).get("name", id))
 		"knowledge":
 			return String(knowledge.get(id, {}).get("title", id))
+		"variety":
+			var vv := BreedingManager.variety(id)
+			if vv.is_empty():
+				return id
+			var crop_name := String(CropManager.get_def(String(vv.get("crop_id", ""))).get("name", ""))
+			return "%s·%s" % [crop_name, String(vv.get("name", id))]
 	return id
 
 
@@ -149,8 +155,8 @@ func detail_lines(kind: String, id: String) -> Array:
 			var d := CropManager.get_def(id)
 			var seasons: Array = d.get("season", [])
 			var names: Array = []
-			for s in seasons:
-				names.append(String(TimeManager.SEASON_NAMES[clampi(int(s), 0, 3)]))
+			for s2 in seasons:
+				names.append(String(TimeManager.SEASON_NAMES[clampi(int(s2), 0, 3)]))
 			lines.append("可种：%s季" % "".join(PackedStringArray(names)))
 			lines.append("成熟：%d 天 · 售价 %d 金" % [int(float(d.get("grow_days", 0.0))), int(d.get("sell_price", 0))])
 			var hc := fact_of("crop", id, "harvest_count")
@@ -172,8 +178,16 @@ func detail_lines(kind: String, id: String) -> Array:
 				int(rd.get("minutes", 0)), int(rd.get("price", 0))])
 		"knowledge":
 			lines.append(String(knowledge.get(id, {}).get("desc", "")))
+		"variety":
+			var vv := BreedingManager.variety(id)
+			if not vv.is_empty():
+				var ts := BreedingManager.trait_summary(id)
+				lines.append("第 %d 代 · %s" % [int(ts.get("generation", 0)), "种性稳定" if bool(ts.get("stable", false)) else "还在分离"])
+				lines.append("长势 ×%.2f · 产量 ×%.2f · 耐旱 ×%.2f · 耐储 ×%.2f" % [
+					float(ts.get("growth", 1.0)), float(ts.get("yield", 1.0)),
+					float(ts.get("water", 1.0)), float(ts.get("keeping", 1.0))])
+				lines.append("累计收获：%d 次 · 耐储品种的果实更放得住" % fact_of("variety", id, "harvest"))
 	return lines
-
 
 func ids_of(kind: String) -> Array:
 	var out: Array = []
@@ -190,6 +204,9 @@ func ids_of(kind: String) -> Array:
 		"knowledge":
 			for k in knowledge.keys():
 				out.append(String(k))
+		"variety":
+			for vid in BreedingManager.varieties.keys():
+				out.append(String(vid))
 	return out
 
 

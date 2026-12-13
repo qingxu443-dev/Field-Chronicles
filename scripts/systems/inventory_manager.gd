@@ -379,7 +379,7 @@ func transfer(from_id: String, to_id: String, item_id: String, n: int, source: S
 			continue
 		var age: float = float(now - int(p["created"])) * float(src.fresh_factor)
 		var nc: int = now - int(round(age / float(dst.fresh_factor)))
-		dst.push_batch_slice(item_id, c, nc, String(p["source"]), String(p["quality"]), false, String(p["batch_id"]))
+		dst.push_batch_slice(item_id, c, nc, String(p["source"]), String(p["quality"]), false, String(p["batch_id"]), float(p.get("keeping", 1.0)))
 		carried += c
 	_emit_changed(from_id)
 	_emit_changed(to_id)
@@ -633,7 +633,7 @@ func _sync_batch_seq() -> void:
 
 
 ## 产出/买入时记一个批次；带容量与分类判定，装不下则整体失败
-func add_batch_to(cid: String, item_id: String, n: int, created: int, source: String, quality: String = UNKNOWN, legacy: bool = false) -> int:
+func add_batch_to(cid: String, item_id: String, n: int, created: int, source: String, quality: String = UNKNOWN, legacy: bool = false, keeping: float = 1.0) -> int:
 	_ensure_ready()
 	if n <= 0:
 		return 0
@@ -642,7 +642,7 @@ func add_batch_to(cid: String, item_id: String, n: int, created: int, source: St
 		return 0
 	if not c.can_accept(item_id, _type_of(item_id), n):
 		return 0
-	c.add_batch(item_id, n, created, source, quality, legacy, next_batch_id(created))
+	c.add_batch(item_id, n, created, source, quality, legacy, next_batch_id(created), keeping)
 	_emit_changed(cid)
 	return n
 
@@ -655,6 +655,48 @@ func batches_in(cid: String, item_id: String) -> Array:
 func untracked_in(cid: String, item_id: String) -> int:
 	var c = get_container(cid)
 	return c.untracked_count(item_id) if c != null else 0
+
+
+## 品质对保鲜的加成：优品组织更紧实，耐放一点
+func quality_shelf_factor(quality: String) -> float:
+	match quality:
+		"prime", "优": return 1.35
+		"fine", "良": return 1.15
+		_: return 1.0
+
+
+## 单个批次的保质分钟数（基础保质 × 品种耐储 × 品质）
+func batch_shelf_minutes(item_id: String, batch: Dictionary) -> float:
+	var base := shelf_minutes(item_id)
+	if base <= 0.0:
+		return -1.0
+	return base * maxf(0.2, float(batch.get("keeping", 1.0))) * quality_shelf_factor(String(batch.get("quality", UNKNOWN)))
+
+
+## 容器里该物品的平均品质（按批次数量加权；没有批次的旧库存按 UNKNOWN）
+func quality_in(cid: String, item_id: String) -> String:
+	var c = get_container(cid)
+	if c == null:
+		return UNKNOWN
+	var rank := {"UNKNOWN": 0, "common": 1, "fine": 2, "prime": 3}
+	var best := 0
+	for s in c.batch_slices(item_id):
+		best = maxi(best, int(rank.get(String(s.get("quality", UNKNOWN)), 0)))
+	for k in rank.keys():
+		if int(rank[k]) == best:
+			return String(k)
+	return UNKNOWN
+
+
+## 容器里该物品批次的最大耐储倍率（没有批次按 1.0）
+func keeping_in(cid: String, item_id: String) -> float:
+	var c = get_container(cid)
+	if c == null:
+		return 1.0
+	var best := 1.0
+	for s in c.batch_slices(item_id):
+		best = maxf(best, float(s.get("keeping", 1.0)))
+	return best
 
 
 ## 物品的保质时长（分钟）；没有 shelf_hours 的物品不衰减，返回 -1
@@ -680,8 +722,11 @@ func item_state(cid: String, item_id: String, now: int = -1) -> String:
 	var t := _now_or(now)
 	var worst := 0.0
 	for s in c.batch_slices(item_id):
+		var bs := batch_shelf_minutes(item_id, s)
+		if bs <= 0.0:
+			continue
 		var age: float = float(t - int(s["created"])) * float(c.fresh_factor)
-		worst = maxf(worst, age / shelf)
+		worst = maxf(worst, age / bs)
 	if worst >= 1.0:
 		return "spoiled"
 	if worst >= 0.75:
@@ -704,10 +749,17 @@ func hours_left_in(cid: String, item_id: String, now: int = -1) -> float:
 	if arr.is_empty():
 		return shelf / 60.0
 	var worst := 0.0
+	var limiting := shelf
 	for s in arr:
+		var bs := batch_shelf_minutes(item_id, s)
+		if bs <= 0.0:
+			continue
 		var age: float = float(t - int(s["created"])) * float(c.fresh_factor)
-		worst = maxf(worst, age / shelf)
-	return maxf(0.0, (shelf - worst * shelf) / 60.0)
+		var ratio := age / bs
+		if ratio > worst:
+			worst = ratio
+			limiting = bs
+	return maxf(0.0, (limiting - worst * limiting) / 60.0)
 
 
 ## 丢弃某容器里已经腐坏的批次，返回丢掉的数量；新鲜批次一条不动
@@ -724,8 +776,11 @@ func discard_spoiled(cid: String, item_id: String, now: int = -1, limit: int = -
 	for s in c.batch_slices(item_id):
 		if limit >= 0 and left <= 0:
 			break
+		var bs := batch_shelf_minutes(item_id, s)
+		if bs <= 0.0:
+			continue
 		var age: float = float(t - int(s["created"])) * float(c.fresh_factor)
-		if age / shelf >= 1.0:
+		if age / bs >= 1.0:
 			var take := int(s["count"]) if limit < 0 else mini(int(s["count"]), left)
 			if take <= 0:
 				continue

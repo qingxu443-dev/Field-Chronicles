@@ -1,120 +1,188 @@
 {
-    "version": 1,
-    "note": "P3 磨坊垂直切片；只使用已注册物品（crop_wheat/crop_corn/flour/cornmeal），不虚构辅料",
-    "recipes": [
+  "version": 1,
+  "note": "P3 磨坊垂直切片；只使用已注册物品（crop_wheat/crop_corn/flour/cornmeal），不虚构辅料",
+  "recipes": [
+    {
+      "id": "mill_wheat_flour",
+      "name": "小麦磨粉",
+      "facility": "mill",
+      "minutes": 120,
+      "inputs": [
         {
-            "id": "mill_wheat_flour",
-            "name": "小麦磨粉",
-            "facility": "mill",
-            "minutes": 120,
-            "inputs": [
-                {
-                    "item": "crop_wheat",
-                    "need": 5
-                }
-            ],
-            "outputs": [
-                {
-                    "item": "flour",
-                    "n": 4
-                }
-            ],
-            "desc": "小麦过磨，出粉四袋；数量差是工艺损耗（麸皮暂未注册，不生成隐藏物品）。"
-        },
-        {
-            "id": "mill_corn_meal",
-            "name": "玉米粗磨",
-            "facility": "mill",
-            "minutes": 100,
-            "inputs": [
-                {
-                    "item": "crop_corn",
-                    "need": 5
-                }
-            ],
-            "outputs": [
-                {
-                    "item": "cornmeal",
-                    "n": 4
-                }
-            ],
-            "desc": "玉米粗磨成玉米粉，供后续食品链；同样不产出未注册副产物。"
-        },
-        {
-            "id": "jam_strawberry",
-            "name": "草莓果酱",
-            "facility": "jam_workshop",
-            "minutes": 150,
-            "inputs": [
-                {
-                    "item": "crop_strawberry",
-                    "need": 5
-                }
-            ],
-            "outputs": [
-                {
-                    "item": "food_strawberry_jam",
-                    "n": 3
-                }
-            ],
-            "desc": "草莓加糖熬成酱；首期不消耗未注册辅料，属游戏化简化工艺。"
-        },
-        {
-            "id": "jam_pumpkin_puree",
-            "name": "南瓜果泥",
-            "facility": "jam_workshop",
-            "minutes": 120,
-            "inputs": [
-                {
-                    "item": "crop_pumpkin",
-                    "need": 4
-                }
-            ],
-            "outputs": [
-                {
-                    "item": "food_pumpkin_puree",
-                    "n": 3
-                }
-            ],
-            "desc": "南瓜蒸熟压泥，可作烹饪半成品或直接出售。"
-        },
-        {
-            "id": "dry_strawberry",
-            "name": "草莓干",
-            "facility": "dryer",
-            "minutes": 240,
-            "inputs": [
-                {
-                    "item": "crop_strawberry",
-                    "need": 4
-                }
-            ],
-            "outputs": [
-                {
-                    "item": "dried_strawberry",
-                    "n": 2
-                }
-            ],
-            "desc": "低温烘干，保质期显著长于鲜果。"
-        },
-        {
-            "id": "dry_tomato",
-            "name": "番茄干",
-            "facility": "dryer",
-            "minutes": 240,
-            "inputs": [
-                {
-                    "item": "crop_tomato",
-                    "need": 5
-                }
-            ],
-            "outputs": [
-                {
-                    "item": "dried_tomato",
-                    "n": 2
-                }
-            ],
-            "desc": "切片烘干，适合长期储存与错峰出售。"
+          "item": "crop_wheat",
+          "need": 5
         }
-    ]
+      ],
+      "outputs": [
+        {
+          "item": "flour",
+          "n": 4
+        }
+      ],
+      "desc": "小麦过磨，出粉四袋；数量差是工艺损耗（麸皮暂未注册，不生成隐藏物品）。",
+      "energy_cost": 6
+    },
+    {
+      "id": "mill_corn_meal",
+      "name": "玉米粗磨",
+      "facility": "mill",
+      "minutes": 100,
+      "inputs": [
+        {
+          "item": "crop_corn",
+          "need": 5
+        }
+      ],
+      "outputs": [
+        {
+          "item": "cornmeal",
+          "n": 4
+        }
+      ],
+      "desc": "玉米粗磨成玉米粉，供后续食品链；同样不产出未注册副产物。",
+      "energy_cost": 6
+    },
+    {
+      "id": "jam_strawberry",
+      "name": "草莓果酱",
+      "facility": "jam_workshop",
+      "minutes": 150,
+      "inputs": [
+        {
+          "item": "crop_strawberry",
+          "need": 5
+        }
+      ],
+      "outputs": [
+        {
+          "item": "food_strawberry_jam",
+          "n": 3
+        }
+      ],
+      "desc": "草莓加糖熬成酱；首期不消耗未注册辅料，属游戏化简化工艺。",
+      "energy_cost": 8
+    },
+    {
+      "id": "jam_pumpkin_puree",
+      "name": "南瓜果泥",
+      "facility": "jam_workshop",
+      "minutes": 120,
+      "inputs": [
+        {
+          "item": "crop_pumpkin",
+          "need": 4
+        }
+      ],
+      "outputs": [
+        {
+          "item": "food_pumpkin_puree",
+          "n": 3
+        }
+      ],
+      "desc": "南瓜蒸熟压泥，可作烹饪半成品或直接出售。",
+      "energy_cost": 8
+    },
+    {
+      "id": "dry_strawberry",
+      "name": "草莓干",
+      "facility": "dryer",
+      "minutes": 240,
+      "inputs": [
+        {
+          "item": "crop_strawberry",
+          "need": 4
+        }
+      ],
+      "outputs": [
+        {
+          "item": "dried_strawberry",
+          "n": 2
+        }
+      ],
+      "desc": "低温烘干，保质期显著长于鲜果。",
+      "energy_cost": 10
+    },
+    {
+      "id": "dry_tomato",
+      "name": "番茄干",
+      "facility": "dryer",
+      "minutes": 240,
+      "inputs": [
+        {
+          "item": "crop_tomato",
+          "need": 5
+        }
+      ],
+      "outputs": [
+        {
+          "item": "dried_tomato",
+          "n": 2
+        }
+      ],
+      "desc": "切片烘干，适合长期储存与错峰出售。",
+      "energy_cost": 10
+    },
+    {
+      "id": "pickle_carrot",
+      "name": "腌胡萝卜",
+      "facility": "pickling_crocks",
+      "inputs": [
+        {
+          "item": "crop_carrot",
+          "need": 4
+        },
+        {
+          "item": "salt",
+          "need": 1
+        }
+      ],
+      "outputs": [
+        {
+          "item": "pickled_carrot",
+          "n": 3
+        }
+      ],
+      "byproducts": [
+        {
+          "item": "compost",
+          "n": 1
+        }
+      ],
+      "minutes": 300,
+      "energy_cost": 12,
+      "quality_inherit": 1.0,
+      "quality_floor": "common"
+    },
+    {
+      "id": "pickle_tomato",
+      "name": "腌番茄",
+      "facility": "pickling_crocks",
+      "inputs": [
+        {
+          "item": "crop_tomato",
+          "need": 5
+        },
+        {
+          "item": "salt",
+          "need": 1
+        }
+      ],
+      "outputs": [
+        {
+          "item": "pickled_tomato",
+          "n": 3
+        }
+      ],
+      "byproducts": [
+        {
+          "item": "compost",
+          "n": 1
+        }
+      ],
+      "minutes": 360,
+      "energy_cost": 14,
+      "quality_inherit": 1.0,
+      "quality_floor": "common"
+    }
+  ]
 }

@@ -6,6 +6,8 @@ const PLAYER := preload("res://scripts/world/player.gd")
 const UI := preload("res://scripts/ui/ui_manager.gd")
 const INTERIOR := preload("res://scripts/world/interior_world.gd")
 const FACILITY_PLACEMENT := preload("res://scripts/world/facility_placement.gd")
+const ANIMAL_WORLD := preload("res://scripts/world/animal_world.gd")
+const FORAGE_WORLD := preload("res://scripts/world/forage_world.gd")
 
 var world: Node2D
 var player: CharacterBody2D
@@ -40,6 +42,30 @@ func _ready() -> void:
 			hud.call("set_touch_mode", true)
 	if OS.get_cmdline_user_args().has("--demo") or OS.get_cmdline_args().has("--demo"):
 		_setup_demo()
+	if _has_arg("--farm-animals"):
+		EconomyManager.money = 5000
+		BuildingManager.force_place("chicken_coop", Vector2i(16, 28))
+		BuildingManager.force_place("cow_barn", Vector2i(22, 32))
+		BuildingManager.force_place("pickling_crocks", Vector2i(40, 26))
+		AnimalManager.buy("chicken")
+		AnimalManager.buy("chicken")
+		AnimalManager.buy("cow")
+		RegionManager.unlock("forest")
+		RegionManager.unlock("riverbank")
+		player.position = WorldManager.cell_to_world(Vector2i(18, 31))
+	if _has_arg("--forest"):
+		RegionManager.unlock("forest")
+		player.position = WorldManager.cell_to_world(Vector2i(12, 35))
+		forage_world.call("rebuild")
+	if _has_arg("--ui-animals"):
+		GameManager.hud.call("open_panel", "animals")
+	if _has_arg("--ui-pickling"):
+		var barrel := BuildingManager.force_place("pickling_crocks", Vector2i(40, 26))
+		InventoryManager.add_to("warehouse", "crop_carrot", 20)
+		InventoryManager.add_to("warehouse", "crop_tomato", 20)
+		InventoryManager.add_to("warehouse", "salt", 8)
+		if barrel != "":
+			GameManager.hud.call("open_processor", barrel)
 	if _has_arg("--ui-mill"):
 		# 本机 GUI 验收：放一台磨坊、塞点小麦，然后打开磨坊面板截图
 		await get_tree().create_timer(0.8).timeout
@@ -93,6 +119,18 @@ func _build_world() -> void:
 	facility_placement.name = "FacilityPlacement"
 	world.add_child(facility_placement)
 
+	animal_world = ANIMAL_WORLD.new()
+	animal_world.name = "AnimalWorld"
+	animal_world.add_to_group("animal_world")
+	add_child(animal_world)
+	animal_world.call("setup", world.entities)
+
+	forage_world = FORAGE_WORLD.new()
+	forage_world.name = "ForageWorld"
+	forage_world.add_to_group("forage_world")
+	add_child(forage_world)
+	forage_world.call("setup", world.entities)
+
 
 func _build_ui() -> void:
 	hud = UI.new()
@@ -100,6 +138,8 @@ func _build_ui() -> void:
 	add_child(hud)
 
 
+var animal_world: Node = null
+var forage_world: Node = null
 var _demo_drill_id: String = ""
 var _demo_harvester_id: String = ""
 
@@ -142,6 +182,11 @@ func _bootstrap() -> void:
 	if _has_arg("--site-info"):
 		for pid in ["workshop_build", "storage_build", "workroom_build"]:
 			print("[site] %s -> %s" % [pid, str(ConstructionManager.site_info(pid))])
+	if _has_arg("--ui-explore"):
+		RegionManager.unlock("forest")
+		RegionManager.unlock("riverbank")
+		RegionManager.unlock("hills")
+		GameManager.hud.call("open_panel", "explore")
 	if _has_arg("--seed-drill") and not _has_arg("--facility-ui"):
 		_setup_seed_drill_demo()
 	if _has_arg("--harvester") and not _has_arg("--facility-ui"):
@@ -556,7 +601,9 @@ func _report_fps() -> void:
 
 
 func _capture_and_quit() -> void:
+	print("[shot] start")
 	await get_tree().process_frame
+	print("[shot] frame1")
 	if _has_arg("--panel-bottom") or _has_arg("--panel-scroll"):
 		# 截图辅助：滚动面板到指定位置（--panel-scroll=0.4），不带值时拉到底。
 		var ratio := 1.0
@@ -572,7 +619,9 @@ func _capture_and_quit() -> void:
 				(sc as ScrollContainer).scroll_vertical = 1 << 20 if ratio >= 1.0 else int(bar.max_value * ratio)
 		await get_tree().create_timer(0.3).timeout
 	await get_tree().create_timer(1.0).timeout
+	print("[shot] timer")
 	await RenderingServer.frame_post_draw
+	print("[shot] postdraw")
 	var img := get_viewport().get_texture().get_image()
 	var path := "res://art/screenshot_%s.png" % Time.get_datetime_string_from_system().replace(":", "-").replace("T", "_")
 	var err := img.save_png(path)

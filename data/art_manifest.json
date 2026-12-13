@@ -397,6 +397,61 @@
       "license_ref": "project-generated",
       "status": "approved",
       "note": "由 ARTGEN infrastructure_atlas 1.0.0 按运行时占地拆分（2×2 用 64px，1×1 用 32px）；seed 20261214；SHA-256 52a7ccaf12feeb425de1d117a2b648f2b2ab796bbeee6535a3a26cc0e40aa9a3；旧图备份 docs/development/backups/artgen_20261214_infrastructure/。"
+    },
+    {
+      "asset_id": "art.building.chicken_coop",
+      "path": "res://art/building_chicken_coop.png",
+      "kind": "texture",
+      "source_package": "ARTGEN farm_animals_art 1.0.0",
+      "author": "ARTGEN",
+      "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
+      "license_ref": "project-generated",
+      "status": "approved",
+      "note": "鸡舍；2026-12-14 程序化像素图并人工确认，SHA-256 3d5fe42d30978b10f51500cbc310f92c8f5f058c68f9991de5c71417388f2660。"
+    },
+    {
+      "asset_id": "art.building.cow_barn",
+      "path": "res://art/building_cow_barn.png",
+      "kind": "texture",
+      "source_package": "ARTGEN farm_animals_art 1.0.0",
+      "author": "ARTGEN",
+      "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
+      "license_ref": "project-generated",
+      "status": "approved",
+      "note": "牛棚；2026-12-14 程序化像素图并人工确认，SHA-256 467809599f6666dc61c7af78bc876694b478fa30aa0350eec344f3564d067600。"
+    },
+    {
+      "asset_id": "art.building.pickling_crocks",
+      "path": "res://art/building_pickling_crocks.png",
+      "kind": "texture",
+      "source_package": "ARTGEN farm_animals_art 1.0.0",
+      "author": "ARTGEN",
+      "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
+      "license_ref": "project-generated",
+      "status": "approved",
+      "note": "腌渍缸；2026-12-14 程序化像素图并人工确认，SHA-256 a9196e5875f5357d9ba9549dd7472eb9603f824e4ed14c2f53e18d801097a59e。"
+    },
+    {
+      "asset_id": "art.animal.chicken",
+      "path": "res://art/animal_chicken.png",
+      "kind": "texture",
+      "source_package": "ARTGEN farm_animals_art 1.0.0",
+      "author": "ARTGEN",
+      "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
+      "license_ref": "project-generated",
+      "status": "approved",
+      "note": "母鸡；2026-12-14 程序化像素图并人工确认，SHA-256 a9e57b9f87e9e2aaec6dab74935c09310c08e3f1caf60e09125f5c1535cf58ab。"
+    },
+    {
+      "asset_id": "art.animal.cow",
+      "path": "res://art/animal_cow.png",
+      "kind": "texture",
+      "source_package": "ARTGEN farm_animals_art 1.0.0",
+      "author": "ARTGEN",
+      "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
+      "license_ref": "project-generated",
+      "status": "approved",
+      "note": "奶牛；2026-12-14 程序化像素图并人工确认，SHA-256 94dcc838a7f847238a287bfd31febc09dfc2095889a557f13907f97f21b16c06。"
     }
   ],
   "packages": [

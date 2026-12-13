@@ -163,12 +163,12 @@ func _test_save_roundtrip() -> void:
 
 
 func _test_migration() -> void:
-	lines.append("[P4b] v18→v20 迁移")
+	lines.append("[P4b] v18→v21 迁移")
 	var injected := _mutated("wheat")
 	BreedingManager.set_active(injected)
 	var old := {"version": 18, "calendar": {"day_index": 10}, "economy": {"money": 0}}
 	var out := SaveManager.migrate(old)
-	_check("版本升到 v20", int(out.get("version", 0)) == 20)
+	_check("版本升到 v21", int(out.get("version", 0)) == 21)
 	_check("迁移补育种块", out.has("breeding"))
 	_check("迁移不伪造品种", (out.get("breeding", {}) as Dictionary).get("varieties", []).size() == CropManager.order.size())
 	_check("迁移不复制当前改良种", not (out.get("breeding", {}) as Dictionary).get("varieties", []).any(func(v): return String((v as Dictionary).get("id", "")) == injected))

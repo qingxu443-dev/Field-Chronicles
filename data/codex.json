@@ -1,10 +1,26 @@
 {
   "_note": "D8 图鉴目录：只定义分类与「研究才能得到」的知识条目。作物/土壤/食谱的条目本体一律引用各自系统的真实数据，不复制第二份数值。",
   "categories": [
-    {"id": "crop", "name": "作物与品种"},
-    {"id": "soil", "name": "土壤与生态"},
-    {"id": "recipe", "name": "食谱与料理"},
-    {"id": "knowledge", "name": "知识与技术"}
+    {
+      "id": "crop",
+      "name": "作物与品种"
+    },
+    {
+      "id": "soil",
+      "name": "土壤与生态"
+    },
+    {
+      "id": "recipe",
+      "name": "食谱与料理"
+    },
+    {
+      "id": "knowledge",
+      "name": "知识与技术"
+    },
+    {
+      "id": "variety",
+      "name": "育成品种"
+    }
   ],
   "knowledge": [
     {

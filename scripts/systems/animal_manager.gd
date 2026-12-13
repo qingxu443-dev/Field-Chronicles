@@ -1,7 +1,7 @@
 extends Node
 ## AnimalManager —— P5 畜牧核心（面板式畜栏）。
 ## 一次购买一只动物；每天喂食后次日产蛋/产奶，饿一天掉精神，连续饿会停产。
-## 当前不做场景内动物行走、畜舍建筑与繁殖，只保证经济、产出、存档与 UI 闭环。
+## 场景层：AnimalWorld 按鸡舍/牛棚的落位生成动物实体；这里只做经济、产出、存档与 UI 权威数据。
 
 signal animals_changed
 
@@ -65,6 +65,26 @@ func count_of(species_id: String) -> int:
 	return n
 
 
+## 畜舍状态：鸡舍/牛棚是否建好、容量与已养数量。UI 买动物前先看这里。
+func housing_status(species_id: String) -> Dictionary:
+	var sp := get_def(species_id)
+	var bid := String(sp.get("housing_building", ""))
+	var cap := maxi(1, int(sp.get("housing_capacity", 4)))
+	var built := bid != "" and BuildingManager != null and BuildingManager.is_placed(bid)
+	var n := count_of(species_id)
+	return {
+		"ok": built and n < cap,
+		"built": built,
+		"building_id": bid,
+		"building_name": String(BuildingManager.defs.get(bid, {}).get("name", sp.get("housing", bid))),
+		"capacity": cap,
+		"count": n,
+		"reason": "" if built else "housing_missing",
+		"full": n >= cap,
+	}
+
+
+## 买动物：默认不检查畜舍（迁移/测试/调试可直调）；HUD 走 can_buy。
 func buy(species_id: String) -> Dictionary:
 	var sp := get_def(species_id)
 	if sp.is_empty():
@@ -88,6 +108,22 @@ func buy(species_id: String) -> Dictionary:
 	animals.append(animal)
 	animals_changed.emit()
 	return {"ok": true, "animal": animal.duplicate(true)}
+
+
+func can_buy(species_id: String) -> Dictionary:
+	var sp := get_def(species_id)
+	if sp.is_empty():
+		return {"ok": false, "reason": "unknown_species"}
+	var h := housing_status(species_id)
+	if not bool(h.get("built", false)):
+		return {"ok": false, "reason": "housing_missing", "housing": h}
+	if bool(h.get("full", false)):
+		return {"ok": false, "reason": "housing_full", "housing": h}
+	if animals.size() >= max_animals:
+		return {"ok": false, "reason": "pen_full", "housing": h}
+	if not EconomyManager.can_afford(int(sp.get("buy_price", 0))):
+		return {"ok": false, "reason": "no_money", "housing": h}
+	return {"ok": true, "housing": h}
 
 
 func sell(animal_id: String) -> Dictionary:

@@ -186,5 +186,33 @@
   "milk": [
     160,
     96
+  ],
+  "pickled_carrot": [
+    0,
+    192
+  ],
+  "pickled_tomato": [
+    32,
+    192
+  ],
+  "bran": [
+    64,
+    192
+  ],
+  "wild_mushroom": [
+    96,
+    192
+  ],
+  "wild_berries": [
+    128,
+    192
+  ],
+  "wild_herb": [
+    160,
+    192
+  ],
+  "salt": [
+    64,
+    160
   ]
 }

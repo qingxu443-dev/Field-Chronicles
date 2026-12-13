@@ -140,7 +140,9 @@ func run_once(inst: FacilityInstance, now_minutes: int = -1) -> Dictionary:
 		var amount := int(profit.get("amount", 0))
 		if item == "" or amount <= 0:
 			continue
-		InventoryManager.add_item(item, amount)
+		InventoryManager.add_batch_to("bag", item, amount, TimeManager.get_world_minutes_total(),
+			"harvester", String(profit.get("quality", "common")), false, float(profit.get("keeping", 1.0)))
+		BreedingManager.register_variety_harvest(crop_id, String(profit.get("variety_id", "")))
 		items[item] = int(items.get(item, 0)) + amount
 		cells_taken += 1
 	if cells_taken > 0:

@@ -178,9 +178,20 @@ func harvest(cell_obj, silent: bool = false) -> Dictionary:
 	SoilManager.clear_crop(cell_obj.cell)
 	# 收割时小概率自然授粉，给种子谱系增加新后代
 	BreedingManager.harvest_pollination(crop_id, variety_id)
+	# 品质：品种产量/耐储 + 地块肥力 + 种性稳定度共同决定；耐储系数同时写进批次，影响腐败
+	var vkeep := BreedingManager.keeping_multiplier(variety_id)
+	var vsum := BreedingManager.trait_summary(variety_id)
+	var fert := float(cell_obj.fertility)
+	var score := (float(cell_obj.variety_yield_factor) - 1.0) * 1.2 + (vkeep - 1.0) * 0.9 \
+		+ (fert - 0.55) * 0.35 + (0.10 if bool(vsum.get("stable", false)) else 0.0)
+	var grade := "common"
+	if score >= 0.42:
+		grade = "prime"
+	elif score >= 0.12:
+		grade = "fine"
 	if not silent:
 		AudioManager.play_sfx("sfx.farming.harvest")
-	return {"item": item, "amount": amount}
+	return {"item": item, "amount": amount, "quality": grade, "keeping": vkeep, "variety_id": variety_id}
 
 
 func get_stage_count(crop_id: String) -> int:

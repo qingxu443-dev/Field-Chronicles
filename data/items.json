@@ -164,6 +164,68 @@
       "shelf_hours": 72,
       "type": "produce",
       "desc": "奶牛当天产的奶，放久了会坏。"
+    },
+    {
+      "id": "pickled_carrot",
+      "name": "腌胡萝卜",
+      "icon": 47,
+      "type": "produce",
+      "shelf_hours": 720,
+      "desc": "盐渍保存的胡萝卜条，酸脆耐放。",
+      "price": 26
+    },
+    {
+      "id": "pickled_tomato",
+      "name": "腌番茄",
+      "icon": 48,
+      "type": "produce",
+      "shelf_hours": 720,
+      "desc": "整颗盐渍番茄，冬天配面包。",
+      "price": 30
+    },
+    {
+      "id": "bran",
+      "name": "麸皮",
+      "icon": 49,
+      "type": "special",
+      "shelf_hours": 168,
+      "desc": "磨粉的副产品，可拌进饲料或堆肥。",
+      "price": 8
+    },
+    {
+      "id": "wild_mushroom",
+      "name": "野蘑菇",
+      "icon": 50,
+      "type": "produce",
+      "shelf_hours": 48,
+      "desc": "林下采的蘑菇，能做汤；别放太久。",
+      "price": 18
+    },
+    {
+      "id": "wild_berries",
+      "name": "野莓",
+      "icon": 51,
+      "type": "produce",
+      "shelf_hours": 36,
+      "desc": "河岸灌木上的小浆果，酸甜。",
+      "price": 14
+    },
+    {
+      "id": "wild_herb",
+      "name": "野香草",
+      "icon": 52,
+      "type": "special",
+      "shelf_hours": 72,
+      "desc": "山坡上的香草，可做料理或卖给药铺。",
+      "price": 20
+    },
+    {
+      "id": "salt",
+      "name": "粗盐",
+      "icon": 5,
+      "type": "special",
+      "price": 6,
+      "desc": "腌渍与料理用的粗盐，种子商店有售。"
     }
   ],
   "furniture": [

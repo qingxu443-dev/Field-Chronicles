@@ -260,6 +260,120 @@
         "level": 1
       },
       "worker": "artisan"
+    },
+    {
+      "id": "farm_chicken_coop",
+      "name": "搭鸡舍",
+      "desc": "用木板和石料搭一座小鸡舍，养母鸡。",
+      "requires": [
+        "workshop_build"
+      ],
+      "cost": 600,
+      "materials": [
+        {
+          "item": "plank",
+          "need": 3
+        },
+        {
+          "item": "timber",
+          "need": 6
+        },
+        {
+          "item": "stone",
+          "need": 4
+        }
+      ],
+      "base_days": 1.0,
+      "workload": 1,
+      "material_tier": 1,
+      "min_days": 1,
+      "max_days": 3,
+      "reduction": 0,
+      "effect": {
+        "type": "building",
+        "building": "chicken_coop",
+        "cell": [
+          16,
+          28
+        ]
+      },
+      "category": "farm"
+    },
+    {
+      "id": "farm_cow_barn",
+      "name": "盖牛棚",
+      "desc": "宽敞的牛棚，带挤奶间。",
+      "requires": [
+        "workshop_build"
+      ],
+      "cost": 1100,
+      "materials": [
+        {
+          "item": "plank",
+          "need": 6
+        },
+        {
+          "item": "timber",
+          "need": 10
+        },
+        {
+          "item": "stone",
+          "need": 8
+        }
+      ],
+      "base_days": 1.5,
+      "workload": 2,
+      "material_tier": 1,
+      "min_days": 1,
+      "max_days": 4,
+      "reduction": 0,
+      "effect": {
+        "type": "building",
+        "building": "cow_barn",
+        "cell": [
+          22,
+          32
+        ]
+      },
+      "category": "farm"
+    },
+    {
+      "id": "farm_pickling_crocks",
+      "name": "砌腌渍缸",
+      "desc": "两只陶缸，能把蔬菜腌起来过冬。",
+      "requires": [
+        "workshop_build"
+      ],
+      "cost": 500,
+      "materials": [
+        {
+          "item": "stone",
+          "need": 8
+        },
+        {
+          "item": "plank",
+          "need": 3
+        },
+        {
+          "item": "timber",
+          "need": 4
+        }
+      ],
+      "base_days": 1.0,
+      "workload": 1,
+      "material_tier": 1,
+      "min_days": 1,
+      "max_days": 3,
+      "reduction": 0,
+      "effect": {
+        "type": "building",
+        "building": "pickling_crocks",
+        "cell": [
+          40,
+          26
+        ]
+      },
+      "category": "farm"
     }
   ]
 }

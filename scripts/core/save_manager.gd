@@ -19,7 +19,7 @@ signal saved(slot: int)
 signal deleted(slot: int)
 signal loaded(slot: int)
 
-const SAVE_VERSION := 20
+const SAVE_VERSION := 21
 ## 支持从哪些旧版本迁移（低于此版本一律当 v1 处理）
 const MIN_MIGRATABLE_VERSION := 1
 const SAVE_DIR := "user://saves"
@@ -139,6 +139,8 @@ func _collect(daily_report_override: Dictionary = {}) -> Dictionary:
 		"kitchen": KitchenManager.serialize(),
 		"breeding": BreedingManager.serialize(),
 		"animals": AnimalManager.serialize(),
+		"regions": RegionManager.serialize(),
+		"forage": ForageManager.serialize(),
 		"soil": SoilManager.serialize(),
 		"buildings": BuildingManager.serialize(),
 		# P6/P8：水网账本、泵/箱/阀状态与设施建设操作幂等窗口
@@ -329,6 +331,8 @@ func _migrate_step(data: Dictionary, from_version: int) -> Dictionary:
 			out = _migrate_18_to_19(out)
 		19:
 			out = _migrate_19_to_20(out)
+		20:
+			out = _migrate_20_to_21(out)
 	return out
 
 
@@ -354,6 +358,17 @@ func _migrate_16_to_17(data: Dictionary) -> Dictionary:
 	p["version"] = 2
 	out["production"] = p
 	out["version"] = 17
+	return out
+
+
+## v20 → v21：新增探索区域与野外采集点。旧档从“只发现农场”开始。
+func _migrate_20_to_21(data: Dictionary) -> Dictionary:
+	var out: Dictionary = data.duplicate(true)
+	if not out.has("regions"):
+		out["regions"] = {"version": 1, "discovered": {"farm": true}}
+	if not out.has("forage"):
+		out["forage"] = {"version": 1, "picked_day": {}}
+	out["version"] = 21
 	return out
 
 
@@ -765,7 +780,7 @@ func validate_save_data(data: Dictionary) -> Dictionary:
 			return _res(false, CODE_DATA_INVALID, "资金字段类型错误")
 		if float(eco["money"]) < 0.0 or float(eco["money"]) > 1000000000.0:
 			return _res(false, CODE_DATA_INVALID, "资金数值越界")
-	for optional in ["containers", "room_state", "weather", "kitchen", "batches", "npcs", "journal", "codex", "research", "pets", "market", "environment", "construction", "crafting", "workshop", "production", "world_objects", "tool_states", "hotbar", "water", "facility_operations", "daily_reports", "breeding", "animals"]:
+	for optional in ["containers", "room_state", "weather", "kitchen", "batches", "npcs", "journal", "codex", "research", "pets", "market", "environment", "construction", "crafting", "workshop", "production", "world_objects", "tool_states", "hotbar", "water", "facility_operations", "daily_reports", "breeding", "animals", "regions", "forage"]:
 		if data.has(optional) and typeof(data[optional]) != TYPE_DICTIONARY:
 			return _res(false, CODE_DATA_INVALID, "存档数据块类型错误：%s" % optional, {"key": optional})
 	return _res(true, CODE_OK, "")
@@ -801,6 +816,8 @@ func apply_save_data(data: Dictionary) -> Dictionary:
 	BreedingManager.deserialize(data.get("breeding", {}))
 	# P5：畜栏（老档没有这块时为空畜栏）
 	AnimalManager.deserialize(data.get("animals", {}))
+	RegionManager.deserialize(data.get("regions", {}))
+	ForageManager.deserialize(data.get("forage", {}))
 	SoilManager.deserialize(data.get("soil", {}))
 	InventoryManager.deserialize(data.get("inventory", {}))
 	InventoryManager.deserialize_containers(data.get("containers", {}))
@@ -1000,6 +1017,8 @@ func start_new_game() -> void:
 	BreedingManager.reset_new_game()
 	# P5：新游戏清空畜栏
 	AnimalManager.reset_new_game()
+	RegionManager.reset_new_game()
+	ForageManager.reset_new_game()
 	# D11：新游戏灯全亮、农舍未扩建
 	InteriorEnvironment.reset()
 	# D19：新游戏工坊回到 W0（未建成时不谈等级，建成后即为 W0）

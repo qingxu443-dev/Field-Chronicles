@@ -226,6 +226,7 @@ func _build() -> void:
 		"journal": _build_journal()
 		"breeding": _build_breeding()
 		"animals": _build_animals()
+		"explore": _build_explore()
 		"daily_report": _build_daily_report()
 		"research": _build_research()
 		"pet": _build_pet()
@@ -1182,12 +1183,53 @@ func _on_breed_cross() -> void:
 
 
 
+func _build_explore() -> void:
+	title.text = "探索地图 · 已发现 %d/%d 片" % [RegionManager.discovered_regions().size(), RegionManager.order.size()]
+	var v := _make_scroll()
+	v.add_child(_hint("走出农场边缘就会探索新区域：南面林地 → 河岸滩地 → 东面山坡。采完的野味过几天会重新长出来。"))
+	for raw in RegionManager.region_report():
+		var r: Dictionary = raw
+		var card := PanelContainer.new()
+		card.theme_type_variation = "SlotCard"
+		var cv := VBoxContainer.new()
+		cv.add_theme_constant_override("separation", 3)
+		card.add_child(cv)
+		var head := HBoxContainer.new()
+		head.add_child(_label(String(r.get("name", "")), 18))
+		var spacer := Control.new()
+		spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		head.add_child(spacer)
+		head.add_child(_label("已探索" if bool(r.get("discovered", false)) else "未探索", 15))
+		cv.add_child(head)
+		cv.add_child(_hint(String(r.get("desc", ""))))
+		var reqs: Array = r.get("requires", [])
+		if not reqs.is_empty() and not bool(r.get("discovered", false)):
+			var parts := []
+			for req in reqs:
+				parts.append("%s%s" % [String((req as Dictionary).get("name", "")), "✓" if bool((req as Dictionary).get("done", false)) else "（未去）"])
+			cv.add_child(_hint("前置：%s" % "、".join(PackedStringArray(parts))))
+		var fid := String(r.get("forage", ""))
+		if fid != "":
+			var fr := ForageManager.region_ready_count(fid)
+			cv.add_child(_hint("采集点：%d/%d 可采" % [int(fr.get("ripe", 0)), int(fr.get("total", 0))]))
+		v.add_child(card)
+	v.add_child(_hint("提示：采集点走到旁边按 E；区域不切场景，地图边缘就是外面的世界。"))
+
+
 func _build_animals() -> void:
 	title.text = "畜栏 · %d/%d 只" % [AnimalManager.animals.size(), AnimalManager.max_animals]
 	body.add_child(_hint("每天喂一次，次日收取蛋/奶。饿一天掉精神，精神低于 30 会停产。购买与饲料都从家庭资金直接结算。"))
+	var housed := AnimalManager.housing_status("chicken")
+	var barn := AnimalManager.housing_status("cow")
+	body.add_child(_hint("鸡舍：%s（%d/%d 只） · 牛棚：%s（%d/%d 只）" % [
+			"已建好" if bool(housed.get("built", false)) else "未建（去扩建面板搭鸡舍）",
+			int(housed.get("count", 0)), int(housed.get("capacity", 4)),
+			"已建好" if bool(barn.get("built", false)) else "未建（去扩建面板盖牛棚）",
+			int(barn.get("count", 0)), int(barn.get("capacity", 2))]))
+	body.add_child(_hint("饲料：%d 份（每份 %d 金）" % [InventoryManager.get_count("feed_grain"), AnimalManager.feed_price]))
 	var bar := HBoxContainer.new()
+	bar.add_theme_constant_override("separation", 8)
 	body.add_child(bar)
-	bar.add_child(_hint("饲料：%d 份（每份 %d 金）" % [InventoryManager.get_count("feed_grain"), AnimalManager.feed_price]))
 	var buy_feed := _btn("买 1 份饲料")
 	buy_feed.pressed.connect(func(): _on_buy_feed(1))
 	bar.add_child(buy_feed)
@@ -1200,7 +1242,10 @@ func _build_animals() -> void:
 	v.add_child(shop)
 	for sid in AnimalManager.order:
 		var sp := AnimalManager.get_def(String(sid))
+		var h := AnimalManager.housing_status(String(sid))
 		var b := _btn("买%s %d 金" % [String(sp.get("name", sid)), int(sp.get("buy_price", 0))])
+		b.disabled = not bool(h.get("built", false)) or bool(h.get("full", false))
+		b.tooltip_text = "" if bool(h.get("built", false)) else "先搭%s" % String(h.get("building_name", "畜舍"))
 		b.pressed.connect(func(): _on_buy_animal(String(sid)))
 		shop.add_child(b)
 	v.add_child(_section("畜栏"))
@@ -1235,6 +1280,11 @@ func _build_animals() -> void:
 
 
 func _on_buy_animal(sid: String) -> void:
+	var gate := AnimalManager.can_buy(sid)
+	if not bool(gate.get("ok", false)):
+		GameManager.notify("买不了：%s" % _animal_reason(String(gate.get("reason", ""))))
+		_rebuild()
+		return
 	var r := AnimalManager.buy(sid)
 	if bool(r.get("ok", false)):
 		GameManager.notify("买下了 %s" % String((r.get("animal", {}) as Dictionary).get("name", sid)))
@@ -1284,6 +1334,8 @@ func _animal_reason(code: String) -> String:
 	match code:
 		"no_money": return "钱不够"
 		"pen_full": return "畜栏满了（最多 %d 只）" % AnimalManager.max_animals
+		"housing_missing": return "还没建畜舍，先去扩建面板搭鸡舍/牛棚"
+		"housing_full": return "这间畜舍住满了，先卖一只或再盖一间"
 		"feed_short": return "饲料不够"
 		"already_fed": return "今天已经喂过了"
 		"nothing_to_collect": return "现在没有可收的"
@@ -3305,6 +3357,15 @@ func _build_mill() -> void:
 		for o in recipe.get("outputs", []):
 			outs.append("%s x%d" % [String(o["name"]), int(o["n"])])
 		row.add_child(_hint("投入：%s → 产出：%s" % ["、".join(PackedStringArray(mats)), "、".join(PackedStringArray(outs))]))
+		var bps: Array = []
+		for bpo in recipe.get("byproducts", []):
+			bps.append("%s x%d" % [String(bpo.get("name", "")), int(bpo.get("n", 0))])
+		var extra := []
+		if not bps.is_empty():
+			extra.append("副产品：%s" % "、".join(PackedStringArray(bps)))
+		extra.append("电费 %s" % EconomyManager.format_money(int(recipe.get("energy_cost", 0))))
+		extra.append("品质继承 %d%%" % int(float(recipe.get("quality_inherit", 1.0)) * 100.0))
+		row.add_child(_hint(" · ".join(PackedStringArray(extra))))
 		if String(recipe.get("desc", "")) != "":
 			row.add_child(_hint(String(recipe.get("desc", ""))))
 		v.add_child(row)
@@ -3331,7 +3392,11 @@ func _build_mill() -> void:
 		for raw in buf:
 			var b: Dictionary = raw
 			var br := HBoxContainer.new()
-			var bn := _label("%s x%d" % [InventoryManager.item_name(String(b.get("item", ""))), int(b.get("n", 0))])
+			var qn := {"prime": "优", "fine": "良", "common": "常"}
+			var suffix := ""
+			if not bool(b.get("byproduct", false)):
+				suffix = " · " + String(qn.get(String(b.get("quality", "common")), ""))
+			var bn := _label("%s x%d%s" % [InventoryManager.item_name(String(b.get("item", ""))), int(b.get("n", 0)), suffix])
 			bn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			br.add_child(bn)
 			v.add_child(br)

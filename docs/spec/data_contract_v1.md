@@ -54,7 +54,7 @@
 { port_id, resource_type("water"|"power"), direction("input"|"output"|"bidirectional"), local_anchor:[x,y], facing:0..3 }
 ```
 
-- 加工设施：`mill`（`open_mill`）、`jam_workshop` / `dryer`（`open_processor`），均不带资源端口，生产由 `ProductionManager` 按实例 ID 记录；输出槽容量取设施定义 `output_capacity`（缺省 20）。
+- 加工设施：`mill`（`open_mill`）、`jam_workshop` / `dryer` / `pickling_crocks`（`open_processor`），生产由 `ProductionManager` 按实例 ID 记录；输出槽容量取设施定义 `output_capacity`（缺省 20）。腌渍缸由 `farm_pickling_crocks` 施工项目落位。
 - 已实现端口的 7 个设施：`water_pump`、`water_tank`、`water_sprinkler`、`water_pipe`、`water_valve`、`seed_drill`、`harvester`。
 - 同一定义内 `port_id` 唯一；`direction` 必须落在三值枚举内。
 - 建筑上的 `interact` 值必须在已登记动作表中（当前 6 个：`enter` / `open_seed_drill` / `open_tank` / `operate_pump` / `rotate_sprinkler` / `toggle_valve`），新增动作先登记再写数据。
@@ -67,9 +67,9 @@
 - `GameManager.paused` 或 `is_ui_blocking()` 为真时冻结时间并清空零头；`set_suspended(true/false)` 对应 Android 切后台/回前台，后台时长不补算。
 - 睡眠：`< 06:00` 睡到当日 06:00，其余睡到次日 06:00。
 
-## 5. 存档块（v20）
+## 5. 存档块（v21）
 
-- `SAVE_VERSION = 20`（v15→v16 补 `production` 空队列；v16→v17 加工块升 v2 补 `buffers`；v17→v18 新增 `daily_reports`；v18→v19 新增 `breeding` 谱系块；v19→v20 新增 `animals` 畜栏块，都不动旧库存与生产队列），`REQUIRED_KEYS = [calendar, economy, inventory, soil, buildings]`，缺任一键拒绝读取、不覆盖原档。
+- `SAVE_VERSION = 21`（v15→v16 补 `production` 空队列；v16→v17 加工块升 v2 补 `buffers`；v17→v18 新增 `daily_reports`；v18→v19 新增 `breeding` 谱系块；v19→v20 新增 `animals` 畜栏块；v20→v21 新增 `regions` 探索区域与 `forage` 采集点，都不动旧库存与生产队列），`REQUIRED_KEYS = [calendar, economy, inventory, soil, buildings]`，缺任一键拒绝读取、不覆盖原档。
 - 全量块：`calendar / weather / economy / inventory / kitchen / soil / buildings / water / facility_operations / room_state / npcs / journal / codex / research / pets / market / households / environment / construction / workshop / crafting / production / daily_reports / world_objects / tool_states / hotbar / containers / batches / player / touch_mode`。
 - `soil.cells[]` 单格字段：`c`(坐标) `t`(开垦) `s`(土种) `m`(湿度) `f`(旧肥力) `n/p/k`(N/P/K 指数点) `lf`(上一茬科属) `rot`(最近 3 茬科属) `id`(作物) `var`(品种 ID) `g`(生长) `pd`(播种日) `lc`(上一茬作物)；老档缺 `n/p/k/lf/rot` 时按土种底肥与 `lc` 补齐；老档缺 `var` 时回填该作物当前品种 ID。
 - 迁移函数按 `vN → vN+1` 单步纯函数实现，必须幂等；新增字段一律"缺则补默认值"，不擅改旧数值。
@@ -78,10 +78,10 @@
 
 | 项 | 现状 | 归属阶段 |
 |---|---|---|
-| 加工设施独立生产队列 | 磨坊/果酱作坊/干燥机已落地，含输出槽与完成待取；腌渍、品质继承、副产品、能源扣费未做 | P3 余项 |
+| 加工设施独立生产队列 | 磨坊/果酱作坊/干燥机/腌渍缸已落地，含输出槽、完成待取、品质继承、副产品与按批电费 | 已闭环 |
 | 土壤 N/P/K 与肥料 | `soil.cells[]` 已有 `n/p/k/lf/rot`（指数点 0–100，向后兼容）；均衡堆肥与施肥动作已做，单一养分肥/绿肥未做 | P4 |
-| 育种谱系 | 已有 4 个基因位点、原种/自交/杂交/自然授粉、谱系与当前品种；畜牧/市场联动未做 | P4b 余项 |
-| 畜牧/宠物经济 | 已有面板式畜栏（购买/喂食/日产/收取/出售/存档）；场景行走、畜舍建筑、繁殖未做 | P5 余项 |
+| 育种谱系 | 已有 4 个基因位点、原种/自交/杂交/自然授粉、谱系与当前品种；耐储系数已接批次腐败，品种进图鉴，良种收成在市场有品质溢价 | 已闭环 |
+| 畜牧/宠物经济 | 鸡舍/牛棚建筑 + 场景动物实体 + 面板式畜栏（购买/喂食/日产/收取/出售/存档）；繁殖未做 | 已可玩 |
 
 
 ## 7. 育种数据块（v19 新增，可选块）
@@ -152,3 +152,37 @@
 7. 报价比较键为商户、商品、报价方向与游戏日；不同商户的报价不得互相比较。
 8. 报告保存生成时订单快照；查看时的当前活动订单单独实时读取，不回写旧报告。
 9. 数据源达到各自保留上限时标记 partial；不能将缺失记录补成 0。
+
+
+## 9. 探索区域块（v21 新增，可选块）
+
+`regions` 只保存已发现区域，不保存区域定义；缺块旧档从“只发现农场”开始：
+
+```json
+{
+  "version": 1,
+  "discovered": {"farm": true, "forest": true}
+}
+```
+
+- 区域定义在 `data/regions.json`，当前四片：`farm`（默认）、`forest`（南面林地）、`riverbank`（河岸，需先发现林地）、`hills`（东面山坡，需先发现河岸）。
+- 区域不切场景，都在同一张地图的边缘；`RegionManager.note_position()` 在玩家跨格时判定并解锁。
+
+## 10. 野外采集块（v21 新增，可选块）
+
+`forage` 只保存每个采集点最近一次采集的日序号：
+
+```json
+{"version": 1, "picked_day": {"forest_mushroom_1": 5}}
+```
+
+- 采集点定义在 `data/forage.json`，按区域与 `respawn_days` 刷新；未发现区域不会长出可采节点。
+- 采集产物 `wild_mushroom` / `wild_berries` / `wild_herb` 已登记进 `data/items.json`。
+
+## 11. 腌渍与品质规则
+
+- 腌渍配方：`pickle_carrot`、`pickle_tomato`，设施 `pickling_crocks`；输入需 `crop_* + salt`，产出腌菜，副产品 `compost`。
+- 每批 `energy_cost` 从家庭资金扣除；不足则拒绝排产。
+- 成品品质继承输入批次的最差有效品质（`UNKNOWN` 的盐等辅料不降级），耐储系数取输入批次最大值。
+- 批次新增可选字段 `keeping`（默认 1.0）；实际保质 = 物品基础保质 × `keeping` × 品质系数（良 1.15 / 优 1.35）。
+- 市场订单交付时按交付批次品质给溢价：良 +8%、优 +20%，耐储额外最高 +4%，完成 `research_seed_selection` 再 +5%。

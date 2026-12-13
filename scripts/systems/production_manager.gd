@@ -9,8 +9,7 @@ extends Node
 ##   COMPLETED_WAITING_OUTPUT，不丢成品、也不启动下一单（对应规格 §6.1 / §6.2）。
 ## · 每张任务卡带 tx 幂等键：重复点击/重复事件不会重复扣料或重复产出。
 ##
-## 明确没做（留给后续阶段）：品质数值继承、副产品、能源/用水扣费、多生产槽与设备升级。
-## 这些要求先有品质与能源系统，不能在这里先拍数字。
+## P3 补齐：品质继承（输入批次品质 → 成品批次）、副产品（麸皮/渣料）、能源扣费（按批计电费）。
 
 signal production_changed
 
@@ -139,6 +138,11 @@ func recipe_view(recipe_id: String) -> Dictionary:
 		var o: Dictionary = raw
 		var oid := String(o.get("item", ""))
 		outputs.append({"item": oid, "name": InventoryManager.item_name(oid), "n": maxi(1, int(o.get("n", 1)))})
+	var bps: Array = []
+	for raw in r.get("byproducts", []):
+		var bp: Dictionary = raw
+		var bid := String(bp.get("item", ""))
+		bps.append({"item": bid, "name": InventoryManager.item_name(bid), "n": maxi(1, int(bp.get("n", 1)))})
 	return {
 		"id": recipe_id,
 		"name": String(r.get("name", recipe_id)),
@@ -146,6 +150,9 @@ func recipe_view(recipe_id: String) -> Dictionary:
 		"minutes": maxi(1, int(r.get("minutes", 60))),
 		"inputs": inputs,
 		"outputs": outputs,
+		"byproducts": bps,
+		"energy_cost": maxi(0, int(r.get("energy_cost", 0))),
+		"quality_inherit": float(r.get("quality_inherit", 1.0)),
 		"ready": ready,
 		"desc": String(r.get("desc", "")),
 	}
@@ -178,6 +185,10 @@ func enqueue(instance_id: String, recipe_id: String, batches: int = 1, tx_id: St
 			queued += 1
 	if queued >= MAX_QUEUE:
 		return _fail("这台设施已经排了 %d 个任务（上限 %d），等它做完再来" % [queued, MAX_QUEUE])
+	# 能源：按批计电费，开工前一次性从家庭资金扣；不够就不接单
+	var energy_cost := maxi(0, int(r.get("energy_cost", 0))) * batches
+	if energy_cost > 0 and not EconomyManager.can_afford(energy_cost):
+		return _fail("电费不够：这批要 %s" % EconomyManager.format_money(energy_cost))
 	# 先整体校验，再原子扣除；任何一项不够都不动库存
 	var need_total: Array = []
 	for raw in r.get("inputs", []):
@@ -189,6 +200,26 @@ func enqueue(instance_id: String, recipe_id: String, batches: int = 1, tx_id: St
 			return _fail("仓库里的%s不够：要 %d，只有 %d（先把原料放进仓库）" % [
 				InventoryManager.item_name(iid), need, have])
 		need_total.append({"item": iid, "need": need})
+	# 品质继承：取最差输入品质作为基准；耐储取输入批次的最高倍率
+	var in_quality := "common"
+	var in_keeping := 1.0
+	var rank := {"UNKNOWN": 0, "common": 1, "fine": 2, "prime": 3}
+	var low := 9
+	for n in need_total:
+		var inq := InventoryManager.quality_in(STORAGE_CONTAINER, String(n["item"]))
+		var qr := int(rank.get(inq, 0))
+		if qr > 0:
+			low = mini(low, qr)
+		in_keeping = maxf(in_keeping, InventoryManager.keeping_in(STORAGE_CONTAINER, String(n["item"])))
+	if low <= 0 or low >= 9:
+		in_quality = "common"
+	else:
+		for k in rank.keys():
+			if int(rank[k]) == maxi(low, 1):
+				in_quality = String(k)
+				break
+	if energy_cost > 0:
+		EconomyManager.spend(energy_cost, "加工电费")
 	for n in need_total:
 		var removed := InventoryManager.remove_from(STORAGE_CONTAINER, String(n["item"]), int(n["need"]))
 		if removed < int(n["need"]):
@@ -203,6 +234,10 @@ func enqueue(instance_id: String, recipe_id: String, batches: int = 1, tx_id: St
 		"minutes": maxi(1, int(r.get("minutes", 60))),
 		"inputs": need_total,
 		"outputs": (r.get("outputs", []) as Array).duplicate(true),
+		"byproducts": (r.get("byproducts", []) as Array).duplicate(true),
+		"quality": in_quality,
+		"keeping": in_keeping,
+		"energy_cost": energy_cost,
 		"batches": batches,
 	}
 	var task := {
@@ -220,7 +255,8 @@ func enqueue(instance_id: String, recipe_id: String, batches: int = 1, tx_id: St
 	q.append(task)
 	queues[instance_id] = q
 	_maybe_start(instance_id)
-	var msg := "排队 %s x%d（%d 分钟）" % [String(task["snapshot"]["recipe_name"]), batches, int(task["minutes_total"])]
+	var msg := "排队 %s x%d（%d 分钟%s）" % [String(task["snapshot"]["recipe_name"]), batches, int(task["minutes_total"]),
+		"，电费 %s" % EconomyManager.format_money(energy_cost) if energy_cost > 0 else ""]
 	GameManager.notify(msg)
 	production_changed.emit()
 	var res := {"ok": true, "message": msg, "task": task.duplicate(true), "tx": tx}
@@ -320,8 +356,17 @@ func _complete(instance_id: String, task: Dictionary) -> void:
 		var o: Dictionary = raw
 		var iid := String(o.get("item", ""))
 		var n := maxi(1, int(o.get("n", 1))) * batches
-		produced.append({"item": iid, "n": n})
+		produced.append({"item": iid, "n": n, "quality": String(snap.get("quality", "common")),
+			"keeping": float(snap.get("keeping", 1.0))})
 		units += n
+	for raw in snap.get("byproducts", []):
+		var bp: Dictionary = raw
+		var iid2 := String(bp.get("item", ""))
+		var n2 := maxi(1, int(bp.get("n", 1))) * batches
+		if iid2 == "" or n2 <= 0:
+			continue
+		produced.append({"item": iid2, "n": n2, "quality": "common", "keeping": 1.0, "byproduct": true})
+		units += n2
 	task["outputs_pending"] = produced
 	task["completed_at"] = int(TimeManager.world_minutes_total)
 	if units > buffer_space(instance_id):
@@ -340,7 +385,9 @@ func _deliver_task(instance_id: String, task: Dictionary, produced: Array) -> vo
 	for raw in produced:
 		var o: Dictionary = raw
 		buf.append({"item": String(o.get("item", "")), "n": int(o.get("n", 0)),
-			"created": created, "task_id": String(task.get("task_id", ""))})
+			"created": created, "task_id": String(task.get("task_id", "")),
+			"quality": String(o.get("quality", "common")), "keeping": float(o.get("keeping", 1.0)),
+			"byproduct": bool(o.get("byproduct", false))})
 	buffers[instance_id] = buf
 	task["state"] = STATE_DELIVERED
 	task.erase("outputs_pending")
@@ -400,11 +447,14 @@ func claim(instance_id: String, tx_id: String = "") -> Dictionary:
 		var b: Dictionary = raw
 		var iid := String(b.get("item", ""))
 		var n := int(b.get("n", 0))
-		var added := InventoryManager.add_to(STORAGE_CONTAINER, iid, n, "processing_claim")
+		var added := InventoryManager.add_batch_to(STORAGE_CONTAINER, iid, n, int(b.get("created", 0)),
+			"processing_claim", String(b.get("quality", "common")), false, float(b.get("keeping", 1.0)))
 		if added > 0:
-			moved.append({"item": iid, "n": added})
+			moved.append({"item": iid, "n": added, "quality": String(b.get("quality", "common"))})
 		if added < n:
-			keep.append({"item": iid, "n": n - added, "created": int(b.get("created", 0)), "task_id": String(b.get("task_id", ""))})
+			keep.append({"item": iid, "n": n - added, "created": int(b.get("created", 0)),
+				"task_id": String(b.get("task_id", "")), "quality": String(b.get("quality", "common")),
+				"keeping": float(b.get("keeping", 1.0))})
 	buffers[instance_id] = keep
 	_try_flush(instance_id)
 	production_changed.emit()
