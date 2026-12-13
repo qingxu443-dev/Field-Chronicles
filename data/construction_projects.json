@@ -128,6 +128,37 @@
       "worker": "artisan"
     },
     {
+      "id": "house_kitchen_extension",
+      "name": "厨房扩展",
+      "category": "house",
+      "desc": "把东厢的小厨房改成 L 形：多砌一个灶台，两样菜能同时上灶。成本与工期为待平衡参数。",
+      "cost": 1200,
+      "materials": [
+        {
+          "item": "timber",
+          "need": 12
+        },
+        {
+          "item": "stone",
+          "need": 8
+        }
+      ],
+      "difficulty": "D2",
+      "base_days": 1.5,
+      "workload": 2,
+      "material_tier": 2,
+      "min_days": 2,
+      "max_days": 3,
+      "requires": [
+        "house_east_wing"
+      ],
+      "effect": {
+        "type": "kitchen_extension",
+        "slots": 1
+      },
+      "worker": "artisan"
+    },
+    {
       "id": "workshop_upgrade_w1",
       "name": "木工区",
       "category": "workshop",

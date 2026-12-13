@@ -85,6 +85,7 @@ if [ "$RUN_TESTS" = 1 ]; then
   fi
   "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_workshop_upgrade.tscn
   "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_house_l2_utility.tscn
+  "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_kitchen_extension.tscn
   "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_construction.tscn
   "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_npc_identity.tscn
   "$GODOT_BIN" --headless --path "$ROOT" --script res://tests/test_artgen_config.gd
@@ -106,5 +107,6 @@ if [ "$RUN_TESTS" = 1 ]; then
 fi
 
 echo "[bootstrap] 现在可以 F5 运行，或： \"$GODOT_BIN\" --path \"$ROOT\""
+
 
 

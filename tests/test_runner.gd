@@ -498,7 +498,7 @@ func _test_kitchen() -> void:
 	_check("有料时开始制作", bool(made.get("ok", false)))
 	_check("按份数线性扣料（2 份 = 4 玉米）", InventoryManager.get_count("crop_corn") == before - 4,
 		"%d → %d" % [before, InventoryManager.get_count("crop_corn")])
-	_check("耗时按份数线性（8×2）", int(KitchenManager.task.get("minutes_total", 0)) == 16)
+	_check("耗时按份数线性（8×2）", int((KitchenManager.task_list()[0] as Dictionary).get("minutes_total", 0)) == 16)
 	_check("同时只能做一锅", not bool(KitchenManager.craft("recipe_roasted_corn", 1).get("ok", true)))
 
 	TimeManager.advance_minutes(15)
@@ -584,25 +584,25 @@ func _test_time_semantics() -> void:
 	KitchenManager.set_facility("counter")
 	InventoryManager.add_item("crop_lettuce", 4)
 	_check("开始制作沙拉", bool(KitchenManager.craft("recipe_lettuce_salad", 1).get("ok", false)))
-	var left0 := int(KitchenManager.task.get("minutes_left", 0))
+	var left0 := int((KitchenManager.task_list()[0] as Dictionary).get("minutes_left", 0))
 	TimeManager.set_speed(3)
 	TimeManager.set_speed(0)
 	TimeManager.refresh_clock()
-	_check("切倍速/刷新时钟不减少制作时间", int(KitchenManager.task.get("minutes_left", 0)) == left0,
-		"%d → %d" % [left0, int(KitchenManager.task.get("minutes_left", 0))])
+	_check("切倍速/刷新时钟不减少制作时间", int((KitchenManager.task_list()[0] as Dictionary).get("minutes_left", 0)) == left0,
+		"%d → %d" % [left0, int((KitchenManager.task_list()[0] as Dictionary).get("minutes_left", 0))])
 
 	var m_before_load: int = minute_hits[0]
 	TimeManager.deserialize(TimeManager.serialize())
 	_check("时间读档不触发 minute_advanced", minute_hits[0] == m_before_load)
 	_check("时间读档保持累计世界分钟", TimeManager.get_world_minutes_total() == w0 + 17)
-	_check("时间读档不减少制作时间", int(KitchenManager.task.get("minutes_left", 0)) == left0)
+	_check("时间读档不减少制作时间", int((KitchenManager.task_list()[0] as Dictionary).get("minutes_left", 0)) == left0)
 
 	KitchenManager.deserialize(KitchenManager.serialize())
-	_check("厨房读档保持制作时间", int(KitchenManager.task.get("minutes_left", 0)) == left0)
+	_check("厨房读档保持制作时间", int((KitchenManager.task_list()[0] as Dictionary).get("minutes_left", 0)) == left0)
 
 	TimeManager.advance_minutes(3)
-	_check("推进 3 分钟制作时间只减 3", int(KitchenManager.task.get("minutes_left", 0)) == left0 - 3,
-		"%d → %d" % [left0, int(KitchenManager.task.get("minutes_left", 0))])
+	_check("推进 3 分钟制作时间只减 3", int((KitchenManager.task_list()[0] as Dictionary).get("minutes_left", 0)) == left0 - 3,
+		"%d → %d" % [left0, int((KitchenManager.task_list()[0] as Dictionary).get("minutes_left", 0))])
 
 	# 4. 睡眠跨日：一次睡眠只跨一次日，事件不重复
 	TimeManager.total_minutes = 22 * 60

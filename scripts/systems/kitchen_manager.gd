@@ -8,6 +8,7 @@ signal recipe_unlocked(recipe_id: String)
 
 const RECIPES_PATH := "res://data/recipes.json"
 const MAX_BATCH := 5
+const BASE_SLOTS := 1
 const FACILITY_NAMES := {"counter": "料理台", "stove": "炉灶"}
 const STATE_NAMES := {
 	"fresh": "新鲜",
@@ -20,7 +21,9 @@ var recipes: Array = []
 var unlocked: Dictionary = {}   # recipe_id -> {"source": String}
 var harvested: Dictionary = {}  # crop_id -> 累计收获次数
 var codex: Dictionary = {}      # recipe_id -> {first_day, success, servings}
-var task: Dictionary = {}       # {recipe_id, batches, minutes_left, minutes_total}
+var task: Dictionary = {}       # 旧字段：只保留给老存档读取，写入一律走 tasks
+var tasks: Array = []           # 每个元素一个灶位上的活：{recipe_id, batches, minutes_left, minutes_total}
+var slots_bonus: int = 0        # 厨房扩展带来的额外灶位
 var pending: Dictionary = {}    # item_id -> 台面上待领取的成品（背包满时的安全暂存）
 var made_at: Dictionary = {}    # item_id -> 制作完成的绝对游戏分钟
 var facility: String = "counter"
@@ -140,7 +143,27 @@ func minutes_for(recipe_id: String, batches: int) -> int:
 
 
 func is_busy() -> bool:
-	return not task.is_empty()
+	return tasks.size() >= slots()
+
+
+## 灶位总数：基础 1 个，厨房扩展后 +1（D21）。这里只做产能，不改房间平面。
+func slots() -> int:
+	return BASE_SLOTS + slots_bonus
+
+
+func task_list() -> Array:
+	return tasks.duplicate(true)
+
+
+## 还有几个空灶位
+func free_slots() -> int:
+	return maxi(0, slots() - tasks.size())
+
+
+## 厨房扩展生效：只加灶位，不清正在做的菜
+func apply_kitchen_extension(extra_slots: int = 1) -> void:
+	slots_bonus = clampi(extra_slots, 0, 2)
+	task_changed.emit()
 
 
 # ---------------------------------------------------------------- 解锁
@@ -203,22 +226,26 @@ func can_craft(recipe_id: String, batches: int = 1) -> Dictionary:
 	return {"ok": true, "reason": ""}
 
 
-## 原子制作：校验 → 扣料 → 占住制作槽；任一步失败都不改动物品
+## 原子制作：校验 → 扣料 → 占住一个灶位；任一步失败都不改动物品
 func craft(recipe_id: String, batches: int = 1) -> Dictionary:
 	var chk := can_craft(recipe_id, batches)
 	if not bool(chk.get("ok", false)):
 		GameManager.notify(String(chk.get("reason", "做不了")))
 		return {"ok": false, "message": String(chk.get("reason", "做不了"))}
+	if free_slots() <= 0:
+		var full := "灶位都占着，%d 个灶台同时只能做 %d 道" % [slots(), slots()]
+		GameManager.notify(full)
+		return {"ok": false, "message": full}
 	var nd := needs(recipe_id, batches)
 	for item in nd.keys():
 		InventoryManager.remove_item(String(item), int(nd[item]))
 	var mins := minutes_for(recipe_id, batches)
-	task = {
+	tasks.append({
 		"recipe_id": recipe_id,
 		"batches": batches,
 		"minutes_left": mins,
 		"minutes_total": mins,
-	}
+	})
 	task_changed.emit()
 	var d := get_recipe(recipe_id)
 	AudioManager.play_sfx("sfx.kitchen.cook")
@@ -227,19 +254,28 @@ func craft(recipe_id: String, batches: int = 1) -> Dictionary:
 
 
 func _on_minute_advanced(_world_total: int) -> void:
-	if task.is_empty():
+	if tasks.is_empty():
 		return
-	task["minutes_left"] = int(task.get("minutes_left", 0)) - 1
-	if int(task["minutes_left"]) <= 0:
-		_finish_task()
-	elif int(task["minutes_left"]) % 10 == 0:
+	var dirty := false
+	var finished: Array = []
+	for i in range(tasks.size() - 1, -1, -1):
+		var t: Dictionary = tasks[i]
+		t["minutes_left"] = int(t.get("minutes_left", 0)) - 1
+		if int(t["minutes_left"]) <= 0:
+			finished.append(t)
+			tasks.remove_at(i)
+			dirty = true
+		elif int(t["minutes_left"]) % 10 == 0:
+			dirty = true
+	for t in finished:
+		_finish_task(t)
+	if dirty:
 		task_changed.emit()
 
 
-func _finish_task() -> void:
-	var recipe_id := String(task.get("recipe_id", ""))
-	var batches := int(task.get("batches", 1))
-	task = {}
+func _finish_task(t: Dictionary) -> void:
+	var recipe_id := String(t.get("recipe_id", ""))
+	var batches := int(t.get("batches", 1))
 	var d := get_recipe(recipe_id)
 	if d.is_empty():
 		task_changed.emit()
@@ -374,7 +410,8 @@ func serialize() -> Dictionary:
 		"unlocked": unlocked.keys(),
 		"harvested": harvested.duplicate(),
 		"codex": codex.duplicate(true),
-		"task": task.duplicate(true),
+		"tasks": tasks.duplicate(true),
+		"slots_bonus": slots_bonus,
 		"pending": pending.duplicate(),
 		"made_at": made_at.duplicate(),
 	}
@@ -386,7 +423,16 @@ func deserialize(d: Dictionary) -> void:
 	codex.clear()
 	pending.clear()
 	made_at.clear()
-	task = (d.get("task", {}) as Dictionary).duplicate(true)
+	# 兼容 v15 及更早存档：旧的单个 task 读成第一个灶位上的活
+	tasks.clear()
+	var legacy_task: Dictionary = d.get("task", {}) as Dictionary
+	if not legacy_task.is_empty():
+		tasks.append(legacy_task.duplicate(true))
+	for raw in (d.get("tasks", []) as Array):
+		if typeof(raw) == TYPE_DICTIONARY:
+			tasks.append((raw as Dictionary).duplicate(true))
+	slots_bonus = clampi(int(d.get("slots_bonus", 0)), 0, 2)
+	task = {}
 	var u: Array = d.get("unlocked", [])
 	for r in u:
 		unlocked[String(r)] = {"source": "存档"}
@@ -414,6 +460,8 @@ func reset_new_game() -> void:
 	pending.clear()
 	made_at.clear()
 	task = {}
+	tasks.clear()
+	slots_bonus = 0
 	facility = "counter"
 	_unlock_initial()
 	task_changed.emit()

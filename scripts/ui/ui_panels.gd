@@ -1115,16 +1115,23 @@ func _build_kitchen() -> void:
 	top.add_child(opt)
 	var status := _label("")
 	status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	if KitchenManager.is_busy():
-		var t := KitchenManager.task
-		var rd := KitchenManager.get_recipe(String(t.get("recipe_id", "")))
-		status.text = "正在做 %s x%d · 还需 %d 分钟" % [
-			String(rd.get("name", "")), int(t.get("batches", 1)), int(t.get("minutes_left", 0))]
-		status.add_theme_color_override("font_color", Color("#8a5a1e"))
-	else:
-		status.text = "灶上现在空着"
+	var running := KitchenManager.task_list()
+	var slot_text := "%d 个灶位" % KitchenManager.slots()
+	if running.is_empty():
+		status.text = "%s · 灶上现在空着" % slot_text
 		status.add_theme_color_override("font_color", Color("#7a6a55"))
+	else:
+		var parts: Array = []
+		for t in running:
+			var rd := KitchenManager.get_recipe(String((t as Dictionary).get("recipe_id", "")))
+			parts.append("%s x%d（%d 分）" % [String(rd.get("name", "")),
+				int((t as Dictionary).get("batches", 1)), int((t as Dictionary).get("minutes_left", 0))])
+		status.text = "%s · 正在做 %s" % [slot_text, "、".join(parts)]
+		status.add_theme_color_override("font_color", Color("#8a5a1e"))
 	top.add_child(status)
+	if KitchenManager.slots() < 2:
+		var ext := _hint("厨房扩展能多砌一个灶台，两样菜同时上灶（在「扩建与工坊」里接单）。")
+		body.add_child(ext)
 	if KitchenManager.pending_count() > 0:
 		var cb := _btn("收取台面成品 x%d" % KitchenManager.pending_count())
 		cb.pressed.connect(func() -> void:

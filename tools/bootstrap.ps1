@@ -103,6 +103,7 @@ if ($Test) {
     Write-Host "[bootstrap] 运行工坊升级测试 ..."
     & $exe --headless --path $root res://tests/test_workshop_upgrade.tscn
     & $exe --headless --path $root res://tests/test_house_l2_utility.tscn
+    & $exe --headless --path $root res://tests/test_kitchen_extension.tscn
     Write-Host "[bootstrap] 运行施工订单测试 ..."
     & $exe --headless --path $root res://tests/test_construction.tscn
     Write-Host "[bootstrap] 运行 NPC 身份与家庭关系测试 ..."
@@ -124,5 +125,6 @@ if ($Test) {
 
 Write-Host "[bootstrap] 现在可以用编辑器打开 project.godot 按 F5，或执行："
 Write-Host "            & `"$exe`" --path `"$root`""
+
 
 

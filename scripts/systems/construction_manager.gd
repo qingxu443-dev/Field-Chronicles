@@ -376,6 +376,9 @@ func _complete(order_id: String) -> void:
 	elif kind == "workshop_upgrade":
 		# 工坊阶段只由这里推进：等级是权威状态，升级工程本身已经过交料与扣款事务
 		WorkshopManager.apply_upgrade(int(eff.get("level", 1)))
+	elif kind == "kitchen_extension":
+		# 厨房扩展：只加灶位，不动房间平面（平面另行处理）
+		KitchenManager.apply_kitchen_extension(int(eff.get("slots", 1)))
 	completed[pid] = {
 		"day": TimeManager.day_index if TimeManager != null else 0,
 		"at": _now(),
@@ -423,6 +426,9 @@ func reconcile() -> void:
 	# 工坊阶段：老档只有等级或只有完工记录时，两边对齐（等级只前进）
 	if WorkshopManager != null:
 		WorkshopManager.reconcile(completed.keys())
+	# 厨房扩展：完工记录在、灶位却没生效时补上（只加不减）
+	if completed.has("house_kitchen_extension") and KitchenManager.slots() < 2:
+		KitchenManager.apply_kitchen_extension(1)
 
 
 func reset() -> void:

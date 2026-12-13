@@ -286,3 +286,11 @@
 - 测试：`test_house_l2_utility` 50/0；回归 interaction 78、environment 81、containers 89、ui_smoke 93、runner 156 全 0 失败。
 - 三处数量型断言按事实更新（目标 38→42、功能 35→39、容器 8→9），并把「扩建区家具必须无交互」改成白名单断言。
 - 未完成：家具自由摆放、扩建平面预览、Windows 人工点击截图、Android。
+
+### 2026-12-13 厨房扩展（第三阶段）
+
+- 新工程 `house_kitchen_extension`：1200 ALF + 木料×12 + 石料×8，D2，依赖东厢；效果 `kitchen_extension / slots 1`。
+- `KitchenManager` 由单 `task` 改为 `tasks` 数组 + `slots_bonus`：基础 1 灶位，扩展后 2 灶位并行；序列化写 `tasks`/`slots_bonus`，读档兼容旧 `task`；`reconcile()` 在只有完工记录时补灶位。
+- 厨房面板显示灶位数与每口锅的菜名/份数/剩余分钟。
+- 测试：`test_kitchen_extension` 55/0；回归 runner 156、d6 19、ui_smoke 93、construction 83 全 0 失败。
+- 未完成：厨房平面未改成 L 形（只做产能）、未人工点测、Android 未验收。
