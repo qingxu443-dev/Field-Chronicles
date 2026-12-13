@@ -66,6 +66,17 @@ jobs:
           set -euo pipefail
           bash tools/bootstrap.sh --test --skip-art 2>&1 | tee ci-tests.log
 
+      - name: ARTGEN profile and recipe config tests
+        run: |
+          set -euo pipefail
+          LOG=artgen-config-tests.log
+          .tools/godot --headless --path . -s tests/test_artgen_config.gd > "$LOG" 2>&1 || { cat "$LOG"; exit 1; }
+          cat "$LOG"
+          if grep -qE 'SCRIPT ERROR|Parse Error|Failed to load|\\[FAIL\\]' "$LOG"; then
+            echo "ARTGEN config validation contains script or test failures" >&2
+            exit 1
+          fi
+
       - name: Headless boot smoke
         run: |
           set -euo pipefail
@@ -116,6 +127,7 @@ jobs:
             ci-boot.log
             artgen-baseline.log
             artgen-fallback-tests.log
+            artgen-config-tests.log
           if-no-files-found: ignore
 
   windows-headless:
@@ -176,6 +188,18 @@ jobs:
           if ($p.ExitCode -ne 0) { throw "Windows 项目导入失败，退出码 $($p.ExitCode)" }
           $importErrors = Select-String -Path windows-import.log,windows-import.err -Pattern 'SCRIPT ERROR|Parse Error|Failed to load' -ErrorAction SilentlyContinue
           if ($importErrors) { throw 'Windows 项目导入日志包含脚本/解析/加载错误' }
+
+      - name: Windows ARTGEN profile and recipe config tests
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $exe = (Resolve-Path '.tools\\godot.exe').Path
+          $p = Start-Process -FilePath $exe -ArgumentList @('--headless', '--path', '.', '-s', 'tests/test_artgen_config.gd') -PassThru -NoNewWindow -RedirectStandardOutput 'artgen-config-tests-windows.log' -RedirectStandardError 'artgen-config-tests-windows.err'
+          if (-not $p.WaitForExit(60000)) { $p.Kill(); throw 'ARTGEN config tests timeout 60s' }
+          Get-Content artgen-config-tests-windows.log -ErrorAction SilentlyContinue
+          Get-Content artgen-config-tests-windows.err -ErrorAction SilentlyContinue
+          if ($p.ExitCode -ne 0) { throw "ARTGEN config tests failed, exit code $($p.ExitCode)" }
+          if ((Select-String -Path artgen-config-tests-windows.log,artgen-config-tests-windows.err -Pattern 'SCRIPT ERROR|Parse Error|Failed to load|\\[FAIL\\]' -ErrorAction SilentlyContinue)) { throw 'ARTGEN config tests contain script or test failures' }
 
       - name: Windows boot smoke
         shell: pwsh
@@ -244,6 +268,8 @@ jobs:
             windows-boot.err
             artgen-fallback-tests-windows.log
             artgen-fallback-tests-windows.err
+            artgen-config-tests-windows.log
+            artgen-config-tests-windows.err
             *-windows.log
             *-windows.err
           if-no-files-found: ignore
