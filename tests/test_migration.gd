@@ -24,6 +24,7 @@ func _ready() -> void:
 	_test_backup_created()
 	_test_write_failure_keeps_old()
 	_test_migration_write_failure_keeps_v1()
+	_test_day_settled_barrier()
 	_cleanup()
 	print("-------------------------------------")
 	for l in lines:
@@ -276,3 +277,31 @@ func _test_migration_write_failure_keeps_v1() -> void:
 	_check("迁移写回失败时磁盘仍是 v1", _read_raw(SaveManager.slot_path(SLOT)) == before)
 	var disk := _read_dict(SaveManager.slot_path(SLOT))
 	_check("磁盘上仍缺累计分钟字段", not disk.get("calendar", {}).has("world_minutes_total"))
+
+
+# ---------------------------------------------------------------- DR-17 统一日结算屏障
+func _test_day_settled_barrier() -> void:
+	print("[DR17] day_settled 必须晚于全部同步 day_started 监听器")
+	var events: Array = []
+	var on_started := func(day_index: int) -> void:
+		events.append({"type": "started", "day_index": day_index})
+	var on_settled := func(day_index: int) -> void:
+		events.append({"type": "settled", "day_index": day_index})
+	TimeManager.day_started.connect(on_started)
+	TimeManager.day_settled.connect(on_settled)
+	TimeManager.total_minutes = TimeManager.MINUTES_PER_DAY - 1
+	TimeManager.world_minutes_total = TimeManager.MINUTES_PER_DAY - 1
+	TimeManager.day_index = 0
+	TimeManager.day = 1
+	TimeManager.season = 0
+	TimeManager.year = 1
+	TimeManager._sim_accum = 0
+	TimeManager.advance_minutes(1)
+	TimeManager.day_started.disconnect(on_started)
+	TimeManager.day_settled.disconnect(on_settled)
+	_check("跨日先发 day_started 再发 day_settled",
+		events.size() == 2 and String(events[0].type) == "started" and String(events[1].type) == "settled",
+		str(events))
+	_check("两个结算事件使用相同的新游戏日",
+		events.size() == 2 and int(events[0].day_index) == 1 and int(events[1].day_index) == 1,
+		str(events))
