@@ -10,7 +10,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: artgen-p1.1-${{ github.ref }}
+  group: artgen-p1.1-${{ github.sha }}
   cancel-in-progress: false
 
 jobs:
@@ -45,6 +45,9 @@ jobs:
 
       - name: Execute default recipe
         run: timeout 120 .tools/godot --headless --path . --quit-after 2 -s tools/art_generation/artgen_runner.gd
+
+      - name: Preview board smoke
+        run: timeout 60 .tools/godot --headless --path . --quit-after 2 res://tools/art_generation/artgen_preview_board.tscn
 
       - name: Upload preview atlases and manifest
         if: always()
