@@ -127,18 +127,57 @@
 - 旧 v3 存档读入时按默认周转金补齐；`test_market_multi_shop` 扩到 25 项，覆盖流入、流出与存档往返。
 - 这一层只解决“钱从哪来、到哪去”，还没有实现家庭预算、商户采购缺口和商户间交易。
 
+### M4b 批发采购与商户调拨
+
+- 市场存档块升 **v5**：新增 `wholesale`（有限库存 + 有限周转金）与 `restock_log`。
+- 每日补货不再是凭空生成：商户按批发价向批发行采购，库存和资金同时转移；批发行库存或资金不足时只能少补或不补。
+- 新增 `transfer_stock`：商户之间调拨商品与资金，任一侧不足整笔失败。
+- `grain_exchange` 的农产品/加工品库存不再每日免费补货，主要由玩家出售形成。
+- `test_market_multi_shop` 扩到 32 项，覆盖补货守恒、调拨守恒与超量拒绝。
+
+### M4c 家庭消费闭环
+
+- 新增 `HouseholdManager` 与 `data/households.json`：三户居民、成年人/儿童名册、储藏、每日需求。
+- 家庭预算唯一来源是**有限村庄公账**的工资拨付；公账初始 120,000 ALF，付完即止，不发行货币。
+- 每日顺序：发工资 → 先吃储藏 → 优先买玩家摊位 → 再买集市收购站；预算、价格上限、库存任一不足即记为未满足需求。
+- 总存档升 **v14**，新增 `households` 块；v13→v14 只补空块，运行时按配置建立户册。
+- `test_household` 24/0，覆盖工资、无收入不消费、摊位优先、未满足需求与存档。
+
+### M5 长期合同与玩家摊位
+
+- 市场存档块升 **v6/v7**：`stall` 与 `contracts` 进入存档。
+- 玩家摊位：背包上架、定价、下架；家庭购买时商品从摊位转给家庭，资金从家庭预算转给玩家。
+- 长期合同：`data/contracts.json` 三个模板，次日起每日结算；按实际交付付款，缺货按单位扣违约金，玩家余额不足时记录未付罚金，不产生负余额。
+- `test_contract` 28/0，覆盖交付、缺货罚金、结束状态、报表只读与存档。
+
+### M6 生产链
+
+- 新增 `flour` / `bread` / `jam` 加工品，`workshop_mill_flour`、`workshop_bake_bread`、`workshop_cook_jam` 三个工坊配方。
+- 加工品进入经济目录，可在集市收购站出售；家庭需求增加面包与果酱。
+- `test_production_chain` 15/0，覆盖小麦→面粉→面包、草莓→果酱与市场出售。
+
+### M7 经营报表
+
+- `MarketManager.report(days)` 汇总玩家视角收入、支出、净额、交易数、商品流水、库存估值、商户周转金、摊位累计、执行中合同与家庭未满足需求。
+- 市场面板新增“长期供货合同 / 玩家摊位 / 经营报表（近 7 天）”三块，合同可接、摊位可上架/下架。
+- `ui_smoke` 扩到 69/0，覆盖三块面板文本。
+
+### M8 经济模拟与压力
+
+- 新增 `EconomySimulation`：按日驱动补货、合同、家庭消费、玩家收成与出售，返回守恒/违例/耗时摘要。
+- `test_economy_simulation` 12/0：30 天与 90 天货币总量守恒、库存/预算非负；2000 次报价+报表压力 < 3000ms。
+- 所有经济数值仍在 `market.json`、`households.json`、`contracts.json` 中集中配置，并标注“待平衡参数”。
+
+
 ## 尚未完成 / 下一步
 
-- 全量 `bootstrap.sh --test --skip-art` 已在多商户阶段通过：**34 套逻辑套件，0 失败**。`121ea3e` 基线的 33 套回归同样 0 失败。`test_art_assets` 按 `--skip-art` 跳过；该套件需要本地授权素材包，不计入本轮逻辑回归。
-- 全量过程中修正的旧版本断言：`test_environment`（75/0）、`test_construction`（83/0）、`test_tools`（81/0）、`test_water_save`（28/0）；统一改为“当前版本”或不低于 11，避免存档升级后脆断。
-- 多商户独立账户、库存、预算、营业时间（资金账本已完成，预算/营业时间未做）。
-- 家庭消费、合同/摊位、生产链联动。
-- 完整市场 UI（分类筛选、商户切换、订单筛选、批量买卖）。
-- 订单取消/部分交付（已完成）。
-- Windows / Android 实机验收（当前只有 Linux headless 证据）。
-- Git：基线分支 `feat/infra-water-market-core` 远端 HEAD `956420b`；多商户分支 `feat/market-multi-merchant` 远端 HEAD `eb2e034`。未 force push，未改写共享历史。
-- CI：基线 `956420b` run 49012457245 成功；多商户 `eb2e034` run 49013304599 成功。
-- Windows：尝试切到本地 Windows 执行实机冒烟，但 PowerShell 工具通道返回 `agent_id is present...` 错误，未能执行任何命令；Windows 验收仍为“待实机验收”，不记为通过。
+- 全量 `bootstrap.sh --test --skip-art`：**38 套逻辑套件，0 失败**。`test_art_assets` 按 `--skip-art` 跳过，需要本地授权素材包。
+- 已实现：水网总存档、货币/目录、市场订单/快照/幂等/取消/部分交付、多商户、批发采购、商户调拨、家庭消费、玩家摊位、长期合同、加工生产链、经营报表、30/90 天模拟。
+- 仍未完成：市场 UI 的分类筛选/报价历史/批量买卖；Android 单列布局；Android SDK/设备验收；Windows 本地 GUI 实机（工具通道异常）。
+- 商户营业时间、雇员/自动补货、合同违约后的信用/追偿规则仍未实现。
+- Windows：本地 PowerShell/Read/omni_device 通道均返回 `agent_id is present...` / `agent_id_on_legacy_route`，未执行任何命令；已增加 GitHub Actions Windows headless 任务，结果以 CI 为准，不冒称本地实机。
+- Android：无 SDK/设备，保留待验收清单。
+- Git：本轮分支 `feat/market-order-partial`；未 force push，未改写共享历史。
 
 ## 验收模板
 
@@ -148,7 +187,12 @@
 | 水网长期灌溉 | `test_water_network` 68/0 | 自动化通过 |
 | 货币/目录/迁移 | `test_economy_currency` 38/0 | 自动化通过 |
 | 市场订单/交易幂等 | `test_market` 125/0 | 自动化通过 |
-| 多商户账本 | `test_market_multi_shop` 25/0 | 自动化通过 |
-| 全量逻辑回归 | 34 套 / 0 失败（含多商户与部分交付） | 自动化通过 |
-| Windows 实机 | 本地 PowerShell 通道异常，未执行 | 待实机验收 |
-| Android 实机 | 无 | 待实机验收 |
+| 多商户/批发/调拨 | `test_market_multi_shop` 32/0 | 自动化通过 |
+| 家庭消费 | `test_household` 24/0 | 自动化通过 |
+| 长期合同 | `test_contract` 28/0 | 自动化通过 |
+| 生产链 | `test_production_chain` 15/0 | 自动化通过 |
+| 经济模拟/压力 | `test_economy_simulation` 12/0 | 自动化通过 |
+| 全量逻辑回归 | 38 套 / 0 失败 | 自动化通过 |
+| Windows 本地 GUI | 工具通道异常，未执行 | 待实机验收 |
+| Windows CI headless | GitHub Actions windows-2022 | 待 CI 结果 |
+| Android 实机 | 无 SDK/设备 | 待实机验收 |

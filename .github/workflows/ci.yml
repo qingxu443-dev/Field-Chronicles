@@ -58,9 +58,8 @@ jobs:
       - name: Version consistency
         run: python3 tools/check_version.py
 
-      # 26 套里 test_art_assets 依赖本地授权素材包；CI 无素材包时只跑其余 25 套。
-      # 本地有 assets/packs 时必须跑完整 26 套，结果记录在交付报告里。
-      - name: Run 25 logic suites
+      # test_art_assets 依赖本地授权素材包；CI 无素材包时跳过它，其余逻辑套件全部运行。
+      - name: Run logic suites
         env:
           GODOT: ${{ github.workspace }}/.tools/godot
         run: |
@@ -93,4 +92,68 @@ jobs:
           path: |
             ci-tests.log
             ci-boot.log
+          if-no-files-found: ignore
+
+  windows-headless:
+    name: Godot 4.7.2 / Windows headless
+    runs-on: windows-2022
+    timeout-minutes: 40
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Cache Godot binary
+        uses: actions/cache@v4
+        with:
+          path: .tools/godot.exe
+          key: godot-Windows-${{ env.GODOT_VERSION }}
+
+      - name: Install Godot
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if (-not (Test-Path '.tools/godot.exe')) {
+            New-Item -ItemType Directory -Force -Path '.tools' | Out-Null
+            $url = "https://github.com/godotengine/godot/releases/download/$env:GODOT_VERSION-stable/Godot_v$env:GODOT_VERSION-stable_win64.exe.zip"
+            Invoke-WebRequest -Uri $url -OutFile "$env:TEMP\godot.zip" -UseBasicParsing
+            Expand-Archive -Path "$env:TEMP\godot.zip" -DestinationPath "$env:TEMP\godot" -Force
+            Copy-Item "$env:TEMP\godot\Godot_v$env:GODOT_VERSION-stable_win64.exe" '.tools\godot.exe'
+          }
+          & '.tools\godot.exe' --version
+
+      - name: Windows boot smoke
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          & '.tools\godot.exe' --headless --path . --quit-after 240 *> windows-boot.log
+          $code = $LASTEXITCODE
+          Get-Content windows-boot.log
+          if ($code -ne 0) { throw "Windows 启动冒烟失败，退出码 $code" }
+          if (Select-String -Path windows-boot.log -Pattern 'SCRIPT ERROR|Parse Error|Failed to load') { throw 'Windows 启动日志包含脚本/解析/加载错误' }
+
+      - name: Windows core suites
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $suites = @('test_household','test_contract','test_production_chain','test_economy_simulation','test_market','test_market_multi_shop','ui_smoke')
+          $failed = @()
+          foreach ($s in $suites) {
+            & '.tools\godot.exe' --headless --path . "res://tests/$s.tscn" *> "$s-windows.log"
+            $code = $LASTEXITCODE
+            Get-Content "$s-windows.log" | Select-String -Pattern '通过|FAIL|SCRIPT ERROR|Parse Error'
+            if ($code -ne 0) { $failed += $s }
+          }
+          if ($failed.Count -gt 0) { throw ("Windows 套件失败: " + ($failed -join ',')) }
+
+      - name: Upload Windows logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-logs
+          path: |
+            windows-boot.log
+            *-windows.log
           if-no-files-found: ignore
