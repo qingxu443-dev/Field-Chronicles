@@ -21,6 +21,7 @@ func _run() -> void:
 	_test_current_orders_are_live_separate_data(panel)
 	_test_currency_format(panel)
 	_test_event_text_and_mobile_scroll(panel)
+	_test_transaction_signs(panel)
 	panel.queue_free()
 	print("[daily-report-panel] PASS %d / FAIL %d" % [passed, failed])
 	quit(0 if failed == 0 else 1)
@@ -102,3 +103,12 @@ func _test_event_text_and_mobile_scroll(panel: Control) -> void:
 	_check("unknown event safely falls back to its message key", String(lines[1]) == "research_done")
 	_check("report list has its own scroll container", panel._sidebar_scroll is ScrollContainer)
 	_check("detail view has horizontal scrolling disabled", panel._detail_scroll.horizontal_scroll_mode == ScrollContainer.SCROLL_MODE_DISABLED)
+
+
+func _test_transaction_signs(panel: Control) -> void:
+	var lines: Array = panel._transaction_lines([
+		{"reason": "stall_sale", "delta_alf": 128},
+		{"reason": "seed_purchase", "delta_alf": -35},
+	])
+	_check("positive ledger transaction is displayed as income", String(lines[0]).contains("+1 榆冠 28 榆叶"))
+	_check("negative ledger transaction is displayed as expense", String(lines[1]).contains("-35 榆叶"))
