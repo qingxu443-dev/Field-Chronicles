@@ -70,12 +70,11 @@ func _test_config() -> void:
 	_check("等级从 0 连续到 4", levels == [0, 1, 2, 3, 4], str(levels))
 	_check("W0 是建成后的基础阶段", bool(WorkshopManager.stage_enabled(0)))
 	_check("W1 木工区已开放", bool(WorkshopManager.stage_enabled(1)))
-	_check("W2 石材区未开放（缺石砖链）", not bool(WorkshopManager.stage_enabled(2)))
-	_check("W3 金属区未开放（缺铁链）", not bool(WorkshopManager.stage_enabled(3)))
-	_check("W4 精密工区未开放（缺玻璃/蓝图）", not bool(WorkshopManager.stage_enabled(4)))
+	_check("W2 石材区已开放（石砖链已接）", bool(WorkshopManager.stage_enabled(2)))
+	_check("W3 金属区已开放（铁链已接）", bool(WorkshopManager.stage_enabled(3)))
+	_check("W4 精密工区仍未开放（缺玻璃/蓝图）", not bool(WorkshopManager.stage_enabled(4)))
 	_check("未开放阶段都写了原因",
-		WorkshopManager.disabled_reason(2) != "" and WorkshopManager.disabled_reason(3) != ""
-		and WorkshopManager.disabled_reason(4) != "")
+		WorkshopManager.disabled_reason(4) != "")
 	_check("已开放阶段的配方都真实存在", _stage_recipes_exist())
 
 	_check("刨木板是 W0 配方", int(CraftingManager.recipe("workshop_make_plank").get("requires_level", -1)) == 0)
@@ -187,8 +186,8 @@ func _test_monotonic() -> void:
 	_check("重复升到同级幂等", bool(same.get("ok", false)) and not bool(same.get("changed", true)))
 	var bad := WorkshopManager.apply_upgrade(9)
 	_check("不存在的阶段被拒绝", not bool(bad.get("ok", true)))
-	_check("未开放阶段不会凭等级自动可用", not WorkshopManager.stage_enabled(2))
-	_check("未开放阶段没有对应配方", (WorkshopManager.stage_def(2).get("recipes", []) as Array).is_empty())
+	_check("未开放阶段不会凭等级自动可用", not WorkshopManager.stage_enabled(4))
+	_check("未开放阶段没有对应配方", (WorkshopManager.stage_def(4).get("recipes", []) as Array).is_empty())
 
 
 # ---------------------------------------------------------------- W5 存档
