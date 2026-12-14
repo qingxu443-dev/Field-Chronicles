@@ -796,6 +796,32 @@ func sell(animal_id: String, request_id: String = "") -> Dictionary:
 	return _request_store(key, request_id, {"ok": false, "reason": "unknown_animal"})
 
 
+## P5：把动物交给屠宰场。不结算卖价，只把动物从畜群摘下并返回物种信息。
+func take_for_slaughter(animal_id: String, request_id: String = "") -> Dictionary:
+	var key := "slaughter:%s" % animal_id
+	var cached := _request_lookup(key, request_id)
+	if bool(cached.get("hit", false)):
+		return (cached.get("result", {}) as Dictionary).duplicate(true)
+	for i in animals.size():
+		var a: Dictionary = animals[i]
+		if String(a.get("id", "")) != animal_id:
+			continue
+		if int(a.get("pending", 0)) > 0:
+			return _request_store(key, request_id, {"ok": false, "reason": "pending_uncollected"})
+		var sp := get_def(String(a.get("species", "")))
+		var info := {
+			"species": String(a.get("species", "")),
+			"name": String(a.get("name", animal_id)),
+			"parcel_id": _animal_parcel(a),
+			"weight": maxi(1, int(sp.get("capacity_weight", 1))),
+		}
+		animals.remove_at(i)
+		_sync_groups()
+		animals_changed.emit()
+		return _request_store(key, request_id, {"ok": true, "animal": info})
+	return _request_store(key, request_id, {"ok": false, "reason": "unknown_animal"})
+
+
 func feed(animal_id: String, request_id: String = "") -> Dictionary:
 	var key := "feed:%s:%d" % [animal_id, TimeManager.day_index]
 	var cached := _request_lookup(key, request_id)

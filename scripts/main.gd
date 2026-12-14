@@ -112,6 +112,32 @@ func _ready() -> void:
 		GameManager.hud.call("open_panel", "animals")
 	if _has_arg("--ui-livestock"):
 		GameManager.hud.call("open_panel", "livestock_market")
+	if _has_arg("--slaughter-demo"):
+		# P5 验收：建屠宰场、三只羊送两只进队列、跑一批出肉
+		EconomyManager.money = 3000
+		BuildingManager.force_place_facility("sheep_pen", Vector2i(11, 12), 0)
+		BuildingManager.force_place_facility("slaughterhouse", Vector2i(24, 12), 0)
+		InventoryManager.add_to_warehouse("timber", 0)
+		for _i in range(3):
+			AnimalManager.buy("sheep")
+		var ids3: Array = []
+		for a in AnimalManager.animals:
+			ids3.append(String((a as Dictionary).get("id", "")))
+		for i in range(mini(2, ids3.size())):
+			SlaughterService.enqueue(String(ids3[i]))
+		var inst: FacilityInstance = null
+		for candidate in BuildingManager.instances:
+			if candidate is FacilityInstance and candidate.definition_id == "slaughterhouse":
+				inst = candidate
+				break
+		if inst != null:
+			SlaughterService.run_once(inst)
+		# 留一只在队列里，截图能同时看到「已处理」和「待宰」
+		if ids3.size() >= 3:
+			SlaughterService.enqueue(String(ids3[2]))
+		player.position = WorldManager.cell_to_world(Vector2i(18, 13))
+	if _has_arg("--ui-slaughter"):
+		GameManager.hud.call("open_panel", "slaughter")
 	if _has_arg("--livestock-demo"):
 		# P4 验收：东岸 A 建羊舍，市场下一单 2 只羊，另外挂一单 1 只猪做对比
 		EconomyManager.money = 2400
@@ -205,7 +231,7 @@ func _ready() -> void:
 		print("[ui-report] history=", DailyReportManager.get_history().size(), " status=", DailyReportManager.processing_status())
 		hud.call("open_panel", "daily_report")
 		_ui_report_ready = true
-	if _has_arg("--shot") and (_has_arg("--land-demo") or _has_arg("--ui-land") or _has_arg("--ui-facility") or _has_arg("--ui-livestock")):
+	if _has_arg("--shot") and (_has_arg("--land-demo") or _has_arg("--ui-land") or _has_arg("--ui-facility") or _has_arg("--ui-livestock") or _has_arg("--ui-slaughter") or _has_arg("--slaughter-demo")):
 		_capture_and_quit()
 
 
@@ -737,7 +763,11 @@ func _capture_and_quit() -> void:
 				var bar := (sc as ScrollContainer).get_v_scroll_bar()
 				(sc as ScrollContainer).scroll_vertical = 1 << 20 if ratio >= 1.0 else int(bar.max_value * ratio)
 		await get_tree().create_timer(0.3).timeout
-	await get_tree().create_timer(1.0).timeout
+	var wait_shot := 1.0
+	if _has_arg("--slaughter-demo") and not _has_arg("--ui-slaughter"):
+		# 世界机位要给提示条留出消失时间，否则截图被三条“送进待宰队列”盖住
+		wait_shot = 4.5
+	await get_tree().create_timer(wait_shot).timeout
 	print("[shot] timer")
 	await RenderingServer.frame_post_draw
 	print("[shot] postdraw")

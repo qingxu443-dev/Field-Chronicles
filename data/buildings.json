@@ -987,5 +987,39 @@
     "save_policy": "instance",
     "capacity": 3,
     "_note": "P2：首期猪只育肥出售，容量 3。"
+  },
+  {
+    "id": "slaughterhouse",
+    "name": "小型屠宰场",
+    "category": "production",
+    "rotation_policy": "free",
+    "max_instances": 1,
+    "sprite": "res://art/building_slaughterhouse.png",
+    "size": [
+      3,
+      3
+    ],
+    "interact": "open_slaughter",
+    "prompt": "打开屠宰场（待宰队列）",
+    "build_cost": {
+      "plank": 6,
+      "timber": 10,
+      "stone": 6
+    },
+    "capabilities": [
+      "processing",
+      "slaughter"
+    ],
+    "default_enabled": true,
+    "save_policy": "instance",
+    "simulation_profile": {
+      "batch": true,
+      "interval_minutes": 60,
+      "module": "slaughter",
+      "priority": 8,
+      "sleepable": true,
+      "update": "event"
+    },
+    "_note": "P5 屠宰线：队列与处理由 SlaughterService 负责，设施只提供实例与入口"
   }
 ]

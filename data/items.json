@@ -269,6 +269,42 @@
       "price": 12,
       "type": "fertilizer",
       "desc": "圈舍清出的粪肥，可堆肥后施田。"
+    },
+    {
+      "id": "hide",
+      "name": "生皮",
+      "icon": 54,
+      "price": 38,
+      "type": "produce",
+      "shelf_hours": 720,
+      "desc": "屠宰留下的整张皮，鞣过能卖个好价。"
+    },
+    {
+      "id": "bone",
+      "name": "骨头",
+      "icon": 55,
+      "price": 9,
+      "type": "produce",
+      "shelf_hours": 720,
+      "desc": "剔下来的骨头，能做汤底或磨粉喂鸡。"
+    },
+    {
+      "id": "food_mutton_stew",
+      "name": "炖羊肉",
+      "icon": 56,
+      "price": 168,
+      "type": "crafted",
+      "shelf_hours": 24,
+      "desc": "羊肉慢炖到脱骨，一碗顶半天。"
+    },
+    {
+      "id": "food_pork_stirfry",
+      "name": "小炒肉",
+      "icon": 57,
+      "price": 186,
+      "type": "crafted",
+      "shelf_hours": 18,
+      "desc": "猪肉大火快炒，配饭最实在。"
     }
   ],
   "furniture": [

@@ -7,7 +7,12 @@
       "name": "生菜沙拉",
       "facility": "counter",
       "minutes": 5,
-      "inputs": [{"item": "crop_lettuce", "count": 2}],
+      "inputs": [
+        {
+          "item": "crop_lettuce",
+          "count": 2
+        }
+      ],
       "unlock": "initial",
       "shelf_hours": 12,
       "price": 16,
@@ -19,9 +24,21 @@
       "name": "番茄生菜沙拉",
       "facility": "counter",
       "minutes": 6,
-      "inputs": [{"item": "crop_tomato", "count": 1}, {"item": "crop_lettuce", "count": 1}],
+      "inputs": [
+        {
+          "item": "crop_tomato",
+          "count": 1
+        },
+        {
+          "item": "crop_lettuce",
+          "count": 1
+        }
+      ],
       "unlock": "harvest",
-      "harvest": ["tomato", "lettuce"],
+      "harvest": [
+        "tomato",
+        "lettuce"
+      ],
       "shelf_hours": 12,
       "price": 22,
       "desc": "番茄的酸甜压住生菜的青气，夏天最合适。"
@@ -32,9 +49,16 @@
       "name": "烤玉米",
       "facility": "stove",
       "minutes": 8,
-      "inputs": [{"item": "crop_corn", "count": 2}],
+      "inputs": [
+        {
+          "item": "crop_corn",
+          "count": 2
+        }
+      ],
       "unlock": "harvest",
-      "harvest": ["corn"],
+      "harvest": [
+        "corn"
+      ],
       "shelf_hours": 24,
       "price": 20,
       "desc": "炉火把玉米粒烤得微焦，甜味全逼出来了。"
@@ -45,9 +69,16 @@
       "name": "烤马铃薯",
       "facility": "stove",
       "minutes": 8,
-      "inputs": [{"item": "crop_potato", "count": 2}],
+      "inputs": [
+        {
+          "item": "crop_potato",
+          "count": 2
+        }
+      ],
       "unlock": "harvest",
-      "harvest": ["potato"],
+      "harvest": [
+        "potato"
+      ],
       "shelf_hours": 24,
       "price": 19,
       "desc": "带皮埋进炉灰里，剥开时冒白气。"
@@ -58,9 +89,21 @@
       "name": "胡萝卜马铃薯煎锅",
       "facility": "stove",
       "minutes": 10,
-      "inputs": [{"item": "crop_carrot", "count": 1}, {"item": "crop_potato", "count": 1}],
+      "inputs": [
+        {
+          "item": "crop_carrot",
+          "count": 1
+        },
+        {
+          "item": "crop_potato",
+          "count": 1
+        }
+      ],
       "unlock": "harvest",
-      "harvest": ["carrot", "potato"],
+      "harvest": [
+        "carrot",
+        "potato"
+      ],
       "shelf_hours": 24,
       "price": 26,
       "desc": "切块下锅煎到边角焦黄，撒一撮盐就是一顿。"
@@ -72,12 +115,25 @@
       "facility": "stove",
       "minutes": 15,
       "inputs": [
-        {"item": "crop_tomato", "count": 1},
-        {"item": "crop_carrot", "count": 1},
-        {"item": "crop_potato", "count": 1}
+        {
+          "item": "crop_tomato",
+          "count": 1
+        },
+        {
+          "item": "crop_carrot",
+          "count": 1
+        },
+        {
+          "item": "crop_potato",
+          "count": 1
+        }
       ],
       "unlock": "harvest",
-      "harvest": ["tomato", "carrot", "potato"],
+      "harvest": [
+        "tomato",
+        "carrot",
+        "potato"
+      ],
       "shelf_hours": 24,
       "price": 34,
       "desc": "三样菜一起炖到软烂，是冬天最省事的一锅。"
@@ -88,9 +144,21 @@
       "name": "南瓜泥",
       "facility": "stove",
       "minutes": 12,
-      "inputs": [{"item": "crop_pumpkin", "count": 1}, {"item": "crop_potato", "count": 1}],
+      "inputs": [
+        {
+          "item": "crop_pumpkin",
+          "count": 1
+        },
+        {
+          "item": "crop_potato",
+          "count": 1
+        }
+      ],
       "unlock": "harvest",
-      "harvest": ["pumpkin", "potato"],
+      "harvest": [
+        "pumpkin",
+        "potato"
+      ],
       "shelf_hours": 24,
       "price": 28,
       "desc": "南瓜压成泥，甜得不用再加东西。"
@@ -101,12 +169,61 @@
       "name": "草莓碗",
       "facility": "counter",
       "minutes": 5,
-      "inputs": [{"item": "crop_strawberry", "count": 2}],
+      "inputs": [
+        {
+          "item": "crop_strawberry",
+          "count": 2
+        }
+      ],
       "unlock": "harvest",
-      "harvest": ["strawberry"],
+      "harvest": [
+        "strawberry"
+      ],
       "shelf_hours": 12,
       "price": 24,
       "desc": "草莓对半切，摆满一小碗，红得很实在。"
+    },
+    {
+      "id": "recipe_mutton_stew",
+      "item": "food_mutton_stew",
+      "name": "炖羊肉",
+      "facility": "stove",
+      "minutes": 45,
+      "inputs": [
+        {
+          "item": "mutton",
+          "count": 2
+        },
+        {
+          "item": "crop_potato",
+          "count": 1
+        }
+      ],
+      "unlock": "recipe",
+      "shelf_hours": 24,
+      "price": 168,
+      "desc": "羊肉先煎后炖，土豆吸满汤。"
+    },
+    {
+      "id": "recipe_pork_stirfry",
+      "item": "food_pork_stirfry",
+      "name": "小炒肉",
+      "facility": "stove",
+      "minutes": 20,
+      "inputs": [
+        {
+          "item": "pork",
+          "count": 2
+        },
+        {
+          "item": "crop_lettuce",
+          "count": 1
+        }
+      ],
+      "unlock": "recipe",
+      "shelf_hours": 18,
+      "price": 186,
+      "desc": "大火三十秒，肉嫩菜脆。"
     }
   ]
 }

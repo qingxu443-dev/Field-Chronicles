@@ -26,6 +26,11 @@ func _ready() -> void:
 	_test_failed_delivery_refund()
 	_test_daily_restock()
 	_test_serialize_roundtrip()
+	_test_fleet_basics()
+	_test_no_vehicle()
+	_test_vehicle_too_small()
+	_test_cancel_frees_vehicle()
+	_test_redispatch()
 	print("-------------------------------------")
 	for l in lines:
 		print(l)
@@ -57,6 +62,14 @@ func _fresh_home() -> void:
 func _fresh_sheep() -> void:
 	_fresh()
 	BuildingManager.force_place("sheep_pen", PEN_CELL)
+
+
+func _fresh_all() -> void:
+	_fresh()
+	BuildingManager.force_place("chicken_coop", COOP_CELL)
+	BuildingManager.force_place("sheep_pen", PEN_CELL)
+	BuildingManager.force_place("cow_barn", Vector2i(22, 20))
+	BuildingManager.force_place("pig_pen", Vector2i(14, 20))
 
 
 func _check(name: String, cond: bool, extra: String = "") -> void:
@@ -196,3 +209,77 @@ func _test_serialize_roundtrip() -> void:
 	_check("存档恢复在途订单", LivestockTradeService.in_transit_orders().size() == 1)
 	_check("存档恢复到货时间", LivestockTradeService.minutes_left(
 		String((LivestockTradeService.in_transit_orders()[0] as Dictionary).get("id", ""))) == 60)
+
+func _test_fleet_basics() -> void:
+	_fresh_all()
+	_check("默认两辆车", LivestockTradeService.fleet_snapshot().size() == 2,
+		str(LivestockTradeService.fleet_snapshot().size()))
+	_check("初始两辆空闲", LivestockTradeService.idle_vehicle_count() == 2)
+	var r := LivestockTradeService.order("sheep", 2)
+	_check("两羊 4 载重用手推车", String(r.get("order", {}).get("vehicle_id", "")) == "handcart",
+		String(r.get("order", {}).get("vehicle_id", "")))
+	_check("下单后一辆在途", LivestockTradeService.idle_vehicle_count() == 1)
+	var busy := 0
+	for raw in LivestockTradeService.fleet_snapshot():
+		var v: Dictionary = raw
+		if bool(v.get("busy", false)):
+			busy += 1
+	_check("车队快照标记在途", busy == 1, str(busy))
+
+
+func _test_no_vehicle() -> void:
+	_fresh_all()
+	LivestockTradeService.stock["sheep"] = 4
+	LivestockTradeService.stock["cow"] = 4
+	LivestockTradeService.order("sheep", 2)   # 手推车
+	LivestockTradeService.order("cow", 1)     # 板车
+	_check("两辆车都占满", LivestockTradeService.idle_vehicle_count() == 0)
+	var q := LivestockTradeService.quote("chicken", 1)
+	_check("没车时拒绝下单", not bool(q.get("ok", false)) and String(q.get("reason", "")) == "no_vehicle",
+		String(q.get("reason", "")))
+	_check("车队忙有单独文案", LivestockTradeService._pick_vehicle(1).is_empty())
+
+
+func _test_vehicle_too_small() -> void:
+	_fresh_all()
+	LivestockTradeService.stock["sheep"] = 6
+	# 3 只羊 = 6 载重，超过手推车 4；板车 10 能装
+	var q := LivestockTradeService.quote("sheep", 3)
+	_check("3 只羊要板车", bool(q.get("ok", false)), String(q.get("reason", "")))
+	var ro := LivestockTradeService.order("sheep", 3)
+	_check("3 只羊排到板车", String(ro.get("order", {}).get("vehicle_id", "")) == "wagon",
+		String(ro.get("order", {}).get("vehicle_id", "")))
+	_check("单笔超过 10 载重没有车能拉", LivestockTradeService._pick_vehicle(11).is_empty())
+
+
+func _test_cancel_frees_vehicle() -> void:
+	_fresh_all()
+	var r := LivestockTradeService.order("sheep", 2)
+	var oid := String(r.get("order", {}).get("id", ""))
+	_check("取消前占车", LivestockTradeService.idle_vehicle_count() == 1)
+	LivestockTradeService.cancel(oid)
+	_check("取消后车释放", LivestockTradeService.idle_vehicle_count() == 2,
+		str(LivestockTradeService.idle_vehicle_count()))
+
+
+func _test_redispatch() -> void:
+	_fresh_all()
+	LivestockTradeService.order("sheep", 2)
+	BuildingManager.remove_building("sheep_pen")
+	TimeManager.advance_minutes(61)
+	var failed_id := ""
+	for raw in LivestockTradeService.orders:
+		var o: Dictionary = raw
+		if String(o.get("status", "")) == "failed":
+			failed_id = String(o.get("id", ""))
+	_check("先制造一单失败", failed_id != "", failed_id)
+	var bad := LivestockTradeService.redispatch(failed_id)
+	_check("畜舍没了不给重派", not bool(bad.get("ok", false))
+		and String(bad.get("reason", "")) == "housing_missing", String(bad.get("reason", "")))
+	BuildingManager.force_place("sheep_pen", PEN_CELL)
+	var ok := LivestockTradeService.redispatch(failed_id)
+	_check("补好畜舍后重派成功", bool(ok.get("ok", false)), String(ok.get("reason", "")))
+	_check("重派不再扣钱（失败已退全款）", EconomyManager.money == 5000, str(EconomyManager.money))
+	_check("重派重新计入在途", LivestockTradeService.in_transit_orders().size() == 1)
+	TimeManager.advance_minutes(61)
+	_check("重派后到货", AnimalManager.animals.size() == 2, str(AnimalManager.animals.size()))

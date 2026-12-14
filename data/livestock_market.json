@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "note": "P4 牲畜市场与运输：供应商每日补货、下单即扣款、在途订单占容量、到货才落地。价格沿用 animals.json 的 buy_price。",
+  "note": "P4 牲畜市场与运输：供应商每日补货、下单即扣款、在途订单占容量、到货才落地；车队限制同时运输单数与单笔运量。价格沿用 animals.json 的 buy_price。",
   "cancel_refund_ratio": 0.9,
   "suppliers": [
     {
@@ -30,6 +30,20 @@
       "daily_stock": 1,
       "delivery_minutes": 90,
       "note": "奶牛一天只发一头，路上慢。"
+    }
+  ],
+  "vehicles": [
+    {
+      "id": "handcart",
+      "name": "手推车",
+      "capacity_cp": 4,
+      "note": "一次只能拉一只羊或四只鸡。"
+    },
+    {
+      "id": "wagon",
+      "name": "板车",
+      "capacity_cp": 10,
+      "note": "羊猪都能拉，牛也勉强。"
     }
   ]
 }

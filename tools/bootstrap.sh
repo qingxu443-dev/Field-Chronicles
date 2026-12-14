@@ -83,6 +83,7 @@ if [ "$RUN_TESTS" = 1 ]; then
   "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_livestock_care.tscn
   "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_p3c_systems.tscn
   "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_livestock_market.tscn
+  "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_slaughter.tscn
   "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_d6_integration.tscn
   "$GODOT_BIN" --headless --path "$ROOT" res://tests/ui_smoke.tscn
   if [ "$SKIP_ART" = 1 ]; then

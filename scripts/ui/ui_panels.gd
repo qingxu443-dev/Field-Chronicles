@@ -23,7 +23,7 @@ var mill_instance_id: String = ""       # 当前打开的磨坊设施实例
 const WATER_DEF_IDS := ["water_pump", "water_tank", "water_sprinkler", "water_pipe", "water_valve", "windmill", "water_wheel"]
 const AUTOMATION_DEF_IDS := ["seed_drill", "harvester", "auto_care_station"]
 const COMPOST_DEF_IDS := ["compost_bin"]
-const PROCESSING_DEF_IDS := ["mill", "jam_workshop", "dryer"]
+const PROCESSING_DEF_IDS := ["mill", "jam_workshop", "dryer", "slaughterhouse"]
 const MARKET_CATEGORY_NAMES := {
 	"produce": "农产品", "seed": "种子", "crafted": "加工品", "tools": "工具",
 	"furniture": "家具", "special": "其他",
@@ -63,6 +63,8 @@ func setup(host_ref: CanvasLayer) -> void:
 		AnimalManager.animals_changed.connect(_on_animals_changed)
 	if not LivestockTradeService.orders_changed.is_connected(_on_livestock_orders_changed):
 		LivestockTradeService.orders_changed.connect(_on_livestock_orders_changed)
+	if not SlaughterService.queue_changed.is_connected(_on_slaughter_changed):
+		SlaughterService.queue_changed.connect(_on_slaughter_changed)
 
 
 func _on_viewport_resized() -> void:
@@ -110,6 +112,11 @@ func _on_kitchen_changed() -> void:
 
 func _on_animals_changed() -> void:
 	if visible and mode == "animals":
+		call_deferred("_rebuild")
+
+
+func _on_slaughter_changed() -> void:
+	if visible and mode == "slaughter":
 		call_deferred("_rebuild")
 
 
@@ -250,6 +257,7 @@ func _build() -> void:
 		"breeding": _build_breeding()
 		"animals": _build_animals()
 		"livestock_market": _build_livestock_market()
+		"slaughter": _build_slaughter()
 		"explore": _build_explore()
 		"daily_report": _build_daily_report()
 		"research": _build_research()
@@ -1309,6 +1317,73 @@ func _build_explore() -> void:
 	v.add_child(_hint("提示：采集点走到旁边按 E；区域不切场景，地图边缘就是外面的世界。"))
 
 
+func _build_slaughter() -> void:
+	var st := SlaughterService.status()
+	title.text = "屠宰场 · 待宰 %d 头" % int(st.get("queue", 0))
+	body.add_child(_hint("送宰的羊和猪会排队进屠宰场，每 60 分钟处理一次，一天最多处理 %d 载重（羊 2、猪 3）。一头羊出 6 份羊肉 + 1 张生皮 + 2 根骨头，一头猪出 8 份猪肉 + 1 张生皮 + 3 根骨头；每头扣人工费（羊 12 / 猪 15）。肉放久会坏，早点卖或下锅。" % int(st.get("daily_limit_cp", 12))))
+	if not bool(st.get("building", false)):
+		body.add_child(_hint("还没建小型屠宰场。到设施面板「加工设施」里建一座（木板 6 / 木料 10 / 石料 6）。"))
+		return
+	body.add_child(_hint("今日已处理 %d/%d 载重 · 累计处理 %d 头" % [
+		int(st.get("processed_cp", 0)), int(st.get("daily_limit_cp", 12)),
+		int(st.get("total_processed", 0))]))
+	var reason := String(st.get("reason", ""))
+	if reason != "":
+		body.add_child(_hint("最近一次：%s" % reason))
+	var v := _make_scroll()
+	v.add_child(_section("待宰队列"))
+	var q := SlaughterService.queue_view()
+	if q.is_empty():
+		v.add_child(_hint("队列是空的。到畜栏面板点某只羊/猪的「送宰」就会排进来。"))
+	for raw in q:
+		var row: Dictionary = raw
+		var line := _label("%s · %s · %d 载重 · 出 %s ×%d" % [
+			String(row.get("name", "")), String(row.get("animal_name", "")),
+			int(row.get("weight", 1)), InventoryManager.item_name(String(row.get("meat", ""))),
+			int(row.get("meat_count", 0))], 15)
+		v.add_child(line)
+	var bar := HBoxContainer.new()
+	bar.add_theme_constant_override("separation", 8)
+	v.add_child(bar)
+	var run_btn := _btn("处理 1 批")
+	run_btn.disabled = q.is_empty() or int(st.get("remaining_cp", 0)) <= 0
+	run_btn.pressed.connect(func(): _on_slaughter_run())
+	bar.add_child(run_btn)
+	v.add_child(_hint("自动处理：屠宰场每 60 分钟自己跑一次，关着面板也会继续。仓库放不下或没钱付人工费时会停下等你。"))
+	v.add_child(_section("仓库里的肉"))
+	for iid in ["mutton", "pork", "hide", "bone"]:
+		var n := InventoryManager.count_in("warehouse", iid)
+		if n <= 0:
+			continue
+		var state := InventoryManager.item_state("warehouse", iid)
+		var hours := InventoryManager.hours_left_in("warehouse", iid)
+		v.add_child(_label("%s ×%d · %s（还剩 %.0f 小时）" % [
+			InventoryManager.item_name(iid), n, _fresh_text(state), hours], 15))
+
+
+func _fresh_text(state: String) -> String:
+	match state:
+		"fresh": return "新鲜"
+		"aging": return "开始走味"
+		"stale": return "不太新鲜"
+		"spoiled": return "坏了"
+	return state
+
+
+func _on_slaughter_run() -> void:
+	var inst: FacilityInstance = null
+	for candidate in BuildingManager.instances:
+		if candidate is FacilityInstance and candidate.definition_id == "slaughterhouse":
+			inst = candidate
+			break
+	if inst == null:
+		GameManager.notify("没有屠宰场")
+		return
+	var st := SlaughterService.run_once(inst)
+	GameManager.notify("屠宰场：%s" % String(st.get("reason", "")))
+	_rebuild()
+
+
 func _build_livestock_market() -> void:
 	title.text = "牲畜市场 · 运输中 %d 单" % LivestockTradeService.in_transit_orders().size()
 	body.add_child(_hint("市场下单即扣款，供应商按路程送到畜舍：鸡 30 分钟、羊和猪 60 分钟、奶牛 90 分钟。在途订单会先占住畜舍和地块的位置，所以连着下单也不会把圈舍挤爆。送到时畜舍满了会原价退回；中途取消退 90%%。每天清晨补货。资金：%s。" % EconomyManager.format_money()))
@@ -1346,6 +1421,19 @@ func _build_livestock_market() -> void:
 		b3.pressed.connect(func(): _on_order_livestock(sid, 3))
 		row.add_child(b3)
 		v.add_child(row)
+	v.add_child(_section("车队"))
+	var fleet := LivestockTradeService.fleet_snapshot()
+	var idle_n := 0
+	for raw_v2 in fleet:
+		var vv: Dictionary = raw_v2
+		if not bool(vv.get("busy", false)):
+			idle_n += 1
+	var ftext := ""
+	for raw_v3 in fleet:
+		var v3: Dictionary = raw_v3
+		ftext += "%s（%d 载重，%s）  " % [String(v3.get("name", "")), int(v3.get("capacity_cp", 0)),
+			"在途 " + String(v3.get("order_id", "")) if bool(v3.get("busy", false)) else "空闲"]
+	v.add_child(_hint(ftext + "空闲 %d/%d 辆。每单占一辆车，重货要用板车。" % [idle_n, fleet.size()]))
 	v.add_child(_section("在途订单"))
 	var pending := LivestockTradeService.in_transit_orders()
 	if pending.is_empty():
@@ -1358,8 +1446,9 @@ func _build_livestock_market() -> void:
 		var oname := _label("%s ×%d" % [String(AnimalManager.get_def(String(o.get("species", ""))).get("name", "")), int(o.get("count", 0))], 15)
 		oname.custom_minimum_size = Vector2(96, 0)
 		orow.add_child(oname)
-		var oinfo := _label("%s · 还剩 %d 分钟 · %d 金" % [
-			String(o.get("supplier", "")), LivestockTradeService.minutes_left(oid), int(o.get("cost", 0))], 14)
+		var oinfo := _label("%s · %s · 还剩 %d 分钟 · %d 金" % [
+			String(o.get("supplier", "")), String(o.get("vehicle_name", "车")),
+			LivestockTradeService.minutes_left(oid), int(o.get("cost", 0))], 14)
 		oinfo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		orow.add_child(oinfo)
 		var cb := _btn("取消")
@@ -1376,11 +1465,22 @@ func _build_livestock_market() -> void:
 		v.add_child(_section("最近订单"))
 		for i in range(maxi(0, done.size() - 5), done.size()):
 			var o3: Dictionary = done[i]
-			v.add_child(_hint("%s ×%d · %s%s" % [
+			var drow := HBoxContainer.new()
+			drow.add_theme_constant_override("separation", 8)
+			var dtext := _label("%s ×%d · %s%s" % [
 				String(AnimalManager.get_def(String(o3.get("species", ""))).get("name", "")),
 				int(o3.get("count", 0)),
 				_trade_status_text(String(o3.get("status", ""))),
-				("（退 %d 金）" % int(o3.get("refund", 0))) if int(o3.get("refund", 0)) > 0 else ""]))
+				("（退 %d 金）" % int(o3.get("refund", 0))) if int(o3.get("refund", 0)) > 0 else ""], 14)
+			dtext.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			drow.add_child(dtext)
+			var st3 := String(o3.get("status", ""))
+			if st3 == LivestockTradeService.STATE_FAILED or st3 == LivestockTradeService.STATE_PARTIAL:
+				var ord_id := String(o3.get("id", ""))
+				var rb := _btn("重派")
+				rb.pressed.connect(func(): _on_redispatch_livestock(ord_id))
+				drow.add_child(rb)
+			v.add_child(drow)
 
 
 func _trade_status_text(status: String) -> String:
@@ -1400,6 +1500,8 @@ func _trade_short(code: String) -> String:
 		"parcel_full": return "地块满"
 		"land_not_owned": return "地块未买"
 		"no_money": return "钱不够"
+		"no_vehicle": return "车队忙"
+		"vehicle_too_small": return "车太小"
 	return _trade_reason(code)
 
 
@@ -1407,6 +1509,9 @@ func _trade_reason(code: String) -> String:
 	match code:
 		"stock_short": return "今日供应商的份额卖完了，明天清晨补货"
 		"no_supplier": return "这家不供这个品种"
+		"no_vehicle": return "车队都在跑，等一趟回来或先取消一单"
+		"vehicle_too_small": return "这单太重，现有车拉不动；拆成两单或换板车"
+		"not_redispatchable": return "这单不在可重派状态"
 		"unknown_species": return "没有这个品种"
 	return _animal_reason(code)
 
@@ -1415,6 +1520,13 @@ func _on_order_livestock(sid: String, count: int) -> void:
 	var r := LivestockTradeService.order(sid, count)
 	if not bool(r.get("ok", false)):
 		GameManager.notify("下不了单：%s" % _trade_reason(String(r.get("reason", ""))))
+	_rebuild()
+
+
+func _on_redispatch_livestock(order_id: String) -> void:
+	var r := LivestockTradeService.redispatch(order_id)
+	if not bool(r.get("ok", false)):
+		GameManager.notify("重派失败：%s" % _trade_reason(String(r.get("reason", ""))))
 	_rebuild()
 
 
@@ -1427,7 +1539,13 @@ func _on_cancel_livestock(order_id: String) -> void:
 
 func _build_animals() -> void:
 	title.text = "畜栏 · %d/%d 只" % [AnimalManager.animals.size(), AnimalManager.max_animals]
-	body.add_child(_hint("每天喂一次、饮一次水，次日收取蛋/奶，羊每三天剪毛。缺水、太脏或饿一天都会掉精神；精神低于 30 停产。购买、饲料与饮水都从家庭资金直接结算。"))
+	body.add_child(_hint("每天喂一次、饮一次水，次日收取蛋/奶，羊每三天剪毛。缺水、太脏或饿一天都会掉精神；精神低于 30 停产。购买、饲料与饮水都从家庭资金直接结算。羊和猪可以「送宰」，肉与皮骨进仓库。"))
+	var top_bar := HBoxContainer.new()
+	top_bar.add_theme_constant_override("separation", 8)
+	body.add_child(top_bar)
+	var sl_btn := _btn("屠宰场 · 待宰 %d" % SlaughterService.queue.size())
+	sl_btn.pressed.connect(func(): open("slaughter"))
+	top_bar.add_child(sl_btn)
 	var housed := AnimalManager.housing_status("chicken")
 	var barn := AnimalManager.housing_status("cow")
 	var sheep := AnimalManager.housing_status("sheep")
@@ -1567,9 +1685,29 @@ func _build_animals() -> void:
 		var sell_btn := _btn("出售")
 		sell_btn.pressed.connect(func(): _on_sell_animal(String(a.get("id", ""))))
 		row.add_child(sell_btn)
+		if SlaughterService.can_slaughter(String(a.get("species", ""))):
+			var sp_btn := _btn("送宰")
+			sp_btn.tooltip_text = "送进屠宰场待宰队列"
+			sp_btn.pressed.connect(func(): _on_slaughter_animal(String(a.get("id", ""))))
+			row.add_child(sp_btn)
 		v.add_child(row)
 		v.add_child(_hint("　%s" % String(sp.get("bio", ""))))
 	v.add_child(_hint("提示：动物在每天清晨结算产出；前一天喂过、饮过，且清洁不低于 30 才会产。"))
+
+
+func _on_slaughter_animal(animal_id: String) -> void:
+	var r := SlaughterService.enqueue(animal_id)
+	if not bool(r.get("ok", false)):
+		var why := String(r.get("reason", ""))
+		var text_map := {
+			"no_slaughterhouse": "还没建屠宰场，先到设施面板建一座",
+			"queue_full": "待宰队列满了，等它消化一批",
+			"pending_uncollected": "这只还有产物没收，先收干净",
+			"species_unsupported": "这个物种不进屠宰线",
+		}
+		var text := String(text_map.get(why, _animal_reason(why)))
+		GameManager.notify("送不了宰：%s" % text)
+	_rebuild()
 
 
 func _on_buy_animal(sid: String) -> void:

@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "note": "P5 屠宰线：待宰队列按畜群载重计日上限，处理完把肉与副产品放仓库。肉带保鲜批次，放久了会坏。",
+  "daily_limit_cp": 12,
+  "queue_cap": 24,
+  "species": [
+    {
+      "species": "sheep",
+      "name": "绵羊",
+      "minutes": 90,
+      "meat": "mutton",
+      "meat_count": 6,
+      "byproducts": [
+        {"item": "hide", "count": 1},
+        {"item": "bone", "count": 2}
+      ],
+      "cost": 12,
+      "note": "一只羊出六份羊肉、一张生皮、两根骨头。"
+    },
+    {
+      "species": "pig",
+      "name": "肉猪",
+      "minutes": 90,
+      "meat": "pork",
+      "meat_count": 8,
+      "byproducts": [
+        {"item": "hide", "count": 1},
+        {"item": "bone", "count": 3}
+      ],
+      "cost": 15,
+      "note": "猪更大，肉多两成，骨头也多。"
+    }
+  ]
+}

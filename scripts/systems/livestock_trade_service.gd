@@ -23,6 +23,7 @@ const STATE_CANCELLED := "cancelled"
 var suppliers: Dictionary = {}       # species -> {supplier, daily_stock, delivery_minutes, note}
 var species_order: Array = []
 var stock: Dictionary = {}           # species -> 今日剩余
+var vehicles: Array = []             # [{id,name,capacity_cp,order_id}] order_id 空 = 空闲
 var orders: Array = []
 var next_order_id := 1
 var cancel_refund_ratio := 0.9
@@ -39,6 +40,7 @@ func _ready() -> void:
 func _load_defs() -> void:
 	suppliers.clear()
 	species_order.clear()
+	vehicles.clear()
 	var txt := FileAccess.get_file_as_string(DATA_PATH)
 	var parsed: Variant = JSON.parse_string(txt)
 	if typeof(parsed) != TYPE_DICTIONARY:
@@ -61,6 +63,18 @@ func _load_defs() -> void:
 		species_order.append(sid)
 		if not stock.has(sid):
 			stock[sid] = int(suppliers[sid].get("daily_stock", 0))
+	for raw_v in data.get("vehicles", []):
+		var v: Dictionary = raw_v
+		var vid := String(v.get("id", ""))
+		if vid == "":
+			continue
+		vehicles.append({
+			"id": vid,
+			"name": String(v.get("name", vid)),
+			"capacity_cp": maxi(1, int(v.get("capacity_cp", 4))),
+			"note": String(v.get("note", "")),
+			"order_id": "",
+		})
 	_loaded = true
 
 
@@ -75,6 +89,8 @@ func _connect_time() -> void:
 func reset_new_game() -> void:
 	stock.clear()
 	orders.clear()
+	for v in vehicles:
+		(v as Dictionary)["order_id"] = ""
 	next_order_id = 1
 	for sid in species_order:
 		stock[sid] = int((suppliers.get(sid, {}) as Dictionary).get("daily_stock", 0))
@@ -103,6 +119,41 @@ func price_of(species_id: String) -> int:
 
 func delivery_minutes_of(species_id: String) -> int:
 	return int(_supplier(species_id).get("delivery_minutes", 45))
+
+
+## 车队快照，UI 用。
+func fleet_snapshot() -> Array:
+	var out: Array = []
+	for raw in vehicles:
+		var v: Dictionary = raw
+		out.append({
+			"id": String(v.get("id", "")),
+			"name": String(v.get("name", "")),
+			"capacity_cp": int(v.get("capacity_cp", 0)),
+			"order_id": String(v.get("order_id", "")),
+			"busy": String(v.get("order_id", "")) != "",
+		})
+	return out
+
+
+## 找一台能装下 need_cp 的空闲车；没有就返回空字典。
+func _pick_vehicle(need_cp: int) -> Dictionary:
+	for raw in vehicles:
+		var v: Dictionary = raw
+		if String(v.get("order_id", "")) != "":
+			continue
+		if int(v.get("capacity_cp", 0)) < need_cp:
+			continue
+		return v
+	return {}
+
+
+func idle_vehicle_count() -> int:
+	var n := 0
+	for raw in vehicles:
+		if String((raw as Dictionary).get("order_id", "")) == "":
+			n += 1
+	return n
 
 
 ## 某地块被在途订单占住的载畜量（按 capacity_weight 折算）。
@@ -174,6 +225,15 @@ func quote(species_id: String, count: int = 1, parcel_id: String = "") -> Dictio
 		return {"ok": false, "reason": "housing_full", "housing": housing, "parcel_id": target,
 			"count": have, "capacity": cap, "reserved": pending_species_in(target, species_id)}
 
+	var need_cp := weight * count
+	if _pick_vehicle(need_cp).is_empty():
+		var biggest := 0
+		for raw_v2 in vehicles:
+			biggest = maxi(biggest, int((raw_v2 as Dictionary).get("capacity_cp", 0)))
+		if biggest < need_cp:
+			return {"ok": false, "reason": "vehicle_too_small", "need_cp": need_cp, "capacity_cp": biggest}
+		return {"ok": false, "reason": "no_vehicle", "need_cp": need_cp, "idle": idle_vehicle_count()}
+
 	var unit := price_of(species_id)
 	var total := unit * count
 	if is_instance_valid(EconomyManager) and not EconomyManager.can_afford(total):
@@ -201,7 +261,12 @@ func order(species_id: String, count: int = 1, parcel_id: String = "", request_i
 	if not bool(q.get("ok", false)):
 		return q
 	var cost := int(q.get("cost", 0))
-	var label := "买%s ×%d" % [String(AnimalManager.get_def(species_id).get("name", species_id)), count]
+	var sp_def := AnimalManager.get_def(species_id)
+	var need_cp := maxi(1, int(sp_def.get("capacity_weight", 1))) * count
+	var vehicle := _pick_vehicle(need_cp)
+	if vehicle.is_empty():
+		return {"ok": false, "reason": "no_vehicle"}
+	var label := "买%s ×%d" % [String(sp_def.get("name", species_id)), count]
 	if not EconomyManager.spend(cost, label, request_id):
 		return {"ok": false, "reason": "no_money", "cost": cost}
 	stock[species_id] = maxi(0, stock_of(species_id) - count)
@@ -217,7 +282,10 @@ func order(species_id: String, count: int = 1, parcel_id: String = "", request_i
 		"arrive_at": int(q.get("arrive_at", 0)),
 		"status": STATE_IN_TRANSIT,
 		"reason": "",
+		"vehicle_id": String(vehicle.get("id", "")),
+		"vehicle_name": String(vehicle.get("name", "")),
 	}
+	vehicle["order_id"] = String(o.get("id", ""))
 	next_order_id += 1
 	orders.append(o)
 	orders_changed.emit()
@@ -239,11 +307,53 @@ func cancel(order_id: String, request_id: String = "") -> Dictionary:
 	o["refund"] = refund
 	var sid := String(o.get("species", ""))
 	stock[sid] = stock_of(sid) + int(o.get("count", 0))
+	_release_vehicle(String(o.get("id", "")))
 	if refund > 0:
 		EconomyManager.earn(refund, "取消运输退款", request_id)
 	orders_changed.emit()
 	GameManager.notify("订单已取消，退回 %d 金（扣运费）" % refund)
 	return {"ok": true, "refund": refund, "order": o.duplicate(true)}
+
+
+func _release_vehicle(order_id: String) -> void:
+	if order_id == "":
+		return
+	for raw in vehicles:
+		var v: Dictionary = raw
+		if String(v.get("order_id", "")) == order_id:
+			v["order_id"] = ""
+
+
+## 重派失败/部分送达的订单：不重复收费，重新占车、重新计时。
+func redispatch(order_id: String) -> Dictionary:
+	var o := _find_order(order_id)
+	if o.is_empty():
+		return {"ok": false, "reason": "unknown_order"}
+	var st := String(o.get("status", ""))
+	if st != STATE_FAILED and st != STATE_PARTIAL:
+		return {"ok": false, "reason": "not_redispatchable"}
+	var count := int(o.get("count", 0))
+	var sp := AnimalManager.get_def(String(o.get("species", "")))
+	var need_cp := maxi(1, int(sp.get("capacity_weight", 1))) * count
+	var vehicle := _pick_vehicle(need_cp)
+	if vehicle.is_empty():
+		return {"ok": false, "reason": "no_vehicle"}
+	# 到货校验交给 _deliver，重派前先确认畜舍还在，否则白跑一趟
+	var parcel := String(o.get("parcel_id", "parcel_home"))
+	var housing := AnimalManager.housing_status(String(o.get("species", "")), parcel)
+	if not bool(housing.get("built", false)):
+		return {"ok": false, "reason": "housing_missing"}
+	o["status"] = STATE_IN_TRANSIT
+	o["reason"] = ""
+	o["refund"] = 0
+	o["arrive_at"] = TimeManager.get_world_minutes_total() + delivery_minutes_of(String(o.get("species", "")))
+	o["vehicle_id"] = String(vehicle.get("id", ""))
+	o["vehicle_name"] = String(vehicle.get("name", ""))
+	vehicle["order_id"] = order_id
+	orders_changed.emit()
+	GameManager.notify("%s 重新出发，%d 分钟后送到" % [String(o.get("vehicle_name", "车")),
+		delivery_minutes_of(String(o.get("species", "")))])
+	return {"ok": true, "order": o.duplicate(true)}
 
 
 func _find_order(order_id: String) -> Dictionary:
@@ -294,6 +404,7 @@ func _deliver(o: Dictionary) -> void:
 			fail_reason = String(r.get("reason", ""))
 			break
 		got += 1
+	_release_vehicle(String(o.get("id", "")))
 	var name := String(AnimalManager.get_def(sid).get("name", sid))
 	if got >= want:
 		o["status"] = STATE_DELIVERED
@@ -327,10 +438,11 @@ func _on_day_started(_day_index: int) -> void:
 
 func serialize() -> Dictionary:
 	return {
-		"version": 1,
+		"version": 2,
 		"next_id": next_order_id,
 		"stock": stock.duplicate(true),
 		"orders": orders.duplicate(true),
+		"vehicles": vehicles.duplicate(true),
 	}
 
 
@@ -348,3 +460,26 @@ func deserialize(d: Dictionary) -> void:
 	for raw in d.get("orders", []):
 		var o: Dictionary = raw
 		orders.append(o.duplicate(true))
+	# 老档没有 vehicles：保留默认车队，并按在途订单回填占用
+	var raw_v: Variant = d.get("vehicles", [])
+	if raw_v is Array and not (raw_v as Array).is_empty():
+		vehicles.clear()
+		for raw_vv in raw_v:
+			vehicles.append((raw_vv as Dictionary).duplicate(true))
+	_sync_vehicle_occupancy()
+
+
+## 读档后按在途订单回填车辆占用，避免存档里车辆表与订单表打架。
+func _sync_vehicle_occupancy() -> void:
+	for v in vehicles:
+		(v as Dictionary)["order_id"] = ""
+	for raw in orders:
+		var o: Dictionary = raw
+		if String(o.get("status", "")) != STATE_IN_TRANSIT:
+			continue
+		var vid := String(o.get("vehicle_id", ""))
+		for v2 in vehicles:
+			var vv: Dictionary = v2
+			if String(vv.get("id", "")) == vid and String(vv.get("order_id", "")) == "":
+				vv["order_id"] = String(o.get("id", ""))
+				break

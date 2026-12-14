@@ -496,6 +496,61 @@
       "license_ref": "project-generated",
       "status": "approved",
       "note": "P3c 水轮 64×64：木轮 + 支架 + 水花，替换原水轮占位图。"
+    },
+    {
+      "asset_id": "art.building.slaughterhouse",
+      "path": "res://art/building_slaughterhouse.png",
+      "kind": "texture",
+      "source_package": "project pixel art",
+      "author": "Field Chronicles Dev",
+      "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
+      "license_ref": "project-generated",
+      "status": "approved",
+      "note": "P5 小型屠宰场 96×96：灰泥木架墙 + 红瓦屋顶 + 门口挂肉与招牌，和民居同一套屋形。"
+    },
+    {
+      "asset_id": "art.item.hide",
+      "path": "res://art/item_icons.png",
+      "kind": "texture",
+      "source_package": "project pixel art",
+      "author": "Field Chronicles Dev",
+      "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
+      "license_ref": "project-generated",
+      "status": "approved",
+      "note": "P5 生皮图标（图集格 6,3）"
+    },
+    {
+      "asset_id": "art.item.bone",
+      "path": "res://art/item_icons.png",
+      "kind": "texture",
+      "source_package": "project pixel art",
+      "author": "Field Chronicles Dev",
+      "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
+      "license_ref": "project-generated",
+      "status": "approved",
+      "note": "P5 骨头图标（图集格 7,3）"
+    },
+    {
+      "asset_id": "art.item.food_mutton_stew",
+      "path": "res://art/item_icons.png",
+      "kind": "texture",
+      "source_package": "project pixel art",
+      "author": "Field Chronicles Dev",
+      "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
+      "license_ref": "project-generated",
+      "status": "approved",
+      "note": "P5 炖羊肉图标（图集格 4,4）"
+    },
+    {
+      "asset_id": "art.item.food_pork_stirfry",
+      "path": "res://art/item_icons.png",
+      "kind": "texture",
+      "source_package": "project pixel art",
+      "author": "Field Chronicles Dev",
+      "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
+      "license_ref": "project-generated",
+      "status": "approved",
+      "note": "P5 小炒肉图标（图集格 5,4）"
     }
   ],
   "packages": [

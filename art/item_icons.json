@@ -1,4 +1,12 @@
 {
+  "bone": [
+    224,
+    96
+  ],
+  "bran": [
+    64,
+    192
+  ],
   "bread": [
     32,
     96
@@ -6,6 +14,14 @@
   "coin": [
     96,
     128
+  ],
+  "compost": [
+    64,
+    160
+  ],
+  "cornmeal": [
+    96,
+    160
   ],
   "crate": [
     224,
@@ -35,6 +51,10 @@
     160,
     0
   ],
+  "crop_soybean": [
+    0,
+    160
+  ],
   "crop_strawberry": [
     128,
     0
@@ -55,9 +75,45 @@
     0,
     0
   ],
+  "dried_strawberry": [
+    192,
+    160
+  ],
+  "dried_tomato": [
+    224,
+    160
+  ],
+  "egg": [
+    128,
+    96
+  ],
+  "feed_grain": [
+    96,
+    96
+  ],
+  "feed_mix": [
+    0,
+    128
+  ],
   "flour": [
     0,
     96
+  ],
+  "food_mutton_stew": [
+    128,
+    128
+  ],
+  "food_pork_stirfry": [
+    160,
+    128
+  ],
+  "food_pumpkin_puree": [
+    160,
+    160
+  ],
+  "food_strawberry_jam": [
+    128,
+    160
   ],
   "furniture_lamp": [
     192,
@@ -67,6 +123,10 @@
     160,
     32
   ],
+  "hide": [
+    192,
+    96
+  ],
   "hoe": [
     0,
     32
@@ -75,9 +135,37 @@
     64,
     96
   ],
+  "manure": [
+    160,
+    192
+  ],
+  "milk": [
+    160,
+    96
+  ],
+  "mutton": [
+    96,
+    192
+  ],
+  "pickled_carrot": [
+    0,
+    192
+  ],
+  "pickled_tomato": [
+    32,
+    192
+  ],
   "plank": [
     64,
     128
+  ],
+  "pork": [
+    128,
+    192
+  ],
+  "salt": [
+    64,
+    160
   ],
   "seed_bag": [
     192,
@@ -106,6 +194,10 @@
   "seed_pumpkin": [
     192,
     64
+  ],
+  "seed_soybean": [
+    32,
+    160
   ],
   "seed_strawberry": [
     160,
@@ -143,66 +235,6 @@
     32,
     32
   ],
-  "crop_soybean": [
-    0,
-    160
-  ],
-  "seed_soybean": [
-    32,
-    160
-  ],
-  "compost": [
-    64,
-    160
-  ],
-  "cornmeal": [
-    96,
-    160
-  ],
-  "food_strawberry_jam": [
-    128,
-    160
-  ],
-  "food_pumpkin_puree": [
-    160,
-    160
-  ],
-  "dried_strawberry": [
-    192,
-    160
-  ],
-  "dried_tomato": [
-    224,
-    160
-  ],
-  "feed_grain": [
-    96,
-    96
-  ],
-  "egg": [
-    128,
-    96
-  ],
-  "milk": [
-    160,
-    96
-  ],
-  "pickled_carrot": [
-    0,
-    192
-  ],
-  "pickled_tomato": [
-    32,
-    192
-  ],
-  "bran": [
-    64,
-    192
-  ],
-  "wild_mushroom": [
-    96,
-    192
-  ],
   "wild_berries": [
     128,
     192
@@ -211,28 +243,12 @@
     160,
     192
   ],
-  "salt": [
-    64,
-    160
+  "wild_mushroom": [
+    96,
+    192
   ],
   "wool": [
     64,
     192
-  ],
-  "mutton": [
-    96,
-    192
-  ],
-  "pork": [
-    128,
-    192
-  ],
-  "manure": [
-    160,
-    192
-  ],
-  "feed_mix": [
-    0,
-    128
   ]
 }
