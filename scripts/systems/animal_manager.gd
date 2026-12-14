@@ -323,6 +323,61 @@ func collect_group(group_id: String) -> Dictionary:
 		"reason": reason if total == 0 and reason != "" else "nothing_to_collect"}
 
 
+## 剪毛：只对 shearable 的物种（羊）有效。毛长齐（pending>0）才能剪。
+## 精神 ≥ shear_bonus_happiness 时多剪一把（蓬松加成）；剪完心情小涨。
+func shear(animal_id: String) -> Dictionary:
+	var a := _find(animal_id)
+	if a.is_empty():
+		return {"ok": false, "reason": "unknown_animal"}
+	var sp := get_def(String(a.get("species", "")))
+	if not bool(sp.get("shearable", false)):
+		return {"ok": false, "reason": "not_shearable"}
+	var pending := int(a.get("pending", 0))
+	if pending <= 0:
+		return {"ok": false, "reason": "nothing_to_shear"}
+	var bonus := 0
+	if int(a.get("happiness", 0)) >= int(sp.get("shear_bonus_happiness", 85)):
+		bonus = 1
+	var wanted := pending + bonus
+	var added := InventoryManager.add_item("wool", wanted)
+	if added <= 0:
+		return {"ok": false, "reason": "bag_full"}
+	a["pending"] = maxi(pending - added, 0)
+	a["last_shear_day"] = TimeManager.day_index
+	a["happiness"] = mini(100, int(a.get("happiness", 0)) + int(sp.get("shear_mood_bonus", 2)))
+	animals_changed.emit()
+	return {"ok": true, "item": "wool", "amount": added, "bonus": mini(bonus, added),
+		"remaining": int(a.get("pending", 0))}
+
+
+func shear_group(group_id: String) -> Dictionary:
+	var g := animal_group(group_id)
+	if g.is_empty():
+		return {"ok": false, "reason": "unknown_group"}
+	var total := 0
+	var bonus := 0
+	var sheared := 0
+	var reason := ""
+	for raw_id in (g.get("animal_ids", []) as Array).duplicate():
+		var r := shear(String(raw_id))
+		if bool(r.get("ok", false)):
+			total += int(r.get("amount", 0))
+			bonus += int(r.get("bonus", 0))
+			sheared += 1
+		elif String(r.get("reason", "")) != "nothing_to_shear" and reason == "":
+			reason = String(r.get("reason", ""))
+	if total > 0:
+		return {"ok": true, "item": "wool", "amount": total, "bonus": bonus, "sheared": sheared}
+	return {"ok": false, "reason": reason if reason != "" else "nothing_to_shear"}
+
+
+func is_shearable(animal_id: String) -> bool:
+	var a := _find(animal_id)
+	if a.is_empty():
+		return false
+	return bool(get_def(String(a.get("species", ""))).get("shearable", false))
+
+
 func drink_group(group_id: String) -> Dictionary:
 	_sync_groups()
 	var g := animal_group(group_id)
@@ -893,6 +948,8 @@ func collect(animal_id: String) -> Dictionary:
 	var a := _find(animal_id)
 	if a.is_empty():
 		return {"ok": false, "reason": "unknown_animal"}
+	if bool(get_def(String(a.get("species", ""))).get("shearable", false)):
+		return shear(animal_id)
 	var pending := int(a.get("pending", 0))
 	if pending <= 0:
 		return {"ok": false, "reason": "nothing_to_collect"}
@@ -961,6 +1018,8 @@ func status_text(animal_id: String) -> String:
 	if a.is_empty():
 		return "-"
 	if int(a.get("pending", 0)) > 0:
+		if bool(get_def(String(a.get("species", ""))).get("shearable", false)):
+			return "毛长齐，可剪"
 		return "待收取 %d" % int(a.get("pending", 0))
 	var fed := int(a.get("last_fed_day", -1)) == TimeManager.day_index
 	var watered := int(a.get("last_water_day", -1)) == TimeManager.day_index

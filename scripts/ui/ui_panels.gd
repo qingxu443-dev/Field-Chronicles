@@ -23,7 +23,7 @@ var mill_instance_id: String = ""       # 当前打开的磨坊设施实例
 const WATER_DEF_IDS := ["water_pump", "water_tank", "water_sprinkler", "water_pipe", "water_valve", "windmill", "water_wheel"]
 const AUTOMATION_DEF_IDS := ["seed_drill", "harvester", "auto_care_station"]
 const COMPOST_DEF_IDS := ["compost_bin"]
-const PROCESSING_DEF_IDS := ["mill", "jam_workshop", "dryer", "slaughterhouse", "tannery"]
+const PROCESSING_DEF_IDS := ["mill", "jam_workshop", "dryer", "slaughterhouse", "tannery", "loom"]
 const MARKET_CATEGORY_NAMES := {
 	"produce": "农产品", "seed": "种子", "crafted": "加工品", "tools": "工具",
 	"furniture": "家具", "special": "其他",
@@ -1820,9 +1820,10 @@ func _build_animals() -> void:
 		var gname := _label("%s · %d 只" % [String(g.get("name", "畜群")), int(g.get("count", 0))], 15)
 		gname.custom_minimum_size = Vector2(150, 0)
 		grow.add_child(gname)
-		var ginfo := _label("精神 %d · 水 %d · 清洁 %d · 厩肥 %d · 待收 %d · %s%s" % [
+		var g_shearable := bool(AnimalManager.get_def(String(g.get("species", ""))).get("shearable", false))
+		var ginfo := _label("精神 %d · 水 %d · 清洁 %d · 厩肥 %d · %s %d · %s%s" % [
 			int(g.get("happiness", 0)), int(g.get("water", 100)), int(g.get("cleanliness", 0)),
-			int(g.get("manure", 0)), int(g.get("pending", 0)),
+			int(g.get("manure", 0)), "羊毛" if g_shearable else "待收", int(g.get("pending", 0)),
 			_group_parcel_name(String(g.get("parcel_id", ""))),
 			" · 孕期 %d 天" % int(g.get("due_in", 0)) if bool(g.get("pregnant", false)) else ""], 14)
 		ginfo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1832,7 +1833,9 @@ func _build_animals() -> void:
 		var feed_all := _btn("全喂")
 		feed_all.pressed.connect(func(): _on_feed_group(gid))
 		grow.add_child(feed_all)
-		var collect_all := _btn("全收")
+		var group_shearable := bool(AnimalManager.get_def(String(g.get("species", ""))).get("shearable", false))
+		var collect_all := _btn("全剪" if group_shearable else "全收")
+		collect_all.tooltip_text = "给群里毛长齐的羊剪毛；精神 85 以上多剪一把" if group_shearable else "收取这群的蛋/奶"
 		collect_all.pressed.connect(func(): _on_collect_group(gid))
 		grow.add_child(collect_all)
 		var breed := _btn("配种")
@@ -1901,16 +1904,19 @@ func _build_animals() -> void:
 		var nm := _label("%s" % String(a.get("name", a.get("id", ""))), 15)
 		nm.custom_minimum_size = Vector2(110, 0)
 		row.add_child(nm)
-		var info := _label("精神 %d · %s · 待收 %d" % [
-			int(a.get("happiness", 0)), AnimalManager.status_text(String(a.get("id", ""))
-			), int(a.get("pending", 0))], 14)
+		var a_shearable := bool(sp.get("shearable", false))
+		var info := _label("精神 %d · %s · %s %d" % [
+			int(a.get("happiness", 0)), AnimalManager.status_text(String(a.get("id", ""))),
+			"羊毛" if a_shearable else "待收", int(a.get("pending", 0))], 14)
 		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		info.add_theme_color_override("font_color", Color("#6e6252"))
 		row.add_child(info)
 		var feed_btn := _btn("喂食")
 		feed_btn.pressed.connect(func(): _on_feed_animal(String(a.get("id", ""))))
 		row.add_child(feed_btn)
-		var collect_btn := _btn("收取")
+		var one_shearable := bool(sp.get("shearable", false))
+		var collect_btn := _btn("剪毛" if one_shearable else "收取")
+		collect_btn.tooltip_text = "剪下羊毛；毛没长齐时长不出" if one_shearable else "收取这只的产物"
 		collect_btn.pressed.connect(func(): _on_collect_animal(String(a.get("id", ""))))
 		row.add_child(collect_btn)
 		var sell_btn := _btn("出售")
@@ -2015,7 +2021,12 @@ func _on_make_compost() -> void:
 func _on_collect_group(gid: String) -> void:
 	var r := AnimalManager.collect_group(gid)
 	if bool(r.get("ok", false)):
-		GameManager.notify("收到 %s ×%d" % [InventoryManager.item_name(String(r.get("item", ""))), int(r.get("amount", 0))])
+		var got := int(r.get("amount", 0))
+		var extra := int(r.get("bonus", 0))
+		if extra > 0:
+			GameManager.notify("剪下 %s ×%d（精神好，多剪了 %d 把）" % [InventoryManager.item_name(String(r.get("item", ""))), got, extra])
+		else:
+			GameManager.notify("收到 %s ×%d" % [InventoryManager.item_name(String(r.get("item", ""))), got])
 	else:
 		GameManager.notify("收不了：%s" % _animal_reason(String(r.get("reason", ""))))
 	_rebuild()
@@ -2092,7 +2103,10 @@ func _on_collect_animal(aid: String) -> void:
 	var r := AnimalManager.collect(aid)
 	if bool(r.get("ok", false)):
 		var item := InventoryManager.item_name(String(r.get("item", "")))
-		GameManager.notify("收到 %s ×%d" % [item, int(r.get("amount", 0))])
+		if int(r.get("bonus", 0)) > 0:
+			GameManager.notify("剪下 %s ×%d（精神好，多剪了 %d 把）" % [item, int(r.get("amount", 0)), int(r.get("bonus", 0))])
+		else:
+			GameManager.notify("收到 %s ×%d" % [item, int(r.get("amount", 0))])
 	else:
 		GameManager.notify("收不了：%s" % _animal_reason(String(r.get("reason", ""))))
 	_rebuild()
@@ -2121,6 +2135,8 @@ func _animal_reason(code: String) -> String:
 		"feed_short": return "饲料不够"
 		"already_fed": return "今天已经喂过了"
 		"nothing_to_collect": return "现在没有可收的"
+		"nothing_to_shear": return "毛还没长齐，过两天再来剪"
+		"not_shearable": return "这只动物不产毛"
 		"bag_full": return "背包放不下"
 		"pending_uncollected": return "还有产物没收取"
 		"unknown_animal": return "找不到这只动物"
@@ -2453,6 +2469,13 @@ func _build_facility() -> void:
 	for def_id in WATER_DEF_IDS:
 		if BuildingManager.defs.has(def_id):
 			v.add_child(_facility_build_row(String(def_id)))
+	var recs := _recommended_builds()
+	if not recs.is_empty():
+		v.add_child(_section("该建什么（按仓库现有材料）"))
+		for raw_rec in recs:
+			var rec: Dictionary = raw_rec
+			v.add_child(_hint(String(rec.get("reason", ""))))
+			v.add_child(_facility_build_row(String(rec.get("def_id", ""))))
 	if not PROCESSING_DEF_IDS.is_empty():
 		v.add_child(_section("建造加工设施"))
 		for def_id in PROCESSING_DEF_IDS:
@@ -2707,6 +2730,34 @@ func _water_network_groups() -> Dictionary:
 			groups[nid] = []
 		(groups[nid] as Array).append(inst.instance_id)
 	return groups
+
+
+## 该建什么：只看事实（有没有建、仓库里有没有原料），最多推两条，避免面板变成广告牌
+func _recommended_builds() -> Array:
+	var out: Array = []
+	var has_loom := false
+	var has_tannery := false
+	var has_mill := false
+	for inst in BuildingManager.instances:
+		if not (inst is FacilityInstance):
+			continue
+		match inst.definition_id:
+			"loom": has_loom = true
+			"tannery": has_tannery = true
+			"mill": has_mill = true
+	var wool := InventoryManager.count_in("warehouse", "wool") + InventoryManager.count_in("bag", "wool")
+	var yarn := InventoryManager.count_in("warehouse", "yarn") + InventoryManager.count_in("bag", "yarn")
+	if not has_loom and (wool >= 2 or yarn >= 1):
+		out.append({"def_id": "loom", "reason": "仓库里有 %d 份羊毛、%d 团毛线。织机把羊毛纺成毛线，再织成布衣（移速 +5%%）和毛帽（冷却 -10%%）。" % [wool, yarn]})
+	var hide := InventoryManager.count_in("warehouse", "hide") + InventoryManager.count_in("bag", "hide")
+	if not has_tannery and hide >= 1:
+		out.append({"def_id": "tannery", "reason": "仓库里有 %d 张生皮。皮骨作坊鞣皮、缝皮围裙/手套/靴子，还能磨骨粉做饲料。" % hide})
+	var wheat := InventoryManager.count_in("warehouse", "crop_wheat") + InventoryManager.count_in("bag", "crop_wheat")
+	if not has_mill and wheat >= 5:
+		out.append({"def_id": "mill", "reason": "仓库里有 %d 份小麦。磨坊磨面粉，面粉能进厨房做面包和派。" % wheat})
+	if out.size() > 2:
+		out = out.slice(0, 2)
+	return out
 
 
 func _facility_build_row(def_id: String) -> Control:

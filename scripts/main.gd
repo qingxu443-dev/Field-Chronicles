@@ -108,6 +108,34 @@ func _ready() -> void:
 		animal_world.call("rebuild")
 	if _has_arg("--ui-land"):
 		hud.call("open_panel", "land")
+	if _has_arg("--shear-demo"):
+		# P6d 剪毛验收：东岸 A 建羊舍、买 3 只羊、把毛设成已长齐，开面板就能看到「剪毛」
+		EconomyManager.money = 3000
+		RegionManager.unlock("hills")
+		LandService.buy_parcel("parcel_east_a")
+		if not BuildingManager.is_placed("sheep_pen"):
+			BuildingManager.force_place("sheep_pen", Vector2i(57, 14))
+		while AnimalManager.count_of_in("sheep", "parcel_east_a") < 3:
+			if not bool(AnimalManager.buy("sheep").get("ok", false)):
+				break
+		var i := 0
+		for raw in AnimalManager.animals:
+			var a: Dictionary = raw
+			if String(a.get("species", "")) != "sheep":
+				continue
+			a["pending"] = 2 if i % 2 == 0 else 1
+			a["happiness"] = 88
+			a["last_fed_day"] = TimeManager.day_index
+			a["last_water_day"] = TimeManager.day_index
+			a["water"] = 100
+			a["cleanliness"] = 82
+			i += 1
+		player.position = WorldManager.cell_to_world(Vector2i(57, 18))
+	if _has_arg("--recommend-demo"):
+		# 建造推荐验收：仓库里有羊毛和生皮，但没建织机/皮骨作坊，设施面板应推这两条
+		EconomyManager.money = 3000
+		InventoryManager.add_to_warehouse("wool", 6)
+		InventoryManager.add_to_warehouse("hide", 2)
 	if _has_arg("--ui-animals"):
 		GameManager.hud.call("open_panel", "animals")
 	if _has_arg("--ui-livestock"):
@@ -305,7 +333,7 @@ func _ready() -> void:
 		print("[ui-report] history=", DailyReportManager.get_history().size(), " status=", DailyReportManager.processing_status())
 		hud.call("open_panel", "daily_report")
 		_ui_report_ready = true
-	if _has_arg("--shot") and (_has_arg("--land-demo") or _has_arg("--ui-land") or _has_arg("--ui-facility") or _has_arg("--ui-livestock") or _has_arg("--ui-slaughter") or _has_arg("--slaughter-demo") or _has_arg("--tannery-demo") or _has_arg("--loom-demo") or _has_arg("--ui-loom") or _has_arg("--ui-wardrobe") or _has_arg("--wardrobe-demo")):
+	if _has_arg("--shot") and (_has_arg("--land-demo") or _has_arg("--ui-land") or _has_arg("--ui-facility") or _has_arg("--ui-livestock") or _has_arg("--ui-slaughter") or _has_arg("--slaughter-demo") or _has_arg("--tannery-demo") or _has_arg("--loom-demo") or _has_arg("--ui-loom") or _has_arg("--shear-demo") or _has_arg("--recommend-demo") or _has_arg("--ui-wardrobe") or _has_arg("--wardrobe-demo")):
 		_capture_and_quit()
 
 

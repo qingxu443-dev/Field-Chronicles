@@ -99,7 +99,10 @@
       "capacity_weight": 2,
       "housing_building": "sheep_pen",
       "housing_capacity": 4,
-      "bio": "吃小麦；每三天剪一次羊毛。饿着会掉精神，停毛。",
+      "shearable": true,
+      "shear_bonus_happiness": 85,
+      "shear_mood_bonus": 2,
+      "bio": "吃小麦；每三天毛长齐，要手动剪一次羊毛。精神 85 以上剪下的毛多一把。饿着会掉精神，停毛。",
       "breeding": {
         "enabled": true,
         "mature_days": 2,
