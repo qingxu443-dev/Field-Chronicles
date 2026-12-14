@@ -1,7 +1,7 @@
 extends RefCounted
-## Daily Report Storage Draft
+## Daily Report Storage
 ## 独立版本化存档转换层；只处理日报 payload，不访问 SaveManager / Autoload。
-## 正式接入结构须等待 P1 数据契约与 SaveManager 版本冻结。
+## 已接入 SaveManager v18 日报块；版本升级时拒绝读取未来版本。
 
 const STORAGE_VERSION := 1
 const MAX_REPORTS := 5

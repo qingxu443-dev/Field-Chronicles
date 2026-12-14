@@ -1,7 +1,7 @@
 extends SceneTree
 ## DR-15：多日队列与单日报表阶段化处理的整合测试。
 
-const Scheduler = preload("res://scripts/daily_report/daily_report_scheduler_draft.gd")
+const Scheduler = preload("res://scripts/daily_report/daily_report_scheduler.gd")
 
 var passed := 0
 var failed := 0

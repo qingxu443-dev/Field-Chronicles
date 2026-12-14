@@ -1,5 +1,5 @@
 extends Control
-## Daily Report Panel Draft
+## Daily Report Panel
 ## 独立 UI 组件：只展示调用方传入的日报历史和当前订单快照。
 ## 不访问 Autoload，不修改日报历史，不负责存档或生成报告。
 
@@ -11,6 +11,7 @@ const MAX_VISIBLE_REPORTS := 5
 var _reports: Array = []
 var _current_orders: Array = []
 var _pending_count := 0
+var _last_error := ""
 var _selected_day_index: int = -1
 var _frame: PanelContainer
 var _sidebar: HBoxContainer
@@ -38,6 +39,7 @@ func set_reports(history: Array, current_orders: Array = []) -> void:
 
 func set_processing_status(status: Dictionary) -> void:
 	_pending_count = maxi(0, int(status.get("pending_count", 0)))
+	_last_error = String(status.get("last_error", ""))
 	_render_all()
 
 
@@ -158,12 +160,28 @@ func _render_all() -> void:
 	_render_detail()
 
 
+func _empty_text() -> String:
+	if _pending_count > 0 and _last_error != "":
+		return "日报生成遇到问题，正在自动重试。\n已结算的农场数据不会丢失，稍后会补出这份报告。"
+	if _pending_count > 0:
+		return "日报正在整理中，完成后会自动出现在这里。"
+	return "还没有日报。\n跨过一天后，这里会出现第一份报告。"
+
+
+func _empty_detail_text() -> String:
+	if _pending_count > 0 and _last_error != "":
+		return "日报生成遇到问题，正在自动重试。已结算数据已安全保存在存档里。"
+	if _pending_count > 0:
+		return "日报正在整理中，稍后即可查看。"
+	return "请在上方选择一份日报查看详情。"
+
+
 func _render_sidebar() -> void:
 	for child in _sidebar.get_children():
 		child.queue_free()
 	if _reports.is_empty():
 		var empty := Label.new()
-		empty.text = "日报正在整理中，完成后会自动出现在这里。" if _pending_count > 0 else "还没有日报。\n跨过一天后，这里会出现第一份报告。"
+		empty.text = _empty_text()
 		empty.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		empty.custom_minimum_size = Vector2(300, 72)
 		_sidebar.add_child(empty)
@@ -191,7 +209,7 @@ func _render_detail() -> void:
 	var report := _get_report(_selected_day_index)
 	if report.is_empty():
 		var empty := Label.new()
-		empty.text = "日报正在整理中，稍后即可查看。" if _pending_count > 0 else "请在上方选择一份日报查看详情。"
+		empty.text = _empty_detail_text()
 		empty.add_theme_font_size_override("font_size", 18)
 		_detail.add_child(empty)
 		return
@@ -419,7 +437,21 @@ func _transaction_reason(reason: String) -> String:
 	var labels := {
 		"stall_sale": "摊位销售",
 		"seed_purchase": "购买种子",
+		"market_buy": "商店购买",
+		"market_buy_batch": "商店批量购买",
+		"market_sell": "商店出售",
+		"market_sell_batch": "商店批量出售",
+		"market_refund": "交易退款",
+		"market_refund_batch": "交易退款",
+		"market_order": "订单交付",
+		"contract": "合同收入",
+		"contract_bonus": "合同奖励",
+		"contract_penalty": "合同违约金",
+		"claim_payment": "理赔支出",
+		"facility_power": "加工电费",
 	}
+	if reason.strip_edges() == "":
+		return "其他收支"
 	return String(labels.get(reason, reason.replace("_", " ")))
 
 

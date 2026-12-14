@@ -5,8 +5,8 @@ extends Node
 signal reports_changed
 signal generation_error(reason: String)
 
-const Processor = preload("res://scripts/daily_report/daily_report_staged_processor_draft.gd")
-const Storage = preload("res://scripts/daily_report/daily_report_storage_draft.gd")
+const Processor = preload("res://scripts/daily_report/daily_report_staged_processor.gd")
+const Storage = preload("res://scripts/daily_report/daily_report_storage.gd")
 
 const LEDGER_LIMIT := 300
 const JOURNAL_EVENT_LIMIT := 400

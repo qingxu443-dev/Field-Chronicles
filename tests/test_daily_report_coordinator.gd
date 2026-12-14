@@ -1,7 +1,7 @@
 extends SceneTree
 ## 独立测试：godot --headless --path . --script res://tests/test_daily_report_coordinator.gd
 
-const Coordinator = preload("res://scripts/daily_report/daily_report_coordinator_draft.gd")
+const Coordinator = preload("res://scripts/daily_report/daily_report_coordinator.gd")
 
 var passed := 0
 var failed := 0

@@ -1,7 +1,7 @@
 extends SceneTree
 ## 独立测试：godot --headless --path . --script res://tests/test_daily_report_storage.gd
 
-const Storage = preload("res://scripts/daily_report/daily_report_storage_draft.gd")
+const Storage = preload("res://scripts/daily_report/daily_report_storage.gd")
 
 var passed := 0
 var failed := 0

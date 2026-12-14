@@ -1,7 +1,7 @@
 extends RefCounted
-## Daily Report Builder Draft
+## Daily Report Builder
 ## 纯函数式日报快照构建器。输入必须是适配层整理后的真实数据；不访问任何 Autoload 或业务管理器。
-## 此输入契约仍是 DR-1 提案，不代表 P1 已冻结。
+## 输入契约随日报数据块 v18 冻结。
 
 const SCHEMA_VERSION := 1
 const MAX_HIGHLIGHTS := 3

@@ -4,10 +4,10 @@ extends RefCounted
 ## 不访问 Autoload、TimeManager、SaveManager 或 UIManager。
 ## 输入快照在任务完成前必须保持只读；处理器只保留数组引用，不做整份快照深拷贝。
 
-const Adapter = preload("res://scripts/daily_report/daily_report_source_adapter_draft.gd")
-const Builder = preload("res://scripts/daily_report/daily_report_builder_draft.gd")
-const History = preload("res://scripts/daily_report/daily_report_history_draft.gd")
-const Storage = preload("res://scripts/daily_report/daily_report_storage_draft.gd")
+const Adapter = preload("res://scripts/daily_report/daily_report_source_adapter.gd")
+const Builder = preload("res://scripts/daily_report/daily_report_builder.gd")
+const History = preload("res://scripts/daily_report/daily_report_history.gd")
+const Storage = preload("res://scripts/daily_report/daily_report_storage.gd")
 
 const SOURCE_STAGES := [
 	{"name": "ledger", "input": "ledger_entries", "output": "transactions"},

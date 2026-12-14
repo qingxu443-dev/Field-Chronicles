@@ -1,7 +1,7 @@
 extends SceneTree
 ## 独立 UI 组件测试：godot --headless --path . --script res://tests/test_daily_report_panel.gd
 
-const PanelScript = preload("res://scripts/daily_report/daily_report_panel_draft.gd")
+const PanelScript = preload("res://scripts/daily_report/daily_report_panel.gd")
 
 var passed := 0
 var failed := 0
@@ -153,9 +153,13 @@ func _test_transaction_signs(panel: Control) -> void:
 	var lines: Array = panel._transaction_lines([
 		{"reason": "stall_sale", "delta_alf": 128},
 		{"reason": "seed_purchase", "delta_alf": -35},
+		{"reason": "facility_power", "delta_alf": -12},
+		{"reason": "", "delta_alf": 70},
 	])
 	_check("positive ledger transaction is displayed as income", String(lines[0]).contains("+1 榆冠 28 榆叶"))
 	_check("negative ledger transaction is displayed as expense", String(lines[1]).contains("-35 榆叶"))
+	_check("power cost uses a player-readable label", String(lines[2]).contains("加工电费") and not String(lines[2]).contains("facility"))
+	_check("empty ledger reason falls back to a readable label", String(lines[3]).contains("其他收支"))
 
 
 func _test_processing_state(panel: Control) -> void:
@@ -167,6 +171,13 @@ func _test_processing_state(panel: Control) -> void:
 		if child is Label and String(child.text).contains("日报正在整理中"):
 			found = true
 	_check("empty report view explains pending generation", found and int(panel._pending_count) == 2)
+	panel.set_processing_status({"pending_count": 1, "last_error": "persist_failed"})
+	await process_frame
+	found = false
+	for child in panel._sidebar.get_children():
+		if child is Label and String(child.text).contains("遇到问题"):
+			found = true
+	_check("failed report generation is explained to the player", found and int(panel._pending_count) == 1)
 	panel.set_processing_status({"pending_count": 0})
 	await process_frame
 	found = false

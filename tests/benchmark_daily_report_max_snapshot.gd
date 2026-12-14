@@ -2,11 +2,11 @@ extends SceneTree
 ## 最大容量合成快照压力基准。
 ## 该脚本只记录当前 CI 运行环境的耗时，不把桌面/Runner 数值当作 Android 性能验收。
 
-const Adapter = preload("res://scripts/daily_report/daily_report_source_adapter_draft.gd")
-const Builder = preload("res://scripts/daily_report/daily_report_builder_draft.gd")
-const Coordinator = preload("res://scripts/daily_report/daily_report_coordinator_draft.gd")
-const Staged = preload("res://scripts/daily_report/daily_report_staged_processor_draft.gd")
-const StagedScheduler = preload("res://scripts/daily_report/daily_report_staged_scheduler_draft.gd")
+const Adapter = preload("res://scripts/daily_report/daily_report_source_adapter.gd")
+const Builder = preload("res://scripts/daily_report/daily_report_builder.gd")
+const Coordinator = preload("res://scripts/daily_report/daily_report_coordinator.gd")
+const Staged = preload("res://scripts/daily_report/daily_report_staged_processor.gd")
+const StagedScheduler = preload("res://scripts/daily_report/daily_report_staged_scheduler.gd")
 
 var passed := 0
 var failed := 0
