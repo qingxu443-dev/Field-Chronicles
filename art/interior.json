@@ -218,5 +218,49 @@
  "window_curtains": [
   192,
   128
- ]
+ ],
+ "bed_red#wide": [
+  0,
+  160
+ ],
+ "bed_blue#wide": [
+  64,
+  160
+ ],
+ "sofa_red#wide": [
+  128,
+  160
+ ],
+ "sofa_blue#wide": [
+  192,
+  160
+ ],
+ "rug_red#wide": [
+  256,
+  160
+ ],
+ "rug_blue#wide": [
+  320,
+  160
+ ],
+ "table_wood#wide": [
+  0,
+  192
+ ],
+ "kitchen_counter#wide": [
+  64,
+  192
+ ],
+ "dining_table_set#wide": [
+  128,
+  192
+ ],
+ "piano#wide": [
+  192,
+  192
+ ],
+ "_meta": {
+  "atlas_md5": "ff7d023051472a7bdc2511802c7019d4",
+  "version": 3
+ }
 }
