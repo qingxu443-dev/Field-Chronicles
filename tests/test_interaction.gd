@@ -312,11 +312,13 @@ func _test_narrative_pure() -> void:
 	_check("叙事交互不改库存", _bag_count() == inv0, "%d→%d" % [inv0, _bag_count()])
 	_check("叙事交互不改资金", _money() == money0, "%d→%d" % [money0, _money()])
 	_check("叙事交互不推进时间", int(TimeManager.world_minutes_total) == t0)
+	# P6b：衣柜不再直接换染色，而是打开 wardrobe 换装面板（穿衣服 / 脱衣服 / 选外观都在面板里）
+	modes.clear()
 	var outfit0 := RoomStateManager.current_outfit_id()
 	var wardrobe := InteractionRouter.request("house_wardrobe")
-	_check("衣柜换装成功", bool(wardrobe.get("ok", false)) and RoomStateManager.current_outfit_id() != outfit0,
+	_check("衣柜打开换装面板", bool(wardrobe.get("ok", false)) and modes == ["wardrobe"], str(modes))
+	_check("衣柜不擅自换外观", RoomStateManager.current_outfit_id() == outfit0,
 		"%s→%s" % [outfit0, RoomStateManager.current_outfit_id()])
-	_check("衣柜返回换装文案", String(wardrobe.get("message", "")).contains("外套"), String(wardrobe.get("message", "")))
 
 
 # ---------------------------------------------------------------- I9
@@ -403,7 +405,7 @@ func _test_legacy_call() -> void:
 	_check("container 仍打开容器面板", it.activate("container", "") and modes == ["container:warehouse"], str(modes))
 	modes.clear()
 	_check("衣柜旧调用仍成功", it.activate("wardrobe", "柜子里是过冬的厚衣服。"))
-	_check("衣柜旧调用不开面板", modes.is_empty())
+	_check("衣柜旧调用打开换装面板", modes == ["wardrobe"], str(modes))
 	it.queue_free()
 
 

@@ -69,7 +69,7 @@
 | test_animals / test_breeding（版本断言跟随 SAVE_VERSION） | 47 / 0、45 / 0 |
 | 其余（runner / production / market / construction / containers / kitchen / p3c / room_state / save_safety / tools / pickling / durability / journal …） | 全绿 |
 
-APK：`build/android/FieldChronicles-0.8.3-p6b.apk`（x86_64 + arm64，debug 签名）。
+APK：`build/android/FieldChronicles-0.8.3-p6b.apk`（arm64-v8a + armeabi-v7a，debug 签名，82.7 MB）。
 
 ## 已知边界
 
