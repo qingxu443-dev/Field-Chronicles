@@ -69,6 +69,10 @@ func _ready() -> void:
 		InventoryManager.add_item("crop_wheat", 16)
 		for _i in range(4):
 			AnimalManager.buy("sheep")
+		if _has_arg("--animals-two"):
+			for _i in range(2):
+				if not AnimalManager.animals.is_empty():
+					AnimalManager.sell(String(AnimalManager.animals[0].get("id", "")))
 		if _has_arg("--sheep-fed"):
 			for a in AnimalManager.animals:
 				AnimalManager.feed(String((a as Dictionary).get("id", "")))

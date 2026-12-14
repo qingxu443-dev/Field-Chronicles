@@ -58,6 +58,8 @@ func setup(host_ref: CanvasLayer) -> void:
 		KitchenManager.task_changed.connect(_on_kitchen_changed)
 	if not DailyReportManager.reports_changed.is_connected(_on_daily_reports_changed):
 		DailyReportManager.reports_changed.connect(_on_daily_reports_changed)
+	if not AnimalManager.animals_changed.is_connected(_on_animals_changed):
+		AnimalManager.animals_changed.connect(_on_animals_changed)
 
 
 func _on_viewport_resized() -> void:
@@ -100,6 +102,11 @@ func _layout_frame() -> void:
 
 func _on_kitchen_changed() -> void:
 	if visible and mode == "kitchen":
+		call_deferred("_rebuild")
+
+
+func _on_animals_changed() -> void:
+	if visible and mode == "animals":
 		call_deferred("_rebuild")
 
 
@@ -1332,7 +1339,56 @@ func _build_animals() -> void:
 		b.tooltip_text = "" if bool(h.get("built", false)) else "先搭%s" % String(h.get("building_name", "畜舍"))
 		b.pressed.connect(func(): _on_buy_animal(String(sid)))
 		shop.add_child(b)
-	v.add_child(_section("畜栏"))
+	v.add_child(_section("畜群 · 分群 / 合并 / 配种"))
+	var group_rows: Array = AnimalManager.groups_snapshot()
+	if group_rows.is_empty():
+		v.add_child(_hint("还没有畜群。买下第一只动物后会自动建群。"))
+	for raw_g in group_rows:
+		var g: Dictionary = raw_g
+		var gid := String(g.get("id", ""))
+		var grow := HBoxContainer.new()
+		grow.add_theme_constant_override("separation", 6)
+		var gname := _label("%s · %d 只" % [String(g.get("name", "畜群")), int(g.get("count", 0))], 15)
+		gname.custom_minimum_size = Vector2(150, 0)
+		grow.add_child(gname)
+		var ginfo := _label("精神 %d · 待收 %d · %s%s" % [
+			int(g.get("happiness", 0)), int(g.get("pending", 0)),
+			_group_parcel_name(String(g.get("parcel_id", ""))),
+			" · 孕期 %d 天" % int(g.get("due_in", 0)) if bool(g.get("pregnant", false)) else ""], 14)
+		ginfo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		ginfo.add_theme_color_override("font_color", Color("#6e6252"))
+		grow.add_child(ginfo)
+		var feed_all := _btn("全喂")
+		feed_all.pressed.connect(func(): _on_feed_group(gid))
+		grow.add_child(feed_all)
+		var collect_all := _btn("全收")
+		collect_all.pressed.connect(func(): _on_collect_group(gid))
+		grow.add_child(collect_all)
+		var breed := _btn("配种")
+		var bg: Dictionary = g.get("breeding", {})
+		breed.disabled = not bool(bg.get("ok", false))
+		if bool(g.get("pregnant", false)):
+			breed.text = "孕期 %d 天" % int(g.get("due_in", 0))
+			breed.disabled = true
+		breed.tooltip_text = _animal_reason(String(bg.get("reason", ""))) if not bool(bg.get("ok", false)) else "消耗饲料后配种"
+		breed.pressed.connect(func(): _on_breed_group(gid))
+		grow.add_child(breed)
+		var split := _btn("分群")
+		split.disabled = int(g.get("count", 0)) < 2 or bool(g.get("pregnant", false))
+		split.pressed.connect(func(): _on_split_group(gid))
+		grow.add_child(split)
+		var merge := _btn("合并")
+		merge.disabled = bool(g.get("pregnant", false)) or AnimalManager.merge_candidate(gid) == ""
+		merge.tooltip_text = "找同地块同物种的另一群合并" if not merge.disabled else "没有可合并的同地块同物种畜群"
+		merge.pressed.connect(func(): _on_merge_group(gid))
+		grow.add_child(merge)
+		var purpose := _btn("用途：%s" % _group_purpose_name(String(g.get("purpose", "mixed"))))
+		purpose.pressed.connect(func(): _on_cycle_group_purpose(gid))
+		grow.add_child(purpose)
+		v.add_child(grow)
+		if bool(g.get("pregnant", false)):
+			v.add_child(_hint("　配种成功，%d 天后产仔；孕期可正常喂食，不参与分群/合并。" % int(g.get("due_in", 0))))
+	v.add_child(_section("逐只查看 / 操作"))
 	if AnimalManager.animals.is_empty():
 		v.add_child(_hint("畜栏还是空的。先买一只母鸡或奶牛。"))
 	for raw in AnimalManager.animals:
@@ -1386,6 +1442,82 @@ func _on_buy_feed(n: int) -> void:
 	_rebuild()
 
 
+func _on_feed_group(gid: String) -> void:
+	var r := AnimalManager.feed_group(gid)
+	if bool(r.get("ok", false)):
+		GameManager.notify("喂了 %d 只，%d 只没喂上" % [int(r.get("fed", 0)), int(r.get("failed", 0))])
+	else:
+		GameManager.notify("喂不了：%s" % _animal_reason(String(r.get("reason", ""))))
+	_rebuild()
+
+
+func _on_collect_group(gid: String) -> void:
+	var r := AnimalManager.collect_group(gid)
+	if bool(r.get("ok", false)):
+		GameManager.notify("收到 %s ×%d" % [InventoryManager.item_name(String(r.get("item", ""))), int(r.get("amount", 0))])
+	else:
+		GameManager.notify("收不了：%s" % _animal_reason(String(r.get("reason", ""))))
+	_rebuild()
+
+
+func _on_breed_group(gid: String) -> void:
+	var r := AnimalManager.breed(gid)
+	if bool(r.get("ok", false)):
+		GameManager.notify("配种成功，%d 天后产仔" % int(r.get("due_day", 0) - TimeManager.day_index))
+	else:
+		GameManager.notify("配不了：%s" % _animal_reason(String(r.get("reason", ""))))
+	_rebuild()
+
+
+func _on_split_group(gid: String) -> void:
+	var g := AnimalManager.animal_group(gid)
+	var count := int(g.get("animal_ids", []).size())
+	var keep := int(ceil(float(count) / 2.0))
+	var r := AnimalManager.split_group(gid, keep)
+	if bool(r.get("ok", false)):
+		GameManager.notify("分成 %d + %d 只" % [keep, int(r.get("moved", 0))])
+	else:
+		GameManager.notify("分不了：%s" % _animal_reason(String(r.get("reason", ""))))
+	_rebuild()
+
+
+func _on_merge_group(gid: String) -> void:
+	var other := AnimalManager.merge_candidate(gid)
+	if other == "":
+		GameManager.notify("没有可合并的同地块同物种畜群")
+		return
+	var r := AnimalManager.merge_groups(gid, other)
+	if bool(r.get("ok", false)):
+		GameManager.notify("已合并畜群")
+	else:
+		GameManager.notify("合不了：%s" % _animal_reason(String(r.get("reason", ""))))
+	_rebuild()
+
+
+func _on_cycle_group_purpose(gid: String) -> void:
+	var g := AnimalManager.animal_group(gid)
+	var next: String = {"mixed": "wool", "wool": "meat", "meat": "breeding", "breeding": "mixed"}.get(
+		String(g.get("purpose", "mixed")), "mixed")
+	var r := AnimalManager.set_group_purpose(gid, String(next))
+	GameManager.notify("畜群用途：%s" % _group_purpose_name(String(r.get("purpose", next))))
+	_rebuild()
+
+
+func _group_purpose_name(purpose: String) -> String:
+	match purpose:
+		"wool": return "剪毛"
+		"meat": return "育肥"
+		"breeding": return "留种"
+		_: return "混合"
+
+
+func _group_parcel_name(parcel_id: String) -> String:
+	if parcel_id == "":
+		return "未分地块"
+	var p := LandService.parcel(parcel_id)
+	return String(p.get("name", parcel_id))
+
+
 func _on_feed_animal(aid: String) -> void:
 	var r := AnimalManager.feed(aid)
 	if bool(r.get("ok", false)):
@@ -1428,6 +1560,22 @@ func _animal_reason(code: String) -> String:
 		"bag_full": return "背包放不下"
 		"pending_uncollected": return "还有产物没收取"
 		"unknown_animal": return "找不到这只动物"
+		"unknown_group": return "找不到这个畜群"
+		"group_too_small": return "至少要有 2 只才能分群"
+		"group_pregnant": return "孕期不能分群或合并"
+		"species_mismatch": return "不同物种不能合并"
+		"parcel_mismatch": return "不同地块不能直接合并"
+		"target_housing_missing": return "目标地块还没建对应畜舍"
+		"target_housing_full": return "目标畜舍住满了"
+		"target_parcel_full": return "目标牧场总容量满了"
+		"same_parcel": return "已经在这个地块了"
+		"breeding_disabled": return "这个物种暂未开放配种"
+		"already_pregnant": return "这个畜群已经在孕期"
+		"need_two_animals": return "至少要有 2 只动物才能配种"
+		"need_two_adults": return "需要 2 只成年动物"
+		"cooldown": return "刚产过仔，还在恢复期"
+		"breeding_feed_short": return "配种饲料不足"
+		"housing_full": return "这间畜舍住满了，先卖一只或再盖一间"
 		_: return code
 
 

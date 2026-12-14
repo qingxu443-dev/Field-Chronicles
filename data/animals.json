@@ -1,6 +1,6 @@
 {
-  "schema_version": 1,
-  "note": "P0-P2：鸡/牛/羊/猪；容量权威在 housing_capacity，Parcel 总容量由 LandService 管。",
+  "schema_version": 2,
+  "note": "P0-P2：鸡/牛/羊/猪；容量权威在 housing_capacity；breeding 为配种/妊娠/产仔参数。",
   "max_animals": 64,
   "feed_price": 10,
   "happiness_start": 72,
@@ -28,7 +28,17 @@
       "capacity_weight": 1,
       "feed_items": [
         "feed_grain"
-      ]
+      ],
+      "breeding": {
+        "enabled": true,
+        "mature_days": 1,
+        "gestation_days": 2,
+        "offspring_min": 1,
+        "offspring_max": 1,
+        "feed_item": "feed_grain",
+        "feed_amount": 1,
+        "cooldown_days": 2
+      }
     },
     {
       "id": "cow",
@@ -50,7 +60,17 @@
       "capacity_weight": 4,
       "feed_items": [
         "feed_grain"
-      ]
+      ],
+      "breeding": {
+        "enabled": true,
+        "mature_days": 2,
+        "gestation_days": 5,
+        "offspring_min": 1,
+        "offspring_max": 1,
+        "feed_item": "feed_grain",
+        "feed_amount": 2,
+        "cooldown_days": 8
+      }
     },
     {
       "id": "sheep",
@@ -73,7 +93,17 @@
       "capacity_weight": 2,
       "housing_building": "sheep_pen",
       "housing_capacity": 4,
-      "bio": "吃小麦；每三天剪一次羊毛。饿着会掉精神，停毛。"
+      "bio": "吃小麦；每三天剪一次羊毛。饿着会掉精神，停毛。",
+      "breeding": {
+        "enabled": true,
+        "mature_days": 2,
+        "gestation_days": 4,
+        "offspring_min": 1,
+        "offspring_max": 2,
+        "feed_item": "crop_wheat",
+        "feed_amount": 2,
+        "cooldown_days": 6
+      }
     },
     {
       "id": "pig",
@@ -97,7 +127,17 @@
       "capacity_weight": 3,
       "housing_building": "pig_pen",
       "housing_capacity": 3,
-      "bio": "吃土豆和胡萝卜；首期只育肥出售，不产日常产品。"
+      "bio": "吃土豆和胡萝卜；首期只育肥出售，不产日常产品。",
+      "breeding": {
+        "enabled": true,
+        "mature_days": 2,
+        "gestation_days": 5,
+        "offspring_min": 2,
+        "offspring_max": 3,
+        "feed_item": "crop_potato",
+        "feed_amount": 2,
+        "cooldown_days": 6
+      }
     }
   ]
 }
