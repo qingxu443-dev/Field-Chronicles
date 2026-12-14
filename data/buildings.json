@@ -692,6 +692,52 @@
     "performance_class": "water"
   },
   {
+    "id": "auto_care_station",
+    "name": "自动照料台",
+    "category": "production",
+    "rotation_policy": "free",
+    "max_instances": 0,
+    "sprite": "res://art/building_auto_care_station.png",
+    "size": [
+      2,
+      2
+    ],
+    "interact": "open_animals",
+    "prompt": "打开畜栏（自动照料）",
+    "show_orientation": true,
+    "default_enabled": false,
+    "capabilities": [
+      "livestock_care"
+    ],
+    "build_cost": {
+      "plank": 4,
+      "timber": 6,
+      "stone": 4
+    },
+    "simulation_profile": {
+      "module": "livestock_care",
+      "update": "tick",
+      "interval_minutes": 10,
+      "priority": 5,
+      "sleepable": false,
+      "batch": true
+    },
+    "farm_automation": {
+      "action": "livestock_care",
+      "range_cells": 8,
+      "auto_feed": true,
+      "auto_water": true,
+      "auto_collect": true,
+      "auto_clean": true,
+      "clean_manure_threshold": 3,
+      "cleanliness_floor": 40,
+      "balance_note": "覆盖半径 8 格；每 10 分钟 tick 一次；饲料从仓库扣，饮水仍按每只 2 金扣；首期不吃电力"
+    },
+    "save_policy": "instance",
+    "performance_class": "water",
+    "_note": "P3b 自动照料：自动喂料/饮水/收产物/清粪；一台覆盖半径内所有畜群，首期不吃电力。"
+  },
+  {
     "id": "mill",
     "name": "磨坊",
     "category": "production",

@@ -38,8 +38,9 @@ static func generate(recipe: Dictionary, profile_data: Dictionary) -> Dictionary
 		var b: Dictionary = entry
 		var sprite := String(b.get("sprite", ""))
 		if sprite.begins_with("res://art/building_"):
-			# P1 畜牧设施由 generate_p1_assets.py 单独出图；这里保持 9 格主建筑预览合同。
-			if String(b.get("id", "")) in ["sheep_pen", "pig_pen"]:
+			# P1 畜牧设施与 P3b 自动照料台使用专用精灵，由专门产物覆盖；
+			# 这里保持 9 格主建筑预览合同，不把专用设施塞进 3×3 预览。
+			if String(b.get("id", "")) in ["sheep_pen", "pig_pen", "auto_care_station"]:
 				continue
 			picked.append(b)
 	if picked.is_empty():

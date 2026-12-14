@@ -69,6 +69,19 @@ func _ready() -> void:
 		InventoryManager.add_item("crop_wheat", 16)
 		for _i in range(4):
 			AnimalManager.buy("sheep")
+		if _has_arg("--auto-care-demo"):
+			InventoryManager.add_to_warehouse("feed_grain", 8)
+			EconomyManager.money = 1200
+			var care_id := BuildingManager.force_place_facility("auto_care_station", Vector2i(61, 17), 0)
+			var care_inst := BuildingManager.get_instance(care_id)
+			if care_inst != null:
+				for a in AnimalManager.animals:
+					a["last_fed_day"] = TimeManager.day_index - 1
+					a["last_water_day"] = TimeManager.day_index - 1
+					a["water"] = 64
+					a["cleanliness"] = 52
+					a["manure_pending"] = 2
+				LivestockCareService.run_once(care_inst)
 		if _has_arg("--animals-two"):
 			for _i in range(2):
 				if not AnimalManager.animals.is_empty():
@@ -88,6 +101,8 @@ func _ready() -> void:
 		hud.call("open_panel", "land")
 	if _has_arg("--ui-animals"):
 		GameManager.hud.call("open_panel", "animals")
+	if _has_arg("--ui-facility"):
+		GameManager.hud.call("open_panel", "facility")
 	if _has_arg("--ui-pickling"):
 		var barrel := BuildingManager.force_place("pickling_crocks", Vector2i(40, 26))
 		InventoryManager.add_to("warehouse", "crop_carrot", 20)
@@ -163,7 +178,7 @@ func _ready() -> void:
 		print("[ui-report] history=", DailyReportManager.get_history().size(), " status=", DailyReportManager.processing_status())
 		hud.call("open_panel", "daily_report")
 		_ui_report_ready = true
-	if _has_arg("--shot") and (_has_arg("--land-demo") or _has_arg("--ui-land")):
+	if _has_arg("--shot") and (_has_arg("--land-demo") or _has_arg("--ui-land") or _has_arg("--ui-facility")):
 		_capture_and_quit()
 
 

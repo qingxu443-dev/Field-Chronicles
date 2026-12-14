@@ -796,6 +796,47 @@ func feed(animal_id: String, request_id: String = "") -> Dictionary:
 	return _request_store(key, request_id, {"ok": true, "animal": a.duplicate(true), "item": item})
 
 
+func feed_group_from_storage(group_id: String, container_id: String = "warehouse") -> Dictionary:
+	var g := animal_group(group_id)
+	if g.is_empty():
+		return {"ok": false, "reason": "unknown_group"}
+	var fed := 0
+	var failed := 0
+	var already := 0
+	var reason := ""
+	for raw_id in (g.get("animal_ids", []) as Array).duplicate():
+		var a := _find(String(raw_id))
+		if a.is_empty():
+			continue
+		if int(a.get("last_fed_day", -1)) == TimeManager.day_index:
+			already += 1
+			continue
+		var sp := get_def(String(a.get("species", "")))
+		var need := maxi(int(sp.get("feed_per_day", 1)), 1)
+		var item := _pick_feed_item(sp, need, container_id)
+		if item == "":
+			failed += 1
+			if reason == "":
+				reason = "feed_short"
+			continue
+		var removed := InventoryManager.remove_from(container_id, item, need)
+		if removed < need:
+			if removed > 0:
+				InventoryManager.add_to(container_id, item, removed)
+			failed += 1
+			if reason == "":
+				reason = "feed_short"
+			continue
+		a["last_fed_day"] = TimeManager.day_index
+		a["happiness"] = mini(100, int(a.get("happiness", happiness_start)) + feed_bonus)
+		fed += 1
+	if fed > 0:
+		animals_changed.emit()
+		return {"ok": true, "fed": fed, "failed": failed, "already": already, "reason": reason}
+	return {"ok": false, "reason": "already_fed" if already > 0 and failed == 0 else (reason if reason != "" else "feed_short"),
+		"fed": 0, "failed": failed, "already": already}
+
+
 func collect(animal_id: String) -> Dictionary:
 	var a := _find(animal_id)
 	if a.is_empty():
@@ -835,13 +876,17 @@ func buy_feed(amount: int = 1, request_id: String = "") -> Dictionary:
 		{"ok": true, "amount": added, "cost": feed_price * added})
 
 
-func _pick_feed_item(sp: Dictionary, need: int) -> String:
+func _pick_feed_item(sp: Dictionary, need: int, container_id: String = "bag") -> String:
 	var candidates: Array = sp.get("feed_items", [])
 	if candidates.is_empty():
 		candidates = [String(sp.get("feed_item", "feed_grain"))]
 	for raw in candidates:
 		var item := String(raw)
-		if item != "" and InventoryManager.has_item(item, need):
+		if item == "":
+			continue
+		var have := InventoryManager.get_count(item) if container_id == "bag" \
+			else InventoryManager.count_in(container_id, item)
+		if have >= need:
 			return item
 	return ""
 
@@ -888,6 +933,11 @@ func _request_store(key: String, request_id: String, result: Dictionary) -> Dict
 			_request_cache.erase(old)
 	_request_cache[k] = copy
 	return copy.duplicate(true)
+
+
+## 兼容旧调用：公开查找接口；内部新代码用 _find()。
+func find(animal_id: String) -> Dictionary:
+	return _find(animal_id)
 
 
 func _find(animal_id: String) -> Dictionary:

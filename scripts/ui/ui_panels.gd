@@ -21,7 +21,7 @@ var pending_demolish: String = ""   # 设施拆除二次确认
 var _market_confirm_accept: String = ""  # 市场接单二次确认（订单 id）
 var mill_instance_id: String = ""       # 当前打开的磨坊设施实例
 const WATER_DEF_IDS := ["water_pump", "water_tank", "water_sprinkler", "water_pipe", "water_valve", "windmill", "water_wheel"]
-const AUTOMATION_DEF_IDS := ["seed_drill", "harvester"]
+const AUTOMATION_DEF_IDS := ["seed_drill", "harvester", "auto_care_station"]
 const PROCESSING_DEF_IDS := ["mill", "jam_workshop", "dryer"]
 const MARKET_CATEGORY_NAMES := {
 	"produce": "农产品", "seed": "种子", "crafted": "加工品", "tools": "工具",
@@ -1914,6 +1914,19 @@ func _food_row(item_id: String, count: int) -> HBoxContainer:
 func _build_facility() -> void:
 	title.text = "设施管理 · 水利与自动化"
 	var v := _make_scroll()
+	if OS.get_cmdline_user_args().has("--facility-auto-only"):
+		v.add_child(_hint("自动照料台：覆盖半径 8 格内的畜群，自动喂料、饮水、收产物、清粪。饲料从仓库扣，饮水按每只 2 金扣；首期不吃电力。"))
+		v.add_child(_section("建造自动照料台"))
+		v.add_child(_facility_build_row("auto_care_station"))
+		v.add_child(_section("已建设的自动照料台"))
+		var found := false
+		for inst in BuildingManager.instances:
+			if inst is FacilityInstance and inst.definition_id == "auto_care_station":
+				found = true
+				v.add_child(_facility_instance_row(inst))
+		if not found:
+			v.add_child(_hint("还没有自动照料台。"))
+		return
 	v.add_child(_hint("按住 E 操作水泵；松手停止。水泵可切到自动模式：田间缺水或水箱低于 35% 时自行启动，田间不缺水且水箱满 95% 时停机。自动模式必须由半径 4 格内的风车或水轮供能，风越小风车出力越低。手动摇泵不受动力限制。阀门按 E 开关；右键/R 旋转预览，Esc 取消放置。"))
 	v.add_child(_section("建造水利与动力设施"))
 	for def_id in WATER_DEF_IDS:
@@ -1926,6 +1939,7 @@ func _build_facility() -> void:
 				v.add_child(_facility_build_row(String(def_id)))
 	if not AUTOMATION_DEF_IDS.is_empty():
 		v.add_child(_section("建造农业自动化设施"))
+		v.add_child(_hint("自动照料台覆盖半径 8 格内的畜群：从仓库扣饲料自动喂、按每只 2 金自动饮水、自动收蛋奶毛、厩肥满 3 份自动清粪。首期不吃电力。"))
 		for def_id in AUTOMATION_DEF_IDS:
 			if BuildingManager.defs.has(def_id):
 				v.add_child(_facility_build_row(String(def_id)))
@@ -1963,6 +1977,10 @@ func _build_facility() -> void:
 		v.add_child(_facility_instance_row(inst))
 	if not any:
 		v.add_child(_hint("当前没有可管理的水利设施。"))
+	if OS.get_cmdline_user_args().has("--facility-bottom"):
+		var sc := v.get_parent() as ScrollContainer
+		if sc != null:
+			sc.call_deferred("set_scroll_vertical", 999999)
 
 
 func _build_water_diagnostics() -> void:
@@ -2223,6 +2241,14 @@ func _facility_instance_row(inst: FacilityInstance) -> Control:
 				var hpower := float(hstatus.get("power_ratio", 1.0))
 				if hpower < 0.999:
 					info.add_child(_hint("动力 %.0f%%" % (hpower * 100.0)))
+			elif action == "livestock_care":
+				var cstatus := LivestockCareService.status(iid)
+				info.add_child(_hint("自动照料：喂 %d · 饮 %d · 收 %d · 清 %d · 覆盖 %d 群" % [
+					int(cstatus.get("fed_last_tick", 0)), int(cstatus.get("watered_last_tick", 0)),
+					int(cstatus.get("collected_last_tick", 0)), int(cstatus.get("cleaned_last_tick", 0)),
+					int(cstatus.get("groups", 0))]))
+				if String(cstatus.get("reason", "")) != "":
+					info.add_child(_hint(String(cstatus.get("reason", ""))))
 			else:
 				var status := SeedDrillService.status(iid)
 				info.add_child(_hint("播种：%s · 背包种子 %d · 上次 %d 格" % [
