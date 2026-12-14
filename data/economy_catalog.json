@@ -659,6 +659,39 @@
       "sellable": true,
       "tradeable": true,
       "enabled": true
+    },
+    "yarn": {
+      "name": "毛线",
+      "category": "crafted",
+      "source": "items.json",
+      "base_buy": 0,
+      "base_sell": 96,
+      "buyable": false,
+      "sellable": true,
+      "tradeable": true,
+      "enabled": true
+    },
+    "cloth_shirt": {
+      "name": "布衣",
+      "category": "crafted",
+      "source": "items.json",
+      "base_buy": 0,
+      "base_sell": 240,
+      "buyable": false,
+      "sellable": true,
+      "tradeable": true,
+      "enabled": true
+    },
+    "wool_hat": {
+      "name": "毛帽",
+      "category": "crafted",
+      "source": "items.json",
+      "base_buy": 0,
+      "base_sell": 160,
+      "buyable": false,
+      "sellable": true,
+      "tradeable": true,
+      "enabled": true
     }
   }
 }

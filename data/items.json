@@ -390,7 +390,8 @@
       "effects": {
         "wear_free_every": 4
       },
-      "desc": "厚皮围裙，挡泥挡草籽。每 4 次成功操作省掉一次工具磨损。衣柜里穿。"
+      "desc": "厚皮围裙，挡泥挡草籽。每 4 次成功操作省掉一次工具磨损。衣柜里穿。",
+      "durability": 320
     },
     {
       "id": "leather_gloves",
@@ -402,7 +403,8 @@
       "effects": {
         "cooldown": 0.25
       },
-      "desc": "掌心加厚的手套，抓工具更稳。动作冷却缩短 25%。衣柜里穿。"
+      "desc": "掌心加厚的手套，抓工具更稳。动作冷却缩短 25%。衣柜里穿。",
+      "durability": 260
     },
     {
       "id": "leather_boots",
@@ -414,7 +416,42 @@
       "effects": {
         "speed": 0.12
       },
-      "desc": "硬底皮靴，走田埂不打滑。移动速度 +12%。衣柜里穿。"
+      "desc": "硬底皮靴，走田埂不打滑。移动速度 +12%。衣柜里穿。",
+      "durability": 300
+    },
+    {
+      "id": "yarn",
+      "name": "毛线",
+      "icon": 69,
+      "price": 96,
+      "type": "special",
+      "desc": "两团羊毛捻成的毛线，能织布衣和毛帽。"
+    },
+    {
+      "id": "cloth_shirt",
+      "name": "布衣",
+      "icon": 70,
+      "price": 240,
+      "type": "clothing",
+      "slot": "body",
+      "effects": {
+        "speed": 0.05
+      },
+      "durability": 260,
+      "desc": "毛线织的粗布衫，比皮围裙轻便。移动速度 +5%。衣柜里穿。"
+    },
+    {
+      "id": "wool_hat",
+      "name": "毛帽",
+      "icon": 71,
+      "price": 160,
+      "type": "clothing",
+      "slot": "head",
+      "effects": {
+        "cooldown": 0.1
+      },
+      "durability": 200,
+      "desc": "厚毛线织的帽子，低头干活不挡眼。动作冷却 -10%。衣柜里穿。"
     }
   ],
   "furniture": [

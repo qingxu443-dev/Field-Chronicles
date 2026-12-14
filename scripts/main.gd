@@ -175,10 +175,36 @@ func _ready() -> void:
 		InventoryManager.add_item("leather_apron", 1)
 		InventoryManager.add_item("leather_gloves", 1)
 		InventoryManager.add_item("leather_boots", 1)
+		InventoryManager.add_item("cloth_shirt", 1)
+		InventoryManager.add_item("wool_hat", 1)
 	if _has_arg("--wardrobe-demo") and _has_arg("--wear-boots"):
 		EquipmentManager.equip("leather_boots")
+	if _has_arg("--textile-wear"):
+		# 展示耐久：穿上毛帽与布衣，磨掉一些耐久再打开衣柜
+		EquipmentManager.equip("wool_hat")
+		EquipmentManager.equip("cloth_shirt")
+		for _i in range(37):
+			EquipmentManager.note_success()
 	if _has_arg("--ui-wardrobe"):
 		GameManager.hud.call("open_panel", "wardrobe")
+	if _has_arg("--loom-demo"):
+		# P6c 纺织线验收：建织机，仓库放羊毛/毛线，开面板能看到三条配方
+		EconomyManager.money = 3000
+		var loom_id := ""
+		for candidate in BuildingManager.instances:
+			if candidate is FacilityInstance and candidate.definition_id == "loom":
+				loom_id = candidate.instance_id
+				break
+		if loom_id == "":
+			loom_id = BuildingManager.force_place_facility("loom", Vector2i(23, 5), 0)
+		InventoryManager.add_to_warehouse("wool", 8)
+		InventoryManager.add_to_warehouse("yarn", 4)
+		player.position = WorldManager.cell_to_world(Vector2i(19, 9))
+	if _has_arg("--ui-loom"):
+		for candidate in BuildingManager.instances:
+			if candidate is FacilityInstance and candidate.definition_id == "loom":
+				GameManager.hud.call("open_processor", candidate.instance_id)
+				break
 	if _has_arg("--ui-tannery"):
 		for candidate in BuildingManager.instances:
 			if candidate is FacilityInstance and candidate.definition_id == "tannery":
@@ -279,7 +305,7 @@ func _ready() -> void:
 		print("[ui-report] history=", DailyReportManager.get_history().size(), " status=", DailyReportManager.processing_status())
 		hud.call("open_panel", "daily_report")
 		_ui_report_ready = true
-	if _has_arg("--shot") and (_has_arg("--land-demo") or _has_arg("--ui-land") or _has_arg("--ui-facility") or _has_arg("--ui-livestock") or _has_arg("--ui-slaughter") or _has_arg("--slaughter-demo") or _has_arg("--tannery-demo") or _has_arg("--ui-wardrobe") or _has_arg("--wardrobe-demo")):
+	if _has_arg("--shot") and (_has_arg("--land-demo") or _has_arg("--ui-land") or _has_arg("--ui-facility") or _has_arg("--ui-livestock") or _has_arg("--ui-slaughter") or _has_arg("--slaughter-demo") or _has_arg("--tannery-demo") or _has_arg("--loom-demo") or _has_arg("--ui-loom") or _has_arg("--ui-wardrobe") or _has_arg("--wardrobe-demo")):
 		_capture_and_quit()
 
 

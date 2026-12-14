@@ -351,6 +351,66 @@
       ],
       "desc": "三张皮做靴筒和硬底，田埂上走得稳。",
       "energy_cost": 0
+    },
+    {
+      "id": "loom_yarn",
+      "name": "纺毛线",
+      "facility": "loom",
+      "minutes": 30,
+      "inputs": [
+        {
+          "item": "wool",
+          "need": 2
+        }
+      ],
+      "outputs": [
+        {
+          "item": "yarn",
+          "n": 1
+        }
+      ],
+      "desc": "两团羊毛上纺轮捻成一股细毛线。",
+      "energy_cost": 0
+    },
+    {
+      "id": "loom_cloth_shirt",
+      "name": "织布衣",
+      "facility": "loom",
+      "minutes": 70,
+      "inputs": [
+        {
+          "item": "yarn",
+          "need": 4
+        }
+      ],
+      "outputs": [
+        {
+          "item": "cloth_shirt",
+          "n": 1
+        }
+      ],
+      "desc": "四团毛线织一件粗布衫，肩线要留松。",
+      "energy_cost": 0
+    },
+    {
+      "id": "loom_wool_hat",
+      "name": "织毛帽",
+      "facility": "loom",
+      "minutes": 40,
+      "inputs": [
+        {
+          "item": "yarn",
+          "need": 2
+        }
+      ],
+      "outputs": [
+        {
+          "item": "wool_hat",
+          "n": 1
+        }
+      ],
+      "desc": "两团毛线起针收口，织一顶能扣到眉毛的帽子。",
+      "energy_cost": 0
     }
   ]
 }

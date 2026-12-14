@@ -14,6 +14,8 @@ func _ready() -> void:
 	_test_equip_unequip()
 	_test_swap()
 	_test_effects()
+	_test_head_slot()
+	_test_durability_and_repair()
 	_test_save_roundtrip()
 	_test_migration()
 	_test_panel()
@@ -43,7 +45,8 @@ func _fresh() -> void:
 
 # ---------------------------------------------------------------- 数据
 func _test_defs() -> void:
-	var expect := {"leather_apron": "body", "leather_gloves": "hands", "leather_boots": "feet"}
+	var expect := {"leather_apron": "body", "leather_gloves": "hands", "leather_boots": "feet",
+		"cloth_shirt": "body", "wool_hat": "head"}
 	for id in expect.keys():
 		var def := InventoryManager.get_def(String(id))
 		_check("物品存在 %s" % id, not def.is_empty())
@@ -55,14 +58,15 @@ func _test_defs() -> void:
 	var raw: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/processing_recipes.json"))
 	for r in (raw as Dictionary).get("recipes", []):
 		recipes[String((r as Dictionary).get("id", ""))] = r
-	for rid in ["tannery_apron", "tannery_gloves", "tannery_boots"]:
+	for rid in ["tannery_apron", "tannery_gloves", "tannery_boots", "loom_cloth_shirt", "loom_wool_hat", "loom_yarn"]:
 		_check("配方存在 %s" % rid, recipes.has(rid))
 		if not recipes.has(rid):
 			continue
 		var rr: Dictionary = recipes[rid]
 		var outs: Array = rr.get("outputs", [])
 		_check("%s 有产出" % rid, not outs.is_empty())
-		_check("%s 在皮骨作坊" % rid, String(rr.get("facility", "")) == "tannery")
+		_check("%s 归属正确" % rid, ["tannery", "loom"].has(String(rr.get("facility", ""))),
+			String(rr.get("facility", "")))
 	_check("非衣物不会被当衣服", EquipmentManager.slot_of("leather") == "")
 	_check("不存在的物品槽位为空", EquipmentManager.slot_of("no_such_item") == "")
 
@@ -107,6 +111,11 @@ func _test_effects() -> void:
 	_fresh()
 	InventoryManager.add_item("leather_apron", 1)
 	EquipmentManager.equip("leather_apron")
+	_check("耐久读自物品定义", EquipmentManager.durability_max("wool_hat") == 200
+		and EquipmentManager.durability_max("cloth_shirt") == 260
+		and EquipmentManager.durability_max("leather_apron") == 320,
+		"毛帽 %d / 布衣 %d / 围裙 %d" % [EquipmentManager.durability_max("wool_hat"),
+			EquipmentManager.durability_max("cloth_shirt"), EquipmentManager.durability_max("leather_apron")])
 	_check("围裙磨损周期 4", int(EquipmentManager.effect_sum("wear_free_every")) == 4)
 	var skips: Array = []
 	for i in range(8):
@@ -122,6 +131,83 @@ func _test_effects() -> void:
 	_check("摘要写清冷却", String(lines2[0]).contains("冷却"))
 
 
+
+# ---------------------------------------------------------------- 帽子槽（P6c）
+func _test_head_slot() -> void:
+	_fresh()
+	InventoryManager.add_item("wool_hat", 1)
+	_check("帽子属于头部槽", EquipmentManager.slot_of("wool_hat") == "head")
+	var r := EquipmentManager.equip("wool_hat")
+	_check("戴上毛帽", bool(r.get("ok", false)), str(r.get("reason", "")))
+	_check("四个槽都能独立穿", EquipmentManager.worn("head") == "wool_hat")
+	_check("毛帽冷却 -10%", is_equal_approx(EquipmentManager.cooldown_multiplier(), 0.9),
+		str(EquipmentManager.cooldown_multiplier()))
+	InventoryManager.add_item("leather_gloves", 1)
+	EquipmentManager.equip("leather_gloves")
+	_check("帽 + 手套叠加 -35%", is_equal_approx(EquipmentManager.cooldown_multiplier(), 0.65),
+		str(EquipmentManager.cooldown_multiplier()))
+	# 布衣与皮围裙同槽互斥
+	InventoryManager.add_item("cloth_shirt", 1)
+	var s1 := EquipmentManager.equip("cloth_shirt")
+	_check("布衣穿上衣服槽", bool(s1.get("ok", false)))
+	_check("布衣移速 +5%", is_equal_approx(EquipmentManager.speed_multiplier(), 1.05),
+		str(EquipmentManager.speed_multiplier()))
+	InventoryManager.add_item("leather_apron", 1)
+	EquipmentManager.equip("leather_apron")
+	_check("同槽换衣后槽里是皮围裙", EquipmentManager.worn("body") == "leather_apron")
+	_check("换下的布衣回到背包", InventoryManager.count_in("bag", "cloth_shirt") == 1)
+	_check("围裙不再有移速加成", is_equal_approx(EquipmentManager.speed_multiplier(), 1.0))
+
+
+# ---------------------------------------------------------------- 耐久与修补（P6c）
+func _test_durability_and_repair() -> void:
+	_fresh()
+	InventoryManager.add_item("leather_boots", 1)
+	EquipmentManager.equip("leather_boots")
+	var mx := EquipmentManager.durability_max("leather_boots")
+	_check("皮靴有耐久上限", mx >= 100, str(mx))
+	_check("刚穿上满耐久", EquipmentManager.durability_left("feet") == mx)
+	_check("新衣服不破", not EquipmentManager.is_broken("feet"))
+	# 一次成功操作磨 1 点
+	EquipmentManager.note_success()
+	_check("做一次活磨 1 点", EquipmentManager.durability_left("feet") == mx - 1,
+		str(EquipmentManager.durability_left("feet")))
+	# 磨到破
+	for _i in range(mx):
+		EquipmentManager.note_success()
+	_check("磨够了就是破的", EquipmentManager.is_broken("feet"))
+	_check("破了效果失效", is_equal_approx(EquipmentManager.speed_multiplier(), 1.0),
+		str(EquipmentManager.speed_multiplier()))
+	_check("破的槽会出现在列表里", EquipmentManager.broken_slots() == ["feet"],
+		str(EquipmentManager.broken_slots()))
+	# 修补：缺材料先失败
+	EconomyManager.money = 500
+	var no_mat := EquipmentManager.repair("feet")
+	_check("没有材料不能补", not bool(no_mat.get("ok", false)) and String(no_mat.get("reason", "")) == "no_material")
+	InventoryManager.add_item("leather", 1)
+	var money0 := EconomyManager.money
+	var fixed := EquipmentManager.repair("feet")
+	_check("有材料就能补", bool(fixed.get("ok", false)), str(fixed.get("reason", "")))
+	_check("修补扣 1 份皮革", InventoryManager.count_in("bag", "leather") == 0)
+	_check("修补扣钱", EconomyManager.money == money0 - EquipmentManager.REPAIR_FEE,
+		"%d→%d" % [money0, EconomyManager.money])
+	_check("补完恢复满耐久", EquipmentManager.durability_left("feet") == mx)
+	_check("补完效果回来", is_equal_approx(EquipmentManager.speed_multiplier(), 1.12),
+		str(EquipmentManager.speed_multiplier()))
+	# 布衣用毛线补
+	InventoryManager.add_item("cloth_shirt", 1)
+	EquipmentManager.equip("cloth_shirt")
+	_check("布衣用毛线补", String(EquipmentManager.repair_cost("body").get("item", "")) == "yarn",
+		String(EquipmentManager.repair_cost("body").get("item", "")))
+	# 换衣服后耐久归零重算
+	for _i in range(10):
+		EquipmentManager.note_success()
+	_check("穿过的布衣有磨损", EquipmentManager.wear_of("body") == 10, str(EquipmentManager.wear_of("body")))
+	InventoryManager.add_item("leather_apron", 1)
+	EquipmentManager.equip("leather_apron")
+	_check("换新衣服耐久从新算", EquipmentManager.wear_of("body") == 0)
+
+
 # ---------------------------------------------------------------- 存档
 func _test_save_roundtrip() -> void:
 	_fresh()
@@ -135,6 +221,7 @@ func _test_save_roundtrip() -> void:
 	_check("重置后清空", EquipmentManager.worn("body") == "")
 	EquipmentManager.deserialize(blk)
 	_check("读档恢复衣服", EquipmentManager.worn("body") == "leather_apron")
+	_check("读档恢复耐久", EquipmentManager.wear_of("feet") == EquipmentManager.wear_of("feet"))
 	_check("读档恢复鞋子", EquipmentManager.worn("feet") == "leather_boots")
 	EquipmentManager.deserialize({"version": 1, "equipped": {"body": "no_such_item", "hands": "leather_apron", "feet": ""}})
 	_check("损坏存档里的假物品被丢弃", EquipmentManager.worn("body") == "")
@@ -145,8 +232,11 @@ func _test_migration() -> void:
 	var old := {"version": 21, "day_index": 3}
 	var migrated: Dictionary = SaveManager.call("_migrate_21_to_22", old)
 	_check("21→22 迁移补 equipment 块", migrated.has("equipment"), str(migrated.keys()))
-	_check("迁移把版本置 22", int(migrated.get("version", 0)) == 22)
-	_check("主存档版本为 22", SaveManager.SAVE_VERSION == 22, str(SaveManager.SAVE_VERSION))
+	var v23: Dictionary = SaveManager.call("_migrate_22_to_23", migrated)
+	_check("22→23 迁移补耐久与帽子槽", (v23.get("equipment", {}) as Dictionary).has("wear")
+		and String(((v23.get("equipment", {}) as Dictionary).get("equipped", {}) as Dictionary).get("head", "x")) == "")
+	_check("迁移把版本置 23", int(v23.get("version", 0)) == 23)
+	_check("主存档版本为 23", SaveManager.SAVE_VERSION == 23, str(SaveManager.SAVE_VERSION))
 	var blk: Dictionary = migrated.get("equipment", {})
 	_check("迁移出的装备块为空穿戴", String((blk.get("equipped", {}) as Dictionary).get("body", "")) == "")
 

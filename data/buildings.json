@@ -1055,5 +1055,39 @@
       "update": "event"
     },
     "_note": "P5 副产物链：生皮鞣成皮革，骨头磨成骨粉（磷肥）。生产由 ProductionManager 负责，设施只提供实例与入口。"
+  },
+  {
+    "id": "loom",
+    "name": "织机",
+    "category": "production",
+    "default_enabled": false,
+    "rotation_policy": "free",
+    "max_instances": 0,
+    "sprite": "res://art/building_loom.png",
+    "size": [
+      2,
+      2
+    ],
+    "interact": "open_processor",
+    "prompt": "打开织机（纺线、织布）",
+    "build_cost": {
+      "plank": 4,
+      "timber": 6,
+      "stone": 2
+    },
+    "capabilities": [
+      "processing"
+    ],
+    "output_capacity": 20,
+    "save_policy": "instance",
+    "simulation_profile": {
+      "batch": true,
+      "interval_minutes": 30,
+      "module": "none",
+      "priority": 9,
+      "sleepable": true,
+      "update": "event"
+    },
+    "_note": "P6c 纺织线：羊毛纺成毛线、毛线织成布衣/毛帽。生产由 ProductionManager 负责，设施只提供实例与入口。"
   }
 ]

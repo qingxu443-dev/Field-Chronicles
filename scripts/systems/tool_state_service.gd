@@ -213,10 +213,13 @@ func apply_success(tool_id: String) -> Dictionary:
 	_ensure_state(tool_id)
 	var dur_def: Dictionary = get_definition(tool_id).get("durability", {})
 	var out := {"durability": 0, "resources": {}}
+	# 衣服磨损记账 + 皮围裙"每 N 次省一次工具磨损"：每个成功动作只记一次
+	var tool_wear_free := false
+	if is_instance_valid(EquipmentManager):
+		tool_wear_free = EquipmentManager.note_success()
 	if String(dur_def.get("mode", "none")) == "per_successful_action":
 		var cost := int(dur_def.get("cost", 1))
-		# 皮围裙：每 N 次成功操作免一次磨损（EquipmentManager 负责计数）
-		if is_instance_valid(EquipmentManager) and EquipmentManager.skip_one_wear():
+		if tool_wear_free:
 			cost = 0
 		var before := durability(tool_id)
 		var after := clampi(before - cost, 0, max_durability(tool_id))

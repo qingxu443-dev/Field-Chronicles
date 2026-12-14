@@ -280,7 +280,7 @@ func _build() -> void:
 # ---------------------------------------------------------------- 衣柜换装（D22）
 func _build_wardrobe() -> void:
 	title.text = "衣柜 · 换衣"
-	body.add_child(_hint("点衣柜换衣：衣服 / 手套 / 鞋子各穿一件，效果立刻生效。外观只管颜色，不影响数值。"))
+	body.add_child(_hint("点衣柜换衣：帽子 / 衣服 / 手套 / 鞋子各穿一件，效果立刻生效。外观只管颜色，不影响数值。"))
 	body.add_child(_section("身上穿的"))
 	for slot in EquipmentManager.SLOTS:
 		var row := HBoxContainer.new()
@@ -294,9 +294,23 @@ func _build_wardrobe() -> void:
 			tip2.add_theme_color_override("font_color", Color("#8a7c66"))
 			row.add_child(tip2)
 		else:
-			var eff := _label(_item_effect_text(id), 15)
-			eff.add_theme_color_override("font_color", Color("#6e5a3e"))
+			var broken := EquipmentManager.is_broken(slot)
+			var eff_text := "已磨破 · 效果失效" if broken else _item_effect_text(id)
+			var eff := _label(eff_text, 15)
+			eff.add_theme_color_override("font_color", Color("#b2503f") if broken else Color("#6e5a3e"))
 			row.add_child(eff)
+			var spacer := Control.new()
+			spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			row.add_child(spacer)
+			var dur := _label("耐久 %d/%d" % [EquipmentManager.durability_left(slot),
+				EquipmentManager.durability_max(id)], 14)
+			dur.add_theme_color_override("font_color", Color("#8a7c66"))
+			row.add_child(dur)
+			var repair := _btn("修补")
+			repair.tooltip_text = "花 %d 金 + 1 %s，修满耐久" % [EquipmentManager.REPAIR_FEE,
+				InventoryManager.item_name(String(EquipmentManager.repair_cost(slot).get("item", "")))]
+			repair.pressed.connect(func(): _on_repair_clothing(String(slot)))
+			row.add_child(repair)
 			var off := _btn("脱下")
 			off.pressed.connect(func(): _on_unequip(String(slot)))
 			row.add_child(off)
@@ -338,20 +352,13 @@ func _build_wardrobe() -> void:
 		b.tooltip_text = String(o2.get("desc", ""))
 		b.pressed.connect(func(): _on_set_outfit(i))
 		fit.add_child(b)
-	body.add_child(_hint("怎么得到衣服：皮革在皮骨作坊缝制——围裙 3 皮革 / 60 分钟，手套 2 皮革 / 45 分钟，皮靴 3 皮革 / 50 分钟。"))
+	body.add_child(_hint("怎么得到衣服：皮骨作坊缝皮具——围裙 3 皮革 / 60 分钟，手套 2 皮革 / 45 分钟，皮靴 3 皮革 / 50 分钟；织机纺毛线织布——布衣 4 毛线 / 70 分钟，毛帽 2 毛线 / 40 分钟。"))
+	body.add_child(_hint("衣服会越穿越薄：每做一次活磨 1 点耐久，磨破了效果就没了。衣柜里点「修补」花 20 金 + 1 份材料补满。"))
 
 
 ## 一件衣服的效果说明（面板列表与身上那行共用）
 func _item_effect_text(item_id: String) -> String:
-	var eff: Dictionary = InventoryManager.get_def(item_id).get("effects", {})
-	var parts: Array = []
-	if eff.has("speed"):
-		parts.append("移速 +%d%%" % int(round(float(eff["speed"]) * 100.0)))
-	if eff.has("cooldown"):
-		parts.append("动作冷却 -%d%%" % int(round(float(eff["cooldown"]) * 100.0)))
-	if eff.has("wear_free_every"):
-		parts.append("每 %d 次操作省一次工具磨损" % int(eff["wear_free_every"]))
-	return "、".join(PackedStringArray(parts)) if not parts.is_empty() else "无额外效果"
+	return EquipmentManager.effect_text(item_id)
 
 
 func _on_equip(item_id: String) -> void:
@@ -365,6 +372,21 @@ func _on_unequip(slot: String) -> void:
 	var r := EquipmentManager.unequip(slot)
 	GameManager.notify(String(r.get("message", "")) if bool(r.get("ok", false))
 		else _wardrobe_reason(String(r.get("reason", ""))))
+	_rebuild()
+
+
+func _on_repair_clothing(slot: String) -> void:
+	var r := EquipmentManager.repair(slot)
+	if not bool(r.get("ok", false)):
+		var reason := String(r.get("reason", ""))
+		if reason == "no_material":
+			GameManager.notify("缺 1 份%s" % String(r.get("need", "材料")))
+		elif reason == "no_money":
+			GameManager.notify("钱不够，修补要 %s 金" % String(r.get("need", "20")))
+		else:
+			GameManager.notify(_wardrobe_reason(reason))
+	else:
+		GameManager.notify(String(r.get("message", "补好了")))
 	_rebuild()
 
 

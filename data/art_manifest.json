@@ -121,7 +121,7 @@
       "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
       "license_ref": "project-generated",
       "status": "approved",
-      "note": "2026-12-14 在 ARTGEN item_icon_atlas 1.0.0 基线上补饲料/鸡蛋/牛奶三枚图标并重新生成；SHA-256 0473282e0b4f84737edc293a4314cd285637a75b8c543b0f7a16f4967029c459；旧图备份 docs/development/backups/item_icons_before_animals_20261214.png。"
+      "note": "2026-12-14 在 ARTGEN item_icon_atlas 1.0.0 基线上补饲料/鸡蛋/牛奶、皮革甲件与毛线/布衣/毛帽图标并重新生成；SHA-256 17f47bb184674c22ba153c3f47c46f0689e7c7d798c51f1e8bdf4a9636c8c1f2；旧图备份 docs/development/backups/item_icons_before_animals_20261214.png。"
     },
     {
       "asset_id": "art.objects",
@@ -683,6 +683,50 @@
       "license_ref": "project-generated",
       "status": "approved",
       "note": "P6 皮靴图标（图集格 2,8）"
+    },
+    {
+      "asset_id": "art.building.loom",
+      "path": "res://art/building_loom.png",
+      "note": "P6c 织机 64×64：单坡木檐棚 + 经线梁 + 织布与木梭 + 羊毛篮，与皮骨作坊同一套屋形语言。",
+      "kind": "texture",
+      "source_package": "project pixel art",
+      "author": "Field Chronicles Dev",
+      "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
+      "license_ref": "project-generated",
+      "status": "approved"
+    },
+    {
+      "asset_id": "art.item.yarn",
+      "path": "res://art/item_icons.png",
+      "note": "P6c 毛线图标（图集格 3,8）",
+      "kind": "texture",
+      "source_package": "project pixel art",
+      "author": "Field Chronicles Dev",
+      "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
+      "license_ref": "project-generated",
+      "status": "approved"
+    },
+    {
+      "asset_id": "art.item.cloth_shirt",
+      "path": "res://art/item_icons.png",
+      "note": "P6c 布衣图标（图集格 4,8）",
+      "kind": "texture",
+      "source_package": "project pixel art",
+      "author": "Field Chronicles Dev",
+      "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
+      "license_ref": "project-generated",
+      "status": "approved"
+    },
+    {
+      "asset_id": "art.item.wool_hat",
+      "path": "res://art/item_icons.png",
+      "note": "P6c 毛帽图标（图集格 5,8）",
+      "kind": "texture",
+      "source_package": "project pixel art",
+      "author": "Field Chronicles Dev",
+      "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
+      "license_ref": "project-generated",
+      "status": "approved"
     }
   ],
   "packages": [

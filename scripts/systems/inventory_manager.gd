@@ -105,6 +105,11 @@ func _build_item_defs() -> void:
 					special_def["slot"] = String(s.get("slot", ""))
 				if s.has("effects"):
 					special_def["effects"] = (s.get("effects", {}) as Dictionary).duplicate()
+				# 耐久：衣服的总耐久点（每成功操作磨 1 点），以及修补用的材料
+				if s.has("durability"):
+					special_def["durability"] = int(s.get("durability", 0))
+				if s.has("repair_item"):
+					special_def["repair_item"] = String(s.get("repair_item", ""))
 				# 肥料：保留 nutrient 字典，施肥动作按它补 N/P/K
 				if s.has("nutrient"):
 					special_def["nutrient"] = (s.get("nutrient", {}) as Dictionary).duplicate()

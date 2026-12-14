@@ -19,7 +19,7 @@ signal saved(slot: int)
 signal deleted(slot: int)
 signal loaded(slot: int)
 
-const SAVE_VERSION := 22
+const SAVE_VERSION := 23
 ## 支持从哪些旧版本迁移（低于此版本一律当 v1 处理）
 const MIN_MIGRATABLE_VERSION := 1
 const SAVE_DIR := "user://saves"
@@ -343,6 +343,8 @@ func _migrate_step(data: Dictionary, from_version: int) -> Dictionary:
 			out = _migrate_20_to_21(out)
 		21:
 			out = _migrate_21_to_22(out)
+		22:
+			out = _migrate_22_to_23(out)
 	return out
 
 
@@ -388,6 +390,29 @@ func _migrate_21_to_22(data: Dictionary) -> Dictionary:
 	if not out.has("equipment"):
 		out["equipment"] = {"version": 1, "equipped": {"body": "", "hands": "", "feet": ""}, "wear_seq": 0}
 	out["version"] = 22
+	return out
+
+
+## v22 → v23：装备块加耐久（wear）与帽子槽。老档按「全新未磨损」开始。
+func _migrate_22_to_23(data: Dictionary) -> Dictionary:
+	var out: Dictionary = data.duplicate(true)
+	var eq: Dictionary = out.get("equipment", {})
+	if typeof(eq) != TYPE_DICTIONARY:
+		eq = {}
+	if not eq.has("equipped"):
+		eq["equipped"] = {}
+	for slot in ["head", "body", "hands", "feet"]:
+		if not (eq["equipped"] as Dictionary).has(slot):
+			(eq["equipped"] as Dictionary)[slot] = ""
+	if not eq.has("wear") or typeof(eq["wear"]) != TYPE_DICTIONARY:
+		eq["wear"] = {"head": 0, "body": 0, "hands": 0, "feet": 0}
+	else:
+		for slot in ["head", "body", "hands", "feet"]:
+			if not (eq["wear"] as Dictionary).has(slot):
+				(eq["wear"] as Dictionary)[slot] = 0
+	eq["version"] = 2
+	out["equipment"] = eq
+	out["version"] = 23
 	return out
 
 
