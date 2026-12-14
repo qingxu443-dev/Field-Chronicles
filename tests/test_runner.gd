@@ -458,7 +458,7 @@ func _test_kitchen() -> void:
 	KitchenManager.reset_new_game()
 
 	var ids: Array = KitchenManager.recipe_ids()
-	_check("首批 8 道食谱", ids.size() == 8, "实际 %d" % ids.size())
+	_check("首批食谱至少 8 道", ids.size() >= 8, "实际 %d" % ids.size())
 	var uniq: Dictionary = {}
 	var same_id := ""
 	var inputs_ok := true
@@ -472,11 +472,12 @@ func _test_kitchen() -> void:
 			facility_ok = false
 		for i in d.get("inputs", []):
 			var iid := String(i.get("item", ""))
-			if not iid.begins_with("crop_") or InventoryManager.get_def(iid).is_empty():
+			# P5 起肉类也能下锅，不再限定 crop_，但仍必须是已注册物品
+			if InventoryManager.get_def(iid).is_empty():
 				inputs_ok = false
 	_check("食谱 id 唯一", uniq.size() == ids.size(), "%d/%d" % [uniq.size(), ids.size()])
 	_check("recipe_id 与 item_id 分离", same_id == "", same_id)
-	_check("原料只用已注册的 crop_ 农产品", inputs_ok)
+	_check("原料都是已注册物品", inputs_ok)
 	_check("设施只有料理台与炉灶", facility_ok)
 	_check("料理台与炉灶都有菜可做",
 		KitchenManager.recipes_at("counter").size() >= 3 and KitchenManager.recipes_at("stove").size() >= 3,
