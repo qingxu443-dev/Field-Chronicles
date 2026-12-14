@@ -115,8 +115,8 @@ func _ready() -> void:
 	if _has_arg("--slaughter-demo"):
 		# P5 验收：建屠宰场、三只羊送两只进队列、跑一批出肉
 		EconomyManager.money = 3000
-		BuildingManager.force_place_facility("sheep_pen", Vector2i(11, 12), 0)
-		BuildingManager.force_place_facility("slaughterhouse", Vector2i(24, 12), 0)
+		BuildingManager.force_place_facility("sheep_pen", Vector2i(14, 4), 0)
+		BuildingManager.force_place_facility("slaughterhouse", Vector2i(22, 4), 0)
 		InventoryManager.add_to_warehouse("timber", 0)
 		for _i in range(3):
 			AnimalManager.buy("sheep")
@@ -135,7 +135,7 @@ func _ready() -> void:
 		# 留一只在队列里，截图能同时看到「已处理」和「待宰」
 		if ids3.size() >= 3:
 			SlaughterService.enqueue(String(ids3[2]))
-		player.position = WorldManager.cell_to_world(Vector2i(18, 13))
+		player.position = WorldManager.cell_to_world(Vector2i(18, 6))
 	if _has_arg("--ui-slaughter"):
 		GameManager.hud.call("open_panel", "slaughter")
 	if _has_arg("--livestock-demo"):
