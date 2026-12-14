@@ -117,7 +117,7 @@ godot --headless --path . -s tools/artgen_run.gd -- res://tools/art_generation/r
 Added two preview-only generators (they do not write `res://art/`):
 
 - `building_atlas` `1.0.0`: reads `data/buildings.json`, draws the six main buildings at 160×128 into a 3×2 preview; distinct roofs, doors, signs and props per building.
-- `item_icon_atlas` `1.0.0`: reads `art/item_icons.json` and preserves its 8×6 cell coordinates; crop produce icons reuse the promoted mature crop frame, seeds/tools/food/materials/furniture are drawn by category, and empty cells use corner marks.
+- `item_icon_atlas` `1.0.0`: reads `art/item_icons.json` and preserves its 8×7 cell coordinates; crop produce icons reuse the promoted mature crop frame, seeds/tools/food/materials/furniture are drawn by category, and empty cells use corner marks.
 - Recipes: `buildings_preview_default.json`, `item_icons_preview_default.json`.
 - Tests: `tests/test_artgen_generators.gd`.
 
@@ -146,8 +146,8 @@ Review image: `docs/development/screenshots/artgen_infrastructure_preview.png`.
 
 On 2026-12-14 the building and item-icon previews were accepted and promoted:
 
-- Six building images were split from the `building_atlas` preview at their runtime sizes (160×128 for house/warehouse/workshop, 128×96 for shop/storage/workroom) and replaced `art/building_*.png` atomically.
-- `art/item_icons.png` was replaced with the 8×6 generator output; the existing `art/item_icons.json` 44-cell mapping is unchanged.
+- Nine building images are covered by the `building_atlas` preview at their runtime sizes (160×128 for house/warehouse/workshop, 128×96 for shop/storage/workroom, and the chicken coop/cow barn/pickling crocks).
+- `art/item_icons.png` uses the 8×7 generator output; the formal mapping now covers the expanded 56-cell sheet.
 - Potato and carrot icons now use harvested-produce shapes instead of reusing the crop plant frame, fixing the dedicated-icon regression.
 - Backups: `docs/development/backups/artgen_20261214_buildings/` and `..._item_icons.png`.
 - `data/art_manifest.json` records the ARTGEN source and output SHA-256 for all seven assets.

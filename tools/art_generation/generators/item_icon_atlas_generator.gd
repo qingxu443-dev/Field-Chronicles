@@ -1,6 +1,6 @@
 extends RefCounted
 ## item_icon_atlas 1.1.0 —— 读取 art/item_icons.json 的正式格子映射，
-## 生成 8×6、32px 的物品图标预览。作物产物直接复用 art/crops.png 的成熟帧，
+## 生成 8×7、32px 的物品图标预览。作物产物直接复用 art/crops.png 的成熟帧，
 ## 种子/工具/食材/建材/家具按类别绘制；未占用的格子补通用包裹，保证整幅非空。
 
 const GENERATOR_ID := "item_icon_atlas"

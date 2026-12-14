@@ -1,7 +1,7 @@
 extends SceneTree
 
 const RuntimeManager = preload("res://scripts/daily_report/daily_report_manager.gd")
-const Processor = preload("res://scripts/daily_report/daily_report_staged_processor_draft.gd")
+const Processor = preload("res://scripts/daily_report/daily_report_staged_processor.gd")
 
 var passed := 0
 var failed := 0

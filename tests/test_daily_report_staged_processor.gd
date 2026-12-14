@@ -1,9 +1,9 @@
 extends SceneTree
 ## DR-14 staged processor tests.
 
-const Adapter = preload("res://scripts/daily_report/daily_report_source_adapter_draft.gd")
-const Builder = preload("res://scripts/daily_report/daily_report_builder_draft.gd")
-const Staged = preload("res://scripts/daily_report/daily_report_staged_processor_draft.gd")
+const Adapter = preload("res://scripts/daily_report/daily_report_source_adapter.gd")
+const Builder = preload("res://scripts/daily_report/daily_report_builder.gd")
+const Staged = preload("res://scripts/daily_report/daily_report_staged_processor.gd")
 
 var passed := 0
 var failed := 0

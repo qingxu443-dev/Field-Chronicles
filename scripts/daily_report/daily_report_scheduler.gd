@@ -4,8 +4,8 @@ extends RefCounted
 ## 宿主每帧调用 process_one_batch() 一次；每次只推进当前日报的一个有限阶段。
 ## 不创建 Node/Timer/线程，不访问 Autoload、TimeManager、SaveManager 或 UIManager。
 
-const StagedProcessor = preload("res://scripts/daily_report/daily_report_staged_processor_draft.gd")
-const Storage = preload("res://scripts/daily_report/daily_report_storage_draft.gd")
+const StagedProcessor = preload("res://scripts/daily_report/daily_report_staged_processor.gd")
+const Storage = preload("res://scripts/daily_report/daily_report_storage.gd")
 
 var _processor = StagedProcessor.new()
 var _history: Array = []

@@ -1,7 +1,7 @@
 extends SceneTree
 ## 独立测试：godot --headless --path . --script res://tests/test_daily_report_builder.gd
 
-const Builder = preload("res://scripts/daily_report/daily_report_builder_draft.gd")
+const Builder = preload("res://scripts/daily_report/daily_report_builder.gd")
 
 var passed := 0
 var failed := 0

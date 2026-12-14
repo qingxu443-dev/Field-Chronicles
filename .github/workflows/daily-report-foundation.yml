@@ -6,6 +6,7 @@ on:
       - "feat/daily-report-foundation"
       - "feat/daily-report-scheduler"
       - "feat/daily-report-integration"
+      - "feat/daily-report-mobile-ui"
     paths:
       - "scripts/daily_report/**"
       - "tests/test_daily_report_history.gd"

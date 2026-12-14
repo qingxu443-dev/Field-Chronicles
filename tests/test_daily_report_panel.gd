@@ -1,7 +1,7 @@
 extends SceneTree
 ## 独立 UI 组件测试：godot --headless --path . --script res://tests/test_daily_report_panel.gd
 
-const PanelScript = preload("res://scripts/daily_report/daily_report_panel_draft.gd")
+const PanelScript = preload("res://scripts/daily_report/daily_report_panel.gd")
 
 var passed := 0
 var failed := 0
@@ -21,6 +21,8 @@ func _run() -> void:
 	_test_current_orders_are_live_separate_data(panel)
 	_test_currency_format(panel)
 	_test_event_text_and_mobile_scroll(panel)
+	await _test_mobile_touch_layout(panel)
+	_test_item_names_and_flat_market(panel)
 	_test_transaction_signs(panel)
 	_test_data_quality_warning(panel)
 	await _test_processing_state(panel)
@@ -110,6 +112,31 @@ func _test_event_text_and_mobile_scroll(panel: Control) -> void:
 	_check("detail view has horizontal scrolling disabled", panel._detail_scroll.horizontal_scroll_mode == ScrollContainer.SCROLL_MODE_DISABLED)
 
 
+func _test_mobile_touch_layout(panel: Control) -> void:
+	_check("date selector uses horizontal scrolling on narrow screens", panel._sidebar_scroll.horizontal_scroll_mode == ScrollContainer.SCROLL_MODE_AUTO)
+	_check("date selector does not consume vertical report space", panel._sidebar_scroll.vertical_scroll_mode == ScrollContainer.SCROLL_MODE_DISABLED)
+	_check("date selector is a horizontal row", panel._sidebar is HBoxContainer)
+	panel.set_reports([_sample_report(6), _sample_report(5), _sample_report(4)])
+	await process_frame
+	var date_button: Button = panel._sidebar.get_child(0)
+	_check("date buttons have at least 48 logical pixels of touch height", date_button.custom_minimum_size.y >= 72.0)
+	_check("date buttons have a generous touch width", date_button.custom_minimum_size.x >= 120.0)
+	var outer: VBoxContainer = panel._frame.get_child(0).get_child(0)
+	var header: HBoxContainer = outer.get_child(0)
+	var close_button: Button = header.get_child(1)
+	_check("close button has a phone-friendly touch target", close_button.custom_minimum_size.x >= 100.0 and close_button.custom_minimum_size.y >= 56.0)
+	_check("detail area keeps horizontal scrolling disabled", panel._detail_scroll.horizontal_scroll_mode == ScrollContainer.SCROLL_MODE_DISABLED)
+
+
+func _test_item_names_and_flat_market(panel: Control) -> void:
+	var display_name: String = String(panel._display_item_name("crop_tomato", "未知作物"))
+	_check("item display resolves to a player-readable name", display_name != "" and display_name != "crop_tomato" and not display_name.begins_with("crop_"))
+	var lines: Array = panel._market_lines([
+		{"item_id": "crop_tomato", "previous_unit": 12, "current_unit": 12, "change": 0},
+	])
+	_check("unchanged market quote is labeled flat rather than down", lines.size() == 1 and String(lines[0]).contains("持平"))
+
+
 func _test_data_quality_warning(panel: Control) -> void:
 	var lines: Array = panel._data_quality_lines({
 		"status": "partial",
@@ -126,9 +153,13 @@ func _test_transaction_signs(panel: Control) -> void:
 	var lines: Array = panel._transaction_lines([
 		{"reason": "stall_sale", "delta_alf": 128},
 		{"reason": "seed_purchase", "delta_alf": -35},
+		{"reason": "facility_power", "delta_alf": -12},
+		{"reason": "", "delta_alf": 70},
 	])
 	_check("positive ledger transaction is displayed as income", String(lines[0]).contains("+1 榆冠 28 榆叶"))
 	_check("negative ledger transaction is displayed as expense", String(lines[1]).contains("-35 榆叶"))
+	_check("power cost uses a player-readable label", String(lines[2]).contains("加工电费") and not String(lines[2]).contains("facility"))
+	_check("empty ledger reason falls back to a readable label", String(lines[3]).contains("其他收支"))
 
 
 func _test_processing_state(panel: Control) -> void:
@@ -140,6 +171,13 @@ func _test_processing_state(panel: Control) -> void:
 		if child is Label and String(child.text).contains("日报正在整理中"):
 			found = true
 	_check("empty report view explains pending generation", found and int(panel._pending_count) == 2)
+	panel.set_processing_status({"pending_count": 1, "last_error": "persist_failed"})
+	await process_frame
+	found = false
+	for child in panel._sidebar.get_children():
+		if child is Label and String(child.text).contains("遇到问题"):
+			found = true
+	_check("failed report generation is explained to the player", found and int(panel._pending_count) == 1)
 	panel.set_processing_status({"pending_count": 0})
 	await process_frame
 	found = false

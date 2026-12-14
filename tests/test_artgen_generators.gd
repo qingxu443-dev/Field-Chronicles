@@ -62,17 +62,18 @@ func _test_buildings() -> void:
 		return
 	var man: Dictionary = parsed
 	var atlas: Dictionary = (man.get("atlases", [{}]) as Array)[0]
-	_check("建筑图集 3 列 2 行", int(atlas.get("columns", 0)) == 3 and int(atlas.get("rows", 0)) == 2)
-	_check("建筑图集 480×256", int(atlas.get("width", 0)) == 480 and int(atlas.get("height", 0)) == 256)
+	_check("建筑图集 3 列 3 行", int(atlas.get("columns", 0)) == 3 and int(atlas.get("rows", 0)) == 3)
+	_check("建筑图集 480×384", int(atlas.get("width", 0)) == 480 and int(atlas.get("height", 0)) == 384)
 	var frames: Array = atlas.get("frames", [])
-	_check("建筑帧数 6", frames.size() == 6, str(frames.size()))
+	_check("建筑帧数 9", frames.size() == 9, str(frames.size()))
 	var ids := {}
 	for f in frames:
 		ids[String((f as Dictionary).get("id", ""))] = true
-	_check("建筑帧 id 唯一", ids.size() == 6, str(ids.size()))
-	_check("覆盖农舍/仓库/商店/工坊/储藏室/工作间",
+	_check("建筑帧 id 唯一", ids.size() == 9, str(ids.size()))
+	_check("覆盖农舍/仓库/商店/工坊/储藏室/工作间/鸡舍/牛棚/腌渍缸",
 		ids.has("building:house") and ids.has("building:warehouse") and ids.has("building:shop")
-		and ids.has("building:workshop") and ids.has("building:storage") and ids.has("building:workroom"))
+		and ids.has("building:workshop") and ids.has("building:storage") and ids.has("building:workroom")
+		and ids.has("building:chicken_coop") and ids.has("building:cow_barn") and ids.has("building:pickling_crocks"))
 	var image := Image.new()
 	_check("建筑图集可解码", image.load_png_from_buffer(FileAccess.get_file_as_bytes(BOUTPUT)) == OK)
 	if image.get_width() > 0:
@@ -98,17 +99,17 @@ func _test_item_icons() -> void:
 		return
 	var man: Dictionary = parsed
 	var atlas: Dictionary = (man.get("atlases", [{}]) as Array)[0]
-	_check("物品图标 8 列 6 行", int(atlas.get("columns", 0)) == 8 and int(atlas.get("rows", 0)) == 6)
-	_check("物品图标 256×192", int(atlas.get("width", 0)) == 256 and int(atlas.get("height", 0)) == 192)
+	_check("物品图标 8 列 7 行", int(atlas.get("columns", 0)) == 8 and int(atlas.get("rows", 0)) == 7)
+	_check("物品图标 256×224", int(atlas.get("width", 0)) == 256 and int(atlas.get("height", 0)) == 224)
 	var frames: Array = atlas.get("frames", [])
-	_check("物品图标 48 帧", frames.size() == 48, str(frames.size()))
+	_check("物品图标 56 帧", frames.size() == 56, str(frames.size()))
 	var frame_ids := {}
 	var aliases := {}
 	for f in frames:
 		frame_ids[String((f as Dictionary).get("id", ""))] = true
 		for a in (f as Dictionary).get("aliases", []):
 			aliases[String(a)] = true
-	_check("48 个格子帧 id 唯一", frame_ids.size() == 48, str(frame_ids.size()))
+	_check("56 个格子帧 id 唯一", frame_ids.size() == 56, str(frame_ids.size()))
 	var map_parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://art/item_icons.json"))
 	var need := (map_parsed as Dictionary).keys() if typeof(map_parsed) == TYPE_DICTIONARY else []
 	var missing := []

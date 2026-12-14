@@ -1,5 +1,5 @@
 extends Control
-## Daily Report Panel Draft
+## Daily Report Panel
 ## 独立 UI 组件：只展示调用方传入的日报历史和当前订单快照。
 ## 不访问 Autoload，不修改日报历史，不负责存档或生成报告。
 
@@ -11,9 +11,10 @@ const MAX_VISIBLE_REPORTS := 5
 var _reports: Array = []
 var _current_orders: Array = []
 var _pending_count := 0
+var _last_error := ""
 var _selected_day_index: int = -1
 var _frame: PanelContainer
-var _sidebar: VBoxContainer
+var _sidebar: HBoxContainer
 var _sidebar_scroll: ScrollContainer
 var _detail: VBoxContainer
 var _detail_scroll: ScrollContainer
@@ -38,6 +39,7 @@ func set_reports(history: Array, current_orders: Array = []) -> void:
 
 func set_processing_status(status: Dictionary) -> void:
 	_pending_count = maxi(0, int(status.get("pending_count", 0)))
+	_last_error = String(status.get("last_error", ""))
 	_render_all()
 
 
@@ -79,10 +81,10 @@ func _build_shell() -> void:
 	add_child(dim)
 
 	_frame = PanelContainer.new()
-	_frame.anchor_left = 0.035
-	_frame.anchor_top = 0.045
-	_frame.anchor_right = 0.965
-	_frame.anchor_bottom = 0.955
+	_frame.anchor_left = 0.02
+	_frame.anchor_top = 0.025
+	_frame.anchor_right = 0.98
+	_frame.anchor_bottom = 0.975
 	_frame.offset_left = 0
 	_frame.offset_top = 0
 	_frame.offset_right = 0
@@ -91,47 +93,58 @@ func _build_shell() -> void:
 	_frame.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	add_child(_frame)
 
+	var margin := MarginContainer.new()
+	margin.add_theme_constant_override("margin_left", 14)
+	margin.add_theme_constant_override("margin_top", 12)
+	margin.add_theme_constant_override("margin_right", 14)
+	margin.add_theme_constant_override("margin_bottom", 12)
+	_frame.add_child(margin)
+
 	var outer := VBoxContainer.new()
-	outer.add_theme_constant_override("separation", 10)
-	_frame.add_child(outer)
+	outer.add_theme_constant_override("separation", 8)
+	margin.add_child(outer)
 
 	var header := HBoxContainer.new()
+	header.custom_minimum_size = Vector2(0, 64)
 	outer.add_child(header)
 	var heading := Label.new()
 	heading.text = "农场日志 · 每日报表"
-	heading.add_theme_font_size_override("font_size", 22)
+	heading.add_theme_font_size_override("font_size", 26)
 	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	heading.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	header.add_child(heading)
 	var close_button := Button.new()
 	close_button.text = "关闭"
+	close_button.custom_minimum_size = Vector2(112, 60)
+	close_button.add_theme_font_size_override("font_size", 20)
+	close_button.focus_mode = Control.FOCUS_NONE
 	close_button.pressed.connect(close)
 	header.add_child(close_button)
 
-	var split := HBoxContainer.new()
-	split.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	split.add_theme_constant_override("separation", 12)
-	outer.add_child(split)
+	var date_heading := Label.new()
+	date_heading.text = "报告日期"
+	date_heading.add_theme_font_size_override("font_size", 18)
+	outer.add_child(date_heading)
 
-	var side_panel := PanelContainer.new()
-	side_panel.custom_minimum_size = Vector2(160, 0)
-	side_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	split.add_child(side_panel)
+	# 日期改为横向滚动条：手机上不再挤占报告正文的左侧宽度。
 	_sidebar_scroll = ScrollContainer.new()
-	_sidebar_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_sidebar_scroll.custom_minimum_size = Vector2(0, 94)
 	_sidebar_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_sidebar_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	side_panel.add_child(_sidebar_scroll)
-	_sidebar = VBoxContainer.new()
-	_sidebar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_sidebar.add_theme_constant_override("separation", 6)
+	_sidebar_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	_sidebar_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	outer.add_child(_sidebar_scroll)
+	_sidebar = HBoxContainer.new()
+	_sidebar.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_sidebar.add_theme_constant_override("separation", 8)
 	_sidebar_scroll.add_child(_sidebar)
 
 	var detail_panel := PanelContainer.new()
 	detail_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	detail_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	split.add_child(detail_panel)
+	outer.add_child(detail_panel)
 	_detail_scroll = ScrollContainer.new()
 	_detail_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_detail_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 	_detail_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_detail_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	detail_panel.add_child(_detail_scroll)
@@ -140,7 +153,6 @@ func _build_shell() -> void:
 	_detail.add_theme_constant_override("separation", 10)
 	_detail_scroll.add_child(_detail)
 
-
 func _render_all() -> void:
 	if _sidebar == null or _detail == null:
 		return
@@ -148,17 +160,30 @@ func _render_all() -> void:
 	_render_detail()
 
 
+func _empty_text() -> String:
+	if _pending_count > 0 and _last_error != "":
+		return "日报生成遇到问题，正在自动重试。\n已结算的农场数据不会丢失，稍后会补出这份报告。"
+	if _pending_count > 0:
+		return "日报正在整理中，完成后会自动出现在这里。"
+	return "还没有日报。\n跨过一天后，这里会出现第一份报告。"
+
+
+func _empty_detail_text() -> String:
+	if _pending_count > 0 and _last_error != "":
+		return "日报生成遇到问题，正在自动重试。已结算数据已安全保存在存档里。"
+	if _pending_count > 0:
+		return "日报正在整理中，稍后即可查看。"
+	return "请在上方选择一份日报查看详情。"
+
+
 func _render_sidebar() -> void:
 	for child in _sidebar.get_children():
 		child.queue_free()
-	var title := Label.new()
-	title.text = "最近五天"
-	title.add_theme_font_size_override("font_size", 17)
-	_sidebar.add_child(title)
 	if _reports.is_empty():
 		var empty := Label.new()
-		empty.text = "日报正在整理中，完成后会自动出现在这里。" if _pending_count > 0 else "还没有日报。\n跨过一天后，这里会出现第一份报告。"
+		empty.text = _empty_text()
 		empty.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		empty.custom_minimum_size = Vector2(300, 72)
 		_sidebar.add_child(empty)
 		return
 	for report in _reports:
@@ -166,9 +191,10 @@ func _render_sidebar() -> void:
 		var read_mark := "已读" if bool(report.get("is_read", false)) else "未读 · 新"
 		var button := Button.new()
 		button.text = "第 %d 日\n%s" % [day + 1, read_mark]
-		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		button.custom_minimum_size = Vector2(0, 58)
-		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		button.alignment = HORIZONTAL_ALIGNMENT_CENTER
+		button.custom_minimum_size = Vector2(132, 76)
+		button.add_theme_font_size_override("font_size", 18)
+		button.focus_mode = Control.FOCUS_NONE
 		button.toggle_mode = true
 		button.button_pressed = day == _selected_day_index
 		button.pressed.connect(select_report.bind(day))
@@ -183,14 +209,15 @@ func _render_detail() -> void:
 	var report := _get_report(_selected_day_index)
 	if report.is_empty():
 		var empty := Label.new()
-		empty.text = "日报正在整理中，稍后即可查看。" if _pending_count > 0 else "选择左侧的一份日报查看详情。"
+		empty.text = _empty_detail_text()
 		empty.add_theme_font_size_override("font_size", 18)
 		_detail.add_child(empty)
 		return
 
 	var heading := Label.new()
 	heading.text = "第 %d 日 · 昨日农场报告" % (int(report.get("day_index", 0)) + 1)
-	heading.add_theme_font_size_override("font_size", 22)
+	heading.add_theme_font_size_override("font_size", 26)
+	heading.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_detail.add_child(heading)
 
 	var summary: Dictionary = report.get("summary", {}) if report.get("summary", {}) is Dictionary else {}
@@ -226,11 +253,13 @@ func _add_stat(parent: GridContainer, label_text: String, value_text: String) ->
 	card.add_child(column)
 	var label := Label.new()
 	label.text = label_text
-	label.add_theme_font_size_override("font_size", 13)
+	label.add_theme_font_size_override("font_size", 17)
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	column.add_child(label)
 	var value := Label.new()
 	value.text = value_text
-	value.add_theme_font_size_override("font_size", 18)
+	value.add_theme_font_size_override("font_size", 22)
+	value.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	column.add_child(value)
 
 
@@ -243,7 +272,7 @@ func _add_section(section_title: String, lines: Array) -> void:
 	panel.add_child(column)
 	var heading := Label.new()
 	heading.text = section_title
-	heading.add_theme_font_size_override("font_size", 16)
+	heading.add_theme_font_size_override("font_size", 20)
 	column.add_child(heading)
 	if lines.is_empty():
 		var none := Label.new()
@@ -254,6 +283,7 @@ func _add_section(section_title: String, lines: Array) -> void:
 	for line in lines:
 		var label := Label.new()
 		label.text = String(line)
+		label.add_theme_font_size_override("font_size", 18)
 		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		column.add_child(label)
 
@@ -299,7 +329,7 @@ func _harvest_lines(raw: Variant) -> Array:
 	if not raw is Array:
 		return out
 	for entry in raw:
-		out.append("%s ×%d" % [String(entry.get("item_id", "未知作物")), int(entry.get("quantity", 0))])
+		out.append("%s ×%d" % [_display_item_name(String(entry.get("item_id", "")), "未知作物"), int(entry.get("quantity", 0))])
 	return out
 
 
@@ -308,9 +338,10 @@ func _market_lines(raw: Variant) -> Array:
 	if not raw is Array:
 		return out
 	for entry in raw:
-		var direction := "上涨" if int(entry.get("change", 0)) > 0 else "下跌"
+		var change := int(entry.get("change", 0))
+		var direction := "上涨" if change > 0 else ("下跌" if change < 0 else "持平")
 		var shop_name := String(entry.get("shop_name", ""))
-		var item_label := String(entry.get("item_id", "未知商品"))
+		var item_label := _display_item_name(String(entry.get("item_id", "")), "未知商品")
 		if shop_name != "":
 			item_label = "%s · %s" % [shop_name, item_label]
 		out.append("%s：%d → %d（%s）" % [
@@ -328,7 +359,7 @@ func _stall_lines(raw: Variant) -> Array:
 		return out
 	for entry in raw:
 		out.append("%s ×%d · 收入 %s" % [
-			String(entry.get("item_id", "未知商品")),
+			_display_item_name(String(entry.get("item_id", "")), "未知商品"),
 			int(entry.get("quantity", 0)),
 			_money(int(entry.get("money_delta", 0))),
 		])
@@ -354,7 +385,7 @@ func _transaction_lines(raw: Variant) -> Array:
 	for entry in raw:
 		var delta := int(entry.get("delta_alf", 0))
 		var sign := "+" if delta >= 0 else "-"
-		out.append("%s · %s%s" % [String(entry.get("reason", "交易")), sign, _money(absi(delta))])
+		out.append("%s · %s%s" % [_transaction_reason(String(entry.get("reason", "交易"))), sign, _money(absi(delta))])
 	return out
 
 
@@ -388,6 +419,40 @@ func _data_quality_lines(raw: Variant) -> Array:
 	if out.is_empty():
 		out.append("部分数据来源完整性未知，可能存在缺失。")
 	return out
+
+
+func _display_item_name(item_id: String, fallback: String) -> String:
+	if item_id == "":
+		return fallback
+	var inventory := get_node_or_null("/root/InventoryManager")
+	if inventory != null and inventory.has_method("item_name"):
+		var display_name := String(inventory.call("item_name", item_id))
+		if display_name != "" and display_name != item_id:
+			return display_name
+	# 管理器没有登记名称时，至少避免把内部下划线 ID 原样展示给玩家。
+	return item_id.trim_prefix("crop_").trim_prefix("seed_").replace("_", " ")
+
+
+func _transaction_reason(reason: String) -> String:
+	var labels := {
+		"stall_sale": "摊位销售",
+		"seed_purchase": "购买种子",
+		"market_buy": "商店购买",
+		"market_buy_batch": "商店批量购买",
+		"market_sell": "商店出售",
+		"market_sell_batch": "商店批量出售",
+		"market_refund": "交易退款",
+		"market_refund_batch": "交易退款",
+		"market_order": "订单交付",
+		"contract": "合同收入",
+		"contract_bonus": "合同奖励",
+		"contract_penalty": "合同违约金",
+		"claim_payment": "理赔支出",
+		"facility_power": "加工电费",
+	}
+	if reason.strip_edges() == "":
+		return "其他收支"
+	return String(labels.get(reason, reason.replace("_", " ")))
 
 
 func _money(amount: int) -> String:

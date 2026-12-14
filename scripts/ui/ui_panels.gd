@@ -1,6 +1,6 @@
 extends Control
 
-const DAILY_REPORT_PANEL_SCRIPT := preload("res://scripts/daily_report/daily_report_panel_draft.gd")
+const DAILY_REPORT_PANEL_SCRIPT := preload("res://scripts/daily_report/daily_report_panel.gd")
 ## 面板容器：背包 / 仓库 / 商店 / 农事手册 / 厨房 / 暂停 / 存档读档
 ## 同一个面板按 mode 重建内容，避免多套界面重复代码
 
@@ -38,6 +38,7 @@ var _market_history_item: String = ""
 var export_dialog: FileDialog
 var import_dialog: FileDialog
 var _daily_report_view: Control
+var _daily_report_button: Button = null
 var _breed_a: String = ""          # 育种：杂交父本 A
 var _breed_b: String = ""          # 育种：杂交父本 B
 
@@ -103,6 +104,8 @@ func _on_kitchen_changed() -> void:
 
 
 func _on_daily_reports_changed() -> void:
+	if _daily_report_button != null and is_instance_valid(_daily_report_button):
+		_daily_report_button.text = "每日报表 · 未读 %d" % DailyReportManager.unread_count()
 	if visible and mode == "daily_report" and _daily_report_view != null:
 		_daily_report_view.set_reports(DailyReportManager.get_history(), DailyReportManager.current_orders())
 		_daily_report_view.set_processing_status(DailyReportManager.processing_status())
@@ -208,6 +211,7 @@ func _rebuild() -> void:
 
 # ---------------------------------------------------------------- 构建
 func _build() -> void:
+	_daily_report_button = null
 	if _daily_report_view != null:
 		_daily_report_view.visible = false
 	dim.visible = true
@@ -1019,8 +1023,8 @@ func _build_codex() -> void:
 
 func _build_journal() -> void:
 	title.text = "农场日记"
-	var report_button := _btn_wide("每日报表 · 未读 %d" % DailyReportManager.unread_count(), func(): open("daily_report"))
-	body.add_child(report_button)
+	_daily_report_button = _btn_wide("每日报表 · 未读 %d" % DailyReportManager.unread_count(), func(): open("daily_report"))
+	body.add_child(_daily_report_button)
 	var breed_button := _btn_wide("种子谱系 · %d 个品种" % BreedingManager.varieties.size(), func(): open("breeding"))
 	body.add_child(breed_button)
 	var animal_button := _btn_wide("畜栏 · %d 只动物" % AnimalManager.animals.size(), func(): open("animals"))

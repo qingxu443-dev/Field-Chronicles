@@ -1,8 +1,9 @@
 extends RefCounted
-## building_atlas 1.0.0 —— 读取 data/buildings.json，生成 6 个主建筑预览图集。
+## building_atlas 1.0.0 —— 读取 data/buildings.json，生成 9 个主建筑预览图集。
 ## 每个建筑一格 160×128；只输出预览，不写正式 art/。
 ## 轮廓按建筑用途区分：农舍红顶烟囱、仓库大双门、商店条纹遮阳篷、
-## 工坊齿轮招牌与木料、储藏室板条箱、工作间工作台。
+## 工坊齿轮招牌与木料、储藏室板条箱、工作间工作台；
+## 鸡舍/牛棚/腌渍缸使用各自的墙顶配色。
 
 const GENERATOR_ID := "building_atlas"
 const GENERATOR_VERSION := "1.0.0"
@@ -18,6 +19,9 @@ const PALETTES := {
 	"workshop": {"wall": "#c2a987", "roof": "#5d5147", "trim": "#e6d6b8", "accent": "#8a6a48"},
 	"storage": {"wall": "#cbb086", "roof": "#6d7a4a", "trim": "#ece0c4", "accent": "#9a6c3e"},
 	"workroom": {"wall": "#c9b28f", "roof": "#5b6b8a", "trim": "#ece0c4", "accent": "#7a9a5a"},
+	"chicken_coop": {"wall": "#d8c39b", "roof": "#b85a45", "trim": "#f4ead1", "accent": "#e0bd63"},
+	"cow_barn": {"wall": "#b86a52", "roof": "#5f5147", "trim": "#efe2c8", "accent": "#c9a35c"},
+	"pickling_crocks": {"wall": "#cfb48a", "roof": "#7b5638", "trim": "#efe3c8", "accent": "#9a6c3e"},
 }
 
 

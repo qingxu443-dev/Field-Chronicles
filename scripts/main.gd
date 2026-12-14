@@ -15,6 +15,7 @@ var hud: CanvasLayer
 var interior: Node2D = null
 var facility_placement: Node2D = null
 var _late_remind_minute: int = -1
+var _ui_report_ready := false
 
 
 func _ready() -> void:
@@ -103,6 +104,31 @@ func _ready() -> void:
 		# 本机 GUI 验收：等读档与 HUD 初始化结束后打开行情面板，再截图/人工操作
 		await get_tree().create_timer(0.8).timeout
 		hud.call("open_panel", "market")
+	if _has_arg("--report-demo"):
+		# 日报验收机位：造出一笔真实收获、一笔摊位销售与一笔电费，跨日后报告才有内容
+		InventoryManager.add_item("crop_tomato", 18)
+		MarketManager.stock_stall("crop_tomato", 18, 12)
+		MarketManager.buy_from_stall("crop_tomato", 18, 999)
+		JournalManager.note_harvested("tomato", 22)
+		EconomyManager.spend(430, "facility_power")
+	if _has_arg("--ui-report"):
+		# 本机 GUI 验收：跨 N 天生成真实日报，等分帧生成结束后打开面板
+		var report_days := 1
+		var days_arg := _arg_value("--report-days")
+		if days_arg != "":
+			report_days = clampi(int(days_arg), 1, 5)
+		await get_tree().create_timer(0.8).timeout
+		TimeManager.advance_minutes(1440 * report_days)
+		var waited := 0.0
+		while waited < 8.0:
+			var status := DailyReportManager.processing_status()
+			if int(status.get("pending_count", 0)) == 0 and int(status.get("last_generated_day_index", -1)) >= report_days - 1:
+				break
+			await get_tree().create_timer(0.1).timeout
+			waited += 0.1
+		print("[ui-report] history=", DailyReportManager.get_history().size(), " status=", DailyReportManager.processing_status())
+		hud.call("open_panel", "daily_report")
+		_ui_report_ready = true
 
 
 func _build_world() -> void:
@@ -604,6 +630,11 @@ func _capture_and_quit() -> void:
 	print("[shot] start")
 	await get_tree().process_frame
 	print("[shot] frame1")
+	if _has_arg("--ui-report"):
+		var wait_ready := 0.0
+		while not _ui_report_ready and wait_ready < 10.0:
+			await get_tree().create_timer(0.2).timeout
+			wait_ready += 0.2
 	if _has_arg("--panel-bottom") or _has_arg("--panel-scroll"):
 		# 截图辅助：滚动面板到指定位置（--panel-scroll=0.4），不带值时拉到底。
 		var ratio := 1.0

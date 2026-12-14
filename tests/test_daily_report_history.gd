@@ -1,7 +1,7 @@
 extends SceneTree
 ## 独立测试：godot --headless --path . --script res://tests/test_daily_report_history.gd
 
-const History = preload("res://scripts/daily_report/daily_report_history_draft.gd")
+const History = preload("res://scripts/daily_report/daily_report_history.gd")
 
 var passed := 0
 var failed := 0

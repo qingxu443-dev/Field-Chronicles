@@ -1,9 +1,9 @@
 extends SceneTree
 ## DR-15: multi-day + single-day staged scheduler tests.
 
-const Adapter = preload("res://scripts/daily_report/daily_report_source_adapter_draft.gd")
-const Builder = preload("res://scripts/daily_report/daily_report_builder_draft.gd")
-const Scheduler = preload("res://scripts/daily_report/daily_report_staged_scheduler_draft.gd")
+const Adapter = preload("res://scripts/daily_report/daily_report_source_adapter.gd")
+const Builder = preload("res://scripts/daily_report/daily_report_builder.gd")
+const Scheduler = preload("res://scripts/daily_report/daily_report_staged_scheduler.gd")
 
 var passed := 0
 var failed := 0

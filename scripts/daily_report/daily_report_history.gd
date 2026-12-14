@@ -1,7 +1,7 @@
 extends RefCounted
-## Daily Report History Draft
+## Daily Report History
 ## 独立、纯内存的日报历史管理核心。当前不接入 Autoload / TimeManager / SaveManager。
-## P1 数据契约冻结后，再由适配层决定最终持久化结构。
+## 持久化结构已由 Storage 与 SaveManager v18 日报块固定。
 
 const MAX_REPORTS := 5
 

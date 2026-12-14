@@ -1,13 +1,13 @@
 extends RefCounted
-## Daily Report Coordinator Draft
+## Daily Report Coordinator
 ## 串接只读采集、Adapter、Builder、History 与 Storage。
 ## 仅在持久化回调确认成功后推进生成水位；不依赖任何 Autoload / SaveManager。
-## 正式运行时接入须等待 P1 数据契约和统一日结算事件冻结。
+## 日结算事件与日报数据块已冻结；运行时入口由 DailyReportManager 负责。
 
-const Adapter = preload("res://scripts/daily_report/daily_report_source_adapter_draft.gd")
-const Builder = preload("res://scripts/daily_report/daily_report_builder_draft.gd")
-const History = preload("res://scripts/daily_report/daily_report_history_draft.gd")
-const Storage = preload("res://scripts/daily_report/daily_report_storage_draft.gd")
+const Adapter = preload("res://scripts/daily_report/daily_report_source_adapter.gd")
+const Builder = preload("res://scripts/daily_report/daily_report_builder.gd")
+const History = preload("res://scripts/daily_report/daily_report_history.gd")
+const Storage = preload("res://scripts/daily_report/daily_report_storage.gd")
 
 var _history: Array = []
 var _last_generated_day_index: int = -1

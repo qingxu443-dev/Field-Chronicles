@@ -1,7 +1,7 @@
 extends RefCounted
-## Daily Report Source Adapter Draft
+## Daily Report Source Adapter
 ## 将现有权威系统的只读快照转换为 Builder 输入；不读取 Autoload、不写回任何业务系统。
-## DR-3 提案：必须等待 P1 数据契约确认后才能接入游戏运行时。
+## 已在 DailyReportManager 的日结算快照链路中运行。
 
 static func adapt(report_day_index: int, snapshots: Dictionary) -> Dictionary:
 	if report_day_index < 0:
