@@ -62,9 +62,11 @@ func rebuild() -> void:
 		var home := WorldManager.cell_to_world(Vector2i(
 			rect.position.x + rect.size.x / 2, rect.end.y))
 		var idx := _index_of_species(String(a.get("id", "")))
-		var slot := idx % 4
-		var row := idx / 4
-		var pos := home + Vector2((slot - 1.5) * 22.0, 22.0 + row * 16.0)
+		# 大体型动物两列排，避免 48px 贴图互相压成一条；鸡仍四列。
+		var per_row := 2 if species in ["cow", "sheep", "pig"] else 4
+		var slot := idx % per_row
+		var row := idx / per_row
+		var pos := home + Vector2((float(slot) - float(per_row - 1) * 0.5) * 40.0, 22.0 + row * 22.0)
 		var s := Sprite2D.new()
 		s.texture = load("res://art/animal_%s.png" % species)
 		s.position = pos

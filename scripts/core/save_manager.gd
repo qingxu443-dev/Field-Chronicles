@@ -138,6 +138,8 @@ func _collect(daily_report_override: Dictionary = {}) -> Dictionary:
 		"inventory": InventoryManager.serialize(),
 		"kitchen": KitchenManager.serialize(),
 		"breeding": BreedingManager.serialize(),
+		# P1：土地产权 / Parcel 用途 / Estate / 交易流水（旧档缺省时全部未购买）
+		"land": LandService.serialize(),
 		"animals": AnimalManager.serialize(),
 		"regions": RegionManager.serialize(),
 		"forage": ForageManager.serialize(),
@@ -814,6 +816,8 @@ func apply_save_data(data: Dictionary) -> Dictionary:
 	WeatherManager.deserialize(data.get("weather", {}))
 	# P4b：育种谱系必须先于地块恢复，老地块才能回填当前品种 ID
 	BreedingManager.deserialize(data.get("breeding", {}))
+	# P1：土地先于建筑/动物恢复，建筑落位才能按已购 Parcel 校验
+	LandService.deserialize(data.get("land", {}))
 	# P5：畜栏（老档没有这块时为空畜栏）
 	AnimalManager.deserialize(data.get("animals", {}))
 	RegionManager.deserialize(data.get("regions", {}))
@@ -1015,6 +1019,8 @@ func start_new_game() -> void:
 	DailyReportManager.reset_new_game()
 	# P4b：新游戏回到每种作物的原种，清空已育成谱系
 	BreedingManager.reset_new_game()
+	# P1：新游戏只保留老农场，四块新地未购
+	LandService.reset_new_game()
 	# P5：新游戏清空畜栏
 	AnimalManager.reset_new_game()
 	RegionManager.reset_new_game()

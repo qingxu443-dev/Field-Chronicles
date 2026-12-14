@@ -106,10 +106,8 @@ func _test_import_flow() -> void:
 	_check("坏文件被拒", not bool(bad.get("ok", false)))
 	_check("坏导入不破坏原槽", int(SaveManager.slot_info(SLOT_B).get("money", 0)) == 777)
 	var slot0 := SaveTransferService.import_bytes(e["bytes"], 0, {"require_confirm": true})
-	if bool(SaveManager.slot_info(0).get("exists", false)):
-		_check("槽位 0 导入需额外确认", String(slot0.get("code", "")) == "NEEDS_CONFIRM")
-	else:
-		_check("空槽 0 可直接导入", bool(slot0.get("ok", false)))
+	# 槽位 0 是自动存档，空槽也要求显式 confirm_auto_slot，避免误覆盖自动档位。
+	_check("槽位 0 导入需额外确认", String(slot0.get("code", "")) == "NEEDS_CONFIRM")
 	var invalid := SaveTransferService.import_bytes(e["bytes"], 9, {})
 	_check("非法目标槽被拒", String(invalid.get("code", "")) == "TARGET_INVALID")
 

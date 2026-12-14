@@ -226,6 +226,40 @@
       "type": "special",
       "price": 6,
       "desc": "腌渍与料理用的粗盐，种子商店有售。"
+    },
+    {
+      "id": "wool",
+      "name": "羊毛",
+      "icon": 50,
+      "price": 48,
+      "type": "produce",
+      "desc": "绵羊每三天剪下来的羊毛，可纺线或出售。"
+    },
+    {
+      "id": "mutton",
+      "name": "羊肉",
+      "icon": 51,
+      "price": 95,
+      "type": "produce",
+      "shelf_hours": 72,
+      "desc": "屠宰绵羊得到的肉，适合炖煮。"
+    },
+    {
+      "id": "pork",
+      "name": "猪肉",
+      "icon": 52,
+      "price": 110,
+      "type": "produce",
+      "shelf_hours": 72,
+      "desc": "屠宰肉猪得到的肉，适合煎炒。"
+    },
+    {
+      "id": "manure",
+      "name": "厩肥",
+      "icon": 53,
+      "price": 12,
+      "type": "fertilizer",
+      "desc": "圈舍清出的粪肥，可堆肥后施田。"
     }
   ],
   "furniture": [

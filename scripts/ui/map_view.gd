@@ -39,9 +39,16 @@ func _draw() -> void:
 			if p.call("_is_water", cell):
 				draw_rect(Rect2(origin + Vector2(x * sx, y * sy), Vector2(sx + 0.6, sy + 0.6)), Color(0.22, 0.45, 0.62))
 
-	# 农田
+	# 农田与 P1 Parcel：已购绿框，待售琥珀框
 	var fr := WorldManager.FARM_RECT
 	draw_rect(Rect2(origin + Vector2(fr.position.x * sx, fr.position.y * sy), Vector2(fr.size.x * sx, fr.size.y * sy)), Color(0.45, 0.33, 0.18))
+	for raw in LandService.ordered_parcels():
+		var p: Dictionary = raw
+		var r: Rect2i = p.get("rect", Rect2i())
+		var owned := bool(p.get("owned", false))
+		var col := Color(0.45, 0.85, 0.42, 0.9) if owned else Color(0.95, 0.7, 0.25, 0.85)
+		draw_rect(Rect2(origin + Vector2(r.position.x * sx, r.position.y * sy),
+			Vector2(r.size.x * sx, r.size.y * sy)), col, false, 1.5)
 
 	# 建筑
 	for n in BuildingManager.nodes:

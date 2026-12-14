@@ -13,6 +13,8 @@ func _ready() -> void:
 	TimeManager.running = false
 	SaveManager.start_new_game()
 	TimeManager.day_index = 3
+	BuildingManager.force_place("chicken_coop", Vector2i(16, 28))
+	BuildingManager.force_place("cow_barn", Vector2i(10, 28))
 	_test_data()
 	_test_buy()
 	_test_feed()
@@ -55,16 +57,20 @@ func _test_buy() -> void:
 	_check("畜栏有 1 只", AnimalManager.animals.size() == 1)
 	var c: Dictionary = AnimalManager.animals[0]
 	_check("记录物种与精神", String(c.get("species", "")) == "chicken" and int(c.get("happiness", 0)) > 0)
-	EconomyManager.money = 0
-	_check("没钱拒绝", String(AnimalManager.buy("cow").get("reason", "")) == "no_money")
-	EconomyManager.money = 5000
-	for _i in range(8):
+	for _i in range(3):
 		AnimalManager.buy("chicken")
-	_check("畜栏上限 8 只", AnimalManager.animals.size() == 8, "%d" % AnimalManager.animals.size())
-	_check("满栏拒绝", String(AnimalManager.buy("chicken").get("reason", "")) == "pen_full")
-	# 留一只用于后续测试
-	while AnimalManager.animals.size() > 1:
-		AnimalManager.animals.pop_back()
+	_check("鸡舍容量 4 只", AnimalManager.animals.size() == 4, "%d" % AnimalManager.animals.size())
+	_check("鸡舍满拒绝", String(AnimalManager.buy("chicken").get("reason", "")) == "housing_full")
+	EconomyManager.money = 0
+	_check("牛棚空了但没钱拒绝", String(AnimalManager.buy("cow").get("reason", "")) == "no_money")
+	# 请求去重：同 request_id 只买一只、只扣一次款
+	AnimalManager.reset_new_game()
+	EconomyManager.money = 1200
+	var d1 := AnimalManager.buy("chicken", "buy-req-1")
+	var d2 := AnimalManager.buy("chicken", "buy-req-1")
+	_check("重复购买请求返回原结果", bool(d1.get("ok", false)) and bool(d2.get("ok", false)))
+	_check("重复购买不增加数量", AnimalManager.animals.size() == 1, "%d" % AnimalManager.animals.size())
+	_check("重复购买只扣一次款", EconomyManager.money == 1080, "%d" % EconomyManager.money)
 	AnimalManager.animals[0]["last_fed_day"] = TimeManager.day_index
 
 
@@ -73,14 +79,22 @@ func _test_feed() -> void:
 	var aid := String(AnimalManager.animals[0].get("id", ""))
 	AnimalManager.animals[0]["last_fed_day"] = TimeManager.day_index - 1
 	_check("没有饲料拒绝", String(AnimalManager.feed(aid).get("reason", "")) == "feed_short")
-	var f := AnimalManager.buy_feed(2)
+	var f := AnimalManager.buy_feed(2, "feed-buy-req-1")
 	_check("买饲料成功", bool(f.get("ok", false)))
 	_check("饲料进背包", InventoryManager.get_count("feed_grain") == 2)
+	var money_after_feed := EconomyManager.money
+	var f2 := AnimalManager.buy_feed(2, "feed-buy-req-1")
+	_check("重复买饲料请求成功返回", bool(f2.get("ok", false)))
+	_check("重复买饲料不增加数量", InventoryManager.get_count("feed_grain") == 2)
+	_check("重复买饲料不重复扣款", EconomyManager.money == money_after_feed)
 	var happy := int(AnimalManager.animals[0].get("happiness", 0))
-	var r := AnimalManager.feed(aid)
+	var r := AnimalManager.feed(aid, "feed-req-1")
 	_check("喂食成功", bool(r.get("ok", false)), String(r.get("reason", "")))
 	_check("饲料扣 1", InventoryManager.get_count("feed_grain") == 1)
 	_check("精神提高", int(AnimalManager.animals[0].get("happiness", 0)) > happy)
+	var r2 := AnimalManager.feed(aid, "feed-req-1")
+	_check("重复喂食请求返回原结果", bool(r2.get("ok", false)))
+	_check("重复喂食不重复扣料", InventoryManager.get_count("feed_grain") == 1)
 	_check("当天重复喂拒绝", String(AnimalManager.feed(aid).get("reason", "")) == "already_fed")
 
 
@@ -117,9 +131,12 @@ func _test_sell_guard() -> void:
 	_check("有未收产物拒绝出售", String(AnimalManager.sell(aid).get("reason", "")) == "pending_uncollected")
 	AnimalManager.animals[0]["pending"] = 0
 	var before := EconomyManager.money
-	var r := AnimalManager.sell(aid)
+	var r := AnimalManager.sell(aid, "sell-req-1")
 	_check("出售成功", bool(r.get("ok", false)), String(r.get("reason", "")))
 	_check("回收 60 金", EconomyManager.money == before + 60)
+	var r2 := AnimalManager.sell(aid, "sell-req-1")
+	_check("重复出售请求返回原结果", bool(r2.get("ok", false)))
+	_check("重复出售不重复收款", EconomyManager.money == before + 60)
 	_check("畜栏清空", AnimalManager.animals.is_empty())
 
 

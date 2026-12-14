@@ -792,8 +792,8 @@
     "build_via": "farm_chicken_coop",
     "default_enabled": false,
     "save_policy": "instance",
-    "capacity": 6,
-    "_note": "畜牧场景入口；实体由 AnimalWorld 生成，数据由 AnimalManager 负责。"
+    "capacity": 4,
+    "_note": "P0-A：容量权威与 animals.json 对齐为 4；P2 改用 Pen 容量（目标 12）时再迁移。"
   },
   {
     "id": "cow_barn",
@@ -843,5 +843,43 @@
       "range_from_pump": 4
     },
     "_note": "P3 腌渍：由 ProductionManager 统一生产；动力来自附近风车/水轮。"
+  },
+  {
+    "id": "sheep_pen",
+    "name": "羊舍",
+    "category": "building",
+    "rotation_policy": "free",
+    "max_instances": 1,
+    "sprite": "res://art/building_sheep_pen.png",
+    "size": [
+      3,
+      2
+    ],
+    "interact": "open_animals",
+    "prompt": "打开羊舍（喂羊、剪羊毛）",
+    "build_via": "farm_sheep_pen",
+    "default_enabled": false,
+    "save_policy": "instance",
+    "capacity": 4,
+    "_note": "P2：东岸 A 地块的羊舍，群体容量 4。"
+  },
+  {
+    "id": "pig_pen",
+    "name": "猪圈",
+    "category": "building",
+    "rotation_policy": "free",
+    "max_instances": 1,
+    "sprite": "res://art/building_pig_pen.png",
+    "size": [
+      3,
+      2
+    ],
+    "interact": "open_animals",
+    "prompt": "打开猪圈（喂猪、育肥）",
+    "build_via": "farm_pig_pen",
+    "default_enabled": false,
+    "save_policy": "instance",
+    "capacity": 3,
+    "_note": "P2：首期猪只育肥出售，容量 3。"
   }
 ]

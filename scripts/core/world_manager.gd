@@ -2,8 +2,8 @@ extends Node
 ## WorldManager —— 世界坐标约定、地图尺寸、农场区域、摄像机边界
 
 const TILE := 32
-const MAP_W := 64
-const MAP_H := 48
+const MAP_W := 80
+const MAP_H := 60
 const FARM_RECT := Rect2i(9, 10, 22, 14)   # 308 格可耕地
 const SPAWN_CELL := Vector2i(5, 9)
 

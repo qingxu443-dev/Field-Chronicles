@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "note": "P5 畜牧：鸡舍/牛棚建筑 + 场景动物实体；面板负责买卖、喂食与收取。",
-  "max_animals": 8,
+  "note": "P0-P2：鸡/牛/羊/猪；容量权威在 housing_capacity，Parcel 总容量由 LandService 管。",
+  "max_animals": 64,
   "feed_price": 10,
   "happiness_start": 72,
   "happiness_feed_bonus": 6,
@@ -24,7 +24,11 @@
       "produce_days": 1,
       "bio": "每天下一个蛋；饿一天会掉精神，连着饿就不下蛋。",
       "housing_building": "chicken_coop",
-      "housing_capacity": 4
+      "housing_capacity": 4,
+      "capacity_weight": 1,
+      "feed_items": [
+        "feed_grain"
+      ]
     },
     {
       "id": "cow",
@@ -42,7 +46,58 @@
       "produce_days": 1,
       "bio": "每天产奶；胃口大，一天要两份饲料。",
       "housing_building": "cow_barn",
-      "housing_capacity": 2
+      "housing_capacity": 2,
+      "capacity_weight": 4,
+      "feed_items": [
+        "feed_grain"
+      ]
+    },
+    {
+      "id": "sheep",
+      "name": "绵羊",
+      "housing": "羊舍",
+      "buy_price": 240,
+      "sell_price": 120,
+      "feed_item": "crop_wheat",
+      "feed_items": [
+        "crop_wheat",
+        "feed_grain"
+      ],
+      "feed_per_day": 2,
+      "produce_item": "wool",
+      "produce_amount": [
+        1,
+        2
+      ],
+      "produce_days": 3,
+      "capacity_weight": 2,
+      "housing_building": "sheep_pen",
+      "housing_capacity": 4,
+      "bio": "吃小麦；每三天剪一次羊毛。饿着会掉精神，停毛。"
+    },
+    {
+      "id": "pig",
+      "name": "肉猪",
+      "housing": "猪圈",
+      "buy_price": 300,
+      "sell_price": 160,
+      "feed_item": "crop_potato",
+      "feed_items": [
+        "crop_potato",
+        "crop_carrot",
+        "feed_grain"
+      ],
+      "feed_per_day": 2,
+      "produce_item": "",
+      "produce_amount": [
+        0,
+        0
+      ],
+      "produce_days": 0,
+      "capacity_weight": 3,
+      "housing_building": "pig_pen",
+      "housing_capacity": 3,
+      "bio": "吃土豆和胡萝卜；首期只育肥出售，不产日常产品。"
     }
   ]
 }

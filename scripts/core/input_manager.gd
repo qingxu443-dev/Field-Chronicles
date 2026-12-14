@@ -29,6 +29,7 @@ const DIRECT_KEYS := {
 	KEY_F9: "quick_load",
 	KEY_SPACE: "use_tool",
 	KEY_B: "toggle_facility",
+	KEY_L: "toggle_land",
 	KEY_R: "rotate_facility",
 }
 

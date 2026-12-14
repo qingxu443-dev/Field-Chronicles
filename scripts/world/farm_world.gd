@@ -58,6 +58,7 @@ const OBJ_COLS := 6
 const CROP_ROWS := 6      # crops.png 阶段行数（0-5）
 
 const WEATHER_VISUAL := preload("res://scripts/world/weather_visual.gd")
+const LAND_OVERLAY := preload("res://scripts/world/land_overlay.gd")
 
 var terrain: TileMapLayer
 var soil_layer: TileMapLayer
@@ -95,6 +96,10 @@ func _ready() -> void:
 	_build_objects()
 	_build_scene_props()
 	_build_crop_sprites()
+	var land_layer := LAND_OVERLAY.new()
+	land_layer.name = "LandOverlay"
+	add_child(land_layer)
+	move_child(land_layer, entities.get_index())
 	_debug_map_dump()
 
 	SoilManager.cell_changed.connect(_on_cell_changed)
@@ -390,9 +395,11 @@ func _is_bank(cell: Vector2i) -> bool:
 
 
 func _is_path(cell: Vector2i) -> bool:
-	var vertical := cell.x >= 4 and cell.x <= 5 and cell.y >= 7 and cell.y <= 26
-	var horizontal := cell.y >= 24 and cell.y <= 25 and cell.x >= 4 and cell.x <= 58
-	return vertical or horizontal
+	# 主路：西侧南北向 + 中间东西向；P1 扩图后分别接到南坡与东岸地块。
+	var vertical := cell.x >= 4 and cell.x <= 5 and cell.y >= 7 and cell.y <= 58
+	var horizontal := cell.y >= 24 and cell.y <= 25 and cell.x >= 4 and cell.x <= 53
+	var east_link := cell.x == 53 and cell.y >= 10 and cell.y <= 40
+	return vertical or horizontal or east_link
 
 
 func _is_forest(cell: Vector2i) -> bool:

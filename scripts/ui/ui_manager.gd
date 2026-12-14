@@ -226,6 +226,13 @@ func _build_top_bar() -> void:
 	facility_button.pressed.connect(func(): open_panel("facility"))
 	h.add_child(facility_button)
 
+	var land_button := Button.new()
+	land_button.text = "土地 (L)"
+	land_button.focus_mode = Control.FOCUS_NONE
+	land_button.custom_minimum_size = Vector2(80, 34)
+	land_button.pressed.connect(func(): open_panel("land"))
+	h.add_child(land_button)
+
 	speed_button = Button.new()
 	speed_button.text = "1x"
 	speed_button.focus_mode = Control.FOCUS_NONE

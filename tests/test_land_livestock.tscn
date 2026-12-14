@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://tests/test_land_livestock.gd" id="1_land"]
+
+[node name="TestLandLivestock" type="Node"]
+script = ExtResource("1_land")

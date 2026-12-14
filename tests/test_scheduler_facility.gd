@@ -143,8 +143,8 @@ func _test_no_facility_baseline() -> void:
 func _test_dirty_sleep_and_wake() -> void:
 	print("[P4-2] dirty set / 睡眠 / 唤醒")
 	_reset_world()
-	var tick_res := BuildingManager.place_facility("test_tick_facility", Vector2i(56, 10))
-	var event_res := BuildingManager.place_facility("test_event_facility", Vector2i(54, 10))
+	var tick_res := BuildingManager.place_facility("test_tick_facility", Vector2i(32, 16))
+	var event_res := BuildingManager.place_facility("test_event_facility", Vector2i(34, 16))
 	var tick_id := String(tick_res.get("instance_id", ""))
 	var event_id := String(event_res.get("instance_id", ""))
 	_check("周期设施放置成功", bool(tick_res.get("ok", false)), String(tick_res.get("message", "")))
@@ -184,7 +184,7 @@ func _test_dirty_sleep_and_wake() -> void:
 func _test_disabled_skip() -> void:
 	print("[P4-3] 禁用设施不参与结算")
 	_reset_world()
-	var res := BuildingManager.place_facility("test_tick_facility", Vector2i(56, 12))
+	var res := BuildingManager.place_facility("test_tick_facility", Vector2i(32, 12))
 	var iid := String(res.get("instance_id", ""))
 	BuildingManager.set_instance_state(iid, FacilityInstance.STATE_DISABLED)
 	FacilitySimulationService.mark_dirty(iid)
@@ -199,7 +199,7 @@ func _test_disabled_skip() -> void:
 func _test_low_frequency_wake() -> void:
 	print("[P4-4] 低频设施到期唤醒")
 	_reset_world()
-	var res := BuildingManager.place_facility("test_low_facility", Vector2i(56, 14))
+	var res := BuildingManager.place_facility("test_low_facility", Vector2i(32, 18))
 	var iid := String(res.get("instance_id", ""))
 	_check("低频设施放置成功", bool(res.get("ok", false)), String(res.get("message", "")))
 	SimulationScheduler.simulate(10)
@@ -221,7 +221,7 @@ func _test_budget_defer() -> void:
 	_reset_world()
 	FacilitySimulationService.max_batch_instances = 1
 	var ids: Array = []
-	for cell in [Vector2i(52, 14), Vector2i(54, 14), Vector2i(56, 14)]:
+	for cell in [Vector2i(32, 20), Vector2i(34, 20), Vector2i(32, 18)]:
 		var res := BuildingManager.place_facility("test_event_facility", cell)
 		ids.append(String(res.get("instance_id", "")))
 	_check("三台事件设施放置成功", ids.size() == 3 and not ids.has(""))

@@ -374,6 +374,82 @@
         ]
       },
       "category": "farm"
+    },
+    {
+      "id": "farm_sheep_pen",
+      "name": "搭羊舍",
+      "desc": "在东岸 A 地块搭一座羊舍，能养 4 只羊。需要先买下东岸 A。",
+      "requires": [
+        "workshop_build"
+      ],
+      "cost": 480,
+      "materials": [
+        {
+          "item": "plank",
+          "need": 4
+        },
+        {
+          "item": "timber",
+          "need": 6
+        },
+        {
+          "item": "stone",
+          "need": 4
+        }
+      ],
+      "base_days": 1.0,
+      "workload": 1,
+      "material_tier": 1,
+      "min_days": 1,
+      "max_days": 3,
+      "reduction": 0,
+      "effect": {
+        "type": "building",
+        "building": "sheep_pen",
+        "cell": [
+          57,
+          14
+        ]
+      },
+      "category": "farm"
+    },
+    {
+      "id": "farm_pig_pen",
+      "name": "搭猪圈",
+      "desc": "在东岸 B 或南坡地块搭猪圈，能养 3 头猪。",
+      "requires": [
+        "workshop_build"
+      ],
+      "cost": 520,
+      "materials": [
+        {
+          "item": "plank",
+          "need": 4
+        },
+        {
+          "item": "timber",
+          "need": 7
+        },
+        {
+          "item": "stone",
+          "need": 4
+        }
+      ],
+      "base_days": 1.0,
+      "workload": 1,
+      "material_tier": 1,
+      "min_days": 1,
+      "max_days": 3,
+      "reduction": 0,
+      "effect": {
+        "type": "building",
+        "building": "pig_pen",
+        "cell": [
+          57,
+          31
+        ]
+      },
+      "category": "farm"
     }
   ]
 }

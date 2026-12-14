@@ -228,6 +228,7 @@ func _build() -> void:
 		"shop": _build_shop()
 		"market": _build_market()
 		"expand": _build_expand()
+		"land": _build_land()
 		"craft": _build_craft()
 		"codex": _build_codex()
 		"journal": _build_journal()
@@ -602,6 +603,75 @@ func _shop_row(tex: Texture2D, name_text: String, meta: String, buttons: Array, 
 
 
 ## D11：扩建与室内环境（地契箱打开）——先展示新边界 / 费用 / 材料，再原子扣除
+func _build_land() -> void:
+	title.text = "土地总览 · 已拥有 %d/%d 块" % [LandService.owned_parcels().size(), LandService.ordered_parcels().size()]
+	var v := _make_scroll()
+	v.add_child(_hint("四块新地都和自家农田一样大：22×14 格。买地后走进去，就能在设施面板里建羊舍。余额：%s。" % EconomyManager.format_money()))
+	for raw in LandService.ordered_parcels():
+		var p: Dictionary = raw
+		var owned := bool(p.get("owned", false))
+		var card := PanelContainer.new()
+		card.theme_type_variation = "SlotCard"
+		var cv := VBoxContainer.new()
+		cv.add_theme_constant_override("separation", 4)
+		card.add_child(cv)
+		var head := HBoxContainer.new()
+		head.add_child(_label(String(p.get("name", "")), 18))
+		var spacer := Control.new()
+		spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		head.add_child(spacer)
+		head.add_child(_label("已拥有" if owned else "待售", 15))
+		cv.add_child(head)
+		var r: Rect2i = p.get("rect", Rect2i())
+		cv.add_child(_hint("位置 %d,%d · 面积 %d×%d · 用途 %s" % [
+			r.position.x, r.position.y, r.size.x, r.size.y, LandService.use_name(String(p.get("use", "other")))]))
+		cv.add_child(_hint(String(p.get("desc", ""))))
+		if owned:
+			cv.add_child(_hint("产权已登记；设施面板里可以在这块地上建圈舍。"))
+			v.add_child(card)
+			continue
+		var region := String(p.get("region", "farm"))
+		var open := region == "farm" or RegionManager.is_discovered(region)
+		var price := int(p.get("price", 0))
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 8)
+		row.add_child(_label("%d 金" % price, 16))
+		var b := _btn("买下")
+		b.disabled = not open or not EconomyManager.can_afford(price)
+		if not open:
+			b.tooltip_text = "先去%s探索" % String(RegionManager.get_region(region).get("name", region))
+		b.pressed.connect(func(): _on_buy_parcel(String(p.get("id", ""))))
+		row.add_child(b)
+		cv.add_child(row)
+		if not open:
+			cv.add_child(_hint("区域未解锁：先去%s走一趟。" % String(RegionManager.get_region(region).get("name", region))))
+		v.add_child(card)
+	v.add_child(_hint("提示：买地后地块边界会变绿；未买的地块是琥珀色，价格直接标在地面上。"))
+
+
+func _on_buy_parcel(pid: String) -> void:
+	var r := LandService.buy_parcel(pid)
+	if bool(r.get("ok", false)):
+		GameManager.notify("买下了 %s" % String((r.get("parcel", {}) as Dictionary).get("name", pid)))
+	else:
+		GameManager.notify("买不了：%s" % _land_reason(String(r.get("reason", ""))))
+	_rebuild()
+
+
+func _land_reason(code: String) -> String:
+	match code:
+		"no_money": return "钱不够"
+		"already_owned": return "这块地已经是你的"
+		"region_locked": return "区域还没解锁，先去对应区域走一趟"
+		"unknown_parcel": return "找不到这块地"
+		"not_owned": return "这块地还没买"
+		"assets_present": return "地上还有建筑，先拆掉再改用途"
+		"animals_present": return "地上还有动物，先转移或卖掉"
+		"unknown_use": return "没有这种用途"
+		"cross_parcel": return "不能跨地块"
+		_: return code
+
+
 func _build_expand() -> void:
 	title.text = "扩建与工坊 · 施工订单 · 资金 %s" % EconomyManager.format_money()
 	var v := _make_scroll()
@@ -1225,15 +1295,22 @@ func _build_explore() -> void:
 
 func _build_animals() -> void:
 	title.text = "畜栏 · %d/%d 只" % [AnimalManager.animals.size(), AnimalManager.max_animals]
-	body.add_child(_hint("每天喂一次，次日收取蛋/奶。饿一天掉精神，精神低于 30 会停产。购买与饲料都从家庭资金直接结算。"))
+	body.add_child(_hint("每天喂一次，次日收取蛋/奶，羊每三天剪毛。饿一天掉精神，精神低于 30 会停产。购买与饲料都从家庭资金直接结算。"))
 	var housed := AnimalManager.housing_status("chicken")
 	var barn := AnimalManager.housing_status("cow")
-	body.add_child(_hint("鸡舍：%s（%d/%d 只） · 牛棚：%s（%d/%d 只）" % [
-			"已建好" if bool(housed.get("built", false)) else "未建（去扩建面板搭鸡舍）",
+	var sheep := AnimalManager.housing_status("sheep")
+	var pig := AnimalManager.housing_status("pig")
+	body.add_child(_hint("鸡舍：%s（%d/%d） · 牛棚：%s（%d/%d）" % [
+			"已建好" if bool(housed.get("built", false)) else "未建",
 			int(housed.get("count", 0)), int(housed.get("capacity", 4)),
-			"已建好" if bool(barn.get("built", false)) else "未建（去扩建面板盖牛棚）",
+			"已建好" if bool(barn.get("built", false)) else "未建",
 			int(barn.get("count", 0)), int(barn.get("capacity", 2))]))
-	body.add_child(_hint("饲料：%d 份（每份 %d 金）" % [InventoryManager.get_count("feed_grain"), AnimalManager.feed_price]))
+	body.add_child(_hint("羊舍：%s（%d/%d） · 猪圈：%s（%d/%d）" % [
+			"已建好" if bool(sheep.get("built", false)) else "未建（先买东岸 A 地，再建羊舍）",
+			int(sheep.get("count", 0)), int(sheep.get("capacity", 4)),
+			"已建好" if bool(pig.get("built", false)) else "未建",
+			int(pig.get("count", 0)), int(pig.get("capacity", 3))]))
+	body.add_child(_hint("谷物饲料：%d 份（每份 %d 金） · 小麦：%d 份（羊可直接吃）" % [InventoryManager.get_count("feed_grain"), AnimalManager.feed_price, InventoryManager.get_count("crop_wheat")]))
 	var bar := HBoxContainer.new()
 	bar.add_theme_constant_override("separation", 8)
 	body.add_child(bar)
@@ -1340,8 +1417,10 @@ func _on_sell_animal(aid: String) -> void:
 func _animal_reason(code: String) -> String:
 	match code:
 		"no_money": return "钱不够"
-		"pen_full": return "畜栏满了（最多 %d 只）" % AnimalManager.max_animals
-		"housing_missing": return "还没建畜舍，先去扩建面板搭鸡舍/牛棚"
+		"pen_full": return "畜栏总上限满了（最多 %d 只）" % AnimalManager.max_animals
+		"parcel_full": return "这块牧场的总容量满了"
+		"land_not_owned": return "这块地还不是你的，先去土地面板买下"
+		"housing_missing": return "还没建对应畜舍；鸡舍/牛棚去扩建面板，羊舍要先买东岸 A 再建"
 		"housing_full": return "这间畜舍住满了，先卖一只或再盖一间"
 		"feed_short": return "饲料不够"
 		"already_fed": return "今天已经喂过了"

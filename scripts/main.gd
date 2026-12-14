@@ -59,6 +59,23 @@ func _ready() -> void:
 		RegionManager.unlock("forest")
 		player.position = WorldManager.cell_to_world(Vector2i(12, 35))
 		forage_world.call("rebuild")
+	if _has_arg("--land-demo"):
+		# P1/P2 验收机位：解锁东岸、买 A 地、建羊舍、放 4 只羊，站在羊舍门口
+		EconomyManager.money = 3000
+		RegionManager.unlock("hills")
+		LandService.buy_parcel("parcel_east_a")
+		if not BuildingManager.is_placed("sheep_pen"):
+			BuildingManager.force_place("sheep_pen", Vector2i(57, 14))
+		InventoryManager.add_item("crop_wheat", 16)
+		for _i in range(4):
+			AnimalManager.buy("sheep")
+		if _has_arg("--sheep-fed"):
+			for a in AnimalManager.animals:
+				AnimalManager.feed(String((a as Dictionary).get("id", "")))
+		player.position = WorldManager.cell_to_world(Vector2i(62, 18))
+		animal_world.call("rebuild")
+	if _has_arg("--ui-land"):
+		hud.call("open_panel", "land")
 	if _has_arg("--ui-animals"):
 		GameManager.hud.call("open_panel", "animals")
 	if _has_arg("--ui-pickling"):
@@ -136,6 +153,8 @@ func _ready() -> void:
 		print("[ui-report] history=", DailyReportManager.get_history().size(), " status=", DailyReportManager.processing_status())
 		hud.call("open_panel", "daily_report")
 		_ui_report_ready = true
+	if _has_arg("--shot") and (_has_arg("--land-demo") or _has_arg("--ui-land")):
+		_capture_and_quit()
 
 
 func _build_world() -> void:
@@ -281,6 +300,11 @@ func _on_action(action: String) -> void:
 				panels.call("close")
 			else:
 				hud.call("open_panel", "facility")
+		"toggle_land":
+			if panels.visible:
+				panels.call("close")
+			else:
+				hud.call("open_panel", "land")
 		"rotate_facility":
 			if _placement_active():
 				facility_placement.call("rotate_preview", 1)

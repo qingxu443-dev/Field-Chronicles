@@ -247,6 +247,10 @@ func can_place_building(id: String, cell: Vector2i, orientation: int = 0,
 	var farm_block := Rect2i(WorldManager.FARM_RECT.position, WorldManager.FARM_RECT.size) if allow_farm_edge else farm
 	if fp.intersects(farm_block):
 		return {"ok": false, "reason": "不能占耕地"}
+	# P1：新 Parcel 未购买不能落位；设施也不能跨地块边界。
+	var land_chk := LandService.can_place_on_land(fp)
+	if not bool(land_chk.get("ok", false)):
+		return {"ok": false, "reason": String(land_chk.get("reason", "这块地不能建"))}
 	# 出生点周围
 	var spawn := Vector2(WorldManager.SPAWN_CELL)
 	var near := Vector2(clampf(spawn.x, fp.position.x, fp.end.x - 1), clampf(spawn.y, fp.position.y, fp.end.y - 1))
@@ -485,9 +489,10 @@ func _is_bank(c: Vector2i) -> bool:
 
 
 func _is_path(c: Vector2i) -> bool:
-	var vertical := c.x >= 4 and c.x <= 5 and c.y >= 7 and c.y <= 26
-	var horizontal := c.y >= 24 and c.y <= 25 and c.x >= 4 and c.x <= 58
-	return vertical or horizontal
+	var vertical := c.x >= 4 and c.x <= 5 and c.y >= 7 and c.y <= 58
+	var horizontal := c.y >= 24 and c.y <= 25 and c.x >= 4 and c.x <= 53
+	var east_link := c.x == 53 and c.y >= 10 and c.y <= 40
+	return vertical or horizontal or east_link
 
 
 func _is_forest(c: Vector2i) -> bool:
