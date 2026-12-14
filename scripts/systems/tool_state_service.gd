@@ -106,6 +106,7 @@ const ITEM_TOOL_MAP := {
 	"watering_can": "tool_watering_can",
 	"sickle": "tool_sickle",
 	"seed_bag": "tool_seed_bag",
+	"shears": "tool_shears",
 }
 
 

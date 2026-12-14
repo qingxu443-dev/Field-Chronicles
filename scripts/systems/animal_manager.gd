@@ -19,6 +19,8 @@ var happiness_start := 72
 var feed_bonus := 6
 var mixed_feed_bonus := 4
 var missed_loss := 8
+## 剪毛用的工具 id（tools.json 里注册，带耐久）
+const SHEARS_TOOL := "tool_shears"
 var produce_floor := 30
 var water_price := 2
 var cleanliness_start := 80
@@ -335,6 +337,11 @@ func shear(animal_id: String) -> Dictionary:
 	var pending := int(a.get("pending", 0))
 	if pending <= 0:
 		return {"ok": false, "reason": "nothing_to_shear"}
+	# 剪毛要工具：羊毛剪纳入工具耐久体系，磨坏了先去工坊修
+	var can := ToolStateService.can_use(SHEARS_TOOL)
+	if not bool(can.get("ok", false)):
+		return {"ok": false, "reason": "need_shears", "detail": String(can.get("reason", "")),
+			"message": String(can.get("text", "羊毛剪不可用"))}
 	var bonus := 0
 	if int(a.get("happiness", 0)) >= int(sp.get("shear_bonus_happiness", 85)):
 		bonus = 1
@@ -345,9 +352,17 @@ func shear(animal_id: String) -> Dictionary:
 	a["pending"] = maxi(pending - added, 0)
 	a["last_shear_day"] = TimeManager.day_index
 	a["happiness"] = mini(100, int(a.get("happiness", 0)) + int(sp.get("shear_mood_bonus", 2)))
+	# 细毛：精神与清洁都到线才剪得出来，额外多一份细羊毛（不占普通羊毛配额）
+	var fine := 0
+	var fine_happy := int(sp.get("fine_wool_happiness", 90))
+	var fine_clean := int(sp.get("fine_wool_cleanliness", 80))
+	if int(a.get("happiness", 0)) >= fine_happy \
+			and int(a.get("cleanliness", cleanliness_start)) >= fine_clean:
+		fine = InventoryManager.add_item("wool_fine", 1)
+	ToolStateService.apply_success(SHEARS_TOOL)
 	animals_changed.emit()
 	return {"ok": true, "item": "wool", "amount": added, "bonus": mini(bonus, added),
-		"remaining": int(a.get("pending", 0))}
+		"fine": fine, "remaining": int(a.get("pending", 0))}
 
 
 func shear_group(group_id: String) -> Dictionary:
@@ -356,6 +371,7 @@ func shear_group(group_id: String) -> Dictionary:
 		return {"ok": false, "reason": "unknown_group"}
 	var total := 0
 	var bonus := 0
+	var fine := 0
 	var sheared := 0
 	var reason := ""
 	for raw_id in (g.get("animal_ids", []) as Array).duplicate():
@@ -363,11 +379,12 @@ func shear_group(group_id: String) -> Dictionary:
 		if bool(r.get("ok", false)):
 			total += int(r.get("amount", 0))
 			bonus += int(r.get("bonus", 0))
+			fine += int(r.get("fine", 0))
 			sheared += 1
 		elif String(r.get("reason", "")) != "nothing_to_shear" and reason == "":
 			reason = String(r.get("reason", ""))
 	if total > 0:
-		return {"ok": true, "item": "wool", "amount": total, "bonus": bonus, "sheared": sheared}
+		return {"ok": true, "item": "wool", "amount": total, "bonus": bonus, "fine": fine, "sheared": sheared}
 	return {"ok": false, "reason": reason if reason != "" else "nothing_to_shear"}
 
 

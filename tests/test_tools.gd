@@ -25,7 +25,7 @@ func _ready() -> void:
 
 func _registry() -> void:
 	print("[I-1] 工具注册表")
-	_check("注册 4 件核心工具", ToolStateService.order.size() == 4, str(ToolStateService.order))
+	_check("注册 5 件核心工具（含羊毛剪）", ToolStateService.order.size() == 5, str(ToolStateService.order))
 	_check("锄头 ID 稳定", ToolStateService.tool_id_for_index(0) == "tool_hoe")
 	_check("水壶 ID 稳定", ToolStateService.tool_id_for_index(1) == "tool_watering_can")
 	_check("镰刀 ID 稳定", ToolStateService.tool_id_for_index(2) == "tool_sickle")

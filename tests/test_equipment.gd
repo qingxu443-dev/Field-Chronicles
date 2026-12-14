@@ -46,7 +46,8 @@ func _fresh() -> void:
 # ---------------------------------------------------------------- 数据
 func _test_defs() -> void:
 	var expect := {"leather_apron": "body", "leather_gloves": "hands", "leather_boots": "feet",
-		"cloth_shirt": "body", "wool_hat": "head"}
+		"cloth_shirt": "body", "wool_hat": "head",
+		"cloth_shirt_fine": "body", "wool_hat_fine": "head"}
 	for id in expect.keys():
 		var def := InventoryManager.get_def(String(id))
 		_check("物品存在 %s" % id, not def.is_empty())
@@ -58,7 +59,8 @@ func _test_defs() -> void:
 	var raw: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/processing_recipes.json"))
 	for r in (raw as Dictionary).get("recipes", []):
 		recipes[String((r as Dictionary).get("id", ""))] = r
-	for rid in ["tannery_apron", "tannery_gloves", "tannery_boots", "loom_cloth_shirt", "loom_wool_hat", "loom_yarn"]:
+	for rid in ["tannery_apron", "tannery_gloves", "tannery_boots", "loom_cloth_shirt", "loom_wool_hat", "loom_yarn",
+			"loom_yarn_fine", "loom_cloth_shirt_fine", "loom_wool_hat_fine"]:
 		_check("配方存在 %s" % rid, recipes.has(rid))
 		if not recipes.has(rid):
 			continue

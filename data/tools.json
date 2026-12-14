@@ -49,6 +49,16 @@
       "enabled": true,
       "durability": {"mode": "none"},
       "hotbar": {"pinned": true, "order": 4}
+    },
+    {
+      "tool_id": "tool_shears",
+      "name": "羊毛剪",
+      "icon": 74,
+      "category": "shearing",
+      "action_id": "livestock.shear",
+      "enabled": true,
+      "durability": {"mode": "per_successful_action", "max": 60, "cost": 1},
+      "hotbar": {"pinned": true, "order": 5}
     }
   ]
 }

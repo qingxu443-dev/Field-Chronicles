@@ -352,7 +352,7 @@ func _build_wardrobe() -> void:
 		b.tooltip_text = String(o2.get("desc", ""))
 		b.pressed.connect(func(): _on_set_outfit(i))
 		fit.add_child(b)
-	body.add_child(_hint("怎么得到衣服：皮骨作坊缝皮具——围裙 3 皮革 / 60 分钟，手套 2 皮革 / 45 分钟，皮靴 3 皮革 / 50 分钟；织机纺毛线织布——布衣 4 毛线 / 70 分钟，毛帽 2 毛线 / 40 分钟。"))
+	body.add_child(_hint("怎么得到衣服：皮骨作坊缝皮具——围裙 3 皮革 / 60 分钟，手套 2 皮革 / 45 分钟，皮靴 3 皮革 / 50 分钟；织机纺毛线织布——布衣 4 毛线 / 70 分钟，毛帽 2 毛线 / 40 分钟；细毛线 2 细羊毛 / 35 分钟，细布衣 4 细毛线 / 85 分钟（耐久 420）、细毛帽 2 细毛线 / 45 分钟（耐久 320）。"))
 	body.add_child(_hint("衣服会越穿越薄：每做一次活磨 1 点耐久，磨破了效果就没了。衣柜里点「修补」花 20 金 + 1 份材料补满。"))
 
 
@@ -1761,6 +1761,14 @@ func _on_cancel_livestock(order_id: String) -> void:
 func _build_animals() -> void:
 	title.text = "畜栏 · %d/%d 只" % [AnimalManager.animals.size(), AnimalManager.max_animals]
 	body.add_child(_hint("每天喂一次、饮一次水，次日收取蛋/奶，羊每三天剪毛。缺水、太脏或饿一天都会掉精神；精神低于 30 停产。购买、饲料与饮水都从家庭资金直接结算。羊和猪可以「送宰」，肉与皮骨进仓库。"))
+	var shears_max := ToolStateService.max_durability(AnimalManager.SHEARS_TOOL)
+	if shears_max > 0:
+		var shears_left := ToolStateService.durability(AnimalManager.SHEARS_TOOL)
+		var shears_txt := "羊毛剪：耐久 %d / %d（每剪一只磨 1 点，坏了在工坊或农场修建处补）" % [shears_left, shears_max]
+		var shears_hint := _hint(shears_txt)
+		if shears_left <= 0:
+			shears_hint.add_theme_color_override("font_color", Color("#b2503f"))
+		body.add_child(shears_hint)
 	var top_bar := HBoxContainer.new()
 	top_bar.add_theme_constant_override("separation", 8)
 	body.add_child(top_bar)
@@ -1917,6 +1925,11 @@ func _build_animals() -> void:
 		var one_shearable := bool(sp.get("shearable", false))
 		var collect_btn := _btn("剪毛" if one_shearable else "收取")
 		collect_btn.tooltip_text = "剪下羊毛；毛没长齐时长不出" if one_shearable else "收取这只的产物"
+		if one_shearable:
+			var sc := ToolStateService.can_use(AnimalManager.SHEARS_TOOL)
+			if not bool(sc.get("ok", false)):
+				collect_btn.disabled = true
+				collect_btn.tooltip_text = String(sc.get("text", "羊毛剪不可用"))
 		collect_btn.pressed.connect(func(): _on_collect_animal(String(a.get("id", ""))))
 		row.add_child(collect_btn)
 		var sell_btn := _btn("出售")
@@ -2023,10 +2036,13 @@ func _on_collect_group(gid: String) -> void:
 	if bool(r.get("ok", false)):
 		var got := int(r.get("amount", 0))
 		var extra := int(r.get("bonus", 0))
+		var fine := int(r.get("fine", 0))
+		var msg := "收到 %s ×%d" % [InventoryManager.item_name(String(r.get("item", ""))), got]
 		if extra > 0:
-			GameManager.notify("剪下 %s ×%d（精神好，多剪了 %d 把）" % [InventoryManager.item_name(String(r.get("item", ""))), got, extra])
-		else:
-			GameManager.notify("收到 %s ×%d" % [InventoryManager.item_name(String(r.get("item", ""))), got])
+			msg = "剪下 %s ×%d（精神好，多剪了 %d 把）" % [InventoryManager.item_name(String(r.get("item", ""))), got, extra]
+		if fine > 0:
+			msg += "，另有细羊毛 ×%d" % fine
+		GameManager.notify(msg)
 	else:
 		GameManager.notify("收不了：%s" % _animal_reason(String(r.get("reason", ""))))
 	_rebuild()
@@ -2103,10 +2119,12 @@ func _on_collect_animal(aid: String) -> void:
 	var r := AnimalManager.collect(aid)
 	if bool(r.get("ok", false)):
 		var item := InventoryManager.item_name(String(r.get("item", "")))
+		var msg2 := "收到 %s ×%d" % [item, int(r.get("amount", 0))]
 		if int(r.get("bonus", 0)) > 0:
-			GameManager.notify("剪下 %s ×%d（精神好，多剪了 %d 把）" % [item, int(r.get("amount", 0)), int(r.get("bonus", 0))])
-		else:
-			GameManager.notify("收到 %s ×%d" % [item, int(r.get("amount", 0))])
+			msg2 = "剪下 %s ×%d（精神好，多剪了 %d 把）" % [item, int(r.get("amount", 0)), int(r.get("bonus", 0))]
+		if int(r.get("fine", 0)) > 0:
+			msg2 += "，另有细羊毛 ×%d" % int(r.get("fine", 0))
+		GameManager.notify(msg2)
 	else:
 		GameManager.notify("收不了：%s" % _animal_reason(String(r.get("reason", ""))))
 	_rebuild()
@@ -2136,6 +2154,7 @@ func _animal_reason(code: String) -> String:
 		"already_fed": return "今天已经喂过了"
 		"nothing_to_collect": return "现在没有可收的"
 		"nothing_to_shear": return "毛还没长齐，过两天再来剪"
+		"need_shears": return "羊毛剪坏了，去工坊或农场修建处修一下"
 		"not_shearable": return "这只动物不产毛"
 		"bag_full": return "背包放不下"
 		"pending_uncollected": return "还有产物没收取"

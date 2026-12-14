@@ -102,7 +102,9 @@
       "shearable": true,
       "shear_bonus_happiness": 85,
       "shear_mood_bonus": 2,
-      "bio": "吃小麦；每三天毛长齐，要手动剪一次羊毛。精神 85 以上剪下的毛多一把。饿着会掉精神，停毛。",
+      "fine_wool_happiness": 90,
+      "fine_wool_cleanliness": 80,
+      "bio": "吃小麦；每三天毛长齐，要带羊毛剪手动剪。精神 85 以上多剪一把；精神 90 且圈舍干净才剪得出细羊毛。饿着会掉精神，停毛。",
       "breeding": {
         "enabled": true,
         "mature_days": 2,

@@ -692,6 +692,50 @@
       "sellable": true,
       "tradeable": true,
       "enabled": true
+    },
+    "wool_fine": {
+      "name": "细羊毛",
+      "category": "crafted",
+      "source": "items.json",
+      "base_buy": 0,
+      "base_sell": 120,
+      "buyable": false,
+      "sellable": true,
+      "tradeable": true,
+      "enabled": true
+    },
+    "yarn_fine": {
+      "name": "细毛线",
+      "category": "crafted",
+      "source": "items.json",
+      "base_buy": 0,
+      "base_sell": 240,
+      "buyable": false,
+      "sellable": true,
+      "tradeable": true,
+      "enabled": true
+    },
+    "cloth_shirt_fine": {
+      "name": "细布衣",
+      "category": "special",
+      "source": "items.json",
+      "base_buy": 0,
+      "base_sell": 620,
+      "buyable": false,
+      "sellable": true,
+      "tradeable": true,
+      "enabled": true
+    },
+    "wool_hat_fine": {
+      "name": "细毛帽",
+      "category": "special",
+      "source": "items.json",
+      "base_buy": 0,
+      "base_sell": 420,
+      "buyable": false,
+      "sellable": true,
+      "tradeable": true,
+      "enabled": true
     }
   }
 }

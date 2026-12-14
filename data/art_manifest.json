@@ -121,7 +121,7 @@
       "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
       "license_ref": "project-generated",
       "status": "approved",
-      "note": "2026-12-14 在 ARTGEN item_icon_atlas 1.0.0 基线上补饲料/鸡蛋/牛奶、皮革甲件与毛线/布衣/毛帽图标并重新生成；SHA-256 17f47bb184674c22ba153c3f47c46f0689e7c7d798c51f1e8bdf4a9636c8c1f2；旧图备份 docs/development/backups/item_icons_before_animals_20261214.png。"
+      "note": "2026-12-14 在 ARTGEN item_icon_atlas 1.0.0 基线上扩到 8×10 格（补羊毛剪/细羊毛/细毛线/细布衣/细毛帽）；SHA-256 4c42522296a90b4c8173326448e4bd38be0741f0f3ba101557e94b85f0c68cef；旧图备份 docs/development/backups/item_icons_before_animals_20261214.png。"
     },
     {
       "asset_id": "art.objects",
@@ -721,6 +721,61 @@
       "asset_id": "art.item.wool_hat",
       "path": "res://art/item_icons.png",
       "note": "P6c 毛帽图标（图集格 5,8）",
+      "kind": "texture",
+      "source_package": "project pixel art",
+      "author": "Field Chronicles Dev",
+      "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
+      "license_ref": "project-generated",
+      "status": "approved"
+    },
+    {
+      "asset_id": "art.item.shears",
+      "path": "res://art/item_icons.png",
+      "note": "P6e 羊毛剪图标（图集格 3,10，工具 icon 74）",
+      "kind": "texture",
+      "source_package": "project pixel art",
+      "author": "Field Chronicles Dev",
+      "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
+      "license_ref": "project-generated",
+      "status": "approved"
+    },
+    {
+      "asset_id": "art.item.wool_fine",
+      "path": "res://art/item_icons.png",
+      "note": "P6e 细羊毛图标（图集格 4,10）",
+      "kind": "texture",
+      "source_package": "project pixel art",
+      "author": "Field Chronicles Dev",
+      "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
+      "license_ref": "project-generated",
+      "status": "approved"
+    },
+    {
+      "asset_id": "art.item.yarn_fine",
+      "path": "res://art/item_icons.png",
+      "note": "P6e 细毛线图标（图集格 5,10）",
+      "kind": "texture",
+      "source_package": "project pixel art",
+      "author": "Field Chronicles Dev",
+      "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
+      "license_ref": "project-generated",
+      "status": "approved"
+    },
+    {
+      "asset_id": "art.item.cloth_shirt_fine",
+      "path": "res://art/item_icons.png",
+      "note": "P6e 细布衣图标（图集格 6,10）",
+      "kind": "texture",
+      "source_package": "project pixel art",
+      "author": "Field Chronicles Dev",
+      "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
+      "license_ref": "project-generated",
+      "status": "approved"
+    },
+    {
+      "asset_id": "art.item.wool_hat_fine",
+      "path": "res://art/item_icons.png",
+      "note": "P6e 细毛帽图标（图集格 7,10）",
       "kind": "texture",
       "source_package": "project pixel art",
       "author": "Field Chronicles Dev",

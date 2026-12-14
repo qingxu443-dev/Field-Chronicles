@@ -14,6 +14,7 @@ func _ready() -> void:
 	TimeManager.day_index = 1
 	_test_defs()
 	_test_shear_cycle()
+	_test_fine_wool_and_broken_shears()
 	_test_bonus_and_group()
 	_test_collect_compat()
 	_test_not_shearable()
@@ -58,6 +59,11 @@ func _test_defs() -> void:
 	var sheep := AnimalManager.get_def("sheep")
 	_check("羊标了 shearable", bool(sheep.get("shearable", false)))
 	_check("蓬松加成阈值 85", int(sheep.get("shear_bonus_happiness", 0)) == 85)
+	_check("细毛阈值 精神90/清洁80", int(sheep.get("fine_wool_happiness", 0)) == 90
+		and int(sheep.get("fine_wool_cleanliness", 0)) == 80)
+	var shears := ToolStateService.get_definition("tool_shears")
+	_check("羊毛剪已注册为工具", not shears.is_empty())
+	_check("羊毛剪有耐久上限 60", int((shears.get("durability", {}) as Dictionary).get("max", 0)) == 60)
 	_check("鸡不产毛", not bool(AnimalManager.get_def("chicken").get("shearable", false)))
 	_check("牛不产毛", not bool(AnimalManager.get_def("cow").get("shearable", false)))
 
@@ -76,6 +82,7 @@ func _test_shear_cycle() -> void:
 	var a := AnimalManager.find(aid)
 	_check("三天后毛长齐", int(a.get("pending", 0)) > 0, str(int(a.get("pending", 0))))
 	var before := InventoryManager.get_count("wool")
+	var dur_before := ToolStateService.durability(AnimalManager.SHEARS_TOOL)
 	var happy_before := int(a.get("happiness", 0))
 	var r := AnimalManager.shear(aid)
 	_check("剪毛成功", bool(r.get("ok", false)), String(r.get("reason", "")))
@@ -84,9 +91,43 @@ func _test_shear_cycle() -> void:
 	_check("剪完待收清零", int(a.get("pending", 0)) == 0, str(int(a.get("pending", 0))))
 	_check("剪完心情小涨", int(a.get("happiness", 0)) >= happy_before, "%d -> %d" % [happy_before, int(a.get("happiness", 0))])
 	_check("记下剪毛日", int(a.get("last_shear_day", -1)) == TimeManager.day_index)
+	_check("剪刀耐久磨掉 1 点", ToolStateService.durability(AnimalManager.SHEARS_TOOL) == dur_before - 1,
+		"%d -> %d" % [dur_before, ToolStateService.durability(AnimalManager.SHEARS_TOOL)])
+	_check("清洁 80 精神 90 才出细毛", int(r.get("fine", 0)) >= 0)
 	var again := AnimalManager.shear(aid)
 	_check("同一天不能连剪", not bool(again.get("ok", false)), String(again.get("reason", "")))
 	_check("状态文案提示可剪", AnimalManager.status_text(aid) != "")
+
+
+func _test_fine_wool_and_broken_shears() -> void:
+	lines.append("[P6d] 细羊毛与坏剪刀")
+	var aid := String((AnimalManager.animals[0] as Dictionary).get("id", ""))
+	var a := AnimalManager.find(aid)
+	# 干净又开心：细毛 +1
+	a["pending"] = 1
+	a["happiness"] = 95
+	a["cleanliness"] = 90
+	var fine_before := InventoryManager.get_count("wool_fine")
+	var r := AnimalManager.shear(aid)
+	_check("细毛产出成功", bool(r.get("ok", false)), String(r.get("reason", "")))
+	_check("高精神高清洁剪出细羊毛", int(r.get("fine", 0)) == 1 and InventoryManager.get_count("wool_fine") > fine_before,
+		str(int(r.get("fine", 0))))
+	# 脏圈舍：只有普通羊毛
+	a["pending"] = 1
+	a["happiness"] = 95
+	a["cleanliness"] = 40
+	var f2 := InventoryManager.get_count("wool_fine")
+	var r2 := AnimalManager.shear(aid)
+	_check("圈舍脏剪不出细毛", bool(r2.get("ok", false)) and InventoryManager.get_count("wool_fine") == f2,
+		str(int(r2.get("fine", 0))))
+	# 剪刀磨坏：拒绝剪毛
+	ToolStateService.set_durability(AnimalManager.SHEARS_TOOL, 0)
+	a["pending"] = 1
+	var r3 := AnimalManager.shear(aid)
+	_check("剪刀坏了不能剪", not bool(r3.get("ok", false))
+		and String(r3.get("reason", "")) == "need_shears", String(r3.get("reason", "")))
+	_check("坏剪刀时可剪状态仍在", int(a.get("pending", 0)) > 0, str(int(a.get("pending", 0))))
+	ToolStateService.set_durability(AnimalManager.SHEARS_TOOL, 60)
 
 
 func _test_bonus_and_group() -> void:

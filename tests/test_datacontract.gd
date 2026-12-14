@@ -130,7 +130,8 @@ func _test_item_contract() -> void:
 		if InventoryManager.get_def(String(t.get("tool_id", "")).trim_prefix("tool_")).is_empty():
 			bad_tool.append("%s 未登记到物品表" % String(t.get("tool_id", "")))
 	_check("工具 id 无重复", tool_ids.size() == _unique(tool_ids).size(), str(tool_ids))
-	_check("4 把工具都带 action_id 且登记进物品表", tool_ids.size() == 4 and bad_tool.is_empty(), str(bad_tool))
+	_check("%d 把工具都带 action_id 且登记进物品表" % tool_ids.size(),
+		tool_ids.size() >= 4 and bad_tool.is_empty(), str(bad_tool))
 
 
 # ---------------------------------------------------------------- 建筑/设施

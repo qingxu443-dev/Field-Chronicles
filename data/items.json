@@ -23,6 +23,12 @@
       "name": "种子袋",
       "icon": 3,
       "desc": "在已开垦的土地上播种当前选中的种子。"
+    },
+    {
+      "id": "shears",
+      "name": "羊毛剪",
+      "icon": 74,
+      "desc": "给羊剪毛用。每剪一只磨一点耐久，磨坏了去工坊或农场修建处补。"
     }
   ],
   "special": [
@@ -452,6 +458,48 @@
       },
       "durability": 200,
       "desc": "厚毛线织的帽子，低头干活不挡眼。动作冷却 -10%。衣柜里穿。"
+    },
+    {
+      "id": "wool_fine",
+      "name": "细羊毛",
+      "icon": 75,
+      "price": 120,
+      "type": "special",
+      "desc": "精神好、圈舍干净的羊才剪得出的细毛，绒毛长、杂质少，能纺成细毛线。"
+    },
+    {
+      "id": "yarn_fine",
+      "name": "细毛线",
+      "icon": 76,
+      "price": 240,
+      "type": "special",
+      "desc": "细羊毛捻成的细毛线，比普通毛线匀净，织出的衣服更耐穿。"
+    },
+    {
+      "id": "cloth_shirt_fine",
+      "name": "细布衣",
+      "icon": 77,
+      "price": 620,
+      "type": "clothing",
+      "slot": "body",
+      "effects": {
+        "speed": 0.06
+      },
+      "durability": 420,
+      "desc": "细毛线织的平纹布衫，比粗布衣轻一点也耐磨得多。移动速度 +6%。衣柜里穿。"
+    },
+    {
+      "id": "wool_hat_fine",
+      "name": "细毛帽",
+      "icon": 78,
+      "price": 420,
+      "type": "clothing",
+      "slot": "head",
+      "effects": {
+        "cooldown": 0.12
+      },
+      "durability": 320,
+      "desc": "细毛线织的软帽，戴着不闷。动作冷却 -12%。衣柜里穿。"
     }
   ],
   "furniture": [

@@ -561,7 +561,7 @@ func refresh_toolbar() -> void:
 			water_cur = ToolStateService.resource_current(tid, ToolStateService.WATER)
 			water_max = ToolStateService.resource_max(tid, ToolStateService.WATER)
 		var selected := (i == selected_tool and selected_seed == "")
-		var b := _tool_slot(tool_icon(int(ToolStateService.icon_index(tid))), ToolStateService.display_name(tid),
+		var b := _tool_slot(tool_icon(String(tid)), ToolStateService.display_name(tid),
 			str(i + 1), selected, -1, dur, mx, water_cur, water_max)
 		var idx := i
 		b.pressed.connect(func(): select_hotbar(idx))
@@ -628,7 +628,7 @@ func hotbar_entries() -> Array:
 			"id": tid,
 			"name": ToolStateService.display_name(tid),
 			"desc": base_desc if desc_parts.is_empty() else (" · ".join(PackedStringArray(desc_parts)) + "\n" + base_desc),
-			"icon": tool_icon(ToolStateService.icon_index(tid)),
+			"icon": tool_icon(String(tid)),
 		})
 	for entry in HotbarService.entries():
 		if String(entry["kind"]) != "seed":
@@ -844,10 +844,15 @@ func crop_icon(art: int) -> AtlasTexture:
 	return at
 
 
-func tool_icon(idx: int) -> AtlasTexture:
+## 工具图标：优先走物品图标表（新工具直接画在 item_icons.png 上），
+## 老的四件工具仍然落在 art/icons.png 那一行。
+func tool_icon(tool_id: String) -> Texture2D:
+	var ic := item_icon(ToolStateService.item_id_for_tool(tool_id))
+	if ic != null:
+		return ic
 	var at := AtlasTexture.new()
 	at.atlas = load("res://art/icons.png")
-	at.region = Rect2(idx * 32, 0, 32, 32)
+	at.region = Rect2(ToolStateService.icon_index(tool_id) * 32, 0, 32, 32)
 	return at
 
 
@@ -886,7 +891,7 @@ func icon_for_item(item_id: String) -> Texture2D:
 		return icon
 	var d := InventoryManager.get_def(item_id)
 	if String(d.get("type", "")) == "tool":
-		return tool_icon(int(d.get("icon", 0)))
+		return tool_icon(ToolStateService.tool_id_for_item(item_id))
 	if d.has("art"):
 		return crop_icon(int(d["art"]))
 	return null

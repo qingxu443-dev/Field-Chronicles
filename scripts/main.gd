@@ -124,11 +124,11 @@ func _ready() -> void:
 			if String(a.get("species", "")) != "sheep":
 				continue
 			a["pending"] = 2 if i % 2 == 0 else 1
-			a["happiness"] = 88
+			a["happiness"] = 92
 			a["last_fed_day"] = TimeManager.day_index
 			a["last_water_day"] = TimeManager.day_index
 			a["water"] = 100
-			a["cleanliness"] = 82
+			a["cleanliness"] = 84
 			i += 1
 		player.position = WorldManager.cell_to_world(Vector2i(57, 18))
 	if _has_arg("--recommend-demo"):
@@ -205,6 +205,8 @@ func _ready() -> void:
 		InventoryManager.add_item("leather_boots", 1)
 		InventoryManager.add_item("cloth_shirt", 1)
 		InventoryManager.add_item("wool_hat", 1)
+		InventoryManager.add_item("cloth_shirt_fine", 1)
+		InventoryManager.add_item("wool_hat_fine", 1)
 	if _has_arg("--wardrobe-demo") and _has_arg("--wear-boots"):
 		EquipmentManager.equip("leather_boots")
 	if _has_arg("--textile-wear"):
@@ -227,6 +229,8 @@ func _ready() -> void:
 			loom_id = BuildingManager.force_place_facility("loom", Vector2i(23, 5), 0)
 		InventoryManager.add_to_warehouse("wool", 8)
 		InventoryManager.add_to_warehouse("yarn", 4)
+		InventoryManager.add_to_warehouse("wool_fine", 6)
+		InventoryManager.add_to_warehouse("yarn_fine", 4)
 		player.position = WorldManager.cell_to_world(Vector2i(19, 9))
 	if _has_arg("--ui-loom"):
 		for candidate in BuildingManager.instances:
@@ -333,7 +337,7 @@ func _ready() -> void:
 		print("[ui-report] history=", DailyReportManager.get_history().size(), " status=", DailyReportManager.processing_status())
 		hud.call("open_panel", "daily_report")
 		_ui_report_ready = true
-	if _has_arg("--shot") and (_has_arg("--land-demo") or _has_arg("--ui-land") or _has_arg("--ui-facility") or _has_arg("--ui-livestock") or _has_arg("--ui-slaughter") or _has_arg("--slaughter-demo") or _has_arg("--tannery-demo") or _has_arg("--loom-demo") or _has_arg("--ui-loom") or _has_arg("--shear-demo") or _has_arg("--recommend-demo") or _has_arg("--ui-wardrobe") or _has_arg("--wardrobe-demo")):
+	if _has_arg("--shot") and (_has_arg("--land-demo") or _has_arg("--ui-land") or _has_arg("--ui-facility") or _has_arg("--ui-livestock") or _has_arg("--ui-slaughter") or _has_arg("--slaughter-demo") or _has_arg("--tannery-demo") or _has_arg("--loom-demo") or _has_arg("--ui-loom") or _has_arg("--shear-demo") or _has_arg("--ui-animals") or _has_arg("--recommend-demo") or _has_arg("--ui-wardrobe") or _has_arg("--wardrobe-demo")):
 		_capture_and_quit()
 
 

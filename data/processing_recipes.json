@@ -411,6 +411,66 @@
       ],
       "desc": "两团毛线起针收口，织一顶能扣到眉毛的帽子。",
       "energy_cost": 0
+    },
+    {
+      "id": "loom_yarn_fine",
+      "name": "纺细毛线",
+      "facility": "loom",
+      "minutes": 35,
+      "inputs": [
+        {
+          "item": "wool_fine",
+          "need": 2
+        }
+      ],
+      "outputs": [
+        {
+          "item": "yarn_fine",
+          "n": 1
+        }
+      ],
+      "desc": "细羊毛顺着绒理捻，捻得慢一点才不起毛球。",
+      "energy_cost": 0
+    },
+    {
+      "id": "loom_cloth_shirt_fine",
+      "name": "织细布衣",
+      "facility": "loom",
+      "minutes": 85,
+      "inputs": [
+        {
+          "item": "yarn_fine",
+          "need": 4
+        }
+      ],
+      "outputs": [
+        {
+          "item": "cloth_shirt_fine",
+          "n": 1
+        }
+      ],
+      "desc": "细毛线织平纹，密实耐磨，穿一整季也不起球。",
+      "energy_cost": 0
+    },
+    {
+      "id": "loom_wool_hat_fine",
+      "name": "织细毛帽",
+      "facility": "loom",
+      "minutes": 45,
+      "inputs": [
+        {
+          "item": "yarn_fine",
+          "need": 2
+        }
+      ],
+      "outputs": [
+        {
+          "item": "wool_hat_fine",
+          "n": 1
+        }
+      ],
+      "desc": "细毛线起针，帽口收得紧，风钻不进去。",
+      "energy_cost": 0
     }
   ]
 }
