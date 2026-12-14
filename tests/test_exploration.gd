@@ -80,6 +80,6 @@ func _test_migration() -> void:
 	print("[P5] v20→v21 迁移")
 	var old := {"version": 20, "calendar": {}, "economy": {}, "inventory": {}, "soil": {}, "buildings": {}}
 	var out := SaveManager.migrate(old)
-	_check("版本升到 v21", int(out.get("version", 0)) == 21, str(out.get("version", 0)))
+	_check("版本升到最新 v%d" % SaveManager.SAVE_VERSION, int(out.get("version", 0)) == SaveManager.SAVE_VERSION, str(out.get("version", 0)))
 	_check("补区域块", out.has("regions") and bool((out.get("regions", {}) as Dictionary).get("discovered", {}).get("farm", false)))
 	_check("补采集块", out.has("forage"))

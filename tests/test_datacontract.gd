@@ -24,7 +24,7 @@ const ITEM_FILES := [
 ]
 ## 建筑/设施上所有已实现的交互动作，新增动作必须同步登记
 const KNOWN_INTERACTIONS := [
-	"enter", "open_seed_drill", "open_tank", "operate_pump", "rotate_sprinkler", "toggle_valve", "open_mill", "open_processor", "open_animals",
+	"enter", "open_seed_drill", "open_tank", "operate_pump", "rotate_sprinkler", "toggle_valve", "open_mill", "open_processor", "open_animals", "open_slaughter",
 ]
 
 
@@ -154,8 +154,11 @@ func _test_building_contract() -> void:
 				problems.append("%s 端口方向非法" % bid)
 			ports_needed.append(bid)
 	_check("建筑/设施 id 无重复", ids.size() == _unique(ids).size(), str(ids))
-	_check("21 个建筑尺寸合法、交互动作全部已登记", problems.is_empty(), str(problems))
-	_check("7 个带端口的设施端口定义完整", _unique(ports_needed).size() == 7, str(_unique(ports_needed)))
+	# 数量只锁下限：新增建筑不该让契约测试红，删掉才该红
+	_check("%d 个建筑尺寸合法、交互动作全部已登记" % ids.size(), problems.is_empty() and ids.size() >= 27,
+		"%d 个 · %s" % [ids.size(), str(problems)])
+	_check("%d 个带端口的设施端口定义完整" % _unique(ports_needed).size(), _unique(ports_needed).size() >= 8,
+		str(_unique(ports_needed)))
 
 
 # ---------------------------------------------------------------- 容器
@@ -198,7 +201,7 @@ func _test_recipe_contract() -> void:
 		if int(r.get("minutes", 0)) <= 0:
 			problems.append("%s 制作时长非法" % rid)
 	_check("厨房配方 id 无重复", ids.size() == _unique(ids).size(), str(ids))
-	_check("8 道厨房配方输入/产物/时长合法", ids.size() == 8 and problems.is_empty(), str(problems))
+	_check("%d 道厨房配方输入/产物/时长合法" % ids.size(), ids.size() >= 12 and problems.is_empty(), str(problems))
 
 	var c: Dictionary = _load("res://data/crafting_recipes.json")
 	var cids: Array = []
@@ -234,7 +237,8 @@ func _test_processing_contract() -> void:
 			problems.append("%s 时长非法" % rid)
 		if not BuildingManager.defs.has(String(r.get("facility", ""))):
 			problems.append("%s 设施 %s 未定义" % [rid, String(r.get("facility", ""))])
-	_check("8 条加工配方输入/产物/设施合法", problems.is_empty() and (d.get("recipes", []) as Array).size() == 8, str(problems))
+	_check("%d 条加工配方输入/产物/设施合法" % (d.get("recipes", []) as Array).size(),
+		problems.is_empty() and (d.get("recipes", []) as Array).size() >= 16, str(problems))
 	var mill: Dictionary = BuildingManager.defs.get("mill", {})
 	_check("磨坊已登记且可交互", String(mill.get("interact", "")) == "open_mill" and mill.has("build_cost"))
 	for fid in ["jam_workshop", "dryer"]:
@@ -258,7 +262,7 @@ func _test_project_contract() -> void:
 		if float(pr.get("base_days", 0.0)) <= 0.0:
 			problems.append("%s 工期非法" % pid)
 	_check("建造项目 id 无重复", ids.size() == _unique(ids).size(), str(ids))
-	_check("11 个建造项目字段合法", ids.size() == 11 and problems.is_empty(), str(problems))
+	_check("%d 个建造项目字段合法" % ids.size(), ids.size() >= 13 and problems.is_empty(), str(problems))
 
 
 # ---------------------------------------------------------------- 市场
