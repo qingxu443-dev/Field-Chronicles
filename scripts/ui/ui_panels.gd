@@ -97,13 +97,14 @@ func _layout_frame() -> void:
 	if frame == null:
 		return
 	var vp := _ui_rect_size()
-	var min_w := 936.0
-	var min_h := 560.0
-	var w := clampf(vp.x * 0.94, minf(min_w, vp.x), 1180.0)
-	var h := clampf(vp.y * 0.94, minf(min_h, vp.y), 700.0)
-	frame.custom_minimum_size = Vector2(min_w, min_h)
+	# 桌面固定 936×596；屏幕更小时按 94% 收缩，绝不超出可用区域。
+	# 旧实现把 custom_minimum_size 写死 936×560，在 960×540 的手机上会顶出屏幕下沿。
+	var w := minf(936.0, vp.x * 0.94)
+	var h := minf(596.0, vp.y * 0.9)
+	frame.custom_minimum_size = Vector2.ZERO
 	frame.size = Vector2(w, h)
 	frame.position = ((vp - Vector2(w, h)) * 0.5).round()
+	frame.pivot_offset = Vector2(w, h) * 0.5
 
 
 func _on_kitchen_changed() -> void:
@@ -207,6 +208,13 @@ func open(new_mode: String) -> void:
 	elif new_mode == "container":
 		AudioManager.play_sfx("sfx.interior.storage_open")
 	_build()
+	# 面板出场：轻微放大 + 淡入，避免硬切；耗时 0.16s，不挡操作
+	if not was_visible and frame != null:
+		frame.modulate.a = 0.0
+		frame.scale = Vector2(0.975, 0.975)
+		var tw := create_tween().set_parallel(true)
+		tw.tween_property(frame, "modulate:a", 1.0, 0.12)
+		tw.tween_property(frame, "scale", Vector2.ONE, 0.16).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 
 
 func close() -> void:
@@ -1865,16 +1873,28 @@ func _build_animals() -> void:
 	var v := _make_scroll()
 	v.add_child(_section("购买动物 · 牲畜市场送货上门"))
 	v.add_child(_btn_wide("打开牲畜市场（下单 → 在途 → 到货）", func(): open("livestock_market")))
-	var shop := HBoxContainer.new()
+	# 手机竖窄屏下 4 个购买按钮挤一行会把价格压成半截字，这里改成自动换行流式布局
+	var shop := HFlowContainer.new()
+	shop.add_theme_constant_override("h_separation", 8)
+	shop.add_theme_constant_override("v_separation", 8)
 	v.add_child(shop)
 	for sid in AnimalManager.order:
 		var sp := AnimalManager.get_def(String(sid))
 		var h := AnimalManager.housing_status(String(sid))
 		var b := _btn("买%s %d 金" % [String(sp.get("name", sid)), int(sp.get("buy_price", 0))])
+		b.custom_minimum_size = Vector2(158, 42)
 		b.disabled = not bool(h.get("built", false)) or bool(h.get("full", false))
 		b.tooltip_text = "" if bool(h.get("built", false)) else "先搭%s" % String(h.get("building_name", "畜舍"))
 		b.pressed.connect(func(): _on_buy_animal(String(sid)))
 		shop.add_child(b)
+	# 手机没有 hover，tooltip 看不到；把"为什么灰"直接写出来
+	var any_missing := false
+	for sid in AnimalManager.order:
+		var hs := AnimalManager.housing_status(String(sid))
+		if not bool(hs.get("built", false)):
+			any_missing = true
+	if any_missing:
+		v.add_child(_hint("灰掉的按钮是对应畜舍还没建：鸡舍在「扩建」面板里搭，牛棚要先买下东岸的地。"))
 	v.add_child(_section("畜群 · 分群 / 合并 / 配种"))
 	var group_rows: Array = AnimalManager.groups_snapshot()
 	if group_rows.is_empty():

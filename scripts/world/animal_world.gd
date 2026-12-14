@@ -29,7 +29,28 @@ func _process(delta: float) -> void:
 		if not is_instance_valid(s):
 			continue
 		var phase: float = float(s.get_meta("bob_phase", 0.0))
-		s.position.y = float(s.get_meta("home_y", s.position.y)) + sin(_bob_time * 1.8 + phase) * 1.2
+		# 1) 原地呼吸：上下 1.2px
+		var base_y := float(s.get_meta("home_y", s.position.y))
+		# 2) 慢速漫游：在窝边 ±22px 内走走停停，走路时身体上下幅度更大
+		var wait: float = float(s.get_meta("roam_wait", 0.0))
+		var target_x: float = float(s.get_meta("roam_target_x", s.position.x))
+		var stride := sin(_bob_time * 9.0 + phase) * 0.9 if wait <= 0.0 else 0.0
+		if wait > 0.0:
+			s.set_meta("roam_wait", wait - delta)
+		else:
+			var dx := target_x - s.position.x
+			if absf(dx) <= 0.8:
+				# 到点停 1.5–3.5 秒，再换一个方向
+				var side := 1.0 if randf() > 0.5 else -1.0
+				var home_x := float(s.get_meta("home_x", s.position.x))
+				var span: float = 10.0 + randf() * 12.0
+				s.set_meta("roam_target_x", home_x + side * span)
+				s.set_meta("roam_wait", 1.5 + randf() * 2.0)
+			else:
+				s.position.x += (1.0 if dx > 0.0 else -1.0) * 9.0 * delta
+				s.flip_h = dx < 0.0
+		s.position.y = base_y + sin(_bob_time * 1.8 + phase) * 1.2 + stride
+		# 3) 朝向：走路时按方向，站着保留上一次朝向
 
 
 func _on_animals_changed() -> void:
@@ -73,6 +94,9 @@ func rebuild() -> void:
 		if species in ["cow", "sheep", "pig"]:
 			s.scale = Vector2(0.72, 0.72)
 		s.set_meta("home_y", pos.y)
+		s.set_meta("home_x", pos.x)
+		s.set_meta("roam_target_x", pos.x)
+		s.set_meta("roam_wait", randf() * 2.0)
 		s.set_meta("bob_phase", float(idx) * 0.9)
 		s.set_meta("animal_id", String(a.get("id", "")))
 		# 让 YSort 按脚底排序

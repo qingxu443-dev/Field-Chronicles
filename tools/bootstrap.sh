@@ -102,6 +102,7 @@ if [ "$RUN_TESTS" = 1 ]; then
   "$GODOT_BIN" --headless --path "$ROOT" --script res://tests/test_artgen_config.gd
   "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_tools.tscn
   "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_tool_upgrade.tscn
+  "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_audio_events.tscn
   "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_simulation_batch_time.tscn
   "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_soil_nutrients.tscn
   "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_fertilizer.tscn

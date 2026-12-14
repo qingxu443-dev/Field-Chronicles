@@ -403,7 +403,7 @@ func _deliver_task(instance_id: String, task: Dictionary, produced: Array) -> vo
 	while recent.size() > RECENT_CAP:
 		recent.pop_front()
 	GameManager.notify("%s完成：%s（在输出槽，记得领取）" % [name, _outputs_text(produced)])
-	AudioManager.play_ui("ui.craft_done")
+	AudioManager.play_ui("ui.quest_complete")
 	var dedupe := "production_done:%s" % String(task.get("task_id", ""))
 	JournalManager.log_event("production", "production_done", {"a": name}, instance_id, true, dedupe)
 	var q: Array = queues.get(instance_id, [])

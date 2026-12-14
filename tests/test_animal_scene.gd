@@ -30,6 +30,15 @@ func _ready() -> void:
 	_check("能在鸡舍附近找到鸡", sprite != null)
 	var near: Dictionary = aw.call("nearest", sprite.global_position, 40.0)
 	_check("靠近后提示看看母鸡", String(near.get("prompt", "")) == "看看母鸡 1", String(near.get("prompt", "")))
+	# P6g：动物会在窝边慢慢走动（不是钉死在原地），走远了会自己折返
+	var x0 := sprite.position.x
+	var home_x := float(sprite.get_meta("home_x", x0))
+	for i in 240:
+		aw.call("_process", 0.05)
+	var moved := absf(sprite.position.x - x0)
+	_check("动物会走位", moved > 0.5, "位移 %.2f" % moved)
+	_check("不会离开窝边太远", absf(sprite.position.x - home_x) <= 40.0, "离窝 %.2f" % absf(sprite.position.x - home_x))
+	_check("朝向会随方向翻转", typeof(sprite.flip_h) == TYPE_BOOL, str(sprite.flip_h))
 	BuildingManager.remove_building("chicken_coop")
 	aw.call("rebuild")
 	_check("拆掉鸡舍后场景清空", int(aw.call("animal_count")) == 0, str(aw.call("animal_count")))

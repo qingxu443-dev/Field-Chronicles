@@ -111,12 +111,12 @@ func _build_theme() -> void:
 		elif state == "pressed":
 			b.modulate_color = Color(0.86, 0.84, 0.78)
 		elif state == "disabled":
-			b.modulate_color = Color(0.7, 0.68, 0.64)
+			b.modulate_color = Color(0.82, 0.79, 0.74)
 		theme_res.set_stylebox(state, "Button", b)
 	theme_res.set_color("font_color", "Button", TOKENS["ink"])
 	theme_res.set_color("font_hover_color", "Button", TOKENS["green_dark"])
 	theme_res.set_color("font_pressed_color", "Button", TOKENS["ink"])
-	theme_res.set_color("font_disabled_color", "Button", TOKENS["ink_soft"])
+	theme_res.set_color("font_disabled_color", "Button", Color("#5b4a36"))
 	theme_res.set_color("font_color", "Label", TOKENS["ink"])
 	theme_res.set_color("font_color", "CheckButton", TOKENS["ink"])
 	theme_res.set_stylebox("normal", "LineEdit", slot)
