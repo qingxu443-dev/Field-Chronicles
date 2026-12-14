@@ -92,3 +92,14 @@ P3b 的自动照料台是“接上就能白干活”的，这轮把它接进已�
 ## 下一步
 
 P4：市场采购与运输（外购饲料/牲畜、运输耗时与成本、批量订单），再把纺织（羊毛 → 线/布）接进畜产链。
+## 附：CI 失败复盘（Run 49241205085 → 49241867093）
+
+现象：Linux job 在 `bootstrap.sh --test --skip-art` 的 ARTGEN generator 套件报
+`buildings_preview.png 帧数 11，应为 12`、`infrastructure_preview.png 帧数 10，应为 12`。
+根因不是 Godot 版本差异，而是本阶段把风车/水轮从 `art/water_placeholders/` 换成
+`art/building_windmill.png` / `art/building_water_wheel.png` 后，两个图集生成器的
+「按 sprite 路径筛选」条件同时失效：基础设施少 2 格，建筑多 2 格。
+修法：基础设施生成器改用显式 `INFRA_IDS` 12 项列表；建筑图集排除名单补
+`windmill`/`water_wheel`。修后 3×3=9、4×3=12 恢复，CI 双平台绿。
+（日志里 `FacilityInstance not declared` 的一串 Parse Error 出现在 `-s tools/gen_assets.gd`
+首次执行、`.godot` 尚无 global class cache 时，属既有噪声，不影响结果。）
