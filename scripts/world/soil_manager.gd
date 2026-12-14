@@ -299,9 +299,11 @@ func ph_availability(c: SoilCell, key: String) -> float:
 	var bell := clampf(1.0 - absf(ph - PH_IDEAL) * 0.18, 0.30, 1.0)
 	match key:
 		"p":
-			# 酸性（<5.8）磷被铁铝固定，压得更狠
+			# 酸性（<5.8）磷被铁铝固定：用 smoothstep 从 0.45 平滑抬回 1.0，
+			# 既保证 pH 4.5 时锁到 45%，也不会在阈值处出现折角
 			if ph < 5.8:
-				bell *= clampf(0.72 + (ph - PH_MIN) * 0.14, 0.30, 1.0)
+				var t := clampf((ph - PH_MIN) / 1.3, 0.0, 1.0)
+				bell *= 1.0 - 0.55 * (1.0 - t) * (1.0 - t)
 		"n":
 			# 碱性（>7.4）铵态氮挥发、硝化受阻
 			if ph > 7.4:
