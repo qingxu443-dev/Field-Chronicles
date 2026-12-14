@@ -10,6 +10,13 @@ const BUILDINGS_PATH := "res://data/buildings.json"
 const CELL := 64
 const COLS := 4
 
+## 显式 12 个设施：不再靠 sprite 路径前缀筛选，避免正式美术替换占位图后
+## 预览图集突然少格（P3c 换风车/水轮正式图时踩过一次）。
+const INFRA_IDS := [
+	"water_pump", "water_tank", "water_sprinkler", "water_pipe", "water_valve",
+	"windmill", "water_wheel", "seed_drill", "harvester", "mill", "jam_workshop", "dryer",
+]
+
 const PALETTES := {
 	"water_pump": ["#5d8f9a", "#8a8a82", "#7fb0ba"],
 	"water_tank": ["#6f9aa8", "#8a8a82", "#82c4d4"],
@@ -34,11 +41,14 @@ static func generate(recipe: Dictionary, profile_data: Dictionary) -> Dictionary
 	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(BUILDINGS_PATH))
 	if typeof(parsed) != TYPE_ARRAY:
 		return {"ok": false, "images": {}, "errors": ["data/buildings.json 无法解析"]}
-	var picked: Array = []
+	var by_id := {}
 	for entry in parsed:
 		var b: Dictionary = entry
-		if String(b.get("sprite", "")).contains("water_placeholders"):
-			picked.append(b)
+		by_id[String(b.get("id", ""))] = b
+	var picked: Array = []
+	for id in INFRA_IDS:
+		if by_id.has(id):
+			picked.append(by_id[id])
 	if picked.is_empty():
 		return {"ok": false, "images": {}, "errors": ["没有基础设施占位条目"]}
 	picked.sort_custom(func(a, b): return String(a.get("id", "")) < String(b.get("id", "")))
