@@ -11,6 +11,7 @@ func _initialize() -> void:
 	_gen_crops()
 	_gen_objects()
 	_gen_buildings()
+	_gen_ponds()
 	_gen_player()
 	_gen_icons()
 	_gen_ui()
@@ -954,3 +955,67 @@ func _gen_ui() -> void:
 	rect(cur, 1, 1, 1, 30, Color(1, 0.92, 0.64, 0.45))
 	rect(cur, 30, 1, 1, 30, Color(1, 0.92, 0.64, 0.45))
 	save(cur, "cursor.png")
+
+# ---------------------------------------------------------------- 8.5 鱼塘（P7）
+## 只在缺图时生成：仓库里带了手绘版就保留手绘版，干净克隆或 CI 才落这份程序化版本
+func _gen_ponds() -> void:
+	if FileAccess.file_exists("res://art/pond_natural.png"):
+		return
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 20261215
+	_pond(3, false, false, "pond_natural.png", rng)
+	_pond(4, true, true, "pond_pro.png", rng)
+
+
+func _pond(cells: int, stone: bool, pro: bool, out_name: String, rng: RandomNumberGenerator) -> void:
+	var S := cells * T
+	var im := new_img(S, S)
+	# 草地外框
+	rect(im, 0, 0, S, S, Color("#668444"))
+	speckle(im, 0, 0, S, S, Color("#7c9c52"), S * S / 90, rng)
+	# 泥岸 / 石岸
+	var bank := Color("#745c3c") if not stone else Color("#94928a")
+	rect(im, 4, 4, S - 8, S - 8, bank)
+	# 圆角：四角切掉
+	for k in range(6):
+		line(im, 4, 4 + k, 4 + 6 - k, 4, Color(0, 0, 0, 0))
+		line(im, S - 5, 4 + k, S - 5 - (6 - k), 4, Color(0, 0, 0, 0))
+		line(im, 4, S - 5 - k, 4 + 6 - k, S - 5, Color(0, 0, 0, 0))
+		line(im, S - 5, S - 5 - k, S - 5 - (6 - k), S - 5, Color(0, 0, 0, 0))
+	# 水
+	rect(im, 10, 10, S - 20, S - 20, Color("#2e5c68"))
+	rect(im, 12, 12, S - 24, S - 24, Color("#3a727e"))
+	rect(im, 14, 16, S - 28, S - 32, Color("#3f7d8a"))
+	# 波纹
+	for i in range(int(S * S / 260)):
+		var x := rng.randi_range(16, S - 26)
+		var y := rng.randi_range(18, S - 20)
+		line(im, x, y, x + rng.randi_range(4, 9), y, Color(0.6, 0.78, 0.78, 0.28))
+	if not pro:
+		# 荷叶
+		for i in range(4):
+			var cx := rng.randi_range(20, S - 22)
+			var cy := rng.randi_range(22, S - 22)
+			disc(im, cx, cy, rng.randf_range(3.5, 5.5), Color("#4a7c44"))
+			disc(im, cx, cy - 1, rng.randf_range(2.0, 3.2), Color("#5c9a54"))
+		# 岸边芦苇
+		for i in range(5):
+			var x := 3 if i % 2 == 0 else S - 5
+			var y := rng.randi_range(12, S - 14)
+			line(im, x, y, x + rng.randi_range(-3, 3), y - 7, Color("#7a9a4c"))
+	else:
+		# 曝气水车
+		var cx := int(S * 0.66)
+		var cy := int(S * 0.64)
+		var r := int(S * 0.15)
+		for a in range(0, 360, 10):
+			var rad := float(a) * PI / 180.0
+			line(im, cx + int(cos(rad) * r * 0.3), cy + int(sin(rad) * r * 0.3),
+				cx + int(cos(rad) * r), cy + int(sin(rad) * r), Color("#b49670"))
+		disc(im, cx, cy, float(r) * 0.35, Color("#8a6a40"))
+		# 石砌砖缝
+		for x in range(6, S - 6, 14):
+			line(im, x, 5, x + 6, 5, Color(0.44, 0.43, 0.40, 0.75))
+			line(im, x, S - 7, x + 6, S - 7, Color(0.44, 0.43, 0.40, 0.75))
+	save(im, out_name)
+
