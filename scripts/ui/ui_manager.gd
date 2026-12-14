@@ -442,11 +442,15 @@ func _fade_toast(entry: Dictionary) -> Tween:
 	var tw := create_tween()
 	tw.tween_interval(1.8)
 	tw.tween_property(panel, "modulate:a", 0.0, 0.4)
-	tw.tween_callback(func() -> void:
-		_toasts.erase(entry)
-		if is_instance_valid(panel):
-			panel.queue_free())
+	tw.tween_callback(_on_toast_faded.bind(entry))
 	return tw
+
+
+func _on_toast_faded(entry: Dictionary) -> void:
+	_toasts.erase(entry)
+	var panel: Variant = entry.get("panel", null)
+	if panel != null and is_instance_valid(panel):
+		(panel as Control).queue_free()
 
 
 ## 清掉已经被别的途径销毁的条目，避免列表越攒越长

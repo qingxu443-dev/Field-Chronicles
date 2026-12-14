@@ -206,6 +206,9 @@ func close() -> void:
 
 
 func _rebuild() -> void:
+	# 延迟重建可能在面板关闭后才执行；mode 为空时再进 _build 会递归空转
+	if not visible or mode == "":
+		return
 	_build()
 
 
@@ -2880,33 +2883,78 @@ func _build_market() -> void:
 
 	v.add_child(HSeparator.new())
 	v.add_child(_section("玩家摊位"))
+	v.add_child(_hint("标价可以手动改；家庭最高价就是建议价，标价高于它时当天不会成交。上架与下架都能选数量，不用一件一件点。"))
 	if MarketManager.stall_stock.is_empty():
 		v.add_child(_hint("摊位上没有货。可从背包上架，家庭会优先买摊位上的农产品与加工品。"))
 	for iid in MarketManager.stall_stock.keys():
 		var siid := String(iid)
-		var sr := HBoxContainer.new()
-		var sn := _label("%s ×%d" % [InventoryManager.item_name(siid), int(MarketManager.stall_stock[siid])])
+		var stock_now := int(MarketManager.stall_stock[siid])
+		var price_now := MarketManager.stall_price(siid)
+		var cap_now := HouseholdManager.retail_unit(siid)
+		if price_now <= 0:
+			price_now = cap_now
+		var card := VBoxContainer.new()
+		card.add_theme_constant_override("separation", 2)
+		var top := HBoxContainer.new()
+		top.add_child(_market_icon(siid))
+		var sn := _label("%s ×%d" % [InventoryManager.item_name(siid), stock_now])
 		sn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		sr.add_child(sn)
-		sr.add_child(_label("标价 %s" % EconomyManager.format_money(MarketManager.stall_price(siid))))
-		var wb := _btn("下架 1")
-		wb.pressed.connect(_on_stall_withdraw.bind(siid, 1))
-		sr.add_child(wb)
-		v.add_child(sr)
+		top.add_child(sn)
+		var price_lbl := _label("标价 %s · 家庭最高 %s" % [EconomyManager.format_money(price_now),
+			EconomyManager.format_money(cap_now)], 14)
+		if price_now > cap_now:
+			price_lbl.add_theme_color_override("font_color", Color("#9b3b2a"))
+		top.add_child(price_lbl)
+		card.add_child(top)
+		var acts := HBoxContainer.new()
+		acts.add_child(_label("改价", 14))
+		var price_field := _stall_number(price_now, 99999)
+		acts.add_child(price_field)
+		var pb := _btn("改价")
+		pb.custom_minimum_size = Vector2(64, 40)
+		pb.pressed.connect(_on_stall_price_from_field.bind(siid, price_field))
+		acts.add_child(pb)
+		acts.add_child(_label("下架", 14))
+		var withdraw_field := _stall_number(1, stock_now)
+		acts.add_child(withdraw_field)
+		var wb := _btn("下架")
+		wb.custom_minimum_size = Vector2(64, 40)
+		wb.pressed.connect(_on_stall_withdraw_from_field.bind(siid, withdraw_field))
+		acts.add_child(wb)
+		card.add_child(acts)
+		v.add_child(card)
 	for entry in InventoryManager.list_bag():
 		var row_bag2: Dictionary = entry
 		var biid := String(row_bag2.get("id", ""))
-		if biid == "" or not EconomyManager.is_tradeable(biid, "sell"):
+		var bag_now := int(row_bag2.get("count", 0))
+		if biid == "" or bag_now <= 0 or not EconomyManager.is_tradeable(biid, "sell"):
 			continue
-		var br := HBoxContainer.new()
-		var bn := _label("背包：%s ×%d" % [InventoryManager.item_name(biid), int(row_bag2.get("count", 0))])
+		var bag_cap := HouseholdManager.retail_unit(biid)
+		var bag_price := MarketManager.stall_price(biid)
+		if bag_price <= 0:
+			bag_price = bag_cap
+		var bag_card := VBoxContainer.new()
+		bag_card.add_theme_constant_override("separation", 2)
+		var bag_top := HBoxContainer.new()
+		bag_top.add_child(_market_icon(biid))
+		var bn := _label("背包：%s ×%d" % [InventoryManager.item_name(biid), bag_now])
 		bn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		br.add_child(bn)
-		br.add_child(_label("建议价 %s" % EconomyManager.format_money(HouseholdManager.retail_unit(biid))))
-		var sb := _btn("上架 1")
-		sb.pressed.connect(_on_stall_stock.bind(biid, 1))
-		br.add_child(sb)
-		v.add_child(br)
+		bag_top.add_child(bn)
+		bag_top.add_child(_label("家庭最高 %s" % EconomyManager.format_money(bag_cap), 14))
+		bag_card.add_child(bag_top)
+		var bag_acts := HBoxContainer.new()
+		bag_acts.add_child(_label("数量", 14))
+		var stock_field := _stall_number(1, bag_now)
+		bag_acts.add_child(stock_field)
+		bag_acts.add_child(_label("标价", 14))
+		var stock_price_field := _stall_number(bag_price, 99999)
+		bag_acts.add_child(stock_price_field)
+		var sb := _btn("上架")
+		sb.custom_minimum_size = Vector2(64, 40)
+		sb.pressed.connect(_on_stall_stock_from_field.bind(biid, stock_field, stock_price_field))
+		bag_acts.add_child(sb)
+		bag_card.add_child(bag_acts)
+		v.add_child(bag_card)
 
 	v.add_child(HSeparator.new())
 	v.add_child(_section("经营报表（近 7 天）"))
@@ -2954,6 +3002,26 @@ func _market_icon(item_id: String) -> TextureRect:
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	return icon
+
+
+## 摊位数量/标价都用数字输入框：桌面可滚轮或直接输入，手机点开后是数字键盘。
+func _stall_number(value: int, _max_value: int) -> LineEdit:
+	var le := LineEdit.new()
+	le.text = str(maxi(1, value))
+	le.max_length = 6
+	le.custom_minimum_size = Vector2(88, 40)
+	le.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	le.add_theme_color_override("font_color", Color("#fff3d2"))
+	le.add_theme_color_override("font_selected_color", Color("#1d1409"))
+	le.add_theme_color_override("selection_color", Color("#c9a97a"))
+	return le
+
+
+func _stall_value(field: LineEdit, fallback: int = 1) -> int:
+	var raw := field.text.strip_edges()
+	if raw.is_valid_int():
+		return maxi(1, int(raw))
+	return maxi(1, fallback)
 
 
 func _on_market_category(index: int) -> void:
@@ -3015,18 +3083,46 @@ func _on_accept_contract(tid: String) -> void:
 	_rebuild()
 
 
-func _on_stall_stock(item_id: String, count: int) -> void:
-	var r := MarketManager.stock_stall(item_id, count, HouseholdManager.retail_unit(item_id))
-	if not bool(r.get("ok", false)):
-		GameManager.notify(String(r.get("message", "上架失败")))
+func _on_stall_stock_from_field(item_id: String, qty_field: LineEdit, price_field: LineEdit) -> void:
+	_on_stall_stock(item_id, _stall_value(qty_field), _stall_value(price_field))
+
+
+func _on_stall_stock(item_id: String, count: int, unit_price: int = -1) -> void:
+	var price := unit_price
+	if price <= 0:
+		price = HouseholdManager.retail_unit(item_id)
+	var r := MarketManager.stock_stall(item_id, count, price)
+	GameManager.notify(String(r.get("message", "上架失败" if not bool(r.get("ok", false)) else "已上架")))
 	host.call("update_hud")
 	_rebuild()
 
 
+func _on_stall_withdraw_from_field(item_id: String, qty_field: LineEdit) -> void:
+	_on_stall_withdraw(item_id, _stall_value(qty_field))
+
+
 func _on_stall_withdraw(item_id: String, count: int) -> void:
 	var r := MarketManager.withdraw_stall(item_id, count)
-	if not bool(r.get("ok", false)):
-		GameManager.notify(String(r.get("message", "下架失败")))
+	GameManager.notify(String(r.get("message", "下架失败" if not bool(r.get("ok", false)) else "已下架")))
+	host.call("update_hud")
+	_rebuild()
+
+
+func _on_stall_price_from_field(item_id: String, price_field: LineEdit) -> void:
+	_on_stall_set_price(item_id, _stall_value(price_field))
+
+
+func _on_stall_set_price(item_id: String, unit_price: int) -> void:
+	var price := clampi(unit_price, 1, 99999)
+	if not MarketManager.set_stall_price(item_id, price):
+		GameManager.notify("改价失败：摊位上已经没有这件货")
+		_rebuild()
+		return
+	var cap := HouseholdManager.retail_unit(item_id)
+	var msg := "标价改为 %s" % EconomyManager.format_money(price)
+	if price > cap:
+		msg += "；高于家庭最高价 %s，今天不会成交" % EconomyManager.format_money(cap)
+	GameManager.notify(msg)
 	host.call("update_hud")
 	_rebuild()
 
@@ -3176,15 +3272,20 @@ func _make_scroll_in(parent: Control) -> VBoxContainer:
 ## 手机没有滚轮：列表要能"按住往下拖"。这里给每个滚动容器补一层拖拽滚动，
 ## 鼠标拖拽在桌面也顺手，不影响原有的滚轮。
 func _enable_drag_scroll(sc: ScrollContainer) -> void:
-	sc.gui_input.connect(func(ev: InputEvent) -> void:
-		var dy := 0.0
-		if ev is InputEventScreenDrag:
-			dy = (ev as InputEventScreenDrag).relative.y
-		elif ev is InputEventMouseMotion and ((ev as InputEventMouseMotion).button_mask & MOUSE_BUTTON_MASK_LEFT) != 0:
-			dy = (ev as InputEventMouseMotion).relative.y
-		if dy != 0.0:
-			sc.scroll_vertical -= int(round(dy))
-			sc.accept_event())
+	sc.gui_input.connect(_on_drag_scroll.bind(sc))
+
+
+func _on_drag_scroll(ev: InputEvent, sc: ScrollContainer) -> void:
+	if not is_instance_valid(sc):
+		return
+	var dy := 0.0
+	if ev is InputEventScreenDrag:
+		dy = (ev as InputEventScreenDrag).relative.y
+	elif ev is InputEventMouseMotion and ((ev as InputEventMouseMotion).button_mask & MOUSE_BUTTON_MASK_LEFT) != 0:
+		dy = (ev as InputEventMouseMotion).relative.y
+	if dy != 0.0:
+		sc.scroll_vertical -= int(round(dy))
+		sc.accept_event()
 
 
 func _item_row(item_id: String, count: int, actions: Array) -> HBoxContainer:

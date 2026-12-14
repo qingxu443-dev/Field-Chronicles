@@ -17,6 +17,7 @@ func _ready() -> void:
 	_test_wage_and_shop_consumption()
 	_test_no_income_no_spending()
 	_test_stall_first()
+	_test_stall_manual_price()
 	_test_save_roundtrip()
 	print("-------------------------------------")
 	for line in lines:
@@ -120,6 +121,45 @@ func _test_stall_first() -> void:
 	_check("摊位优先时不动商户资金", MarketManager.shop_funds("grain_exchange") == shop0)
 	_check("家庭预算扣除", HouseholdManager.budget_of(hid) == 500 - 24,
 		"%d / %d" % [HouseholdManager.budget_of(hid), 500 - 24])
+
+
+func _test_stall_manual_price() -> void:
+	print("[H4b] 玩家手动标价与高低价成交")
+	_fresh()
+	var hid := "hh_lin"
+	var h := HouseholdManager.household(hid)
+	h["budget_alf"] = 300
+	h["pantry"] = {}
+	HouseholdManager.households[hid] = h
+	InventoryManager.add_item("crop_wheat", 8)
+	var cap := HouseholdManager.retail_unit("crop_wheat")
+	var low_price := maxi(1, cap - 1)
+	var st := MarketManager.stock_stall("crop_wheat", 2, cap + 5)
+	_check("按指定价上架成功", bool(st.get("ok", false)), str(st))
+	_check("上架价写入摊位", MarketManager.stall_price("crop_wheat") == cap + 5, str(MarketManager.stall_prices))
+	_check("改价接口生效", MarketManager.set_stall_price("crop_wheat", low_price), str(MarketManager.stall_prices))
+	_check("改价后读取正确", MarketManager.stall_price("crop_wheat") == low_price)
+	var money0 := EconomyManager.money
+	HouseholdManager.consume_household(hid, 2)
+	_check("低于家庭上限能成交", int(MarketManager.stall_stock.get("crop_wheat", 0)) == 0,
+		str(MarketManager.stall_stock))
+	_check("成交价使用手动标价", EconomyManager.money == money0 + low_price * 2,
+		"%d / %d" % [EconomyManager.money, money0 + low_price * 2])
+	# 高于家庭上限时家庭不会买这条摊位货，摊位库存保持不动
+	h = HouseholdManager.household(hid)
+	h["budget_alf"] = 300
+	h["pantry"] = {}
+	HouseholdManager.households[hid] = h
+	MarketManager.stock_stall("crop_wheat", 2, 999)
+	money0 = EconomyManager.money
+	HouseholdManager.consume_household(hid, 2)
+	_check("高于家庭上限不成交", int(MarketManager.stall_stock.get("crop_wheat", 0)) == 2,
+		str(MarketManager.stall_stock))
+	_check("不成交时玩家不收款", EconomyManager.money == money0, "%d / %d" % [EconomyManager.money, money0])
+	var withdrawn := MarketManager.withdraw_stall("crop_wheat", 1)
+	_check("按数量下架成功", bool(withdrawn.get("ok", false)), str(withdrawn))
+	_check("下架后摊位剩 1", int(MarketManager.stall_stock.get("crop_wheat", 0)) == 1,
+		str(MarketManager.stall_stock))
 
 
 func _test_save_roundtrip() -> void:

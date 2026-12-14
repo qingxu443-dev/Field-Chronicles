@@ -16,6 +16,7 @@ var interior: Node2D = null
 var facility_placement: Node2D = null
 var _late_remind_minute: int = -1
 var _ui_report_ready := false
+var _ui_market_ready := false
 
 
 func _ready() -> void:
@@ -100,10 +101,16 @@ func _ready() -> void:
 		if bool(jam_res.get("ok", false)):
 			InventoryManager.add_to("warehouse", "crop_strawberry", 5)
 			hud.call("open_processor", String(jam_res.get("instance_id", "")))
+	if _has_arg("--stall-demo"):
+		# 摊位 UI 验收：背包放两种可卖品，摊上先放一批胡萝卜，价格故意高于建议价
+		InventoryManager.add_item("crop_tomato", 14)
+		InventoryManager.add_item("crop_carrot", 9)
+		MarketManager.stock_stall("crop_carrot", 3, 24)
 	if _has_arg("--ui-market") or OS.get_environment("FC_UI_MARKET") == "1":
 		# 本机 GUI 验收：等读档与 HUD 初始化结束后打开行情面板，再截图/人工操作
 		await get_tree().create_timer(0.8).timeout
 		hud.call("open_panel", "market")
+		_ui_market_ready = true
 	if _has_arg("--report-demo"):
 		# 日报验收机位：造出一笔真实收获、一笔摊位销售与一笔电费，跨日后报告才有内容
 		InventoryManager.add_item("crop_tomato", 18)
@@ -630,6 +637,11 @@ func _capture_and_quit() -> void:
 	print("[shot] start")
 	await get_tree().process_frame
 	print("[shot] frame1")
+	if _has_arg("--ui-market"):
+		var wait_market := 0.0
+		while not _ui_market_ready and wait_market < 10.0:
+			await get_tree().create_timer(0.2).timeout
+			wait_market += 0.2
 	if _has_arg("--ui-report"):
 		var wait_ready := 0.0
 		while not _ui_report_ready and wait_ready < 10.0:
