@@ -245,6 +245,7 @@ func run_once(inst: FacilityInstance) -> Dictionary:
 		processed_cp += weight
 		total_processed += 1
 		done += 1
+		ProfileProgress.animal_slaughtered(sid, 1)
 		processed.emit(String(inst.instance_id) if inst != null else "", sid, meat, added)
 		if remaining_cp() <= 0:
 			last_reason = "今日处理量用完了"

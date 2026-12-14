@@ -187,6 +187,55 @@ func _ready() -> void:
 		PondManager.focus_id = String(pa)
 		if _has_arg("--ui-pond"):
 			GameManager.hud.call("open_panel", "pond")
+	if _has_arg("--profile-demo") or _has_arg("--ui-profile"):
+		# D23 验收：造一份"玩了一阵子"的档案（账号声望 + 这座农场的统计/历程/时长）
+		PlayerProfileStore.reset_profile()
+		PlayerProfileStore.set_display_name("阿禾")
+		FarmStatisticsService.reset_new_game()
+		MilestoneLedger.reset_new_game()
+		PlaySessionTracker.reset_new_game()
+		PlaySessionTracker.total_seconds = 7 * 3600 + 42 * 60
+		PlaySessionTracker.today_seconds = 3600 + 12 * 60
+		PlaySessionTracker.has_record = true
+		EconomyManager.money = 4280
+		for e in [["demo:crop_carrot", "first_crop"], ["demo:crop_wheat", "first_crop"],
+				["demo:product_chicken", "first_animal_product"], ["demo:recipe_flour", "first_recipe"],
+				["demo:order:1", "order_bulk"], ["demo:fish:1", "first_fish"],
+				["demo:region:hills", "first_region"], ["demo:order:2", "order_special"]]:
+			ReputationManager.award_rule(String(e[0]), String(e[1]), "演示")
+		ReputationManager.claim(1)
+		FarmStatisticsService.record("crop_planted", 92)
+		FarmStatisticsService.record("crop_harvest", 68)
+		FarmStatisticsService.record("animal_product", 24)
+		FarmStatisticsService.record("animal_slaughter", 3)
+		FarmStatisticsService.record("fish_catch", 18)
+		FarmStatisticsService.record("production_batch", 12)
+		FarmStatisticsService.record("cook_batch", 9)
+		FarmStatisticsService.record("trade_count", 41)
+		FarmStatisticsService.record("sale_amount", 18640)
+		FarmStatisticsService.record("purchase_amount", 7320)
+		FarmStatisticsService.record("order_done", 6)
+		FarmStatisticsService.record("build_done", 7)
+		FarmStatisticsService.record("crop_harvest", 3)
+		MilestoneLedger.unlock("demo:first_harvest", "第一次收获胡萝卜", "自己种的第一批菜进了仓库", "farm")
+		MilestoneLedger.unlock("demo:first_coop", "第一座鸡舍落成", "终于有地方养鸡了", "build")
+		MilestoneLedger.unlock("demo:first_order", "第一份订单交付", "把 12 份小麦交给了粮商", "market")
+		MilestoneLedger.unlock("demo:first_fish", "第一次起鱼：鲤鱼", "自然塘出的第一批成鱼", "farm")
+		BuildingManager.force_place_facility("chicken_coop", Vector2i(2, 2), 0)
+		if _has_arg("--ui-profile"):
+			var pg := "overview"
+			if _has_arg("--profile-rep"):
+				pg = "rep"
+			elif _has_arg("--profile-stats"):
+				pg = "stats"
+			elif _has_arg("--profile-history"):
+				pg = "history"
+			elif _has_arg("--profile-collect"):
+				pg = "collect"
+			var panels_ref = GameManager.hud.get("panels")
+			if panels_ref != null:
+				panels_ref.set("profile_page", pg)
+			GameManager.hud.call("open_panel", "profile")
 	if _has_arg("--ui-soil"):
 		GameManager.hud.call("open_panel", "soil")
 	if _has_arg("--soil-demo"):
@@ -411,7 +460,7 @@ func _ready() -> void:
 		print("[ui-report] history=", DailyReportManager.get_history().size(), " status=", DailyReportManager.processing_status())
 		hud.call("open_panel", "daily_report")
 		_ui_report_ready = true
-	if _has_arg("--shot") and (_has_arg("--farm-animals") or _has_arg("--land-demo") or _has_arg("--ui-land") or _has_arg("--ui-facility") or _has_arg("--ui-livestock") or _has_arg("--ui-slaughter") or _has_arg("--slaughter-demo") or _has_arg("--tannery-demo") or _has_arg("--loom-demo") or _has_arg("--ui-loom") or _has_arg("--shear-demo") or _has_arg("--ui-animals") or _has_arg("--ui-soil") or _has_arg("--soil-demo") or _has_arg("--ui-pond") or _has_arg("--pond-demo") or _has_arg("--upgrade-demo") or _has_arg("--iron-demo") or _has_arg("--recommend-demo") or _has_arg("--ui-wardrobe") or _has_arg("--wardrobe-demo")):
+	if _has_arg("--shot") and (_has_arg("--farm-animals") or _has_arg("--land-demo") or _has_arg("--ui-land") or _has_arg("--ui-facility") or _has_arg("--ui-livestock") or _has_arg("--ui-slaughter") or _has_arg("--slaughter-demo") or _has_arg("--tannery-demo") or _has_arg("--loom-demo") or _has_arg("--ui-loom") or _has_arg("--shear-demo") or _has_arg("--ui-animals") or _has_arg("--ui-soil") or _has_arg("--soil-demo") or _has_arg("--ui-pond") or _has_arg("--pond-demo") or _has_arg("--upgrade-demo") or _has_arg("--iron-demo") or _has_arg("--recommend-demo") or _has_arg("--ui-wardrobe") or _has_arg("--wardrobe-demo") or _has_arg("--ui-profile") or _has_arg("--profile-demo") or _has_arg("--profile-rep") or _has_arg("--profile-stats") or _has_arg("--profile-history") or _has_arg("--profile-collect")):
 		_capture_and_quit()
 
 
@@ -563,6 +612,13 @@ func _on_action(action: String) -> void:
 				panels.call("close")
 			else:
 				hud.call("open_panel", "land")
+		"toggle_profile":
+			if _placement_active():
+				facility_placement.call("cancel")
+			elif panels.visible:
+				panels.call("close")
+			else:
+				hud.call("open_panel", "profile")
 		"rotate_facility":
 			if _placement_active():
 				facility_placement.call("rotate_preview", 1)

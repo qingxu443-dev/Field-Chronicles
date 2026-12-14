@@ -403,6 +403,8 @@ func _tool_sickle(cell: Vector2i) -> void:
 		created, "harvest", String(result.get("quality", "common")), false, float(result.get("keeping", 1.0)))
 	if added > 0:
 		BreedingManager.register_variety_harvest(crop_id, String(result.get("variety_id", "")))
+		# D23：档案统计 / 首次历程 / 声望（只有真的进包了才记）
+		ProfileProgress.crop_harvested(crop_id, added)
 	KitchenManager.note_harvest(crop_id, added)
 	# D8：真实收获 → 日记 + 图鉴（只有真的收进背包了才记）
 	if added > 0:
@@ -433,6 +435,7 @@ func _sickle_sweep(from_cell: Vector2i, crop_id: String) -> void:
 		var added2 := InventoryManager.add_batch_to("bag", String(r2["item"]), int(r2["amount"]),
 			TimeManager.get_world_minutes_total(), "harvest", String(r2.get("quality", "common")), false, float(r2.get("keeping", 1.0)))
 		if added2 > 0:
+			ProfileProgress.crop_harvested(crop_id, added2)
 			GameManager.notify("钢刃带倒旁边一格：%s x%d" % [def2.get("name", crop_id), added2])
 		return
 
@@ -473,6 +476,7 @@ func _tool_seed(cell: Vector2i) -> void:
 	SoilManager.set_crop(cell, crop_id, TimeManager.day_index)
 	# D8：真实播种 → 日记；在这块地上动过土，就算认识了这层土壤
 	JournalManager.note_planted(crop_id)
+	ProfileProgress.crop_planted(crop_id)
 	var planted := SoilManager.get_cell(cell)
 	if planted != null:
 		CodexManager.discover("soil", String(planted.soil_type), "耕作")

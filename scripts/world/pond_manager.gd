@@ -488,6 +488,8 @@ func harvest(pond_id: String, n: int, container_id: String = "bag", discard: boo
 				continue
 			CodexManager.discover("fish", sp2, "harvest")
 			CodexManager.add_fact("fish", sp2, "harvest", int(row.get("n", 0)))
+		for row2 in produced:
+			ProfileProgress.fish_caught(String(row2.get("species", "")), int(row2.get("n", 0)))
 		fish_harvested.emit(pond_id, item_id, n)
 	pond_changed.emit(pond_id)
 	return {

@@ -20,6 +20,7 @@ var pending_export_slot: int = -1
 var pending_demolish: String = ""   # 设施拆除二次确认
 var _market_confirm_accept: String = ""  # 市场接单二次确认（订单 id）
 var mill_instance_id: String = ""       # 当前打开的磨坊设施实例
+var profile_page: String = "overview"     # D23 档案页当前分页
 const WATER_DEF_IDS := ["water_pump", "water_tank", "water_sprinkler", "water_pipe", "water_valve", "windmill", "water_wheel"]
 const AUTOMATION_DEF_IDS := ["seed_drill", "harvester", "auto_care_station"]
 const COMPOST_DEF_IDS := ["compost_bin"]
@@ -287,6 +288,7 @@ func _build() -> void:
 		"wardrobe": _build_wardrobe()
 		"soil": _build_soil()
 		"pond": _build_pond()
+		"profile": _build_profile()
 
 
 # ---------------------------------------------------------------- 鱼塘（P7）
@@ -4941,3 +4943,429 @@ func _on_mill_claim() -> void:
 		GameManager.notify(String(r.get("message", "领取失败")))
 	host.call("update_hud")
 	_rebuild()
+
+
+# ---------------------------------------------------------------- 农场档案（D23）
+## 六个一级页：总览 / 个人资料 / 声望与奖励 / 农场统计 / 成就与收藏 / 农场历程。
+## 只读视图：所有数字都来自 PlayerProfileStore / ReputationManager / FarmStatisticsService /
+## MilestoneLedger / PlaySessionTracker 的既有状态，不在这里重算业务规则。
+func _build_profile() -> void:
+	title.text = "农场档案"
+	var v := _make_scroll()
+	var tabs := HBoxContainer.new()
+	tabs.add_theme_constant_override("separation", 6)
+	var defs := [
+		["overview", "总览"], ["me", "个人资料"], ["rep", "声望与奖励"],
+		["stats", "农场统计"], ["collect", "成就与收藏"], ["history", "农场历程"]
+	]
+	# 项目用 1280×720 逻辑分辨率 + canvas_items 拉伸，逻辑宽恒定，六个 tab 一行放得下；
+	# 关键是每个 tab 允许等比压缩（size_flags_expand），窄设备上只会变窄，不会横向溢出。
+	for d in defs:
+		tabs.add_child(_profile_tab(String(d[0]), String(d[1])))
+	v.add_child(tabs)
+	match profile_page:
+		"me": _profile_page_me(v)
+		"rep": _profile_page_rep(v)
+		"stats": _profile_page_stats(v)
+		"collect": _profile_page_collect(v)
+		"history": _profile_page_history(v)
+		_: _profile_page_overview(v)
+
+
+func _profile_tab(key: String, label_text: String) -> Button:
+	var b := _btn(label_text)
+	b.custom_minimum_size = Vector2(96, 40)
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	if key == profile_page:
+		b.add_theme_color_override("font_color", Color("#6b4a26"))
+		b.text = "· " + label_text + " ·"
+	b.pressed.connect(func():
+		profile_page = key
+		_rebuild())
+	return b
+
+
+func _profile_progress_bar(ratio: float) -> ProgressBar:
+	var pb := ProgressBar.new()
+	pb.max_value = 100.0
+	pb.value = clampf(ratio, 0.0, 1.0) * 100.0
+	pb.show_percentage = false
+	pb.custom_minimum_size = Vector2(0, 18)
+	pb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	return pb
+
+
+func _profile_kv(v: VBoxContainer, key: String, value: String) -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	var k := _label(key, 15)
+	k.add_theme_color_override("font_color", Color("#7a6a55"))
+	k.custom_minimum_size = Vector2(120, 0)
+	row.add_child(k)
+	var val := _label(value, 16)
+	val.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	val.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(val)
+	v.add_child(row)
+
+
+func _profile_page_overview(v: VBoxContainer) -> void:
+	var prog := ReputationManager.progress()
+	var day := int(TimeManager.day_index) + 1
+	v.add_child(_section("总览"))
+	v.add_child(_label("%s · %s" % [PlayerProfileStore.display_name(), PlayerProfileStore.profile_id()], 16))
+	_profile_kv(v, "声望等级", "Lv.%d %s（累计 %d 经验）" % [int(prog.get("level", 1)), String(prog.get("title", "")), int(prog.get("xp", 0))])
+	v.add_child(_profile_progress_bar(float(prog.get("ratio", 0.0))))
+	if bool(prog.get("maxed", false)):
+		v.add_child(_hint("已经到本版本最高等级。继续积累经验不会产生更高级奖励，进度条不再显示虚假的下一级。"))
+	else:
+		v.add_child(_hint("距离 Lv.%d 还差 %d 经验。" % [int(prog.get("level", 1)) + 1,
+			maxi(0, int(prog.get("next_xp", 0)) - int(prog.get("xp", 0)))]))
+
+	var claim := ReputationManager.claimable_levels()
+	if not claim.is_empty():
+		var names := PackedStringArray()
+		for lv in claim:
+			names.append("Lv.%d" % int(lv))
+		var b := _btn_wide("领取等级奖励（%s）" % ", ".join(names), func():
+			profile_page = "rep"
+			_rebuild())
+		v.add_child(b)
+
+	v.add_child(_section("这座农场"))
+	var season := String(TimeManager.get_season_name())
+	_profile_kv(v, "日历", "第 %d 年 %s季 第 %d 天" % [int(TimeManager.year), season, day])
+	_profile_kv(v, "农场编号", SaveManager.ensure_farm_id())
+	_profile_kv(v, "今日游玩", PlaySessionTracker.today_text())
+	_profile_kv(v, "累计游玩", PlaySessionTracker.total_text())
+	_profile_kv(v, "本次会话", PlaySessionTracker.session_text())
+
+	v.add_child(_section("经营概览"))
+	var pairs := [
+		["收获次数", FarmStatisticsService.total_of("crop_harvest"), "次"],
+		["交易笔数", FarmStatisticsService.total_of("trade_count"), "笔"],
+		["完成订单", FarmStatisticsService.total_of("order_done"), "单"],
+		["建成设施", FarmStatisticsService.total_of("build_done"), "座"],
+		["历程记录", MilestoneLedger.count(), "条"]
+	]
+	var any := false
+	for p in pairs:
+		if int(p[1]) > 0:
+			_profile_kv(v, String(p[0]), "%d %s" % [int(p[1]), String(p[2])])
+			any = true
+	if not any:
+		v.add_child(_hint("这座农场还没有经营记录。收一次菜、卖一次货，这里就会开始累计。"))
+	v.add_child(_hint("游戏天数来自时间系统，真实游玩时长单独计时；两者不互相换算。"))
+
+
+func _profile_page_me(v: VBoxContainer) -> void:
+	v.add_child(_section("个人资料"))
+	v.add_child(_hint("档案属于账号，跨农场共用：声望等级、外观解锁、动物凭证都在这里。农场的钱、库存、统计各存各的，不跟着档案走。"))
+	var edit := HBoxContainer.new()
+	edit.add_theme_constant_override("separation", 8)
+	var le := LineEdit.new()
+	le.text = PlayerProfileStore.display_name()
+	le.max_length = 16
+	le.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	edit.add_child(le)
+	var save_btn := _btn("保存")
+	save_btn.custom_minimum_size = Vector2(88, 0)
+	save_btn.pressed.connect(func():
+		PlayerProfileStore.set_display_name(le.text)
+		GameManager.notify("档案名已改为「%s」" % PlayerProfileStore.display_name())
+		_rebuild())
+	edit.add_child(save_btn)
+	v.add_child(edit)
+	_profile_kv(v, "档案编号", PlayerProfileStore.profile_id())
+	_profile_kv(v, "建档时间", _profile_time_text(PlayerProfileStore.created_at()))
+	var saves := PlayerProfileStore.farm_saves()
+	_profile_kv(v, "登记农场", "%d 个" % saves.size())
+	for s in saves:
+		var row := (s as Dictionary)
+		_profile_kv(v, "· " + String(row.get("name", "农场")),
+			"%s · 最后第 %d 天" % [String(row.get("farm_save_id", "")), int(row.get("last_day", 0)) + 1])
+	v.add_child(_section("声望经验来源"))
+	var by := PlayerProfileStore.xp_by_source()
+	if by.is_empty():
+		v.add_child(_hint("还没有获得过声望经验。第一次收获、第一次加工、交付订单都会给经验。"))
+	else:
+		var keys := by.keys()
+		keys.sort_custom(func(a, b): return int(by[a]) > int(by[b]))
+		for k in keys:
+			_profile_kv(v, _profile_source_name(String(k)), "%d 经验" % int(by[k]))
+	v.add_child(_hint("声望不因订单失败、行情下跌或读档回退而减少。"))
+
+
+func _profile_source_name(key: String) -> String:
+	match key:
+		"first_crop": return "首次收获作物"
+		"first_animal_product": return "首次畜产品"
+		"first_recipe": return "首次加工/料理"
+		"first_fish": return "首次起鱼"
+		"first_region": return "解锁区域"
+		"first_facility_type": return "首次建成设施"
+		"order_normal": return "完成订单"
+		"order_bulk": return "完成批量订单"
+		"order_special": return "完成限时订单"
+		_: return key
+
+
+func _profile_time_text(unix: int) -> String:
+	if unix <= 0:
+		return "未知"
+	var d := Time.get_datetime_dict_from_unix_time(unix)
+	return "%04d-%02d-%02d %02d:%02d" % [int(d.get("year", 0)), int(d.get("month", 0)), int(d.get("day", 0)),
+		int(d.get("hour", 0)), int(d.get("minute", 0))]
+
+
+func _profile_page_rep(v: VBoxContainer) -> void:
+	var prog := ReputationManager.progress()
+	v.add_child(_section("声望与等级"))
+	v.add_child(_label("Lv.%d · %s" % [int(prog.get("level", 1)), String(prog.get("title", ""))], 20))
+	v.add_child(_profile_progress_bar(float(prog.get("ratio", 0.0))))
+	if bool(prog.get("maxed", false)):
+		v.add_child(_hint("累计 %d 经验 · 已达最高等级" % int(prog.get("xp", 0))))
+	else:
+		v.add_child(_hint("累计 %d 经验 · 本级 %d，距离下一级还差 %d" % [
+			int(prog.get("xp", 0)), int(prog.get("into_level", 0)),
+			maxi(0, int(prog.get("next_xp", 0)) - int(prog.get("xp", 0)))]))
+	if not ReputationManager.config_errors.is_empty():
+		v.add_child(_hint("奖励配置有 %d 处需要修：%s" % [ReputationManager.config_errors.size(),
+			"；".join(ReputationManager.config_errors.slice(0, 3))]))
+	for row in ReputationManager.levels_view():
+		v.add_child(_profile_reward_row(row as Dictionary))
+
+
+func _profile_reward_row(r: Dictionary) -> Control:
+	var lv := int(r.get("level", 0))
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 2)
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 8)
+	var name_l := _label("Lv.%d %s" % [lv, String(r.get("title", ""))], 18)
+	name_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(name_l)
+	var st := String(r.get("status", "LOCKED"))
+	var st_text := _profile_reward_status_text(st, bool(r.get("reached", false)))
+	var st_l := _label(st_text, 14)
+	st_l.add_theme_color_override("font_color", _profile_reward_status_color(st, bool(r.get("reached", false))))
+	head.add_child(st_l)
+	box.add_child(head)
+	var reward: Dictionary = r.get("reward", {})
+	var summary := _profile_reward_summary(reward)
+	box.add_child(_hint("%d 经验 · %s" % [int(r.get("required", 0)), summary]))
+	if st == "READY":
+		var row_btn := HBoxContainer.new()
+		var spacer_l := Control.new()
+		spacer_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row_btn.add_child(spacer_l)
+		var b := _btn("领取")
+		b.custom_minimum_size = Vector2(104, 38)
+		b.pressed.connect(func():
+			var res := ReputationManager.claim(lv)
+			if bool(res.get("ok", false)):
+				var got: Array = res.get("delivered", [])
+				var blocked: Array = res.get("blocked", [])
+				var msg := "Lv.%d 奖励：%s" % [lv, "、".join(PackedStringArray(got)) if not got.is_empty() else "已交付"]
+				if not blocked.is_empty():
+					msg += "（%s）" % "；".join(PackedStringArray(blocked))
+				GameManager.notify(msg)
+			else:
+				GameManager.notify("领取失败：%s" % _profile_reward_reason(String(res.get("reason", ""))))
+			_rebuild())
+		row_btn.add_child(b)
+		box.add_child(row_btn)
+	elif st == "DELIVERY_PENDING":
+		var row_btn2 := HBoxContainer.new()
+		var spacer_r := Control.new()
+		spacer_r.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row_btn2.add_child(spacer_r)
+		var b2 := _btn("重试交付")
+		b2.custom_minimum_size = Vector2(112, 38)
+		b2.pressed.connect(func():
+			var res2 := ReputationManager.claim(lv)
+			if bool(res2.get("ok", false)):
+				GameManager.notify("Lv.%d 继续交付：%s" % [lv, "、".join(PackedStringArray(res2.get("delivered", [])))])
+			else:
+				GameManager.notify("还是没交付成功：%s" % _profile_reward_reason(String(res2.get("reason", ""))))
+			_rebuild())
+		row_btn2.add_child(b2)
+		box.add_child(row_btn2)
+	var sep := HSeparator.new()
+	box.add_child(sep)
+	return box
+
+
+func _profile_codex_kind_name(kind: String) -> String:
+	match kind:
+		"crop": return "作物图鉴"
+		"soil": return "土壤图鉴"
+		"recipe": return "食谱图鉴"
+		"fish": return "水产图鉴"
+		"knowledge": return "知识图鉴"
+		_: return kind
+
+
+func _profile_reward_status_text(st: String, reached: bool) -> String:
+	match st:
+		"LOCKED": return "未达成" if not reached else "待生成"
+		"PENDING_CONFIG": return "奖励内容待配置"
+		"READY": return "待领取"
+		"CLAIMED": return "已领取"
+		"DELIVERY_PENDING": return "交付待重试"
+		"DELIVERED": return "已领取"
+		_: return st
+
+
+func _profile_reward_status_color(st: String, reached: bool) -> Color:
+	match st:
+		"READY": return Color("#a3651d")
+		"DELIVERED", "CLAIMED": return Color("#3f6b46")
+		"PENDING_CONFIG", "DELIVERY_PENDING": return Color("#8a4a4a")
+		_: return Color("#7a6a55") if reached else Color("#9b8f7d")
+
+
+func _profile_reward_summary(reward: Dictionary) -> String:
+	var parts := PackedStringArray()
+	var money := int(reward.get("money", 0))
+	if money > 0:
+		parts.append(EconomyManager.format_money(money))
+	for it in reward.get("items", []):
+		var row := it as Dictionary
+		parts.append("%s×%d" % [InventoryManager.item_name(String(row.get("item", ""))), int(row.get("count", 0))])
+	var an: Dictionary = reward.get("animal", {})
+	if not an.is_empty():
+		var sp := String(an.get("species", ""))
+		var d := AnimalManager.get_def(sp)
+		parts.append("%s 凭证" % String(d.get("name", sp)))
+	var cos := String(reward.get("cosmetic", ""))
+	if cos != "":
+		parts.append("外观「%s」" % ReputationManager.cosmetic_name(cos))
+	return "、".join(parts) if not parts.is_empty() else "奖励内容待配置"
+
+
+func _profile_reward_reason(reason: String) -> String:
+	match reason:
+		"no_record": return "还没有这级记录"
+		"pending_config": return "奖励内容还没配置，不能发"
+		"already_delivered": return "已经领过了"
+		"nothing_left": return "没有可领的内容了"
+		"duplicate": return "这笔经验已经结算过"
+		_: return reason
+
+
+func _profile_page_stats(v: VBoxContainer) -> void:
+	v.add_child(_section("农场统计"))
+	v.add_child(_hint("这些数字只属于当前农场（%s），不跟账号声望混在一起。累计与今日分开记；没做过的类别不显示空壳。" % SaveManager.ensure_farm_id()))
+	var cats := FarmStatisticsService.categories_view()
+	if cats.is_empty():
+		v.add_child(_hint("暂无记录。统计从存档版本 v26 开始累计，旧档不会用现有库存反推历史。"))
+	else:
+		for c in cats:
+			var cat := c as Dictionary
+			if v.get_child_count() > 2:
+				v.add_child(HSeparator.new())
+			v.add_child(_section(String(cat.get("name", ""))))
+			for raw in cat.get("rows", []):
+				var row := raw as Dictionary
+				var line := "%s：%d %s" % [String(row.get("label", "")), int(row.get("total", 0)), String(row.get("unit", ""))]
+				if int(row.get("today", 0)) > 0:
+					line += "（今日 +%d）" % int(row.get("today", 0))
+				v.add_child(_label(line, 16))
+	var since := FarmStatisticsService.since_version
+	if since != "":
+		v.add_child(_hint("统计起点：版本 %s 之后的存档。" % since))
+
+
+func _profile_page_collect(v: VBoxContainer) -> void:
+	v.add_child(_section("成就与收藏"))
+	v.add_child(_hint("图鉴沿用已有分类：作物 / 土壤 / 食谱 / 水产 / 知识。这里只汇总进度，详细条目仍看图鉴页。"))
+	var all := CodexManager.all_progress()
+	for kind in CodexManager.KINDS:
+		var p: Dictionary = all.get(kind, {})
+		var found := int(p.get("found", 0))
+		var total := int(p.get("total", 0))
+		if total <= 0:
+			continue
+		_profile_kv(v, _profile_codex_kind_name(String(kind)), "%d / %d" % [found, total])
+
+	v.add_child(_section("外观收藏"))
+	var cos_list: Array = ReputationManager.config.get("cosmetics", [])
+	if cos_list.is_empty():
+		v.add_child(_hint("暂无外观奖励配置。"))
+	for raw in cos_list:
+		var c := raw as Dictionary
+		var cid := String(c.get("id", ""))
+		var have := PlayerProfileStore.has_cosmetic(cid)
+		var line := "%s（Lv.%d）" % [String(c.get("name", cid)), int(c.get("level", 0))]
+		line += " · 已解锁" if have else " · 未解锁"
+		v.add_child(_label(line, 16))
+		v.add_child(_hint("主题：%s。部件：%s。%s" % [String(c.get("theme", "")),
+			"、".join(PackedStringArray(c.get("parts", []))),
+			"纯外观，不带数值加成；衣柜里只做展示。" if have else "达到等级并领取后进入账号外观收藏。"]))
+	v.add_child(_hint("说明：两套套装已登记为账号级外观解锁记录，美术资源与衣柜整装展示在美术接入阶段补齐；在补齐前不会伪装成可穿戴装备。"))
+
+	v.add_child(_section("牲畜交付凭证"))
+	var vs := PlayerProfileStore.pending_vouchers()
+	if vs.is_empty():
+		v.add_child(_hint("没有待交付的凭证。等级奖励里的鸡/羊/猪/牛会先变成凭证，再选择农场交付。"))
+	for raw in vs:
+		var vv := raw as Dictionary
+		var sp := String(vv.get("species", ""))
+		var d := AnimalManager.get_def(sp)
+		var box := VBoxContainer.new()
+		box.add_theme_constant_override("separation", 2)
+		box.add_child(_label("%s（Lv.%d 奖励）" % [String(d.get("name", sp)), int(vv.get("level", 0))], 16))
+		var gate := AnimalManager.can_buy(sp, "")
+		var hint_text := "可以交付到当前农场" if bool(gate.get("ok", false)) else _profile_housing_reason(String(gate.get("reason", "")))
+		box.add_child(_hint(hint_text))
+		var b := _btn("交付到当前农场")
+		b.custom_minimum_size = Vector2(160, 38)
+		b.disabled = not bool(gate.get("ok", false))
+		b.pressed.connect(func(): _profile_deliver_voucher(vv))
+		box.add_child(b)
+		v.add_child(box)
+
+
+func _profile_housing_reason(reason: String) -> String:
+	match reason:
+		"housing_missing": return "当前农场还没有对应畜舍，先建一座再来认领"
+		"housing_full": return "畜舍已经满了，腾出容量再交付"
+		"parcel_full": return "这块地的牧容量到上限了"
+		"pen_full": return "全场动物数量到上限了"
+		"unknown_species": return "这个物种在当前版本还没开放"
+		_: return "暂时交付不了（%s）" % reason
+
+
+func _profile_deliver_voucher(vv: Dictionary) -> void:
+	var sp := String(vv.get("species", ""))
+	var res := AnimalManager.receive(sp, "", "voucher:%s" % String(vv.get("id", "")))
+	if bool(res.get("ok", false)):
+		PlayerProfileStore.mark_voucher_delivered(String(vv.get("id", "")), SaveManager.ensure_farm_id())
+		PlayerProfileStore.save_now()
+		var animal: Dictionary = res.get("animal", {})
+		GameManager.notify("%s 已经到场：%s" % [String(animal.get("name", "新动物")), "记得喂水喂料"])
+	else:
+		GameManager.notify("交付失败：%s" % _profile_housing_reason(String(res.get("reason", ""))))
+	_rebuild()
+
+
+func _profile_page_history(v: VBoxContainer) -> void:
+	v.add_child(_section("农场历程"))
+	var rows := MilestoneLedger.ordered()
+	if rows.is_empty():
+		v.add_child(_hint("还没有历程记录。第一次收获、第一次加工、第一笔交易、第一座设施都会留在这条时间线上。"))
+		return
+	var seasons := ["春", "夏", "秋", "冬"]
+	# 最新的在最上面
+	for i in range(rows.size() - 1, -1, -1):
+		var e: Dictionary = rows[i]
+		var s := clampi(int(e.get("season", 0)), 0, 3)
+		var when := "第 %d 年 %s季 第 %d 天" % [int(e.get("year", 1)), seasons[s], int(e.get("day", 0)) + 1]
+		var box := VBoxContainer.new()
+		box.add_theme_constant_override("separation", 1)
+		box.add_child(_label("◆ %s · %s" % [when, String(e.get("title", ""))], 16))
+		var detail := String(e.get("detail", ""))
+		if detail != "":
+			box.add_child(_hint(detail))
+		v.add_child(box)

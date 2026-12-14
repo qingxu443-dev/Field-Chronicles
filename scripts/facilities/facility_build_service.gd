@@ -101,6 +101,8 @@ func build(definition_id: String, cell: Vector2i, orientation: int = 0,
 		"reservations": [],
 	}
 	_operations[op_id] = result.duplicate(true)
+	if not bool(options.get("silent_stats", false)):
+		ProfileProgress.build_done(definition_id)
 	facility_built.emit(result.duplicate(true))
 	return result
 

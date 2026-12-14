@@ -292,6 +292,7 @@ func _finish_task(t: Dictionary) -> void:
 	c["success"] = int(c.get("success", 0)) + 1
 	c["servings"] = int(c.get("servings", 0)) + batches
 	codex[recipe_id] = c
+	ProfileProgress.cook_done(recipe_id, batches)
 	task_changed.emit()
 	if added >= batches:
 		GameManager.notify("%s出锅了 x%d" % [String(d.get("name", item)), batches])

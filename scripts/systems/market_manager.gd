@@ -1561,6 +1561,12 @@ func _do_deliver(order_id: String, tx: String, qty: int = 0) -> Dictionary:
 	if complete:
 		JournalManager.log_event("order", "order_done", {"a": order_title(order_id), "b": total_reward}, order_id, true,
 			"order_done:%s:%d" % [order_id, int(TimeManager.day_index)])
+		var tier := "normal"
+		if need >= 8:
+			tier = "bulk"
+		elif int(t.get("days", 4)) <= 3:
+			tier = "special"
+		ProfileProgress.order_done("%s@%d" % [order_id, int(TimeManager.world_minutes_total)], tier)
 	orders_changed.emit()
 	return {"ok": true, "message": msg, "gained": reward, "spent": 0, "delivered": n,
 		"complete": complete, "order": order_view(order_id), "tx": tx,
@@ -2189,6 +2195,12 @@ func _log_trade(kind: String, item_id: String, qty: int, q: Dictionary, money_de
 	if not batch_lines.is_empty():
 		entry["lines"] = batch_lines
 	log.append(entry)
+	# D23：档案统计（销售额/采购额/交易笔数）。订单只算"卖"，且订单完成时另有订单计数
+	if money_delta != 0 and kind != "order":
+		if money_delta > 0:
+			ProfileProgress.trade_done(money_delta, "sell")
+		else:
+			ProfileProgress.purchase_done(-money_delta)
 	if log.size() > LOG_CAP:
 		log = log.slice(log.size() - LOG_CAP, log.size())
 

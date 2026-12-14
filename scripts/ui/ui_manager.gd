@@ -233,6 +233,13 @@ func _build_top_bar() -> void:
 	land_button.pressed.connect(func(): open_panel("land"))
 	h.add_child(land_button)
 
+	var profile_button := Button.new()
+	profile_button.text = "档案 (P)"
+	profile_button.focus_mode = Control.FOCUS_NONE
+	profile_button.custom_minimum_size = Vector2(84, 34)
+	profile_button.pressed.connect(func(): open_panel("profile"))
+	h.add_child(profile_button)
+
 	speed_button = Button.new()
 	speed_button.text = "1x"
 	speed_button.focus_mode = Control.FOCUS_NONE

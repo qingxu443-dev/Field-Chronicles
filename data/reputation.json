@@ -1,0 +1,195 @@
+{
+  "version": 1,
+  "note": "账号级声望与等级成长配置。经验阈值来自首轮平衡提案（未做经济模拟冻结），调低阈值不会让玩家掉级。奖励物品全部为当前已注册 item_id，核对依据 data/items.json 与 data/economy_catalog.json。",
+  "max_level": 10,
+  "currency": {
+    "major_code": "ACR",
+    "minor_code": "ALF",
+    "minor_per_major": 100
+  },
+  "levels": [
+    {
+      "level": 1,
+      "title": "初入乡野",
+      "total_xp_required": 0,
+      "reward_bundle_id": "rep_lv01",
+      "reward": {
+        "money": 300,
+        "items": [
+          {"item": "seed_lettuce", "count": 8},
+          {"item": "compost", "count": 2}
+        ]
+      }
+    },
+    {
+      "level": 2,
+      "title": "勤恳耕作者",
+      "total_xp_required": 100,
+      "reward_bundle_id": "rep_lv02",
+      "reward": {
+        "money": 450,
+        "items": [
+          {"item": "seed_wheat", "count": 6},
+          {"item": "seed_carrot", "count": 4},
+          {"item": "timber", "count": 5}
+        ]
+      }
+    },
+    {
+      "level": 3,
+      "title": "可靠农户",
+      "total_xp_required": 260,
+      "reward_bundle_id": "rep_lv03",
+      "reward": {
+        "money": 600,
+        "items": [
+          {"item": "seed_potato", "count": 6},
+          {"item": "feed_grain", "count": 6}
+        ],
+        "animal": {"species": "chicken", "count": 1}
+      }
+    },
+    {
+      "level": 4,
+      "title": "熟练经营者",
+      "total_xp_required": 500,
+      "reward_bundle_id": "rep_lv04",
+      "reward": {
+        "money": 800,
+        "items": [
+          {"item": "seed_tomato", "count": 6},
+          {"item": "stone", "count": 8},
+          {"item": "compost", "count": 3}
+        ]
+      }
+    },
+    {
+      "level": 5,
+      "title": "地方新秀",
+      "total_xp_required": 850,
+      "reward_bundle_id": "rep_lv05",
+      "milestone": true,
+      "reward": {
+        "money": 1800,
+        "items": [
+          {"item": "seed_strawberry", "count": 6},
+          {"item": "seed_lettuce_ice", "count": 4},
+          {"item": "plank", "count": 8},
+          {"item": "iron_ore", "count": 8},
+          {"item": "bone_meal", "count": 4}
+        ],
+        "cosmetic": "cos_artisan"
+      }
+    },
+    {
+      "level": 6,
+      "title": "畜牧能手",
+      "total_xp_required": 1350,
+      "reward_bundle_id": "rep_lv06",
+      "reward": {
+        "money": 1100,
+        "items": [
+          {"item": "seed_wheat_durum", "count": 6},
+          {"item": "feed_mix", "count": 4}
+        ],
+        "animal": {"species": "sheep", "count": 1}
+      }
+    },
+    {
+      "level": 7,
+      "title": "产业经营者",
+      "total_xp_required": 2000,
+      "reward_bundle_id": "rep_lv07",
+      "reward": {
+        "money": 1350,
+        "items": [
+          {"item": "seed_tomato_cherry", "count": 6},
+          {"item": "stone_block", "count": 5},
+          {"item": "iron_ore", "count": 6}
+        ]
+      }
+    },
+    {
+      "level": 8,
+      "title": "远近闻名",
+      "total_xp_required": 2850,
+      "reward_bundle_id": "rep_lv08",
+      "reward": {
+        "money": 1650,
+        "items": [
+          {"item": "seed_pumpkin", "count": 6},
+          {"item": "seed_corn", "count": 6},
+          {"item": "compost", "count": 5},
+          {"item": "iron_ore", "count": 8}
+        ]
+      }
+    },
+    {
+      "level": 9,
+      "title": "乡村支柱",
+      "total_xp_required": 3950,
+      "reward_bundle_id": "rep_lv09",
+      "reward": {
+        "money": 2100,
+        "items": [
+          {"item": "seed_lettuce_ice", "count": 6},
+          {"item": "feed_bone", "count": 4},
+          {"item": "iron_ore", "count": 12}
+        ],
+        "animal": {"species": "pig", "count": 1}
+      }
+    },
+    {
+      "level": 10,
+      "title": "乡野传奇",
+      "total_xp_required": 5400,
+      "reward_bundle_id": "rep_lv10",
+      "milestone": true,
+      "reward": {
+        "money": 5000,
+        "items": [
+          {"item": "seed_pumpkin", "count": 10},
+          {"item": "seed_wheat_durum", "count": 10},
+          {"item": "seed_strawberry", "count": 10},
+          {"item": "iron_ore", "count": 20},
+          {"item": "stone_block", "count": 10},
+          {"item": "bone_meal", "count": 10},
+          {"item": "feed_mix", "count": 8}
+        ],
+        "cosmetic": "cos_festival",
+        "animal": {"species": "cow", "count": 1}
+      }
+    }
+  ],
+  "xp_sources": {
+    "first_crop": 20,
+    "first_animal_product": 20,
+    "first_recipe": 25,
+    "first_fish": 20,
+    "first_region": 40,
+    "first_facility_type": 30,
+    "order_normal": 40,
+    "order_bulk": 70,
+    "order_special": 110,
+    "milestone_small": 60,
+    "milestone_big": 160
+  },
+  "cosmetics": [
+    {
+      "id": "cos_artisan",
+      "name": "乡间工匠",
+      "level": 5,
+      "theme": "暖棕 / 亚麻米白 / 低饱和橄榄绿",
+      "parts": ["工作帽", "工匠外套", "工作裤", "耐磨靴"],
+      "status": "unlock_only"
+    },
+    {
+      "id": "cos_festival",
+      "name": "庄园庆典",
+      "level": 10,
+      "theme": "深森林绿 / 奶油白 / 古铜金",
+      "parts": ["装饰帽饰", "正式外套", "衬衫", "长裤", "皮靴"],
+      "status": "unlock_only"
+    }
+  ]
+}

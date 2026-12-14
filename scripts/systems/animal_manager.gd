@@ -360,6 +360,9 @@ func shear(animal_id: String) -> Dictionary:
 			and int(a.get("cleanliness", cleanliness_start)) >= fine_clean:
 		fine = InventoryManager.add_item("wool_fine", 1)
 	ToolStateService.apply_success(SHEARS_TOOL)
+	ProfileProgress.animal_product(String(a.get("species", "")), "wool", added)
+	if fine > 0:
+		ProfileProgress.animal_product(String(a.get("species", "")), "wool_fine", fine)
 	animals_changed.emit()
 	return {"ok": true, "item": "wool", "amount": added, "bonus": mini(bonus, added),
 		"fine": fine, "remaining": int(a.get("pending", 0))}
@@ -976,6 +979,7 @@ func collect(animal_id: String) -> Dictionary:
 	if added <= 0:
 		return {"ok": false, "reason": "bag_full"}
 	a["pending"] = pending - added
+	ProfileProgress.animal_product(String(a.get("species", "")), item, added)
 	animals_changed.emit()
 	return {"ok": true, "item": item, "amount": added, "remaining": int(a.get("pending", 0))}
 

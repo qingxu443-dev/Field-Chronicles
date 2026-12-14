@@ -393,6 +393,7 @@ func _deliver_task(instance_id: String, task: Dictionary, produced: Array) -> vo
 	task.erase("outputs_pending")
 	var snap: Dictionary = task.get("snapshot", {})
 	var name := String(snap.get("recipe_name", task.get("recipe_id", "")))
+	ProfileProgress.production_done(String(task.get("recipe_id", "")), batches_of(task))
 	recent.append({
 		"instance_id": instance_id,
 		"task_id": String(task.get("task_id", "")),
@@ -573,3 +574,8 @@ func reset_new_game() -> void:
 	_tx_cache = {}
 	_tx_order = []
 	production_changed.emit()
+
+
+## 加工的批次数（统计与声望只关心"做了几批"，不是产出几件）
+func batches_of(task: Dictionary) -> int:
+	return maxi(1, int(task.get("batches", 1)))

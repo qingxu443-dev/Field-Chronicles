@@ -19,7 +19,7 @@ signal saved(slot: int)
 signal deleted(slot: int)
 signal loaded(slot: int)
 
-const SAVE_VERSION := 25
+const SAVE_VERSION := 26
 ## 支持从哪些旧版本迁移（低于此版本一律当 v1 处理）
 const MIN_MIGRATABLE_VERSION := 1
 const SAVE_DIR := "user://saves"
@@ -55,6 +55,8 @@ const CODE_ROLLBACK_FAILED := "ROLLBACK_FAILED"
 
 ## 上一次 load_game 实际迁移自哪个版本（0 表示没有发生迁移），给 UI/日志用
 var migrated_from: int = 0
+## 单农场稳定标识：账号档案用它索引"我有哪些农场"，跨存档不改名
+var farm_id: String = ""
 ## 故障注入：下一次写入/替换整体失败（保留 D2 起的旧语义，测试 M8 依赖它）
 var fail_next_write: bool = false
 ## 故障注入：下一次备份复制失败（验证“备份失败绝不替换正式档”）
@@ -132,6 +134,7 @@ func _collect(daily_report_override: Dictionary = {}) -> Dictionary:
 	return {
 		"version": SAVE_VERSION,
 		"saved_at": Time.get_datetime_string_from_system(false, true),
+		"farm_id": ensure_farm_id(),
 		"calendar": TimeManager.serialize(),
 		"weather": WeatherManager.serialize(),
 		"economy": EconomyManager.serialize(),
@@ -147,6 +150,10 @@ func _collect(daily_report_override: Dictionary = {}) -> Dictionary:
 		"slaughter": SlaughterService.serialize(),
 		# P7：鱼塘账本（水量/水质/鱼群批次/特殊鱼）
 		"aquaculture": PondManager.serialize(),
+		# D23：农场经营统计 / 历程 / 真实游玩时长（档案页数据源，均为单农场口径）
+		"statistics": FarmStatisticsService.serialize(),
+		"milestones": MilestoneLedger.serialize(),
+		"play_session": PlaySessionTracker.serialize(),
 		"regions": RegionManager.serialize(),
 		"forage": ForageManager.serialize(),
 		"soil": SoilManager.serialize(),
@@ -351,6 +358,8 @@ func _migrate_step(data: Dictionary, from_version: int) -> Dictionary:
 			out = _migrate_23_to_24(out)
 		24:
 			out = _migrate_24_to_25(out)
+		25:
+			out = _migrate_25_to_26(out)
 	return out
 
 
@@ -360,6 +369,20 @@ func _migrate_24_to_25(data: Dictionary) -> Dictionary:
 	if not out.has("aquaculture") or typeof(out.get("aquaculture")) != TYPE_DICTIONARY:
 		out["aquaculture"] = {"version": 1, "ponds": {}}
 	out["version"] = 25
+	return out
+
+
+## v25 → v26：补档案页三块（统计 / 历程 / 游玩时长）。老档没有历史账本，
+## 一律从空开始并标记统计起点，不用当前库存反推"你收过多少菜"。
+func _migrate_25_to_26(data: Dictionary) -> Dictionary:
+	var out: Dictionary = data.duplicate(true)
+	if not out.has("statistics") or typeof(out.get("statistics")) != TYPE_DICTIONARY:
+		out["statistics"] = {"version": 1, "counters": {}, "money": {}, "since_version": "1.1.0"}
+	if not out.has("milestones") or typeof(out.get("milestones")) != TYPE_DICTIONARY:
+		out["milestones"] = {"version": 1, "entries": {}}
+	if not out.has("play_session") or typeof(out.get("play_session")) != TYPE_DICTIONARY:
+		out["play_session"] = {"version": 1, "has_record": false}
+	out["version"] = 26
 	return out
 
 
@@ -590,7 +613,18 @@ func save_game(slot: int, silent: bool = false) -> Dictionary:
 	var result := _write_slot(slot, _collect(), silent)
 	if slot == 0 and bool(result.get("ok", false)):
 		_day_autosave_queued = false
+	if bool(result.get("ok", false)):
+		# 存档成功后才登记账号档案，写盘失败不会留下幽灵农场
+		PlayerProfileStore.register_farm_save(ensure_farm_id(), "河谷农场", int(TimeManager.day_index))
+		PlayerProfileStore.save_now()
 	return result
+
+
+## 农场标识：首次生成后跟随存档走；没有存档时也稳定（同一进程内不变）。
+func ensure_farm_id() -> String:
+	if farm_id == "":
+		farm_id = "farm_%d" % int(Time.get_unix_time_from_system())
+	return farm_id
 
 
 ## 日报事务专用：将候选日报历史与待处理队列写入自动存档槽。
@@ -863,7 +897,7 @@ func validate_save_data(data: Dictionary) -> Dictionary:
 			return _res(false, CODE_DATA_INVALID, "资金字段类型错误")
 		if float(eco["money"]) < 0.0 or float(eco["money"]) > 1000000000.0:
 			return _res(false, CODE_DATA_INVALID, "资金数值越界")
-	for optional in ["containers", "room_state", "equipment", "weather", "kitchen", "batches", "npcs", "journal", "codex", "research", "pets", "market", "environment", "construction", "crafting", "workshop", "production", "world_objects", "tool_states", "hotbar", "water", "facility_operations", "daily_reports", "breeding", "animals", "regions", "forage", "livestock_trade", "slaughter", "aquaculture"]:
+	for optional in ["containers", "room_state", "equipment", "weather", "kitchen", "batches", "npcs", "journal", "codex", "research", "pets", "market", "environment", "construction", "crafting", "workshop", "production", "world_objects", "tool_states", "hotbar", "water", "facility_operations", "daily_reports", "breeding", "animals", "regions", "forage", "livestock_trade", "slaughter", "aquaculture", "statistics", "milestones", "play_session"]:
 		if data.has(optional) and typeof(data[optional]) != TYPE_DICTIONARY:
 			return _res(false, CODE_DATA_INVALID, "存档数据块类型错误：%s" % optional, {"key": optional})
 	return _res(true, CODE_OK, "")
@@ -894,6 +928,9 @@ func apply_save_data(data: Dictionary) -> Dictionary:
 	if not v.get("ok", false):
 		return v
 	TimeManager.deserialize(data.get("calendar", {}))
+	farm_id = String(data.get("farm_id", ""))
+	if farm_id == "":
+		farm_id = ensure_farm_id()
 	WeatherManager.deserialize(data.get("weather", {}))
 	# P4b：育种谱系必须先于地块恢复，老地块才能回填当前品种 ID
 	BreedingManager.deserialize(data.get("breeding", {}))
@@ -905,6 +942,10 @@ func apply_save_data(data: Dictionary) -> Dictionary:
 	LivestockTradeService.deserialize(data.get("livestock_trade", {}))
 	SlaughterService.deserialize(data.get("slaughter", {}))
 	PondManager.deserialize(data.get("aquaculture", {}))
+	# D23：档案页数据（统计 / 历程 / 游玩时长）——时间轴已先恢复，统计的"当日"才能对齐
+	FarmStatisticsService.deserialize(data.get("statistics", {}))
+	MilestoneLedger.deserialize(data.get("milestones", {}))
+	PlaySessionTracker.deserialize(data.get("play_session", {}))
 	RegionManager.deserialize(data.get("regions", {}))
 	ForageManager.deserialize(data.get("forage", {}))
 	SoilManager.deserialize(data.get("soil", {}))
@@ -1116,6 +1157,12 @@ func start_new_game() -> void:
 	InteriorEnvironment.reset()
 	# D19：新游戏工坊回到 W0（未建成时不谈等级，建成后即为 W0）
 	WorkshopManager.reset()
+	# D23：新农场从零统计、零历程、重新计时（账号声望不重置，属账号档案）
+	farm_id = ""
+	FarmStatisticsService.reset_new_game()
+	MilestoneLedger.reset_new_game()
+	PlaySessionTracker.reset_new_game()
+	ReputationManager.reset_for_new_game()
 	InventoryManager.add_item("seed_wheat", 6)
 	InventoryManager.add_item("seed_carrot", 4)
 	InventoryManager.add_item("seed_lettuce", 4)
