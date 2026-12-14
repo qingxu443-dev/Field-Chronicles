@@ -66,10 +66,12 @@ func rebuild() -> void:
 		var per_row := 2 if species in ["cow", "sheep", "pig"] else 4
 		var slot := idx % per_row
 		var row := idx / per_row
-		var pos := home + Vector2((float(slot) - float(per_row - 1) * 0.5) * 40.0, 22.0 + row * 22.0)
+		var pos := home + Vector2((float(slot) - float(per_row - 1) * 0.5) * 48.0, 24.0 + row * 26.0)
 		var s := Sprite2D.new()
 		s.texture = load("res://art/animal_%s.png" % species)
 		s.position = pos
+		if species in ["cow", "sheep", "pig"]:
+			s.scale = Vector2(0.72, 0.72)
 		s.set_meta("home_y", pos.y)
 		s.set_meta("bob_phase", float(idx) * 0.9)
 		s.set_meta("animal_id", String(a.get("id", "")))
