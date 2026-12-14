@@ -61,6 +61,8 @@ func setup(host_ref: CanvasLayer) -> void:
 		DailyReportManager.reports_changed.connect(_on_daily_reports_changed)
 	if not AnimalManager.animals_changed.is_connected(_on_animals_changed):
 		AnimalManager.animals_changed.connect(_on_animals_changed)
+	if not LivestockTradeService.orders_changed.is_connected(_on_livestock_orders_changed):
+		LivestockTradeService.orders_changed.connect(_on_livestock_orders_changed)
 
 
 func _on_viewport_resized() -> void:
@@ -108,6 +110,11 @@ func _on_kitchen_changed() -> void:
 
 func _on_animals_changed() -> void:
 	if visible and mode == "animals":
+		call_deferred("_rebuild")
+
+
+func _on_livestock_orders_changed() -> void:
+	if visible and mode == "livestock_market":
 		call_deferred("_rebuild")
 
 
@@ -242,6 +249,7 @@ func _build() -> void:
 		"journal": _build_journal()
 		"breeding": _build_breeding()
 		"animals": _build_animals()
+		"livestock_market": _build_livestock_market()
 		"explore": _build_explore()
 		"daily_report": _build_daily_report()
 		"research": _build_research()
@@ -1301,6 +1309,122 @@ func _build_explore() -> void:
 	v.add_child(_hint("提示：采集点走到旁边按 E；区域不切场景，地图边缘就是外面的世界。"))
 
 
+func _build_livestock_market() -> void:
+	title.text = "牲畜市场 · 运输中 %d 单" % LivestockTradeService.in_transit_orders().size()
+	body.add_child(_hint("市场下单即扣款，供应商按路程送到畜舍：鸡 30 分钟、羊和猪 60 分钟、奶牛 90 分钟。在途订单会先占住畜舍和地块的位置，所以连着下单也不会把圈舍挤爆。送到时畜舍满了会原价退回；中途取消退 90%%。每天清晨补货。资金：%s。" % EconomyManager.format_money()))
+	var v := _make_scroll()
+	v.add_child(_section("今日供应"))
+	for raw_sid in LivestockTradeService.species_order:
+		var sid := String(raw_sid)
+		var sp := AnimalManager.get_def(sid)
+		var sup: Dictionary = LivestockTradeService.supplier_of(sid)
+		var q1 := LivestockTradeService.quote(sid, 1)
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 8)
+		var name_l := _label("%s ×%d" % [String(sp.get("name", sid)), LivestockTradeService.stock_of(sid)], 16)
+		name_l.custom_minimum_size = Vector2(110, 0)
+		row.add_child(name_l)
+		var hs := AnimalManager.housing_status(sid)
+		var state_txt := ""
+		if not bool(q1.get("ok", false)):
+			state_txt = " · " + _trade_short(String(q1.get("reason", "")))
+		var info := _label("%s · %d 金/只 · %d 分钟 · %d/%d%s" % [
+			String(sup.get("supplier", "牲畜商行")), LivestockTradeService.price_of(sid),
+			LivestockTradeService.delivery_minutes_of(sid),
+			int(hs.get("count", 0)), int(hs.get("capacity", 0)), state_txt], 14)
+		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(info)
+		var b1 := _btn("买 1")
+		b1.disabled = not bool(q1.get("ok", false))
+		b1.tooltip_text = "" if b1.disabled == false else _trade_reason(String(q1.get("reason", "")))
+		b1.pressed.connect(func(): _on_order_livestock(sid, 1))
+		row.add_child(b1)
+		var q3 := LivestockTradeService.quote(sid, 3)
+		var b3 := _btn("买 3")
+		b3.disabled = not bool(q3.get("ok", false))
+		b3.tooltip_text = "" if b3.disabled == false else _trade_reason(String(q3.get("reason", "")))
+		b3.pressed.connect(func(): _on_order_livestock(sid, 3))
+		row.add_child(b3)
+		v.add_child(row)
+	v.add_child(_section("在途订单"))
+	var pending := LivestockTradeService.in_transit_orders()
+	if pending.is_empty():
+		v.add_child(_hint("没有在途订单。下完单可以关面板去干活，货到会自己进畜舍并弹提示。"))
+	for raw_o in pending:
+		var o: Dictionary = raw_o
+		var oid := String(o.get("id", ""))
+		var orow := HBoxContainer.new()
+		orow.add_theme_constant_override("separation", 8)
+		var oname := _label("%s ×%d" % [String(AnimalManager.get_def(String(o.get("species", ""))).get("name", "")), int(o.get("count", 0))], 15)
+		oname.custom_minimum_size = Vector2(96, 0)
+		orow.add_child(oname)
+		var oinfo := _label("%s · 还剩 %d 分钟 · %d 金" % [
+			String(o.get("supplier", "")), LivestockTradeService.minutes_left(oid), int(o.get("cost", 0))], 14)
+		oinfo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		orow.add_child(oinfo)
+		var cb := _btn("取消")
+		cb.pressed.connect(func(): _on_cancel_livestock(oid))
+		orow.add_child(cb)
+		v.add_child(orow)
+	var done: Array = []
+	for raw_o in LivestockTradeService.orders:
+		var o2: Dictionary = raw_o
+		if String(o2.get("status", "")) == LivestockTradeService.STATE_IN_TRANSIT:
+			continue
+		done.append(o2)
+	if not done.is_empty():
+		v.add_child(_section("最近订单"))
+		for i in range(maxi(0, done.size() - 5), done.size()):
+			var o3: Dictionary = done[i]
+			v.add_child(_hint("%s ×%d · %s%s" % [
+				String(AnimalManager.get_def(String(o3.get("species", ""))).get("name", "")),
+				int(o3.get("count", 0)),
+				_trade_status_text(String(o3.get("status", ""))),
+				("（退 %d 金）" % int(o3.get("refund", 0))) if int(o3.get("refund", 0)) > 0 else ""]))
+
+
+func _trade_status_text(status: String) -> String:
+	match status:
+		LivestockTradeService.STATE_DELIVERED: return "已送到"
+		LivestockTradeService.STATE_PARTIAL: return "部分送到，差额已退"
+		LivestockTradeService.STATE_FAILED: return "没送到，已退款"
+		LivestockTradeService.STATE_CANCELLED: return "已取消"
+	return status
+
+
+func _trade_short(code: String) -> String:
+	match code:
+		"stock_short": return "今日卖完"
+		"housing_missing": return "未建畜舍"
+		"housing_full": return "住满"
+		"parcel_full": return "地块满"
+		"land_not_owned": return "地块未买"
+		"no_money": return "钱不够"
+	return _trade_reason(code)
+
+
+func _trade_reason(code: String) -> String:
+	match code:
+		"stock_short": return "今日供应商的份额卖完了，明天清晨补货"
+		"no_supplier": return "这家不供这个品种"
+		"unknown_species": return "没有这个品种"
+	return _animal_reason(code)
+
+
+func _on_order_livestock(sid: String, count: int) -> void:
+	var r := LivestockTradeService.order(sid, count)
+	if not bool(r.get("ok", false)):
+		GameManager.notify("下不了单：%s" % _trade_reason(String(r.get("reason", ""))))
+	_rebuild()
+
+
+func _on_cancel_livestock(order_id: String) -> void:
+	var r := LivestockTradeService.cancel(order_id)
+	if not bool(r.get("ok", false)):
+		GameManager.notify("取消失败：%s" % String(r.get("reason", "")))
+	_rebuild()
+
+
 func _build_animals() -> void:
 	title.text = "畜栏 · %d/%d 只" % [AnimalManager.animals.size(), AnimalManager.max_animals]
 	body.add_child(_hint("每天喂一次、饮一次水，次日收取蛋/奶，羊每三天剪毛。缺水、太脏或饿一天都会掉精神；精神低于 30 停产。购买、饲料与饮水都从家庭资金直接结算。"))
@@ -1329,7 +1453,8 @@ func _build_animals() -> void:
 	buy_feed5.pressed.connect(func(): _on_buy_feed(5))
 	bar.add_child(buy_feed5)
 	var v := _make_scroll()
-	v.add_child(_section("购买动物"))
+	v.add_child(_section("购买动物 · 牲畜市场送货上门"))
+	v.add_child(_btn_wide("打开牲畜市场（下单 → 在途 → 到货）", func(): open("livestock_market")))
 	var shop := HBoxContainer.new()
 	v.add_child(shop)
 	for sid in AnimalManager.order:

@@ -6,7 +6,7 @@ config_version=5
 
 config/name="沃野纪事 Field Chronicles"
 config/description="2D 俯视角深度农业模拟经营 - 初步可玩版本"
-config/version="0.7.2"
+config/version="0.7.3"
 run/main_scene="res://main.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 config/icon="res://icon.svg"
@@ -37,6 +37,7 @@ SeedDrillService="*res://scripts/farm/seed_drill_service.gd"
 HarvesterService="*res://scripts/farm/harvester_service.gd"
 LivestockCareService="*res://scripts/systems/livestock_care_service.gd"
 CompostService="*res://scripts/systems/compost_service.gd"
+LivestockTradeService="*res://scripts/systems/livestock_trade_service.gd"
 ConstructionManager="*res://scripts/systems/construction_manager.gd"
 CraftingManager="*res://scripts/systems/crafting_manager.gd"
 ProductionManager="*res://scripts/systems/production_manager.gd"

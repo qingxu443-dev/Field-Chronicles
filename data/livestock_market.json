@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "note": "P4 牲畜市场与运输：供应商每日补货、下单即扣款、在途订单占容量、到货才落地。价格沿用 animals.json 的 buy_price。",
+  "cancel_refund_ratio": 0.9,
+  "suppliers": [
+    {
+      "species": "chicken",
+      "supplier": "南岭家禽行",
+      "daily_stock": 4,
+      "delivery_minutes": 30,
+      "note": "当天送，鸡笼一车就到。"
+    },
+    {
+      "species": "sheep",
+      "supplier": "西岭牧场",
+      "daily_stock": 2,
+      "delivery_minutes": 60,
+      "note": "羊要走一段山道，路上一个时辰。"
+    },
+    {
+      "species": "pig",
+      "supplier": "河湾猪场",
+      "daily_stock": 2,
+      "delivery_minutes": 60,
+      "note": "猪不耐走，得用板车拉。"
+    },
+    {
+      "species": "cow",
+      "supplier": "北原牧业",
+      "daily_stock": 1,
+      "delivery_minutes": 90,
+      "note": "奶牛一天只发一头，路上慢。"
+    }
+  ]
+}

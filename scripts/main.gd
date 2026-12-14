@@ -110,6 +110,24 @@ func _ready() -> void:
 		hud.call("open_panel", "land")
 	if _has_arg("--ui-animals"):
 		GameManager.hud.call("open_panel", "animals")
+	if _has_arg("--ui-livestock"):
+		GameManager.hud.call("open_panel", "livestock_market")
+	if _has_arg("--livestock-demo"):
+		# P4 验收：东岸 A 建羊舍，市场下一单 2 只羊，另外挂一单 1 只猪做对比
+		EconomyManager.money = 2400
+		RegionManager.unlock("hills")
+		LandService.buy_parcel("parcel_east_a")
+		if not BuildingManager.is_placed("sheep_pen"):
+			BuildingManager.force_place("sheep_pen", Vector2i(57, 14))
+		if not BuildingManager.is_placed("pig_pen"):
+			BuildingManager.force_place("pig_pen", Vector2i(66, 16))
+		if not BuildingManager.is_placed("chicken_coop"):
+			BuildingManager.force_place("chicken_coop", Vector2i(14, 18))
+		if not BuildingManager.is_placed("cow_barn"):
+			BuildingManager.force_place("cow_barn", Vector2i(24, 18))
+		LivestockTradeService.order("sheep", 2)
+		LivestockTradeService.order("pig", 1)
+		player.position = WorldManager.cell_to_world(Vector2i(61, 20))
 	if _has_arg("--ui-facility"):
 		GameManager.hud.call("open_panel", "facility")
 	if _has_arg("--ui-pickling"):
@@ -187,7 +205,7 @@ func _ready() -> void:
 		print("[ui-report] history=", DailyReportManager.get_history().size(), " status=", DailyReportManager.processing_status())
 		hud.call("open_panel", "daily_report")
 		_ui_report_ready = true
-	if _has_arg("--shot") and (_has_arg("--land-demo") or _has_arg("--ui-land") or _has_arg("--ui-facility")):
+	if _has_arg("--shot") and (_has_arg("--land-demo") or _has_arg("--ui-land") or _has_arg("--ui-facility") or _has_arg("--ui-livestock")):
 		_capture_and_quit()
 
 

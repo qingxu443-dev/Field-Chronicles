@@ -141,6 +141,8 @@ func _collect(daily_report_override: Dictionary = {}) -> Dictionary:
 		# P1：土地产权 / Parcel 用途 / Estate / 交易流水（旧档缺省时全部未购买）
 		"land": LandService.serialize(),
 		"animals": AnimalManager.serialize(),
+		# P4：牲畜市场当日库存与在途运输订单
+		"livestock_trade": LivestockTradeService.serialize(),
 		"regions": RegionManager.serialize(),
 		"forage": ForageManager.serialize(),
 		"soil": SoilManager.serialize(),
@@ -782,7 +784,7 @@ func validate_save_data(data: Dictionary) -> Dictionary:
 			return _res(false, CODE_DATA_INVALID, "资金字段类型错误")
 		if float(eco["money"]) < 0.0 or float(eco["money"]) > 1000000000.0:
 			return _res(false, CODE_DATA_INVALID, "资金数值越界")
-	for optional in ["containers", "room_state", "weather", "kitchen", "batches", "npcs", "journal", "codex", "research", "pets", "market", "environment", "construction", "crafting", "workshop", "production", "world_objects", "tool_states", "hotbar", "water", "facility_operations", "daily_reports", "breeding", "animals", "regions", "forage"]:
+	for optional in ["containers", "room_state", "weather", "kitchen", "batches", "npcs", "journal", "codex", "research", "pets", "market", "environment", "construction", "crafting", "workshop", "production", "world_objects", "tool_states", "hotbar", "water", "facility_operations", "daily_reports", "breeding", "animals", "regions", "forage", "livestock_trade"]:
 		if data.has(optional) and typeof(data[optional]) != TYPE_DICTIONARY:
 			return _res(false, CODE_DATA_INVALID, "存档数据块类型错误：%s" % optional, {"key": optional})
 	return _res(true, CODE_OK, "")
@@ -820,6 +822,8 @@ func apply_save_data(data: Dictionary) -> Dictionary:
 	LandService.deserialize(data.get("land", {}))
 	# P5：畜栏（老档没有这块时为空畜栏）
 	AnimalManager.deserialize(data.get("animals", {}))
+	# P4：牲畜市场库存与在途订单（老档没有这块时按每日满库存起）
+	LivestockTradeService.deserialize(data.get("livestock_trade", {}))
 	RegionManager.deserialize(data.get("regions", {}))
 	ForageManager.deserialize(data.get("forage", {}))
 	SoilManager.deserialize(data.get("soil", {}))

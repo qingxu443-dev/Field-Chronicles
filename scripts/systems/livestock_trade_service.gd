@@ -1,0 +1,350 @@
+extends Node
+## LivestockTradeService —— P4 牲畜市场与运输（第一片）
+##
+## 边界：
+## - 只负责「下单 → 在途 → 到货」这一段；动物落地仍由 AnimalManager.receive() 做容量权威。
+## - 下单即扣款，按 species 的 delivery_minutes 到货；在途订单占用地块载畜量，
+##   所以连着下两单不会把羊舍挤爆。
+## - 畜舍被拆、地块被退、到货时已经满了：这单转 failed 并原价退款，不吞钱。
+## - 取消在途订单退 90%（车已经出发，扣一点运费），货退回供应商库存。
+## - 每日清晨补货到 daily_stock，不累积。
+
+signal orders_changed
+signal order_delivered(order_id: String, species: String, count: int, parcel_id: String)
+signal order_failed(order_id: String, reason: String)
+
+const DATA_PATH := "res://data/livestock_market.json"
+const STATE_IN_TRANSIT := "in_transit"
+const STATE_DELIVERED := "delivered"
+const STATE_PARTIAL := "partial"
+const STATE_FAILED := "failed"
+const STATE_CANCELLED := "cancelled"
+
+var suppliers: Dictionary = {}       # species -> {supplier, daily_stock, delivery_minutes, note}
+var species_order: Array = []
+var stock: Dictionary = {}           # species -> 今日剩余
+var orders: Array = []
+var next_order_id := 1
+var cancel_refund_ratio := 0.9
+
+var _loaded := false
+var _connected := false
+
+
+func _ready() -> void:
+	_load_defs()
+	_connect_time()
+
+
+func _load_defs() -> void:
+	suppliers.clear()
+	species_order.clear()
+	var txt := FileAccess.get_file_as_string(DATA_PATH)
+	var parsed: Variant = JSON.parse_string(txt)
+	if typeof(parsed) != TYPE_DICTIONARY:
+		push_warning("livestock_market.json 解析失败")
+		return
+	var data: Dictionary = parsed
+	cancel_refund_ratio = float(data.get("cancel_refund_ratio", 0.9))
+	for raw in data.get("suppliers", []):
+		var row: Dictionary = raw
+		var sid := String(row.get("species", ""))
+		if sid == "":
+			continue
+		suppliers[sid] = {
+			"species": sid,
+			"supplier": String(row.get("supplier", "牲畜商行")),
+			"daily_stock": maxi(0, int(row.get("daily_stock", 1))),
+			"delivery_minutes": maxi(1, int(row.get("delivery_minutes", 45))),
+			"note": String(row.get("note", "")),
+		}
+		species_order.append(sid)
+		if not stock.has(sid):
+			stock[sid] = int(suppliers[sid].get("daily_stock", 0))
+	_loaded = true
+
+
+func _connect_time() -> void:
+	if _connected or not is_instance_valid(TimeManager):
+		return
+	TimeManager.minute_advanced.connect(_on_minute_advanced)
+	TimeManager.day_started.connect(_on_day_started)
+	_connected = true
+
+
+func reset_new_game() -> void:
+	stock.clear()
+	orders.clear()
+	next_order_id = 1
+	for sid in species_order:
+		stock[sid] = int((suppliers.get(sid, {}) as Dictionary).get("daily_stock", 0))
+
+
+## 公开给 UI 读供应商信息，避免面板去碰下划线内部。
+func supplier_of(species_id: String) -> Dictionary:
+	return _supplier(species_id)
+
+
+func _supplier(species_id: String) -> Dictionary:
+	var raw: Variant = suppliers.get(species_id, {})
+	return raw if raw is Dictionary else {}
+
+
+func stock_of(species_id: String) -> int:
+	return int(stock.get(species_id, 0))
+
+
+func price_of(species_id: String) -> int:
+	# 价格权威在 animals.json，市场只是转发，避免两处调价打架。
+	if not is_instance_valid(AnimalManager):
+		return 0
+	return int(AnimalManager.get_def(species_id).get("buy_price", 0))
+
+
+func delivery_minutes_of(species_id: String) -> int:
+	return int(_supplier(species_id).get("delivery_minutes", 45))
+
+
+## 某地块被在途订单占住的载畜量（按 capacity_weight 折算）。
+func pending_reserved(parcel_id: String) -> int:
+	var total := 0
+	for raw in orders:
+		var o: Dictionary = raw
+		if String(o.get("status", "")) != STATE_IN_TRANSIT:
+			continue
+		if String(o.get("parcel_id", "")) != parcel_id:
+			continue
+		var sp := AnimalManager.get_def(String(o.get("species", "")))
+		total += int(o.get("count", 0)) * maxi(1, int(sp.get("capacity_weight", 1)))
+	return total
+
+
+func pending_species_in(parcel_id: String, species_id: String) -> int:
+	var n := 0
+	for raw in orders:
+		var o: Dictionary = raw
+		if String(o.get("status", "")) != STATE_IN_TRANSIT:
+			continue
+		if String(o.get("parcel_id", "")) != parcel_id:
+			continue
+		if String(o.get("species", "")) != species_id:
+			continue
+		n += int(o.get("count", 0))
+	return n
+
+
+## 下单前校验。UI 只展示这个结果，order() 会再跑一遍同样的规则。
+func quote(species_id: String, count: int = 1, parcel_id: String = "") -> Dictionary:
+	if not _loaded:
+		_load_defs()
+	count = maxi(1, count)
+	var sp: Dictionary = {}
+	if is_instance_valid(AnimalManager):
+		sp = AnimalManager.get_def(species_id)
+	if sp.is_empty():
+		return {"ok": false, "reason": "unknown_species"}
+	var sup := _supplier(species_id)
+	if sup.is_empty():
+		return {"ok": false, "reason": "no_supplier"}
+	if stock_of(species_id) < count:
+		return {"ok": false, "reason": "stock_short", "stock": stock_of(species_id),
+			"want": count, "species": species_id}
+
+	var housing: Dictionary = AnimalManager.housing_status(species_id, parcel_id)
+	var target := String(housing.get("parcel_id", parcel_id))
+	if String(housing.get("reason", "")) == "housing_missing":
+		return {"ok": false, "reason": "housing_missing", "housing": housing, "parcel_id": target}
+	if not bool(housing.get("built", false)):
+		return {"ok": false, "reason": "housing_missing", "housing": housing, "parcel_id": target}
+	if target != "" and not bool(LandService.parcel(target).get("owned", false)):
+		return {"ok": false, "reason": "land_not_owned", "housing": housing, "parcel_id": target}
+
+	var weight := maxi(1, int(sp.get("capacity_weight", 1)))
+	var reserved := pending_reserved(target)
+	var used := int(housing.get("parcel_used", 0))
+	var parcel_cap := int(housing.get("parcel_capacity", 0))
+	if parcel_cap > 0 and used + reserved + weight * count > parcel_cap:
+		return {"ok": false, "reason": "parcel_full", "housing": housing, "parcel_id": target,
+			"used": used, "reserved": reserved, "need": used + reserved + weight * count,
+			"capacity": parcel_cap}
+
+	var cap := int(housing.get("capacity", 0))
+	var have := int(housing.get("count", 0)) + pending_species_in(target, species_id)
+	if cap > 0 and have + count > cap:
+		return {"ok": false, "reason": "housing_full", "housing": housing, "parcel_id": target,
+			"count": have, "capacity": cap, "reserved": pending_species_in(target, species_id)}
+
+	var unit := price_of(species_id)
+	var total := unit * count
+	if is_instance_valid(EconomyManager) and not EconomyManager.can_afford(total):
+		return {"ok": false, "reason": "no_money", "cost": total, "housing": housing, "parcel_id": target}
+
+	var arrive := TimeManager.get_world_minutes_total() + delivery_minutes_of(species_id)
+	return {
+		"ok": true,
+		"species": species_id,
+		"count": count,
+		"unit_price": unit,
+		"cost": total,
+		"parcel_id": target,
+		"delivery_minutes": delivery_minutes_of(species_id),
+		"arrive_at": arrive,
+		"supplier": String(sup.get("supplier", "")),
+	}
+
+
+func order(species_id: String, count: int = 1, parcel_id: String = "", request_id: String = "") -> Dictionary:
+	if not _loaded:
+		_load_defs()
+	count = maxi(1, count)
+	var q := quote(species_id, count, parcel_id)
+	if not bool(q.get("ok", false)):
+		return q
+	var cost := int(q.get("cost", 0))
+	var label := "买%s ×%d" % [String(AnimalManager.get_def(species_id).get("name", species_id)), count]
+	if not EconomyManager.spend(cost, label, request_id):
+		return {"ok": false, "reason": "no_money", "cost": cost}
+	stock[species_id] = maxi(0, stock_of(species_id) - count)
+	var o := {
+		"id": "lot_%d" % next_order_id,
+		"species": species_id,
+		"count": count,
+		"unit_price": int(q.get("unit_price", 0)),
+		"cost": cost,
+		"parcel_id": String(q.get("parcel_id", "parcel_home")),
+		"supplier": String(q.get("supplier", "")),
+		"ordered_at": TimeManager.get_world_minutes_total(),
+		"arrive_at": int(q.get("arrive_at", 0)),
+		"status": STATE_IN_TRANSIT,
+		"reason": "",
+	}
+	next_order_id += 1
+	orders.append(o)
+	orders_changed.emit()
+	GameManager.notify("%s 已下单：%s ×%d，%d 分钟后送到" % [
+		String(o.get("supplier", "牲畜商行")), String(AnimalManager.get_def(species_id).get("name", species_id)),
+		count, delivery_minutes_of(species_id)])
+	return {"ok": true, "order": o.duplicate(true)}
+
+
+func cancel(order_id: String, request_id: String = "") -> Dictionary:
+	var o := _find_order(order_id)
+	if o.is_empty():
+		return {"ok": false, "reason": "unknown_order"}
+	if String(o.get("status", "")) != STATE_IN_TRANSIT:
+		return {"ok": false, "reason": "not_in_transit"}
+	var refund := int(floor(float(o.get("cost", 0)) * cancel_refund_ratio))
+	o["status"] = STATE_CANCELLED
+	o["reason"] = "玩家取消"
+	o["refund"] = refund
+	var sid := String(o.get("species", ""))
+	stock[sid] = stock_of(sid) + int(o.get("count", 0))
+	if refund > 0:
+		EconomyManager.earn(refund, "取消运输退款", request_id)
+	orders_changed.emit()
+	GameManager.notify("订单已取消，退回 %d 金（扣运费）" % refund)
+	return {"ok": true, "refund": refund, "order": o.duplicate(true)}
+
+
+func _find_order(order_id: String) -> Dictionary:
+	for raw in orders:
+		var o: Dictionary = raw
+		if String(o.get("id", "")) == order_id:
+			return o
+	return {}
+
+
+func in_transit_orders() -> Array:
+	var out: Array = []
+	for raw in orders:
+		var o: Dictionary = raw
+		if String(o.get("status", "")) == STATE_IN_TRANSIT:
+			out.append(o.duplicate(true))
+	return out
+
+
+func minutes_left(order_id: String) -> int:
+	var o := _find_order(order_id)
+	if o.is_empty():
+		return 0
+	return maxi(0, int(o.get("arrive_at", 0)) - TimeManager.get_world_minutes_total())
+
+
+func _on_minute_advanced(total: int) -> void:
+	var due: Array = []
+	for raw in orders:
+		var o: Dictionary = raw
+		if String(o.get("status", "")) != STATE_IN_TRANSIT:
+			continue
+		if int(o.get("arrive_at", 0)) <= total:
+			due.append(o)
+	for o in due:
+		_deliver(o as Dictionary)
+
+
+func _deliver(o: Dictionary) -> void:
+	var sid := String(o.get("species", ""))
+	var parcel := String(o.get("parcel_id", "parcel_home"))
+	var want := int(o.get("count", 0))
+	var got := 0
+	var fail_reason := ""
+	for i in range(want):
+		var r: Dictionary = AnimalManager.receive(sid, parcel)
+		if not bool(r.get("ok", false)):
+			fail_reason = String(r.get("reason", ""))
+			break
+		got += 1
+	var name := String(AnimalManager.get_def(sid).get("name", sid))
+	if got >= want:
+		o["status"] = STATE_DELIVERED
+		o["reason"] = ""
+		order_delivered.emit(String(o.get("id", "")), sid, got, parcel)
+		GameManager.notify("%s 到了：%s ×%d" % [String(o.get("supplier", "牲畜商行")), name, got])
+	else:
+		var refund := int(o.get("unit_price", 0)) * (want - got)
+		o["refund"] = refund
+		o["status"] = STATE_PARTIAL if got > 0 else STATE_FAILED
+		o["reason"] = fail_reason
+		if refund > 0:
+			EconomyManager.earn(refund, "运输未送达退款")
+		order_failed.emit(String(o.get("id", "")), fail_reason)
+		var why_map := {
+			"housing_full": "畜舍满了",
+			"parcel_full": "地块载畜量不够",
+			"housing_missing": "畜舍不在了",
+			"land_not_owned": "地块不是你的了",
+		}
+		var why := String(why_map.get(fail_reason, fail_reason))
+		GameManager.notify("%s：送到 %d/%d 只，退回 %d 金（%s）" % [name, got, want, refund, why])
+	orders_changed.emit()
+
+
+func _on_day_started(_day_index: int) -> void:
+	for sid in species_order:
+		stock[sid] = int((suppliers.get(sid, {}) as Dictionary).get("daily_stock", 0))
+	orders_changed.emit()
+
+
+func serialize() -> Dictionary:
+	return {
+		"version": 1,
+		"next_id": next_order_id,
+		"stock": stock.duplicate(true),
+		"orders": orders.duplicate(true),
+	}
+
+
+func deserialize(d: Dictionary) -> void:
+	if d.is_empty():
+		reset_new_game()
+		return
+	next_order_id = maxi(1, int(d.get("next_id", 1)))
+	var raw_stock: Variant = d.get("stock", {})
+	stock = (raw_stock as Dictionary).duplicate(true) if raw_stock is Dictionary else {}
+	for sid in species_order:
+		if not stock.has(sid):
+			stock[sid] = int((suppliers.get(sid, {}) as Dictionary).get("daily_stock", 0))
+	orders.clear()
+	for raw in d.get("orders", []):
+		var o: Dictionary = raw
+		orders.append(o.duplicate(true))

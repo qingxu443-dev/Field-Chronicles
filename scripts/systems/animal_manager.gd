@@ -684,7 +684,7 @@ func occupied_cp(parcel_id: String) -> int:
 
 
 ## 买动物前的统一校验。UI 只能展示这个结果，最终 buy() 会再次执行同一套规则。
-func _validate_buy(species_id: String, parcel_id: String = "") -> Dictionary:
+func _validate_buy(species_id: String, parcel_id: String = "", require_funds: bool = true) -> Dictionary:
 	var sp := get_def(species_id)
 	if sp.is_empty():
 		return {"ok": false, "reason": "unknown_species"}
@@ -703,7 +703,7 @@ func _validate_buy(species_id: String, parcel_id: String = "") -> Dictionary:
 			"need": int(h.get("parcel_used", 0)) + weight, "capacity": parcel_cap}
 	if animals.size() >= max_animals:
 		return {"ok": false, "reason": "pen_full", "housing": h, "parcel_id": target}
-	if not EconomyManager.can_afford(int(sp.get("buy_price", 0))):
+	if require_funds and not EconomyManager.can_afford(int(sp.get("buy_price", 0))):
 		return {"ok": false, "reason": "no_money", "housing": h, "parcel_id": target}
 	return {"ok": true, "housing": h, "def": sp, "parcel_id": target}
 
@@ -723,6 +723,15 @@ func buy(species_id: String, request_id: String = "", parcel_id: String = "") ->
 	if not EconomyManager.spend(price, "买%s" % String(sp.get("name", species_id)), request_id):
 		return _request_store(key, request_id,
 			{"ok": false, "reason": "no_money"})
+	var animal := _spawn_animal(species_id, target, sp)
+	return _request_store(key, request_id,
+		{"ok": true, "animal": animal.duplicate(true)})
+
+
+## 落地一只动物（不涉及钱）。买入与 P4 运输到货共用，容量规则只有一份。
+func _spawn_animal(species_id: String, target: String, sp: Dictionary = {}) -> Dictionary:
+	if sp.is_empty():
+		sp = get_def(species_id)
 	var animal := {
 		"id": "animal_%d" % next_id,
 		"species": species_id,
@@ -742,6 +751,22 @@ func buy(species_id: String, request_id: String = "", parcel_id: String = "") ->
 	animals.append(animal)
 	_ensure_animal_group(animal)
 	animals_changed.emit()
+	return animal
+
+
+## P4 运输到货：钱已在市场付过，这里只做容量校验后落地。
+## 规则与 buy() 共用 _validate_buy(require_funds = false)，所以畜舍拆了 / 满了会如实拒绝。
+func receive(species_id: String, parcel_id: String, request_id: String = "") -> Dictionary:
+	var key := "receive:%s:%s" % [species_id, parcel_id]
+	var cached := _request_lookup(key, request_id)
+	if bool(cached.get("hit", false)):
+		return (cached.get("result", {}) as Dictionary).duplicate(true)
+	var gate := _validate_buy(species_id, parcel_id, false)
+	if not bool(gate.get("ok", false)):
+		return _request_store(key, request_id, gate)
+	var target := String(gate.get("parcel_id", "parcel_home"))
+	var sp: Dictionary = gate.get("def", {})
+	var animal := _spawn_animal(species_id, target, sp)
 	return _request_store(key, request_id,
 		{"ok": true, "animal": animal.duplicate(true)})
 
