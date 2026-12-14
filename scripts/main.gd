@@ -73,6 +73,12 @@ func _ready() -> void:
 			for _i in range(2):
 				if not AnimalManager.animals.is_empty():
 					AnimalManager.sell(String(AnimalManager.animals[0].get("id", "")))
+		if _has_arg("--animals-care"):
+			for a in AnimalManager.animals:
+				a["last_water_day"] = TimeManager.day_index - 1
+				a["water"] = 70
+				a["cleanliness"] = 55
+				a["manure_pending"] = 2
 		if _has_arg("--sheep-fed"):
 			for a in AnimalManager.animals:
 				AnimalManager.feed(String((a as Dictionary).get("id", "")))

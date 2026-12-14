@@ -114,6 +114,9 @@ func _test_sheep_cycle() -> void:
 	TimeManager.day_index = 2
 	for raw in AnimalManager.animals:
 		(raw as Dictionary)["last_fed_day"] = 2
+		(raw as Dictionary)["last_water_day"] = 2
+		(raw as Dictionary)["water"] = 100
+		(raw as Dictionary)["cleanliness"] = 80
 	TimeManager.day_index = 3
 	TimeManager.day_started.emit(3)
 	var pending := int(a.get("pending", 0))

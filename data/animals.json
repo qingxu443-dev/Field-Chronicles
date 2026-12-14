@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "note": "P0-P2：鸡/牛/羊/猪；容量权威在 housing_capacity；breeding 为配种/妊娠/产仔参数。",
+  "note": "P0-P3a：鸡/牛/羊/猪；breeding 管配种/妊娠；water/cleanliness/manure 管饮水、清洁与厩肥。",
   "max_animals": 64,
   "feed_price": 10,
   "happiness_start": 72,
@@ -139,5 +139,14 @@
         "cooldown_days": 6
       }
     }
-  ]
+  ],
+  "water_price": 2,
+  "cleanliness_start": 80,
+  "cleanliness_produce_floor": 30,
+  "cleanliness_loss_per_day": 4,
+  "thirst_loss_per_day": 12,
+  "thirst_happiness_loss": 4,
+  "manure_per_day": 1,
+  "manure_cap": 10,
+  "compost_manure_cost": 3
 }

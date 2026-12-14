@@ -19,6 +19,15 @@ var happiness_start := 72
 var feed_bonus := 6
 var missed_loss := 8
 var produce_floor := 30
+var water_price := 2
+var cleanliness_start := 80
+var cleanliness_produce_floor := 30
+var cleanliness_loss := 4
+var thirst_loss := 12
+var thirst_happiness_loss := 4
+var manure_per_day := 1
+var manure_cap := 10
+var compost_manure_cost := 3
 
 ## P0-A：单机写操作请求去重。真正的跨读档事务记录在 P0-B/P2 接入。
 const REQUEST_CACHE_CAP := 64
@@ -44,6 +53,15 @@ func _load_defs() -> void:
 	feed_bonus = int(d.get("happiness_feed_bonus", 6))
 	missed_loss = int(d.get("happiness_missed_day_loss", 8))
 	produce_floor = int(d.get("happiness_produce_floor", 30))
+	water_price = maxi(int(d.get("water_price", 2)), 0)
+	cleanliness_start = clampi(int(d.get("cleanliness_start", 80)), 0, 100)
+	cleanliness_produce_floor = clampi(int(d.get("cleanliness_produce_floor", 30)), 0, 100)
+	cleanliness_loss = maxi(int(d.get("cleanliness_loss_per_day", 4)), 0)
+	thirst_loss = maxi(int(d.get("thirst_loss_per_day", 12)), 0)
+	thirst_happiness_loss = maxi(int(d.get("thirst_happiness_loss", 4)), 0)
+	manure_per_day = maxi(int(d.get("manure_per_day", 1)), 0)
+	manure_cap = maxi(int(d.get("manure_cap", 10)), 0)
+	compost_manure_cost = maxi(int(d.get("compost_manure_cost", 3)), 1)
 	order.clear()
 	defs.clear()
 	for s in d.get("species", []):
@@ -184,12 +202,21 @@ func group_status(group_id: String) -> Dictionary:
 	var pending := 0
 	var happy := 0
 	var adults := 0
+	var water := 0
+	var clean := 0
+	var manure := 0
+	var watered := 0
 	for raw_id in ids:
 		var a := _find(String(raw_id))
 		if a.is_empty():
 			continue
 		pending += int(a.get("pending", 0))
 		happy += int(a.get("happiness", 0))
+		water += int(a.get("water", 100))
+		clean += int(a.get("cleanliness", cleanliness_start))
+		manure += int(a.get("manure_pending", 0))
+		if int(a.get("last_water_day", -999)) == TimeManager.day_index:
+			watered += 1
 		if bool(a.get("adult", true)):
 			adults += 1
 	var h := housing_status(String(g.get("species", "")), String(g.get("parcel_id", "")))
@@ -205,6 +232,10 @@ func group_status(group_id: String) -> Dictionary:
 		"count": ids.size(),
 		"adult_count": adults,
 		"happiness": int(round(float(happy) / float(maxi(ids.size(), 1)))),
+		"water": int(round(float(water) / float(maxi(ids.size(), 1)))),
+		"cleanliness": int(round(float(clean) / float(maxi(ids.size(), 1)))),
+		"manure": manure,
+		"watered_today": watered,
 		"pending": pending,
 		"capacity": int(h.get("capacity", 0)),
 		"pen_count": int(h.get("count", 0)),
@@ -289,6 +320,78 @@ func collect_group(group_id: String) -> Dictionary:
 			reason = String(r.get("reason", ""))
 	return {"ok": total > 0, "amount": total, "item": item,
 		"reason": reason if total == 0 and reason != "" else "nothing_to_collect"}
+
+
+func drink_group(group_id: String) -> Dictionary:
+	_sync_groups()
+	var g := animal_group(group_id)
+	if g.is_empty():
+		return {"ok": false, "reason": "unknown_group"}
+	var thirsty: Array = []
+	for raw_id in (g.get("animal_ids", []) as Array):
+		var a := _find(String(raw_id))
+		if not a.is_empty() and int(a.get("last_water_day", -999)) != TimeManager.day_index:
+			thirsty.append(String(raw_id))
+	if thirsty.is_empty():
+		return {"ok": false, "reason": "already_watered"}
+	var cost := water_price * thirsty.size()
+	if cost > 0 and not EconomyManager.can_afford(cost):
+		return {"ok": false, "reason": "no_money", "cost": cost}
+	if cost > 0 and not EconomyManager.spend(cost, "给畜群饮水"):
+		return {"ok": false, "reason": "no_money", "cost": cost}
+	for raw_id in thirsty:
+		var a := _find(String(raw_id))
+		if not a.is_empty():
+			a["last_water_day"] = TimeManager.day_index
+			a["water"] = 100
+			a["happiness"] = mini(100, int(a.get("happiness", happiness_start)) + 2)
+	animals_changed.emit()
+	return {"ok": true, "watered": thirsty.size(), "cost": cost}
+
+
+func clean_group(group_id: String) -> Dictionary:
+	_sync_groups()
+	var g := animal_group(group_id)
+	if g.is_empty():
+		return {"ok": false, "reason": "unknown_group"}
+	var total := 0
+	for raw_id in (g.get("animal_ids", []) as Array):
+		var a := _find(String(raw_id))
+		if not a.is_empty():
+			total += int(a.get("manure_pending", 0))
+	if total > 0 and not InventoryManager.can_add_to("warehouse", "manure", total):
+		return {"ok": false, "reason": "warehouse_full", "need": total}
+	var added := InventoryManager.add_to_warehouse("manure", total) if total > 0 else 0
+	if total > 0 and added < total:
+		return {"ok": false, "reason": "warehouse_full", "need": total}
+	for raw_id in (g.get("animal_ids", []) as Array):
+		var a := _find(String(raw_id))
+		if not a.is_empty():
+			a["manure_pending"] = 0
+			a["cleanliness"] = 100
+	animals_changed.emit()
+	return {"ok": true, "manure": added}
+
+
+func make_compost(batches: int = 1) -> Dictionary:
+	var n := maxi(batches, 1)
+	var need := compost_manure_cost * n
+	var have := InventoryManager.count_in("warehouse", "manure")
+	if have < need:
+		return {"ok": false, "reason": "manure_short", "need": need, "have": have}
+	if not InventoryManager.can_add_to("warehouse", "compost", n):
+		return {"ok": false, "reason": "warehouse_full", "need": n}
+	var removed := InventoryManager.remove_from_warehouse("manure", need)
+	if removed < need:
+		if removed > 0:
+			InventoryManager.add_to_warehouse("manure", removed)
+		return {"ok": false, "reason": "manure_short", "need": need, "have": removed}
+	var added := InventoryManager.add_to_warehouse("compost", n)
+	if added < n:
+		if removed > 0:
+			InventoryManager.add_to_warehouse("manure", removed)
+		return {"ok": false, "reason": "warehouse_full", "need": n}
+	return {"ok": true, "compost": added, "used": removed}
 
 
 func split_group(group_id: String, keep_count: int) -> Dictionary:
@@ -483,6 +586,10 @@ func _resolve_births(day_index: int) -> void:
 				"name": "%s %d" % [_species_name(species), count_of(species) + 1],
 				"happiness": happiness_start,
 				"last_fed_day": day_index,
+				"last_water_day": day_index,
+				"water": 100,
+				"cleanliness": cleanliness_start,
+				"manure_pending": 0,
 				"pending": 0,
 				"born_day": day_index,
 				"parcel_id": String(g.get("parcel_id", "")),
@@ -621,6 +728,10 @@ func buy(species_id: String, request_id: String = "", parcel_id: String = "") ->
 		"name": "%s %d" % [String(sp.get("name", species_id)), count_of(species_id) + 1],
 		"happiness": happiness_start,
 		"last_fed_day": TimeManager.day_index,
+		"last_water_day": TimeManager.day_index,
+		"water": 100,
+		"cleanliness": cleanliness_start,
+		"manure_pending": 0,
 		"pending": 0,
 		"born_day": TimeManager.day_index,
 		"parcel_id": target,
@@ -741,13 +852,19 @@ func status_text(animal_id: String) -> String:
 		return "-"
 	if int(a.get("pending", 0)) > 0:
 		return "待收取 %d" % int(a.get("pending", 0))
-	if int(a.get("last_fed_day", -1)) == TimeManager.day_index:
-		return "今天已喂"
-	if int(a.get("last_fed_day", -1)) == TimeManager.day_index - 1:
-		return "今天待喂"
+	var fed := int(a.get("last_fed_day", -1)) == TimeManager.day_index
+	var watered := int(a.get("last_water_day", -1)) == TimeManager.day_index
+	if fed and watered:
+		return "今天已喂已饮"
+	if fed:
+		return "已喂，待饮水"
+	if watered:
+		return "待喂"
 	if int(a.get("happiness", 0)) < produce_floor:
 		return "饥饿，停产"
-	return "饿了一天"
+	if int(a.get("water", 100)) < 40:
+		return "口渴，停产"
+	return "待喂待饮"
 
 
 func _request_lookup(key: String, request_id: String) -> Dictionary:
@@ -789,6 +906,15 @@ func _on_day_started(day_index: int) -> void:
 		if not bool(a.get("adult", true)) \
 				and day_index - int(a.get("born_day", day_index)) >= maxi(int(br.get("mature_days", 1)), 1):
 			a["adult"] = true
+		var last_water := int(a.get("last_water_day", day_index))
+		var missed_water := maxi(day_index - last_water - 1, 0)
+		if missed_water > 0:
+			a["water"] = maxi(0, int(a.get("water", 100)) - mini(missed_water, 4) * thirst_loss)
+			a["happiness"] = maxi(0, int(a.get("happiness", happiness_start)) - mini(missed_water, 4) * thirst_happiness_loss)
+		a["cleanliness"] = maxi(0, int(a.get("cleanliness", cleanliness_start)) - cleanliness_loss)
+		if bool(a.get("adult", true)):
+			a["manure_pending"] = mini(manure_cap,
+				int(a.get("manure_pending", 0)) + manure_per_day)
 		var last_fed := int(a.get("last_fed_day", -999))
 		var missed := maxi(day_index - last_fed - 1, 0)
 		if missed > 0:
@@ -802,7 +928,9 @@ func _on_day_started(day_index: int) -> void:
 			var last_prod := int(a.get("last_produce_day", int(a.get("born_day", 0)) - cycle))
 			if day_index - last_prod < cycle:
 				continue
-		if last_fed == day_index - 1 and happy >= produce_floor:
+		if last_fed == day_index - 1 and last_water >= day_index - 1 \
+				and int(a.get("cleanliness", cleanliness_start)) >= cleanliness_produce_floor \
+				and happy >= produce_floor:
 			var range_in: Array = sp.get("produce_amount", [1, 1])
 			var lo := int(range_in[0])
 			var hi := int(range_in[1])
@@ -841,6 +969,10 @@ func deserialize(d: Dictionary) -> void:
 		a["happiness"] = clampi(int(a.get("happiness", happiness_start)), 0, 100)
 		a["pending"] = maxi(int(a.get("pending", 0)), 0)
 		a["adult"] = bool(a.get("adult", true))
+		a["last_water_day"] = int(a.get("last_water_day", TimeManager.day_index))
+		a["water"] = clampi(int(a.get("water", 100)), 0, 100)
+		a["cleanliness"] = clampi(int(a.get("cleanliness", cleanliness_start)), 0, 100)
+		a["manure_pending"] = clampi(int(a.get("manure_pending", 0)), 0, manure_cap)
 		animals.append(a)
 	var gs: Array = d.get("groups", [])
 	for e in gs:

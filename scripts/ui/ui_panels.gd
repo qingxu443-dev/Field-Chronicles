@@ -1302,7 +1302,7 @@ func _build_explore() -> void:
 
 func _build_animals() -> void:
 	title.text = "畜栏 · %d/%d 只" % [AnimalManager.animals.size(), AnimalManager.max_animals]
-	body.add_child(_hint("每天喂一次，次日收取蛋/奶，羊每三天剪毛。饿一天掉精神，精神低于 30 会停产。购买与饲料都从家庭资金直接结算。"))
+	body.add_child(_hint("每天喂一次、饮一次水，次日收取蛋/奶，羊每三天剪毛。缺水、太脏或饿一天都会掉精神；精神低于 30 停产。购买、饲料与饮水都从家庭资金直接结算。"))
 	var housed := AnimalManager.housing_status("chicken")
 	var barn := AnimalManager.housing_status("cow")
 	var sheep := AnimalManager.housing_status("sheep")
@@ -1351,11 +1351,13 @@ func _build_animals() -> void:
 		var gname := _label("%s · %d 只" % [String(g.get("name", "畜群")), int(g.get("count", 0))], 15)
 		gname.custom_minimum_size = Vector2(150, 0)
 		grow.add_child(gname)
-		var ginfo := _label("精神 %d · 待收 %d · %s%s" % [
-			int(g.get("happiness", 0)), int(g.get("pending", 0)),
+		var ginfo := _label("精神 %d · 水 %d · 清洁 %d · 厩肥 %d · 待收 %d · %s%s" % [
+			int(g.get("happiness", 0)), int(g.get("water", 100)), int(g.get("cleanliness", 0)),
+			int(g.get("manure", 0)), int(g.get("pending", 0)),
 			_group_parcel_name(String(g.get("parcel_id", ""))),
 			" · 孕期 %d 天" % int(g.get("due_in", 0)) if bool(g.get("pregnant", false)) else ""], 14)
 		ginfo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		ginfo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		ginfo.add_theme_color_override("font_color", Color("#6e6252"))
 		grow.add_child(ginfo)
 		var feed_all := _btn("全喂")
@@ -1386,6 +1388,31 @@ func _build_animals() -> void:
 		purpose.pressed.connect(func(): _on_cycle_group_purpose(gid))
 		grow.add_child(purpose)
 		v.add_child(grow)
+		var care := HBoxContainer.new()
+		care.add_theme_constant_override("separation", 6)
+		var watered := int(g.get("watered_today", 0))
+		var unwatered := maxi(int(g.get("count", 0)) - watered, 0)
+		var drink := _btn("饮水 %d 金" % (unwatered * AnimalManager.water_price))
+		drink.disabled = unwatered <= 0
+		if unwatered <= 0:
+			drink.text = "今日已饮水"
+		drink.tooltip_text = "每只 %d 金；水质恢复 100" % AnimalManager.water_price
+		drink.pressed.connect(func(): _on_drink_group(gid))
+		care.add_child(drink)
+		var clean := _btn("清粪 %d" % int(g.get("manure", 0)))
+		clean.tooltip_text = "把厩肥收进仓库，并把清洁度恢复到 100"
+		clean.pressed.connect(func(): _on_clean_group(gid))
+		care.add_child(clean)
+		var compost := _btn("沤肥 3→1")
+		compost.disabled = InventoryManager.count_in("warehouse", "manure") < AnimalManager.compost_manure_cost
+		compost.tooltip_text = "消耗 3 份厩肥，沤 1 袋堆肥（仓库现有 %d 份厩肥）" % InventoryManager.count_in("warehouse", "manure")
+		compost.pressed.connect(func(): _on_make_compost)
+		care.add_child(compost)
+		var care_hint := _label("饮水恢复水值；清粪把厩肥收进仓库；3 份厩肥沤 1 袋堆肥。", 13)
+		care_hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		care_hint.add_theme_color_override("font_color", Color("#8a7c66"))
+		care.add_child(care_hint)
+		v.add_child(care)
 		if bool(g.get("pregnant", false)):
 			v.add_child(_hint("　配种成功，%d 天后产仔；孕期可正常喂食，不参与分群/合并。" % int(g.get("due_in", 0))))
 	v.add_child(_section("逐只查看 / 操作"))
@@ -1416,7 +1443,7 @@ func _build_animals() -> void:
 		row.add_child(sell_btn)
 		v.add_child(row)
 		v.add_child(_hint("　%s" % String(sp.get("bio", ""))))
-	v.add_child(_hint("提示：动物会在每天清晨结算产出；前一天喂过才会产。"))
+	v.add_child(_hint("提示：动物在每天清晨结算产出；前一天喂过、饮过，且清洁不低于 30 才会产。"))
 
 
 func _on_buy_animal(sid: String) -> void:
@@ -1448,6 +1475,34 @@ func _on_feed_group(gid: String) -> void:
 		GameManager.notify("喂了 %d 只，%d 只没喂上" % [int(r.get("fed", 0)), int(r.get("failed", 0))])
 	else:
 		GameManager.notify("喂不了：%s" % _animal_reason(String(r.get("reason", ""))))
+	_rebuild()
+
+
+func _on_drink_group(gid: String) -> void:
+	var r := AnimalManager.drink_group(gid)
+	if bool(r.get("ok", false)):
+		GameManager.notify("饮了 %d 只，花 %d 金" % [int(r.get("watered", 0)), int(r.get("cost", 0))])
+	else:
+		GameManager.notify("饮不了：%s" % _animal_reason(String(r.get("reason", ""))))
+	_rebuild()
+
+
+func _on_clean_group(gid: String) -> void:
+	var r := AnimalManager.clean_group(gid)
+	if bool(r.get("ok", false)):
+		var n := int(r.get("manure", 0))
+		GameManager.notify("清出 %d 份厩肥，已放进仓库" % n if n > 0 else "畜舍打扫干净")
+	else:
+		GameManager.notify("清不了：%s" % _animal_reason(String(r.get("reason", ""))))
+	_rebuild()
+
+
+func _on_make_compost() -> void:
+	var r := AnimalManager.make_compost(1)
+	if bool(r.get("ok", false)):
+		GameManager.notify("沤好 1 袋堆肥")
+	else:
+		GameManager.notify("沤不了：%s" % _animal_reason(String(r.get("reason", ""))))
 	_rebuild()
 
 
@@ -1554,6 +1609,9 @@ func _animal_reason(code: String) -> String:
 		"land_not_owned": return "这块地还不是你的，先去土地面板买下"
 		"housing_missing": return "还没建对应畜舍；鸡舍/牛棚去扩建面板，羊舍要先买东岸 A 再建"
 		"housing_full": return "这间畜舍住满了，先卖一只或再盖一间"
+		"already_watered": return "今天已经饮过水了"
+		"manure_short": return "仓库里的厩肥不够，先清一次粪"
+		"warehouse_full": return "仓库放不下了"
 		"feed_short": return "饲料不够"
 		"already_fed": return "今天已经喂过了"
 		"nothing_to_collect": return "现在没有可收的"
@@ -1576,6 +1634,9 @@ func _animal_reason(code: String) -> String:
 		"cooldown": return "刚产过仔，还在恢复期"
 		"breeding_feed_short": return "配种饲料不足"
 		"housing_full": return "这间畜舍住满了，先卖一只或再盖一间"
+		"already_watered": return "今天已经饮过水了"
+		"manure_short": return "仓库里的厩肥不够，先清一次粪"
+		"warehouse_full": return "仓库放不下了"
 		_: return code
 
 
