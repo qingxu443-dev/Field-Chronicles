@@ -482,10 +482,15 @@ func _tool_seed(cell: Vector2i) -> void:
 	var miss := SoilManager.missing_nutrient(planted, def)
 	if miss != "":
 		extra = " · 土壤缺%s，这一茬会变慢" % SoilManager.nutrient_name(miss)
+	# P4h：缺素之外再报一句酸碱/有机质——玩家看不出土"为什么"缺素
+	var advice := SoilManager.soil_advice(planted)
+	if advice != "":
+		extra += " · " + advice
 	GameManager.notify("播下了%s%s" % [def.get("name", crop_id), extra])
 
 
-## 施肥：只对已开垦的地生效，一袋一种，按物品 def 的 nutrient 字典补 N/P/K
+## 施肥/改土：只对已开垦的地生效
+## 肥料补 N/P/K，石灰/硫磺/草木灰/堆肥另带 ph_delta 与 om_delta，统一走 apply_amendment
 func _tool_fertilize(cell: Vector2i) -> void:
 	var c := SoilManager.get_cell(cell)
 	if c == null or not c.tilled:
@@ -495,7 +500,9 @@ func _tool_fertilize(cell: Vector2i) -> void:
 		return
 	var def := InventoryManager.get_def(selected_fertilizer)
 	var nut: Dictionary = def.get("nutrient", {})
-	if nut.is_empty():
+	var ph_d := float(def.get("ph_delta", 0.0))
+	var om_d := float(def.get("om_delta", 0.0))
+	if nut.is_empty() and is_zero_approx(ph_d) and is_zero_approx(om_d):
 		GameManager.notify("这袋东西不能当肥料用")
 		return
 	if not InventoryManager.has_item(selected_fertilizer, 1):
@@ -503,13 +510,20 @@ func _tool_fertilize(cell: Vector2i) -> void:
 		selected_fertilizer = ""
 		GameManager.hud.call("refresh_toolbar")
 		return
-	var res := SoilManager.add_nutrients(cell, float(nut.get("n", 0.0)), float(nut.get("p", 0.0)), float(nut.get("k", 0.0)))
+	var res := SoilManager.apply_amendment(cell, def)
 	if not bool(res.get("ok", false)):
 		GameManager.notify("这块地现在施不了肥")
 		return
 	InventoryManager.remove_item(selected_fertilizer, 1)
-	GameManager.notify("施了%s：氮 %.0f / 磷 %.0f / 钾 %.0f" % [
-		def.get("name", selected_fertilizer), float(res.get("n", 0.0)), float(res.get("p", 0.0)), float(res.get("k", 0.0))])
+	var line := "%s：氮 %.0f / 磷 %.0f / 钾 %.0f" % [
+		def.get("name", selected_fertilizer), float(res.get("n", 0.0)), float(res.get("p", 0.0)), float(res.get("k", 0.0))]
+	var extra := SoilManager.amendment_feedback(res)
+	if extra != "":
+		line += " · " + extra
+	GameManager.notify(line)
+	# 改土之前一直不知道该看什么，这里顺手把 pH 与有机质读数报一次，玩家才敢继续撒
+	var ph_now := SoilManager.ph_label(c)
+	GameManager.notify("这块地现在 %s（pH %.2f），有机质 %s" % [ph_now, c.ph, SoilManager.om_label(c)])
 	if InventoryManager.get_count(selected_fertilizer) <= 0:
 		selected_fertilizer = ""
 	GameManager.hud.call("refresh_toolbar")

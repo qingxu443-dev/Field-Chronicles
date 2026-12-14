@@ -769,6 +769,61 @@
       "sellable": true,
       "tradeable": true,
       "enabled": true
+    },
+    "compost": {
+      "name": "堆肥",
+      "category": "crafted",
+      "source": "items.json",
+      "base_buy": 40,
+      "base_sell": 16,
+      "buyable": true,
+      "sellable": true,
+      "tradeable": true,
+      "enabled": true
+    },
+    "manure": {
+      "name": "厩肥",
+      "category": "crafted",
+      "source": "items.json",
+      "base_buy": 12,
+      "base_sell": 5,
+      "buyable": false,
+      "sellable": true,
+      "tradeable": true,
+      "enabled": true
+    },
+    "lime": {
+      "name": "石灰",
+      "category": "special",
+      "source": "items.json",
+      "base_buy": 18,
+      "base_sell": 7,
+      "buyable": true,
+      "sellable": true,
+      "tradeable": true,
+      "enabled": true
+    },
+    "sulfur": {
+      "name": "硫磺粉",
+      "category": "special",
+      "source": "items.json",
+      "base_buy": 24,
+      "base_sell": 9,
+      "buyable": true,
+      "sellable": true,
+      "tradeable": true,
+      "enabled": true
+    },
+    "wood_ash": {
+      "name": "草木灰",
+      "category": "special",
+      "source": "items.json",
+      "base_buy": 14,
+      "base_sell": 6,
+      "buyable": true,
+      "sellable": true,
+      "tradeable": true,
+      "enabled": true
     }
   }
 }

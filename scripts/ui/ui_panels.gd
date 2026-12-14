@@ -41,6 +41,7 @@ var export_dialog: FileDialog
 var import_dialog: FileDialog
 var _daily_report_view: Control
 var _daily_report_button: Button = null
+var _soil_only_issue: bool = true  # 土壤台账：默认只列需要处理的地
 var _breed_a: String = ""          # 育种：杂交父本 A
 var _breed_b: String = ""          # 育种：杂交父本 B
 
@@ -283,6 +284,187 @@ func _build() -> void:
 		"dialogue": _build_dialogue()
 		"mill": _build_mill()
 		"wardrobe": _build_wardrobe()
+		"soil": _build_soil()
+
+
+# ---------------------------------------------------------------- 土壤台账（P4h）
+## 一屏看完 18×11 块地：pH、有机质、三要素与一句建议
+## 排序把"最该动手的地"顶上来：偏酸/偏碱 → 有机质太少 → 其余按坐标
+
+
+## 日记页按钮上的一行状态：只报最要紧的问题，别在按钮上塞三个数
+func _soil_health_summary() -> String:
+	var acid := 0
+	var alk := 0
+	var poor := 0
+	for raw in SoilManager.cells.values():
+		var c = raw
+		if c == null or not c.tilled:
+			continue
+		if c.ph < 5.8:
+			acid += 1
+		elif c.ph > 7.4:
+			alk += 1
+		if c.om < 20.0:
+			poor += 1
+	if acid == 0 and alk == 0 and poor == 0:
+		return "酸碱与有机质都还行"
+	var parts: Array = []
+	if acid > 0:
+		parts.append("%d 块偏酸" % acid)
+	if alk > 0:
+		parts.append("%d 块偏碱" % alk)
+	if poor > 0:
+		parts.append("%d 块缺有机质" % poor)
+	return "，".join(parts)
+
+
+func _build_soil() -> void:
+	var reports: Array = []
+	for raw in SoilManager.cells.values():
+		var c = raw
+		if c == null:
+			continue
+		reports.append(SoilManager.cell_report(c.cell))
+	var acid := 0
+	var alkaline := 0
+	var poor := 0
+	var tilled := 0
+	var issues: Array = []
+	for r in reports:
+		if not bool(r.get("tilled", false)):
+			continue
+		tilled += 1
+		var ph := float(r.get("ph", 6.5))
+		if ph < 5.8:
+			acid += 1
+		elif ph > 7.4:
+			alkaline += 1
+		if float(r.get("om", 30.0)) < 20.0:
+			poor += 1
+		if String(r.get("advice_short", "")) != "":
+			issues.append(r)
+	title.text = "土壤台账 · 已开垦 %d 块" % tilled
+	body.add_child(_hint("pH 管养分能不能吸收，有机质管保水与缓释。选中石灰/硫磺粉/草木灰/堆肥后对着田垄使用即可改土。"))
+	# 汇总条：把要处理的地先点出来
+	var summary := HBoxContainer.new()
+	summary.add_theme_constant_override("separation", 14)
+	body.add_child(summary)
+	for pair in [["偏酸 %d 块" % acid, "#b2503f"], ["偏碱 %d 块" % alkaline, "#3f6ea8"], ["有机质不足 %d 块" % poor, "#8a5a2b"]]:
+		var l := _label(String(pair[0]), 15)
+		l.add_theme_color_override("font_color", Color(String(pair[1])))
+		summary.add_child(l)
+	var spacer := Control.new()
+	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	summary.add_child(spacer)
+	# 默认只列"需要动手"的地：198 块全铺出来没法看，台账是用来找问题的
+	var only := _btn("只看要处理 · %d" % issues.size())
+	var all := _btn("全部 · %d" % tilled)
+	for b in [only, all]:
+		summary.add_child(b)
+	only.pressed.connect(func(): _soil_only_issue = true; _rebuild())
+	all.pressed.connect(func(): _soil_only_issue = false; _rebuild())
+	only.modulate = Color(1.0, 0.95, 0.78) if _soil_only_issue else Color(1, 1, 1)
+	all.modulate = Color(1.0, 0.95, 0.78) if not _soil_only_issue else Color(1, 1, 1)
+	var shop_btn := _btn("去商店")
+	shop_btn.pressed.connect(func(): open("shop"))
+	summary.add_child(shop_btn)
+	var v := _make_scroll()
+	reports.sort_custom(func(a, b):
+		return _soil_priority(b) < _soil_priority(a))
+	var shown := 0
+	for r in reports:
+		if not bool(r.get("tilled", false)):
+			continue
+		if _soil_only_issue and String(r.get("advice_short", "")) == "":
+			continue
+		v.add_child(_soil_row(r))
+		shown += 1
+		if shown >= 60:
+			v.add_child(_hint("……先处理这些。改完再回来看下一批。"))
+			break
+	if shown == 0:
+		v.add_child(_hint("整片田的酸碱和有机质都在合理区间，暂时不用管。"))
+	_sync_list_width(v)
+
+
+## 列表宽度跟随滚动区：ScrollContainer 不会主动把子节点拉满，等一帧量到真实宽度再补上
+func _sync_list_width(v: Control) -> void:
+	await get_tree().process_frame
+	if not is_instance_valid(v):
+		return
+	var parent := v.get_parent()
+	if parent is ScrollContainer:
+		v.custom_minimum_size.x = maxf((parent as ScrollContainer).size.x - 14.0, 0.0)
+
+
+## 排序权重：数值越大越靠前
+func _soil_priority(r: Dictionary) -> int:
+	var s := 0
+	var ph := float(r.get("ph", 6.5))
+	if ph < 5.0 or ph > 8.0:
+		s += 100
+	elif ph < 5.8 or ph > 7.4:
+		s += 60
+	if float(r.get("om", 30.0)) < 20.0:
+		s += 40
+	if String(r.get("crop_id", "")) != "":
+		s += 5
+	return s
+
+
+func _soil_row(r: Dictionary) -> Control:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	row.custom_minimum_size = Vector2(0, 30)
+	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var pos: Array = r.get("cell", [0, 0])
+	var where := _label("(%d,%d)" % [int(pos[0]), int(pos[1])], 14)
+	where.custom_minimum_size = Vector2(64, 0)
+	where.add_theme_color_override("font_color", Color("#7a6a55"))
+	row.add_child(where)
+	var soil_name := _label(String(r.get("soil_name", "")), 15)
+	soil_name.custom_minimum_size = Vector2(52, 0)
+	row.add_child(soil_name)
+	# pH：用颜色直接表达好坏，别让玩家去记数字
+	var ph := float(r.get("ph", 6.5))
+	var ph_color := "#5f8a3f"
+	if ph < 5.8:
+		ph_color = "#b2503f"
+	elif ph < 6.1 or ph > 7.2:
+		ph_color = "#a8863a"
+	elif ph > 7.4:
+		ph_color = "#3f6ea8"
+	var ph_lab := _label("pH %.2f %s" % [ph, String(r.get("ph_label", ""))], 15)
+	ph_lab.custom_minimum_size = Vector2(128, 0)
+	ph_lab.add_theme_color_override("font_color", Color(ph_color))
+	row.add_child(ph_lab)
+	var om := float(r.get("om", 30.0))
+	var om_lab := _label("有机质 %.0f %s" % [om, String(r.get("om_label", ""))], 15)
+	om_lab.custom_minimum_size = Vector2(140, 0)
+	om_lab.add_theme_color_override("font_color", Color("#b2503f") if om < 20.0 else Color("#5f6b3f"))
+	row.add_child(om_lab)
+	# 手机宽度塞不下七列：三要素收起，只留 pH / 有机质 / 可吸收 / 建议
+	# 用真实窗口宽度判断：项目 viewport 固定 1280，手机窗口会被整体缩放，逻辑宽度不会变小
+	var narrow := DisplayServer.window_get_size().x < 1100
+	if not narrow:
+		var npk := _label("N%.0f P%.0f K%.0f" % [float(r.get("n", 0.0)), float(r.get("p", 0.0)), float(r.get("k", 0.0))], 14)
+		npk.custom_minimum_size = Vector2(126, 0)
+		npk.add_theme_color_override("font_color", Color("#7a6a55"))
+		row.add_child(npk)
+	# 吸收效率：把 pH 的后果翻成"这块地的肥有几成吃得到"
+	var eff := (float(r.get("ph_n", 1.0)) + float(r.get("ph_p", 1.0)) + float(r.get("ph_k", 1.0))) / 3.0
+	var eff_lab := _label("可吸收 %d%%" % int(round(eff * 100.0)), 14)
+	eff_lab.custom_minimum_size = Vector2(92, 0)
+	eff_lab.add_theme_color_override("font_color", Color("#b2503f") if eff < 0.75 else Color("#5f8a3f"))
+	row.add_child(eff_lab)
+	var advice := _label(String(r.get("advice_short", r.get("advice", ""))), 14)
+	advice.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	advice.clip_text = true
+	advice.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	advice.add_theme_color_override("font_color", Color("#8a5a2b"))
+	row.add_child(advice)
+	return row
 
 
 # ---------------------------------------------------------------- 衣柜换装（D22）
@@ -1361,6 +1543,8 @@ func _build_journal() -> void:
 	body.add_child(breed_button)
 	var animal_button := _btn_wide("畜栏 · %d 只动物" % AnimalManager.animals.size(), func(): open("animals"))
 	body.add_child(animal_button)
+	var soil_button := _btn_wide("土壤台账 · %s" % _soil_health_summary(), func(): open("soil"))
+	body.add_child(soil_button)
 	var bar := HBoxContainer.new()
 	body.add_child(bar)
 	var filters := [["", "全部"], ["plant", "播种"], ["harvest", "收获"], ["season", "季节"],
@@ -4246,6 +4430,8 @@ func _on_deliver_quest(quest_id: String) -> void:
 func _make_scroll() -> VBoxContainer:
 	var sc := ScrollContainer.new()
 	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	# 横向也拉满：否则滚动区只按内容最小宽排布，右侧会留一条莫名其妙的空白
+	sc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	body.add_child(sc)
 	_enable_drag_scroll(sc)

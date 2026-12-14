@@ -164,6 +164,29 @@ func _ready() -> void:
 		player.position = WorldManager.cell_to_world(Vector2i(52, 11))
 	if _has_arg("--ui-workshop-craft"):
 		GameManager.hud.call("open_panel", "workshop_craft")
+	if _has_arg("--ui-soil"):
+		GameManager.hud.call("open_panel", "soil")
+	if _has_arg("--soil-demo"):
+		# P4h 验收：造出"有问题"的地，土壤台账才看得出排序与建议
+		SoilManager.build_farm(Rect2i(9, 10, 18, 11))
+		var n := 0
+		for c in SoilManager.cells.values():
+			c.tilled = n < 66
+			n += 1
+			if n % 7 == 0:
+				c.ph = 5.3
+			elif n % 7 == 3:
+				c.ph = 7.9
+			if n % 5 == 0:
+				c.om = 16.0
+			elif n % 5 == 2:
+				c.om = 62.0
+			n += 1
+		InventoryManager.add_to_warehouse("lime", 6)
+		InventoryManager.add_to_warehouse("sulfur", 4)
+		InventoryManager.add_to_warehouse("wood_ash", 5)
+		InventoryManager.add_to_warehouse("compost", 8)
+		GameManager.hud.call("open_panel", "soil")
 	if _has_arg("--ui-animals"):
 		GameManager.hud.call("open_panel", "animals")
 	if _has_arg("--ui-livestock"):
@@ -365,7 +388,7 @@ func _ready() -> void:
 		print("[ui-report] history=", DailyReportManager.get_history().size(), " status=", DailyReportManager.processing_status())
 		hud.call("open_panel", "daily_report")
 		_ui_report_ready = true
-	if _has_arg("--shot") and (_has_arg("--farm-animals") or _has_arg("--land-demo") or _has_arg("--ui-land") or _has_arg("--ui-facility") or _has_arg("--ui-livestock") or _has_arg("--ui-slaughter") or _has_arg("--slaughter-demo") or _has_arg("--tannery-demo") or _has_arg("--loom-demo") or _has_arg("--ui-loom") or _has_arg("--shear-demo") or _has_arg("--ui-animals") or _has_arg("--upgrade-demo") or _has_arg("--iron-demo") or _has_arg("--recommend-demo") or _has_arg("--ui-wardrobe") or _has_arg("--wardrobe-demo")):
+	if _has_arg("--shot") and (_has_arg("--farm-animals") or _has_arg("--land-demo") or _has_arg("--ui-land") or _has_arg("--ui-facility") or _has_arg("--ui-livestock") or _has_arg("--ui-slaughter") or _has_arg("--slaughter-demo") or _has_arg("--tannery-demo") or _has_arg("--loom-demo") or _has_arg("--ui-loom") or _has_arg("--shear-demo") or _has_arg("--ui-animals") or _has_arg("--ui-soil") or _has_arg("--soil-demo") or _has_arg("--upgrade-demo") or _has_arg("--iron-demo") or _has_arg("--recommend-demo") or _has_arg("--ui-wardrobe") or _has_arg("--wardrobe-demo")):
 		_capture_and_quit()
 
 

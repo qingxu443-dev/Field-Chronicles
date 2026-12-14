@@ -136,12 +136,17 @@ func _test_consume() -> void:
 	var c := _cell(0)
 	c.tilled = true
 	SoilManager.set_nutrients(c.cell, 50, 50, 50)
+	# P4h：实际扣减 = 定义吸收量 × 有机质保持系数（OM 越低越抱不住养分）
+	var hold := SoilManager.om_hold_multiplier(c)
 	SoilManager.consume_growth(c, def, 0.5)
 	_check("半季扣除一半吸收量",
-		is_equal_approx(c.n, 50.0 - 9.0) and is_equal_approx(c.p, 50.0 - 4.0) and is_equal_approx(c.k, 50.0 - 5.0),
-		"n=%.2f p=%.2f k=%.2f" % [c.n, c.p, c.k])
+		is_equal_approx(c.n, 50.0 - 9.0 * hold) and is_equal_approx(c.p, 50.0 - 4.0 * hold)
+		and is_equal_approx(c.k, 50.0 - 5.0 * hold),
+		"n=%.2f p=%.2f k=%.2f hold=%.4f" % [c.n, c.p, c.k, hold])
 	SoilManager.consume_growth(c, def, 0.5)
-	_check("整季扣完恰好等于定义吸收量", is_equal_approx(c.n, 50.0 - 18.0))
+	# 半季之间 OM 自己也会掉一点点，hold 随之微变，所以这里用 0.05 的容差而不是精确相等
+	_check("整季扣完恰好等于定义吸收量", absf(c.n - (50.0 - 18.0 * hold)) < 0.05,
+		"n=%.3f 期望≈%.3f" % [c.n, 50.0 - 18.0 * hold])
 
 
 func _test_grow_pass_consumes() -> void:
@@ -267,9 +272,10 @@ func _test_soybean() -> void:
 	c.tilled = true
 	SoilManager.set_nutrients(c.cell, 50, 50, 50)
 	SoilManager.consume_growth(c, d, 1.0)
-	_check("大豆整季净增氮（固氮 7 > 吸收 4）", is_equal_approx(c.n, 53.0), "n=%.2f" % c.n)
-	_check("大豆整季仍消耗磷钾", is_equal_approx(c.p, 41.0) and is_equal_approx(c.k, 38.0),
-		"p=%.2f k=%.2f" % [c.p, c.k])
+	# P4h 起消耗要乘有机质保持系数（砂土 OM 低，养分更容易淋失），所以不再是精确 53/41/38，
+	# 但"固氮 > 吸收"这个产品语义必须成立：氮净增，磷钾净减。
+	_check("大豆整季净增氮（固氮 7 > 吸收 4）", c.n > 50.0, "n=%.2f" % c.n)
+	_check("大豆整季仍消耗磷钾", c.p < 50.0 and c.k < 50.0, "p=%.2f k=%.2f" % [c.p, c.k])
 
 
 func _test_legume_rotation() -> void:

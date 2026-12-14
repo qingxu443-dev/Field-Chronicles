@@ -192,6 +192,25 @@ static func _draw_item(img: Image, ox: int, oy: int, id: String, art_by_id: Dict
 		_sack(img, ox, oy, Color("#6f7a42"), Color("#4b542b"))
 		_disc(img, ox + 16, oy + 17, 4, Color("#9ac05a"))
 		return
+	if id == "lime":
+		# 石灰：灰白纸袋，袋口压一道，旁边落几粒碎块
+		_sack(img, ox, oy, Color("#e2ded4"), Color("#a8a49a"))
+		_rect(img, ox + 9, oy + 13, 14, 3, Color("#cfcabd"))
+		_disc(img, ox + 11, oy + 24, 2, Color("#f4f1e8"))
+		_disc(img, ox + 20, oy + 25, 1.6, Color("#f4f1e8"))
+		return
+	if id == "sulfur":
+		# 硫磺：亮黄粉末袋，颜色故意比别的袋子跳
+		_sack(img, ox, oy, Color("#e8c53c"), Color("#a8871c"))
+		_rect(img, ox + 9, oy + 13, 14, 3, Color("#f6dc72"))
+		_px(img, ox + 13, oy + 20, Color("#fff2a8"))
+		return
+	if id == "wood_ash":
+		# 草木灰：灰黑袋子，上面留两点没烧透的火星
+		_sack(img, ox, oy, Color("#6c6a66"), Color("#3f3e3b"))
+		_disc(img, ox + 14, oy + 20, 2, Color("#8f8d88"))
+		_px(img, ox + 19, oy + 23, Color("#c9743c"))
+		return
 	if id == "feed_grain":
 		_sack(img, ox, oy, Color("#c9a06a"), Color("#7a5a34"))
 		for k in range(4):

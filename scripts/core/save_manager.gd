@@ -19,7 +19,7 @@ signal saved(slot: int)
 signal deleted(slot: int)
 signal loaded(slot: int)
 
-const SAVE_VERSION := 23
+const SAVE_VERSION := 24
 ## 支持从哪些旧版本迁移（低于此版本一律当 v1 处理）
 const MIN_MIGRATABLE_VERSION := 1
 const SAVE_DIR := "user://saves"
@@ -345,6 +345,32 @@ func _migrate_step(data: Dictionary, from_version: int) -> Dictionary:
 			out = _migrate_21_to_22(out)
 		22:
 			out = _migrate_22_to_23(out)
+		23:
+			out = _migrate_23_to_24(out)
+	return out
+
+
+## v23 → v24：土壤加有机质与 pH（P4h）。老档没有这两个数，按土类基准回填，
+## 不能让旧档一进门就背着"盐碱地"或者"酸土"的惩罚。
+func _migrate_23_to_24(data: Dictionary) -> Dictionary:
+	var out: Dictionary = data.duplicate(true)
+	var soil: Dictionary = out.get("soil", {})
+	if typeof(soil) != TYPE_DICTIONARY:
+		soil = {"cells": []}
+	var rows: Array = soil.get("cells", [])
+	if typeof(rows) != TYPE_ARRAY:
+		rows = []
+	for raw in rows:
+		if typeof(raw) != TYPE_DICTIONARY:
+			continue
+		var e: Dictionary = raw
+		if not e.has("om"):
+			e["om"] = 30.0
+		if not e.has("ph"):
+			e["ph"] = 6.5
+	soil["cells"] = rows
+	out["soil"] = soil
+	out["version"] = 24
 	return out
 
 

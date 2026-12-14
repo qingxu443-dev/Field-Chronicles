@@ -18,6 +18,26 @@ const NUTRIENT_SUFFICIENT := 32.0
 const NUTRIENT_MIN_FACTOR := 0.35
 ## 休耕时养分缓慢回补（每游戏分钟，指数点）：一天约 +0.86
 const FALLOW_REGEN_PER_MIN := 0.0006
+## ── 有机质（OM）与 pH（P4h）──
+## 两者都是 0–100 / 4.0–9.0 的连续量，不进背包、不进账本，只描述"这块地本身好不好种"。
+const OM_MAX := 100.0
+## 有机质基准：低于此值保水与缓释都打折，高于此值有加成
+const OM_BASE := 30.0
+## 每点有机质对保水的乘数增量（OM 100 时 +28%，OM 0 时 -12%）
+const OM_WATER_PER_POINT := 0.004
+## 有机质对养分消耗的抑制（腐殖质把养分抱住，少随水流失）
+const OM_HOLD_PER_POINT := 0.003
+## 休耕时有机质回升（每游戏分钟），一天约 +0.29
+const OM_REGEN_PER_MIN := 0.0002
+## 每茬作物消耗的有机质（指数点/整季）
+const OM_CROP_COST := 0.5
+## 物理极限：比 4.5 更酸或比 8.5 更碱，作物都活不了，别再让玩家白费改良剂
+const PH_MIN := 4.5
+const PH_MAX := 8.5
+## 大多数作物最舒服的酸碱度
+const PH_IDEAL := 6.5
+## 土壤自然酸化（每游戏分钟）：一天约 -0.006，一季下来能明显看出来
+const PH_DRIFT_PER_MIN := -0.000004
 ## 轮作系数（候选值）：换科 +4%，连作同科 -8%，连续两茬同科 -15%
 const ROTATION_DIFFERENT := 1.04
 ## 上一茬是豆科：后茬 +8%
@@ -54,6 +74,10 @@ class SoilCell:
 	var n: float = 60.0
 	var p: float = 55.0
 	var k: float = 60.0
+	## 有机质 0–100：管保水、缓释、结构性；靠堆肥/厩肥升，靠连茬消耗降
+	var om: float = OM_BASE
+	## 酸碱度 4.0–9.0：管养分能不能被根系吸收，石灰升、硫磺降
+	var ph: float = PH_IDEAL
 	var crop_id: String = ""
 	var variety_id: String = ""
 	var variety_growth_factor: float = 1.0
@@ -96,6 +120,8 @@ func build_farm(rect: Rect2i) -> void:
 			c.n = float(defs.get(c.soil_type, {}).get("n", 60.0))
 			c.p = float(defs.get(c.soil_type, {}).get("p", 55.0))
 			c.k = float(defs.get(c.soil_type, {}).get("k", 60.0))
+			c.om = float(defs.get(c.soil_type, {}).get("om", OM_BASE))
+			c.ph = float(defs.get(c.soil_type, {}).get("ph", PH_IDEAL))
 			cells[c.cell] = c
 	farm_built.emit()
 
@@ -253,14 +279,137 @@ func _level(c: SoilCell, key: String) -> float:
 
 
 ## 养分对生长的乘数：取 N/P/K 中最缺的一项；32 点以下按线性减速
+## P4h 起再接一层 pH 可用性——同样是 32 点，酸性土里的磷作物吃不到。
 func nutrient_factor(c: SoilCell, def: Dictionary) -> float:
 	var need: Dictionary = def.get("nutrients", {})
 	if need.is_empty():
 		return 1.0
 	var worst := 1.0
 	for key in ["n", "p", "k"]:
-		worst = minf(worst, clampf(_level(c, key) / NUTRIENT_SUFFICIENT, NUTRIENT_MIN_FACTOR, 1.0))
+		var avail := _level(c, key) * ph_availability(c, key)
+		worst = minf(worst, clampf(avail / NUTRIENT_SUFFICIENT, NUTRIENT_MIN_FACTOR, 1.0))
 	return worst
+
+
+## pH 对某一种养分的"可吸收比例"（0.30–1.0）
+## 机制：pH 6.5 附近最通络；越酸越锁磷，越碱越锁氮与微量元素，钾两头都还行。
+func ph_availability(c: SoilCell, key: String) -> float:
+	var ph := clampf(c.ph, PH_MIN, PH_MAX)
+	# 基础钟形：偏离 6.5 每 1 个 pH 掉约 18%
+	var bell := clampf(1.0 - absf(ph - PH_IDEAL) * 0.18, 0.30, 1.0)
+	match key:
+		"p":
+			# 酸性（<5.8）磷被铁铝固定，压得更狠
+			if ph < 5.8:
+				bell *= clampf(0.72 + (ph - PH_MIN) * 0.14, 0.30, 1.0)
+		"n":
+			# 碱性（>7.4）铵态氮挥发、硝化受阻
+			if ph > 7.4:
+				bell *= clampf(1.0 - (ph - 7.4) * 0.22, 0.35, 1.0)
+		"k":
+			# 钾比较扛，只保留钟形的一半惩罚
+			bell = clampf(0.55 + bell * 0.45, 0.35, 1.0)
+	return clampf(bell, 0.30, 1.0)
+
+
+## 有机质对保水的乘数：OM 30 为 1.0
+func om_water_multiplier(c: SoilCell) -> float:
+	return clampf(1.0 + (c.om - OM_BASE) * OM_WATER_PER_POINT, 0.80, 1.35)
+
+
+## 有机质对养分消耗的乘数：越高的 OM 越"抱得住"养分，实际吸收消耗更慢
+func om_hold_multiplier(c: SoilCell) -> float:
+	return clampf(1.0 - (c.om - OM_BASE) * OM_HOLD_PER_POINT, 0.70, 1.12)
+
+
+func ph_label(c: SoilCell) -> String:
+	var v := c.ph
+	if v < 5.0:
+		return "强酸"
+	if v < 5.8:
+		return "偏酸"
+	if v <= 7.0:
+		return "近中性"
+	if v <= 7.6:
+		return "微碱"
+	return "偏碱"
+
+
+func om_label(c: SoilCell) -> String:
+	if c.om < 20.0:
+		return "贫瘠"
+	if c.om < 32.0:
+		return "偏低"
+	if c.om < 50.0:
+		return "适中"
+	if c.om < 70.0:
+		return "肥沃"
+	return "腐殖质厚"
+
+
+## 一句人话建议：UI 和播种提示共用，避免玩家看数字猜
+func soil_advice(c: SoilCell) -> String:
+	if c.ph < 5.8:
+		return "土偏酸，磷被锁住了，撒石灰能提上来"
+	if c.ph > 7.4:
+		return "土偏碱，氮和微量元素不好吸收，得用硫磺粉压一压"
+	if c.om < 20.0:
+		return "有机质太少，保不住水肥，多施堆肥或厩肥"
+	if c.om > 70.0:
+		return "腐殖质很厚，保水缓释都好，注意别连茬"
+	return ""
+
+
+## 台账里用的短句：一行放得下，不靠省略号
+func soil_advice_short(c: SoilCell) -> String:
+	if c.ph < 5.8:
+		return "偏酸，撒石灰"
+	if c.ph > 7.4:
+		return "偏碱，撒硫磺粉"
+	if c.om < 20.0:
+		return "有机质低，施堆肥"
+	if c.om > 70.0:
+		return "腐殖质厚，别连茬"
+	return ""
+
+
+## 土壤改良剂：石灰/硫磺/草木灰/堆肥/厩肥都走这里
+## item_def 里认三个可选字段：ph_delta、om_delta、nutrient
+func apply_amendment(cell: Vector2i, item_def: Dictionary) -> Dictionary:
+	var c: SoilCell = get_cell(cell)
+	if c == null or not c.tilled:
+		return {"ok": false, "reason": "not_tilled"}
+	var ph_d := float(item_def.get("ph_delta", 0.0))
+	var om_d := float(item_def.get("om_delta", 0.0))
+	var nut: Dictionary = item_def.get("nutrient", {})
+	if is_zero_approx(ph_d) and is_zero_approx(om_d) and nut.is_empty():
+		return {"ok": false, "reason": "not_amendment"}
+	var before_ph := c.ph
+	var before_om := c.om
+	c.ph = clampf(c.ph + ph_d, PH_MIN, PH_MAX)
+	c.om = clampf(c.om + om_d, 0.0, OM_MAX)
+	c.n = clampf(c.n + float(nut.get("n", 0.0)), 0.0, NUTRIENT_MAX)
+	c.p = clampf(c.p + float(nut.get("p", 0.0)), 0.0, NUTRIENT_MAX)
+	c.k = clampf(c.k + float(nut.get("k", 0.0)), 0.0, NUTRIENT_MAX)
+	cell_changed.emit(cell)
+	return {"ok": true, "ph": c.ph, "om": c.om, "n": c.n, "p": c.p, "k": c.k,
+		"ph_delta": c.ph - before_ph, "om_delta": c.om - before_om}
+
+
+## 玩家侧"调土"的手感反馈：把变化翻译成一句话
+func amendment_feedback(result: Dictionary) -> String:
+	if not bool(result.get("ok", false)):
+		return "这块地现在调不了"
+	var parts: Array = []
+	var ph_d := float(result.get("ph_delta", 0.0))
+	var om_d := float(result.get("om_delta", 0.0))
+	if absf(ph_d) >= 0.05:
+		parts.append("pH %s%.2f" % ["+" if ph_d > 0.0 else "", ph_d])
+	if om_d >= 0.5:
+		parts.append("有机质 +%.1f" % om_d)
+	if parts.is_empty():
+		parts.append("这块地已经到这个方向的上限了")
+	return "，".join(parts)
 
 
 ## 缺哪一项（给提示用），充足时返回空串
@@ -303,9 +452,13 @@ func consume_growth(c: SoilCell, def: Dictionary, delta_growth: float) -> void:
 		return
 	var d := clampf(delta_growth, 0.0, 1.0)
 	var fix := float(def.get("fix_n", 0.0))
-	c.n = clampf(c.n - float(need.get("n", 0.0)) * d + fix * d, 0.0, NUTRIENT_MAX)
-	c.p = clampf(c.p - float(need.get("p", 0.0)) * d, 0.0, NUTRIENT_MAX)
-	c.k = clampf(c.k - float(need.get("k", 0.0)) * d, 0.0, NUTRIENT_MAX)
+	# 有机质高的地，养分被腐殖质抱住，实际消耗慢一些
+	var hold := om_hold_multiplier(c)
+	c.n = clampf(c.n - float(need.get("n", 0.0)) * d * hold + fix * d, 0.0, NUTRIENT_MAX)
+	c.p = clampf(c.p - float(need.get("p", 0.0)) * d * hold, 0.0, NUTRIENT_MAX)
+	c.k = clampf(c.k - float(need.get("k", 0.0)) * d * hold, 0.0, NUTRIENT_MAX)
+	# 一茬作物按整季折算消耗有机质：delta_growth 是 0..1 的生长进度
+	c.om = clampf(c.om - OM_CROP_COST * d, 0.0, OM_MAX)
 
 
 ## 施肥/补养的公共入口（P4 先给未来肥料用，也供测试注入）
@@ -334,14 +487,39 @@ func nutrient_snapshot(cell: Vector2i) -> Dictionary:
 	var c: SoilCell = get_cell(cell)
 	if c == null:
 		return {}
-	return {"n": c.n, "p": c.p, "k": c.k, "rotation": c.rotation.duplicate(), "last_family": c.last_family}
+	return {"n": c.n, "p": c.p, "k": c.k, "rotation": c.rotation.duplicate(), "last_family": c.last_family,
+		"om": c.om, "ph": c.ph}
+
+
+## 土壤台账：一口气给出每块地的全部读数与建议，给 UI 用
+func cell_report(cell: Vector2i) -> Dictionary:
+	var c: SoilCell = get_cell(cell)
+	if c == null:
+		return {}
+	var sd: Dictionary = get_soil_def(c)
+	return {
+		"cell": [c.cell.x, c.cell.y],
+		"soil_type": c.soil_type,
+		"soil_name": String(sd.get("name", c.soil_type)),
+		"tilled": c.tilled,
+		"crop_id": c.crop_id,
+		"n": c.n, "p": c.p, "k": c.k,
+		"om": c.om, "ph": c.ph,
+		"om_label": om_label(c), "ph_label": ph_label(c),
+		"ph_n": ph_availability(c, "n"), "ph_p": ph_availability(c, "p"), "ph_k": ph_availability(c, "k"),
+		"nutrient_factor": nutrient_factor(c, CropManager.get_def(c.crop_id) if c.crop_id != "" else {}),
+		"advice": soil_advice(c),
+		"advice_short": soil_advice_short(c),
+		"last_crop": c.last_crop,
+		"rotation": c.rotation.duplicate(),
+	}
 
 
 ## 集中式湿度模拟：每 10 游戏分钟调用一次
 func simulate(minutes: float, temperature: float, raining: bool) -> void:
 	for c: SoilCell in cells.values():
 		var d: Dictionary = get_soil_def(c)
-		var retention := float(d.get("water_retention", 1.0))
+		var retention := float(d.get("water_retention", 1.0)) * om_water_multiplier(c)
 		var drain := float(d.get("drain", 0.025)) / 60.0
 		var heat := maxf(temperature - 12.0, 0.0) * 0.03
 		c.moisture -= drain * (1.0 + heat) / retention * minutes
@@ -351,12 +529,17 @@ func simulate(minutes: float, temperature: float, raining: bool) -> void:
 		if not c.tilled:
 			c.moisture = clampf(c.moisture, 0.05, 0.85)
 		c.moisture = clampf(c.moisture, 0.0, 1.0)
+		# 土壤自然酸化：淋洗把盐基带走，下雨更快一点
+		var acid := PH_DRIFT_PER_MIN * (1.6 if raining else 1.0) * minutes
+		c.ph = clampf(c.ph + acid, PH_MIN, PH_MAX)
 		# 休耕土地缓慢恢复肥力与 N/P/K（候选值，只回补不凭空超过上限）
 		if c.crop_id == "":
 			c.fertility = minf(c.fertility + 0.000015 * minutes, 1.2)
 			c.n = clampf(c.n + FALLOW_REGEN_PER_MIN * minutes, 0.0, NUTRIENT_MAX)
 			c.p = clampf(c.p + FALLOW_REGEN_PER_MIN * minutes, 0.0, NUTRIENT_MAX)
 			c.k = clampf(c.k + FALLOW_REGEN_PER_MIN * minutes, 0.0, NUTRIENT_MAX)
+			# 歇着的地会长草、落叶归根，有机质慢慢回来
+			c.om = clampf(c.om + OM_REGEN_PER_MIN * minutes, 0.0, OM_MAX)
 
 
 func get_wetness_level(c: SoilCell) -> int:
@@ -381,6 +564,8 @@ func serialize() -> Dictionary:
 			"n": snappedf(c.n, 0.01),
 			"p": snappedf(c.p, 0.01),
 			"k": snappedf(c.k, 0.01),
+			"om": snappedf(c.om, 0.01),
+			"ph": snappedf(c.ph, 0.001),
 			"lf": c.last_family,
 			"rot": c.rotation,
 			"id": c.crop_id,
@@ -423,6 +608,9 @@ func deserialize(d: Dictionary) -> void:
 		c.n = float(e.get("n", sd.get("n", 60.0)))
 		c.p = float(e.get("p", sd.get("p", 55.0)))
 		c.k = float(e.get("k", sd.get("k", 60.0)))
+		# 老档没有 OM/pH：按这种土的基准回填，别让旧档一进来就被判成盐碱地
+		c.om = float(e.get("om", sd.get("om", OM_BASE)))
+		c.ph = float(e.get("ph", sd.get("ph", PH_IDEAL)))
 		var fam_fallback := crop_family(String(e.get("id", "")))
 		if fam_fallback == "":
 			fam_fallback = crop_family(String(e.get("lc", "")))

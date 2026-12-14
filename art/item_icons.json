@@ -1,354 +1,366 @@
 {
-  "beef": [
-    0,
-    224
-  ],
-  "bone": [
-    224,
-    96
-  ],
-  "bone_meal": [
-    96,
-    224
-  ],
-  "bran": [
-    64,
-    192
-  ],
-  "bread": [
-    32,
-    96
-  ],
-  "chicken_meat": [
-    32,
-    224
-  ],
-  "cloth_shirt": [
-    128,
-    256
-  ],
-  "cloth_shirt_fine": [
-    160,
-    288
-  ],
-  "coin": [
-    96,
-    128
-  ],
-  "compost": [
-    64,
-    160
-  ],
-  "cornmeal": [
-    96,
-    160
-  ],
-  "crate": [
-    224,
-    0
-  ],
-  "crop_carrot": [
-    64,
-    0
-  ],
-  "crop_corn": [
-    32,
-    0
-  ],
-  "crop_lettuce": [
-    224,
-    32
-  ],
-  "crop_lettuce_ice": [
-    224,
-    32
-  ],
-  "crop_potato": [
-    96,
-    32
-  ],
-  "crop_pumpkin": [
-    160,
-    0
-  ],
-  "crop_soybean": [
-    0,
-    160
-  ],
-  "crop_strawberry": [
-    128,
-    0
-  ],
-  "crop_tomato": [
-    96,
-    0
-  ],
-  "crop_tomato_cherry": [
-    96,
-    0
-  ],
-  "crop_wheat": [
-    0,
-    0
-  ],
-  "crop_wheat_durum": [
-    0,
-    0
-  ],
-  "dried_strawberry": [
-    192,
-    160
-  ],
-  "dried_tomato": [
-    224,
-    160
-  ],
-  "egg": [
-    128,
-    96
-  ],
-  "feed_bone": [
-    192,
-    224
-  ],
-  "feed_grain": [
-    96,
-    96
-  ],
-  "feed_mix": [
-    0,
-    128
-  ],
-  "flour": [
-    0,
-    96
-  ],
-  "food_beef_stew": [
-    128,
-    224
-  ],
-  "food_chicken_soup": [
-    160,
-    224
-  ],
-  "food_mutton_stew": [
-    128,
-    128
-  ],
-  "food_pork_stirfry": [
-    160,
-    128
-  ],
-  "food_pumpkin_puree": [
-    160,
-    160
-  ],
-  "food_strawberry_jam": [
-    128,
-    160
-  ],
-  "furniture_lamp": [
-    192,
-    32
-  ],
-  "furniture_stool": [
-    160,
-    32
-  ],
-  "hide": [
-    192,
-    96
-  ],
-  "hoe": [
-    0,
-    32
-  ],
-  "hoe_steel": [
-    96,
-    320
-  ],
-  "iron_ingot": [
-    32,
-    320
-  ],
-  "iron_ore": [
-    0,
-    320
-  ],
-  "jam": [
-    64,
-    96
-  ],
-  "leather": [
-    64,
-    224
-  ],
-  "leather_apron": [
-    0,
-    256
-  ],
-  "leather_bag": [
-    224,
-    224
-  ],
-  "leather_boots": [
-    64,
-    256
-  ],
-  "leather_gloves": [
-    32,
-    256
-  ],
-  "manure": [
-    160,
-    192
-  ],
-  "milk": [
-    160,
-    96
-  ],
-  "mutton": [
-    96,
-    192
-  ],
-  "pickled_carrot": [
-    0,
-    192
-  ],
-  "pickled_tomato": [
-    32,
-    192
-  ],
-  "plank": [
-    64,
-    128
-  ],
-  "pork": [
-    128,
-    192
-  ],
-  "salt": [
-    64,
-    160
-  ],
-  "seed_bag": [
-    192,
-    0
-  ],
-  "seed_carrot": [
-    64,
-    64
-  ],
-  "seed_corn": [
-    32,
-    64
-  ],
-  "seed_lettuce": [
-    224,
-    64
-  ],
-  "seed_lettuce_ice": [
-    224,
-    64
-  ],
-  "seed_potato": [
-    96,
-    64
-  ],
-  "seed_pumpkin": [
-    192,
-    64
-  ],
-  "seed_soybean": [
-    32,
-    160
-  ],
-  "seed_strawberry": [
-    160,
-    64
-  ],
-  "seed_tomato": [
-    128,
-    64
-  ],
-  "seed_tomato_cherry": [
-    128,
-    64
-  ],
-  "seed_wheat": [
-    0,
-    64
-  ],
-  "seed_wheat_durum": [
-    0,
-    64
-  ],
-  "shears": [
-    64,
-    288
-  ],
-  "shears_steel": [
-    160,
-    320
-  ],
-  "sickle": [
-    64,
-    32
-  ],
-  "sickle_steel": [
-    128,
-    320
-  ],
-  "stone": [
-    32,
-    128
-  ],
-  "stone_block": [
-    64,
-    320
-  ],
-  "timber": [
-    64,
-    128
-  ],
-  "watering_can": [
-    32,
-    32
-  ],
-  "wild_berries": [
-    128,
-    192
-  ],
-  "wild_herb": [
-    160,
-    192
-  ],
-  "wild_mushroom": [
-    96,
-    192
-  ],
-  "wool": [
-    64,
-    192
-  ],
-  "wool_fine": [
-    96,
-    288
-  ],
-  "wool_hat": [
-    160,
-    256
-  ],
-  "wool_hat_fine": [
-    192,
-    288
-  ],
-  "yarn": [
-    96,
-    256
-  ],
-  "yarn_fine": [
-    128,
-    288
-  ]
+"beef": [
+0,
+224
+],
+"bone": [
+224,
+96
+],
+"bone_meal": [
+96,
+224
+],
+"bran": [
+64,
+192
+],
+"bread": [
+32,
+96
+],
+"chicken_meat": [
+32,
+224
+],
+"cloth_shirt": [
+128,
+256
+],
+"cloth_shirt_fine": [
+160,
+288
+],
+"coin": [
+96,
+128
+],
+"compost": [
+64,
+160
+],
+"cornmeal": [
+96,
+160
+],
+"crate": [
+224,
+0
+],
+"crop_carrot": [
+64,
+0
+],
+"crop_corn": [
+32,
+0
+],
+"crop_lettuce": [
+224,
+32
+],
+"crop_lettuce_ice": [
+224,
+32
+],
+"crop_potato": [
+96,
+32
+],
+"crop_pumpkin": [
+160,
+0
+],
+"crop_soybean": [
+0,
+160
+],
+"crop_strawberry": [
+128,
+0
+],
+"crop_tomato": [
+96,
+0
+],
+"crop_tomato_cherry": [
+96,
+0
+],
+"crop_wheat": [
+0,
+0
+],
+"crop_wheat_durum": [
+0,
+0
+],
+"dried_strawberry": [
+192,
+160
+],
+"dried_tomato": [
+224,
+160
+],
+"egg": [
+128,
+96
+],
+"feed_bone": [
+192,
+224
+],
+"feed_grain": [
+96,
+96
+],
+"feed_mix": [
+0,
+128
+],
+"flour": [
+0,
+96
+],
+"food_beef_stew": [
+128,
+224
+],
+"food_chicken_soup": [
+160,
+224
+],
+"food_mutton_stew": [
+128,
+128
+],
+"food_pork_stirfry": [
+160,
+128
+],
+"food_pumpkin_puree": [
+160,
+160
+],
+"food_strawberry_jam": [
+128,
+160
+],
+"furniture_lamp": [
+192,
+32
+],
+"furniture_stool": [
+160,
+32
+],
+"hide": [
+192,
+96
+],
+"hoe": [
+0,
+32
+],
+"hoe_steel": [
+96,
+320
+],
+"iron_ingot": [
+32,
+320
+],
+"iron_ore": [
+0,
+320
+],
+"jam": [
+64,
+96
+],
+"leather": [
+64,
+224
+],
+"leather_apron": [
+0,
+256
+],
+"leather_bag": [
+224,
+224
+],
+"leather_boots": [
+64,
+256
+],
+"leather_gloves": [
+32,
+256
+],
+"lime": [
+0,
+352
+],
+"manure": [
+160,
+192
+],
+"milk": [
+160,
+96
+],
+"mutton": [
+96,
+192
+],
+"pickled_carrot": [
+0,
+192
+],
+"pickled_tomato": [
+32,
+192
+],
+"plank": [
+64,
+128
+],
+"pork": [
+128,
+192
+],
+"salt": [
+64,
+160
+],
+"seed_bag": [
+192,
+0
+],
+"seed_carrot": [
+64,
+64
+],
+"seed_corn": [
+32,
+64
+],
+"seed_lettuce": [
+224,
+64
+],
+"seed_lettuce_ice": [
+224,
+64
+],
+"seed_potato": [
+96,
+64
+],
+"seed_pumpkin": [
+192,
+64
+],
+"seed_soybean": [
+32,
+160
+],
+"seed_strawberry": [
+160,
+64
+],
+"seed_tomato": [
+128,
+64
+],
+"seed_tomato_cherry": [
+128,
+64
+],
+"seed_wheat": [
+0,
+64
+],
+"seed_wheat_durum": [
+0,
+64
+],
+"shears": [
+64,
+288
+],
+"shears_steel": [
+160,
+320
+],
+"sickle": [
+64,
+32
+],
+"sickle_steel": [
+128,
+320
+],
+"stone": [
+32,
+128
+],
+"stone_block": [
+64,
+320
+],
+"sulfur": [
+32,
+352
+],
+"timber": [
+64,
+128
+],
+"watering_can": [
+32,
+32
+],
+"wild_berries": [
+128,
+192
+],
+"wild_herb": [
+160,
+192
+],
+"wild_mushroom": [
+96,
+192
+],
+"wood_ash": [
+64,
+352
+],
+"wool": [
+64,
+192
+],
+"wool_fine": [
+96,
+288
+],
+"wool_hat": [
+160,
+256
+],
+"wool_hat_fine": [
+192,
+288
+],
+"yarn": [
+96,
+256
+],
+"yarn_fine": [
+128,
+288
+]
 }

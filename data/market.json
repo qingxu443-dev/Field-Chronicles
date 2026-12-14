@@ -90,6 +90,21 @@
         "item": "salt",
         "max": 30,
         "restock": 20
+      },
+      {
+        "item": "lime",
+        "max": 16,
+        "restock": 8
+      },
+      {
+        "item": "sulfur",
+        "max": 10,
+        "restock": 5
+      },
+      {
+        "item": "wood_ash",
+        "max": 20,
+        "restock": 12
       }
     ],
     "kind": "seller"
