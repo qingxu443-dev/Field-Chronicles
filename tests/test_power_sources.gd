@@ -154,7 +154,7 @@ func _test_placement_rules() -> void:
 	_reset_world(Rect2i(10, 11, 3, 2))
 	var near := BuildingManager.can_place_building("water_wheel", Vector2i(42, 19), 0)
 	_check("水轮能架在临水河岸", bool(near.get("ok", false)), str(near))
-	var far := BuildingManager.can_place_building("water_wheel", Vector2i(60, 10), 0)
+	var far := BuildingManager.can_place_building("water_wheel", Vector2i(32, 15), 0)
 	_check("离水远的地方放不了水轮", not bool(far.get("ok", false)))
 	_check("拒绝原因写明必须临水", String(far.get("reason", "")).contains("水"), str(far.get("reason", "")))
 	var bank_pump := BuildingManager.can_place_building("water_pump", Vector2i(43, 19), 0)

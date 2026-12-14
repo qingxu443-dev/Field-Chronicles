@@ -57,7 +57,7 @@ func _fresh() -> void:
 	# 清掉旧实例，放一台新的磨坊在空地
 	for iid in BuildingManager.instance_ids():
 		BuildingManager.remove_facility(String(iid))
-	var res := BuildingManager.place_facility("mill", Vector2i(54, 16))
+	var res := BuildingManager.place_facility("mill", Vector2i(32, 15))
 	mill_id = String(res.get("instance_id", ""))
 	_check("磨坊实例可放置", bool(res.get("ok", false)) and mill_id != "", str(res))
 
@@ -215,7 +215,9 @@ func _test_output_blocking() -> void:
 	TimeManager.advance_minutes(120)
 	st = ProductionManager.status(mill_id)
 	_check("输出槽满时任务停在完成待取", int(st.get("waiting", 0)) == 1, str(st.get("waiting", 0)))
-	_check("待取任务状态正确", String((st.get("tasks", [])[0] as Dictionary).get("state", "")) == ProductionManager.STATE_WAITING_OUTPUT)
+	var tasks: Array = st.get("tasks", [])
+	_check("待取任务状态正确", not tasks.is_empty() and String((tasks[0] as Dictionary).get("state", "")) == ProductionManager.STATE_WAITING_OUTPUT,
+		str(tasks))
 	_check("待取期间仓库仍没有成品", _wh("flour") == 0, str(_wh("flour")))
 	_check("待取期间不再启动下一单", String(st.get("state", "")) == ProductionManager.STATE_WAITING_OUTPUT)
 	var cl := _claim()

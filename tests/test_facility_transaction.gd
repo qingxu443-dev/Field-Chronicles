@@ -78,7 +78,7 @@ func _test_build_success() -> void:
 	_reset_inventory()
 	var before_stone := InventoryManager.count_in("warehouse", "stone")
 	var before_plank := InventoryManager.count_in("warehouse", "plank")
-	var res := FacilityBuildService.build("test_buildable", Vector2i(52, 15), 0, {"operation_id": "build-ok"})
+	var res := FacilityBuildService.build("test_buildable", Vector2i(32, 15), 0, {"operation_id": "build-ok"})
 	_check("建设成功", bool(res.get("ok", false)), String(res.get("message", "")))
 	_check("返回实例 ID", String(res.get("instance_id", "")) != "")
 	_check("仓库石料扣 3", InventoryManager.count_in("warehouse", "stone") == before_stone - 3, "%d -> %d" % [before_stone, InventoryManager.count_in("warehouse", "stone")])
@@ -92,7 +92,7 @@ func _test_insufficient_material() -> void:
 	_reset_inventory()
 	var count_before := BuildingManager.instances.size()
 	var stone_before := InventoryManager.count_in("warehouse", "stone")
-	var res := FacilityBuildService.build("test_buildable", Vector2i(57, 15), 0, {
+	var res := FacilityBuildService.build("test_buildable", Vector2i(36, 15), 0, {
 		"operation_id": "build-short",
 		"cost": {"stone": 100, "plank": 2},
 	})
@@ -106,11 +106,11 @@ func _test_insufficient_material() -> void:
 func _test_occupied_rollback() -> void:
 	print("[T3] 格子被占时回滚")
 	_reset_inventory()
-	FacilityBuildService.build("test_buildable", Vector2i(52, 15), 0, {"operation_id": "build-occupied-first"})
+	FacilityBuildService.build("test_buildable", Vector2i(32, 15), 0, {"operation_id": "build-occupied-first"})
 	var count_before := BuildingManager.instances.size()
 	var stone_before := InventoryManager.count_in("warehouse", "stone")
 	var plank_before := InventoryManager.count_in("warehouse", "plank")
-	var res := FacilityBuildService.build("test_buildable", Vector2i(52, 15), 0, {"operation_id": "build-occupied"})
+	var res := FacilityBuildService.build("test_buildable", Vector2i(32, 15), 0, {"operation_id": "build-occupied"})
 	_check("占用格建设失败", not bool(res.get("ok", false)))
 	_check("错误码为 placement_failed", String(res.get("error", "")) == "placement_failed", String(res.get("error", "")))
 	_check("占用失败不新增实例", BuildingManager.instances.size() == count_before, str(BuildingManager.instances.size()))
@@ -122,9 +122,9 @@ func _test_occupied_rollback() -> void:
 func _test_operation_idempotent() -> void:
 	print("[T4] 建设操作幂等")
 	_reset_inventory()
-	var first := FacilityBuildService.build("test_buildable", Vector2i(57, 15), 0, {"operation_id": "build-once"})
+	var first := FacilityBuildService.build("test_buildable", Vector2i(36, 15), 0, {"operation_id": "build-once"})
 	var count_after_first := BuildingManager.instances.size()
-	var second := FacilityBuildService.build("test_buildable", Vector2i(57, 15), 0, {"operation_id": "build-once"})
+	var second := FacilityBuildService.build("test_buildable", Vector2i(36, 15), 0, {"operation_id": "build-once"})
 	_check("首次建设成功", bool(first.get("ok", false)))
 	_check("重复操作返回同一实例", String(first.get("instance_id", "")) == String(second.get("instance_id", "")), "%s / %s" % [first.get("instance_id", ""), second.get("instance_id", "")])
 	_check("重复操作不新增实例", BuildingManager.instances.size() == count_after_first, str(BuildingManager.instances.size()))
@@ -133,7 +133,7 @@ func _test_operation_idempotent() -> void:
 func _test_demolish_refund() -> void:
 	print("[T5] 拆除退款")
 	_reset_inventory()
-	var built := FacilityBuildService.build("test_buildable", Vector2i(57, 15), 0, {"operation_id": "build-for-demolish"})
+	var built := FacilityBuildService.build("test_buildable", Vector2i(36, 15), 0, {"operation_id": "build-for-demolish"})
 	var iid := String(built.get("instance_id", ""))
 	var stone_before := InventoryManager.count_in("warehouse", "stone")
 	var plank_before := InventoryManager.count_in("warehouse", "plank")
@@ -147,7 +147,7 @@ func _test_demolish_refund() -> void:
 func _test_demolish_idempotent() -> void:
 	print("[T6] 拆除重复调用不重复退款")
 	_reset_inventory()
-	var built := FacilityBuildService.build("test_buildable", Vector2i(57, 15), 0, {"operation_id": "build-for-double-demolish"})
+	var built := FacilityBuildService.build("test_buildable", Vector2i(36, 15), 0, {"operation_id": "build-for-double-demolish"})
 	var iid := String(built.get("instance_id", ""))
 	FacilityBuildService.demolish(iid, {"operation_id": "demolish-once"})
 	var stone_after := InventoryManager.count_in("warehouse", "stone")
@@ -161,7 +161,7 @@ func _test_demolish_idempotent() -> void:
 func _test_unremovable() -> void:
 	print("[T7] 不可拆设施")
 	_reset_inventory()
-	var placed := BuildingManager.place_facility("test_unremovable", Vector2i(57, 15))
+	var placed := BuildingManager.place_facility("test_unremovable", Vector2i(36, 15))
 	var iid := String(placed.get("instance_id", ""))
 	var res := FacilityBuildService.demolish(iid, {"operation_id": "demolish-unremovable"})
 	_check("不可拆返回失败", not bool(res.get("ok", false)))
