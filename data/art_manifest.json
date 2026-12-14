@@ -650,6 +650,39 @@
       "license_ref": "project-generated",
       "status": "approved",
       "note": "P5 皮革背包图标（图集格 7,7）"
+    },
+    {
+      "asset_id": "art.item.leather_apron",
+      "path": "res://art/item_icons.png",
+      "kind": "texture",
+      "source_package": "project pixel art",
+      "author": "Field Chronicles Dev",
+      "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
+      "license_ref": "project-generated",
+      "status": "approved",
+      "note": "P6 皮围裙图标（图集格 0,8）"
+    },
+    {
+      "asset_id": "art.item.leather_gloves",
+      "path": "res://art/item_icons.png",
+      "kind": "texture",
+      "source_package": "project pixel art",
+      "author": "Field Chronicles Dev",
+      "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
+      "license_ref": "project-generated",
+      "status": "approved",
+      "note": "P6 皮手套图标（图集格 1,8）"
+    },
+    {
+      "asset_id": "art.item.leather_boots",
+      "path": "res://art/item_icons.png",
+      "kind": "texture",
+      "source_package": "project pixel art",
+      "author": "Field Chronicles Dev",
+      "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
+      "license_ref": "project-generated",
+      "status": "approved",
+      "note": "P6 皮靴图标（图集格 2,8）"
     }
   ],
   "packages": [

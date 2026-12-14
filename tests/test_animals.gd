@@ -160,6 +160,6 @@ func _test_migration() -> void:
 	lines.append("[P5] v19→v21 迁移")
 	var old := {"version": 19, "calendar": {"day_index": 5}}
 	var out := SaveManager.migrate(old)
-	_check("版本升到 v21", int(out.get("version", 0)) == 21)
+	_check("版本升到最新 v%d" % SaveManager.SAVE_VERSION, int(out.get("version", 0)) == SaveManager.SAVE_VERSION)
 	_check("迁移补畜栏块", out.has("animals"))
 	_check("迁移为空畜栏", (out.get("animals", {}) as Dictionary).get("animals", []).is_empty())

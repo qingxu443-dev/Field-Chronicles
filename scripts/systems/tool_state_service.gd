@@ -215,6 +215,9 @@ func apply_success(tool_id: String) -> Dictionary:
 	var out := {"durability": 0, "resources": {}}
 	if String(dur_def.get("mode", "none")) == "per_successful_action":
 		var cost := int(dur_def.get("cost", 1))
+		# 皮围裙：每 N 次成功操作免一次磨损（EquipmentManager 负责计数）
+		if is_instance_valid(EquipmentManager) and EquipmentManager.skip_one_wear():
+			cost = 0
 		var before := durability(tool_id)
 		var after := clampi(before - cost, 0, max_durability(tool_id))
 		states[tool_id]["durability_current"] = after

@@ -274,6 +274,121 @@ func _build() -> void:
 		"water_diagnostics": _build_water_diagnostics()
 		"dialogue": _build_dialogue()
 		"mill": _build_mill()
+		"wardrobe": _build_wardrobe()
+
+
+# ---------------------------------------------------------------- 衣柜换装（D22）
+func _build_wardrobe() -> void:
+	title.text = "衣柜 · 换衣"
+	body.add_child(_hint("点衣柜换衣：衣服 / 手套 / 鞋子各穿一件，效果立刻生效。外观只管颜色，不影响数值。"))
+	body.add_child(_section("身上穿的"))
+	for slot in EquipmentManager.SLOTS:
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 10)
+		var id := EquipmentManager.worn(slot)
+		var nm := _label("%s：%s" % [String(EquipmentManager.SLOT_NAMES.get(slot, slot)), EquipmentManager.worn_name(slot)], 16)
+		nm.custom_minimum_size = Vector2(150, 0)
+		row.add_child(nm)
+		if id == "":
+			var tip2 := _label("——", 15)
+			tip2.add_theme_color_override("font_color", Color("#8a7c66"))
+			row.add_child(tip2)
+		else:
+			var eff := _label(_item_effect_text(id), 15)
+			eff.add_theme_color_override("font_color", Color("#6e5a3e"))
+			row.add_child(eff)
+			var off := _btn("脱下")
+			off.pressed.connect(func(): _on_unequip(String(slot)))
+			row.add_child(off)
+		body.add_child(row)
+	body.add_child(_section("背包里的衣服"))
+	var owned := EquipmentManager.owned_clothing()
+	if owned.is_empty():
+		body.add_child(_hint("背包里没有能穿的衣服。皮革可以在皮骨作坊缝成围裙、手套、靴子。"))
+	for raw in owned:
+		var o: Dictionary = raw
+		var row2 := HBoxContainer.new()
+		row2.add_theme_constant_override("separation", 10)
+		var icon := TextureRect.new()
+		icon.texture = host.call("icon_for_item", String(o.get("item", "")))
+		icon.custom_minimum_size = Vector2(38, 38)
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		row2.add_child(icon)
+		var nm2 := _label("%s ×%d" % [String(o.get("name", "")), int(o.get("count", 1))], 16)
+		nm2.custom_minimum_size = Vector2(150, 0)
+		row2.add_child(nm2)
+		var slot_name := String(EquipmentManager.SLOT_NAMES.get(String(o.get("slot", "")), ""))
+		var eff2 := _label("（%s）%s" % [slot_name, _item_effect_text(String(o.get("item", "")))], 15)
+		eff2.add_theme_color_override("font_color", Color("#6e5a3e"))
+		row2.add_child(eff2)
+		var wear := _btn("穿上")
+		wear.pressed.connect(func(): _on_equip(String(o.get("item", ""))))
+		row2.add_child(wear)
+		body.add_child(row2)
+	body.add_child(_section("外观（只改颜色）"))
+	var fit := HBoxContainer.new()
+	fit.add_theme_constant_override("separation", 8)
+	body.add_child(fit)
+	for i in range(RoomStateManager.OUTFITS.size()):
+		var o2: Dictionary = RoomStateManager.OUTFITS[i]
+		var b := _btn(String(o2.get("name", "外观 %d" % i)))
+		if int(RoomStateManager.outfit_index) == i:
+			b.text = "✓ " + b.text
+		b.tooltip_text = String(o2.get("desc", ""))
+		b.pressed.connect(func(): _on_set_outfit(i))
+		fit.add_child(b)
+	body.add_child(_hint("怎么得到衣服：皮革在皮骨作坊缝制——围裙 3 皮革 / 60 分钟，手套 2 皮革 / 45 分钟，皮靴 3 皮革 / 50 分钟。"))
+
+
+## 一件衣服的效果说明（面板列表与身上那行共用）
+func _item_effect_text(item_id: String) -> String:
+	var eff: Dictionary = InventoryManager.get_def(item_id).get("effects", {})
+	var parts: Array = []
+	if eff.has("speed"):
+		parts.append("移速 +%d%%" % int(round(float(eff["speed"]) * 100.0)))
+	if eff.has("cooldown"):
+		parts.append("动作冷却 -%d%%" % int(round(float(eff["cooldown"]) * 100.0)))
+	if eff.has("wear_free_every"):
+		parts.append("每 %d 次操作省一次工具磨损" % int(eff["wear_free_every"]))
+	return "、".join(PackedStringArray(parts)) if not parts.is_empty() else "无额外效果"
+
+
+func _on_equip(item_id: String) -> void:
+	var r := EquipmentManager.equip(item_id)
+	GameManager.notify(String(r.get("message", "")) if bool(r.get("ok", false))
+		else _wardrobe_reason(String(r.get("reason", ""))))
+	_rebuild()
+
+
+func _on_unequip(slot: String) -> void:
+	var r := EquipmentManager.unequip(slot)
+	GameManager.notify(String(r.get("message", "")) if bool(r.get("ok", false))
+		else _wardrobe_reason(String(r.get("reason", ""))))
+	_rebuild()
+
+
+func _on_set_outfit(index: int) -> void:
+	RoomStateManager.set_outfit(index)
+	if GameManager.player != null and GameManager.player.has_method("refresh_outfit"):
+		GameManager.player.call("refresh_outfit")
+	GameManager.notify("换了外观：%s" % String(RoomStateManager.current_outfit().get("name", "")))
+	_rebuild()
+
+
+func _wardrobe_reason(reason: String) -> String:
+	match reason:
+		"not_clothing":
+			return "这件不是衣服"
+		"not_in_bag":
+			return "背包里没有这件"
+		"already_worn":
+			return "已经穿在身上了"
+		"bag_full":
+			return "背包满了，先腾一格"
+		"empty_slot":
+			return "这一格本来就没穿"
+	return reason
 
 
 func _build_inventory() -> void:

@@ -19,7 +19,7 @@ signal saved(slot: int)
 signal deleted(slot: int)
 signal loaded(slot: int)
 
-const SAVE_VERSION := 21
+const SAVE_VERSION := 22
 ## 支持从哪些旧版本迁移（低于此版本一律当 v1 处理）
 const MIN_MIGRATABLE_VERSION := 1
 const SAVE_DIR := "user://saves"
@@ -154,6 +154,8 @@ func _collect(daily_report_override: Dictionary = {}) -> Dictionary:
 		"facility_operations": FacilityBuildService.serialize(),
 		# D6：房间生活状态（壁炉 / 摆设家具 / 外观）
 		"room_state": RoomStateManager.serialize(),
+		# D22：衣柜装备（衣服 / 手套 / 鞋子，各槽一件）
+		"equipment": EquipmentManager.serialize(),
 		# D7：NPC 关系 / 已完成对话 / 事件标记 / 委托状态
 		"npcs": NpcManager.serialize(),
 		# D8：农场日记（重要事件 + 每日汇总）/ 图鉴发现 / 研究进度
@@ -339,6 +341,8 @@ func _migrate_step(data: Dictionary, from_version: int) -> Dictionary:
 			out = _migrate_19_to_20(out)
 		20:
 			out = _migrate_20_to_21(out)
+		21:
+			out = _migrate_21_to_22(out)
 	return out
 
 
@@ -375,6 +379,15 @@ func _migrate_20_to_21(data: Dictionary) -> Dictionary:
 	if not out.has("forage"):
 		out["forage"] = {"version": 1, "picked_day": {}}
 	out["version"] = 21
+	return out
+
+
+## v21 → v22：新增衣柜装备块。老档按「什么都没穿」开始，不补造衣物。
+func _migrate_21_to_22(data: Dictionary) -> Dictionary:
+	var out: Dictionary = data.duplicate(true)
+	if not out.has("equipment"):
+		out["equipment"] = {"version": 1, "equipped": {"body": "", "hands": "", "feet": ""}, "wear_seq": 0}
+	out["version"] = 22
 	return out
 
 
@@ -786,7 +799,7 @@ func validate_save_data(data: Dictionary) -> Dictionary:
 			return _res(false, CODE_DATA_INVALID, "资金字段类型错误")
 		if float(eco["money"]) < 0.0 or float(eco["money"]) > 1000000000.0:
 			return _res(false, CODE_DATA_INVALID, "资金数值越界")
-	for optional in ["containers", "room_state", "weather", "kitchen", "batches", "npcs", "journal", "codex", "research", "pets", "market", "environment", "construction", "crafting", "workshop", "production", "world_objects", "tool_states", "hotbar", "water", "facility_operations", "daily_reports", "breeding", "animals", "regions", "forage", "livestock_trade", "slaughter"]:
+	for optional in ["containers", "room_state", "equipment", "weather", "kitchen", "batches", "npcs", "journal", "codex", "research", "pets", "market", "environment", "construction", "crafting", "workshop", "production", "world_objects", "tool_states", "hotbar", "water", "facility_operations", "daily_reports", "breeding", "animals", "regions", "forage", "livestock_trade", "slaughter"]:
 		if data.has(optional) and typeof(data[optional]) != TYPE_DICTIONARY:
 			return _res(false, CODE_DATA_INVALID, "存档数据块类型错误：%s" % optional, {"key": optional})
 	return _res(true, CODE_OK, "")
@@ -843,6 +856,8 @@ func apply_save_data(data: Dictionary) -> Dictionary:
 	FacilityBuildService.deserialize(data.get("facility_operations", {}))
 	# D6：房间状态（老档没有这块时给空状态，不猜任何家具/壁炉）
 	RoomStateManager.deserialize(data.get("room_state", {}))
+	# D22：衣柜装备（老档没有这块时按「什么都没穿」处理）
+	EquipmentManager.deserialize(data.get("equipment", {}))
 	# D7：NPC 状态（老档没有这块时按「全都刚认识」处理）
 	NpcManager.deserialize(data.get("npcs", {}))
 	# D8：日记 / 图鉴 / 研究（老档没有这三块时一律空初始化，不补造历史）

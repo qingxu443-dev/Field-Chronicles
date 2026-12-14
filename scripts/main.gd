@@ -169,6 +169,16 @@ func _ready() -> void:
 		InventoryManager.add_item("feed_bone", 6)
 		InventoryManager.add_item("leather", 3)
 		InventoryManager.add_item("bone_meal", 4)
+	if _has_arg("--wardrobe-demo"):
+		# P6 装备验收：背包里放三件皮制衣物，衣柜里先穿一件
+		EconomyManager.money = 3000
+		InventoryManager.add_item("leather_apron", 1)
+		InventoryManager.add_item("leather_gloves", 1)
+		InventoryManager.add_item("leather_boots", 1)
+	if _has_arg("--wardrobe-demo") and _has_arg("--wear-boots"):
+		EquipmentManager.equip("leather_boots")
+	if _has_arg("--ui-wardrobe"):
+		GameManager.hud.call("open_panel", "wardrobe")
 	if _has_arg("--ui-tannery"):
 		for candidate in BuildingManager.instances:
 			if candidate is FacilityInstance and candidate.definition_id == "tannery":
@@ -269,7 +279,7 @@ func _ready() -> void:
 		print("[ui-report] history=", DailyReportManager.get_history().size(), " status=", DailyReportManager.processing_status())
 		hud.call("open_panel", "daily_report")
 		_ui_report_ready = true
-	if _has_arg("--shot") and (_has_arg("--land-demo") or _has_arg("--ui-land") or _has_arg("--ui-facility") or _has_arg("--ui-livestock") or _has_arg("--ui-slaughter") or _has_arg("--slaughter-demo") or _has_arg("--tannery-demo")):
+	if _has_arg("--shot") and (_has_arg("--land-demo") or _has_arg("--ui-land") or _has_arg("--ui-facility") or _has_arg("--ui-livestock") or _has_arg("--ui-slaughter") or _has_arg("--slaughter-demo") or _has_arg("--tannery-demo") or _has_arg("--ui-wardrobe") or _has_arg("--wardrobe-demo")):
 		_capture_and_quit()
 
 

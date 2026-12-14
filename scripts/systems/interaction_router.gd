@@ -131,7 +131,7 @@ const TYPE_DEFS := {
 	},
 	"wardrobe": {
 		"category": "functional",
-		"business": "在衣柜里换一套外观（染色，不影响数值）",
+		"business": "打开衣柜换衣：衣服 / 手套 / 鞋子各一件，另有只改颜色的外观",
 		"save": "room_state",
 		"ok": "",
 		"fail": "衣柜打不开",
@@ -498,7 +498,9 @@ func _service_of(action_type: String) -> String:
 			return "EconomyManager + InventoryManager + HUD"
 		"knowledge":
 			return "CropManager（图鉴）"
-		"wardrobe", "fireplace", "furniture":
+		"wardrobe":
+			return "EquipmentManager（装备）+ RoomStateManager（外观）"
+		"fireplace", "furniture":
 			return "RoomStateManager"
 		"pet":
 			return "PetManager（状态 / 亲密 / 冷却）"
@@ -808,10 +810,9 @@ func _dispatch(d: Dictionary, ctx: Dictionary) -> Dictionary:
 			_open_panel("journal")
 			return _ok(d)
 		"wardrobe":
-			var wear := RoomStateManager.cycle_outfit()
-			if GameManager.player != null and GameManager.player.has_method("refresh_outfit"):
-				GameManager.player.call("refresh_outfit")
-			return _ok(d, String(wear.get("message", "")))
+			# 衣柜改成打开换装面板：衣服/手套/鞋子 + 外观染色都在面板里选
+			_open_panel("wardrobe")
+			return _ok(d, "")
 		"fireplace":
 			var room := String(ctx.get("room", d.get("room", "")))
 			var lit := RoomStateManager.toggle_fireplace(room)

@@ -626,6 +626,39 @@
       "sellable": true,
       "tradeable": true,
       "enabled": true
+    },
+    "leather_apron": {
+      "name": "皮围裙",
+      "category": "crafted",
+      "source": "items.json",
+      "base_buy": 0,
+      "base_sell": 180,
+      "buyable": false,
+      "sellable": true,
+      "tradeable": true,
+      "enabled": true
+    },
+    "leather_gloves": {
+      "name": "皮手套",
+      "category": "crafted",
+      "source": "items.json",
+      "base_buy": 0,
+      "base_sell": 140,
+      "buyable": false,
+      "sellable": true,
+      "tradeable": true,
+      "enabled": true
+    },
+    "leather_boots": {
+      "name": "皮靴",
+      "category": "crafted",
+      "source": "items.json",
+      "base_buy": 0,
+      "base_sell": 200,
+      "buyable": false,
+      "sellable": true,
+      "tradeable": true,
+      "enabled": true
     }
   }
 }

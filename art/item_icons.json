@@ -163,9 +163,21 @@
     64,
     224
   ],
+  "leather_apron": [
+    0,
+    256
+  ],
   "leather_bag": [
     224,
     224
+  ],
+  "leather_boots": [
+    64,
+    256
+  ],
+  "leather_gloves": [
+    32,
+    256
   ],
   "manure": [
     160,

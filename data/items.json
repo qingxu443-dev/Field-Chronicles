@@ -379,6 +379,42 @@
       "price": 260,
       "type": "special",
       "desc": "鞣皮缝的挎包。在背包里点「使用」后，背包多 6 格，最多扩到 48 格。"
+    },
+    {
+      "id": "leather_apron",
+      "name": "皮围裙",
+      "icon": 66,
+      "price": 180,
+      "type": "clothing",
+      "slot": "body",
+      "effects": {
+        "wear_free_every": 4
+      },
+      "desc": "厚皮围裙，挡泥挡草籽。每 4 次成功操作省掉一次工具磨损。衣柜里穿。"
+    },
+    {
+      "id": "leather_gloves",
+      "name": "皮手套",
+      "icon": 67,
+      "price": 140,
+      "type": "clothing",
+      "slot": "hands",
+      "effects": {
+        "cooldown": 0.25
+      },
+      "desc": "掌心加厚的手套，抓工具更稳。动作冷却缩短 25%。衣柜里穿。"
+    },
+    {
+      "id": "leather_boots",
+      "name": "皮靴",
+      "icon": 68,
+      "price": 200,
+      "type": "clothing",
+      "slot": "feet",
+      "effects": {
+        "speed": 0.12
+      },
+      "desc": "硬底皮靴，走田埂不打滑。移动速度 +12%。衣柜里穿。"
     }
   ],
   "furniture": [

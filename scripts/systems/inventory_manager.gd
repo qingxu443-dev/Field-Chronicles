@@ -100,6 +100,11 @@ func _build_item_defs() -> void:
 				# 饲料：保留 feed_bonus，喂食时按它叠加精神加成（混合 +4 / 骨粉强化 +8）
 				if s.has("feed_bonus"):
 					special_def["feed_bonus"] = int(s.get("feed_bonus", 0))
+				# 衣物：保留槽位与效果字典，EquipmentManager 靠它们判断能不能穿、加成多少
+				if s.has("slot"):
+					special_def["slot"] = String(s.get("slot", ""))
+				if s.has("effects"):
+					special_def["effects"] = (s.get("effects", {}) as Dictionary).duplicate()
 				# 肥料：保留 nutrient 字典，施肥动作按它补 N/P/K
 				if s.has("nutrient"):
 					special_def["nutrient"] = (s.get("nutrient", {}) as Dictionary).duplicate()

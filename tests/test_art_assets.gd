@@ -63,7 +63,7 @@ func _test_geometry() -> void:
 		["res://art/objects.png", 6 * OBJ, 4 * OBJ],
 		["res://art/player.png", 4 * T, 4 * T],
 		["res://art/icons.png", 6 * T, T],
-		["res://art/item_icons.png", 8 * T, 8 * T],
+		["res://art/item_icons.png", 8 * T, 9 * T],
 		["res://art/interior.png", 12 * T, 9 * T],
 	]
 	for c in cases:

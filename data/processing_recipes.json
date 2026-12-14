@@ -291,6 +291,66 @@
       ],
       "desc": "三张皮裁开、缝成挎包，能多装六格东西。",
       "energy_cost": 0
+    },
+    {
+      "id": "tannery_apron",
+      "name": "缝皮围裙",
+      "facility": "tannery",
+      "minutes": 60,
+      "inputs": [
+        {
+          "item": "leather",
+          "need": 3
+        }
+      ],
+      "outputs": [
+        {
+          "item": "leather_apron",
+          "n": 1
+        }
+      ],
+      "desc": "三张皮裁出围裙片，缝好挂在衣柜里就能穿。",
+      "energy_cost": 0
+    },
+    {
+      "id": "tannery_gloves",
+      "name": "缝皮手套",
+      "facility": "tannery",
+      "minutes": 45,
+      "inputs": [
+        {
+          "item": "leather",
+          "need": 2
+        }
+      ],
+      "outputs": [
+        {
+          "item": "leather_gloves",
+          "n": 1
+        }
+      ],
+      "desc": "两张皮拼掌心和指套，抓锄头不打滑。",
+      "energy_cost": 0
+    },
+    {
+      "id": "tannery_boots",
+      "name": "缝皮靴",
+      "facility": "tannery",
+      "minutes": 50,
+      "inputs": [
+        {
+          "item": "leather",
+          "need": 3
+        }
+      ],
+      "outputs": [
+        {
+          "item": "leather_boots",
+          "n": 1
+        }
+      ],
+      "desc": "三张皮做靴筒和硬底，田埂上走得稳。",
+      "energy_cost": 0
     }
   ]
 }

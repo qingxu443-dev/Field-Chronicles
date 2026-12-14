@@ -99,17 +99,17 @@ func _test_item_icons() -> void:
 		return
 	var man: Dictionary = parsed
 	var atlas: Dictionary = (man.get("atlases", [{}]) as Array)[0]
-	_check("物品图标 8 列 8 行", int(atlas.get("columns", 0)) == 8 and int(atlas.get("rows", 0)) == 8)
-	_check("物品图标 256×256", int(atlas.get("width", 0)) == 256 and int(atlas.get("height", 0)) == 256)
+	_check("物品图标 8 列 9 行", int(atlas.get("columns", 0)) == 8 and int(atlas.get("rows", 0)) == 9)
+	_check("物品图标 256×288", int(atlas.get("width", 0)) == 256 and int(atlas.get("height", 0)) == 288)
 	var frames: Array = atlas.get("frames", [])
-	_check("物品图标 64 帧", frames.size() == 64, str(frames.size()))
+	_check("物品图标 72 帧", frames.size() == 72, str(frames.size()))
 	var frame_ids := {}
 	var aliases := {}
 	for f in frames:
 		frame_ids[String((f as Dictionary).get("id", ""))] = true
 		for a in (f as Dictionary).get("aliases", []):
 			aliases[String(a)] = true
-	_check("64 个格子帧 id 唯一", frame_ids.size() == 64, str(frame_ids.size()))
+	_check("72 个格子帧 id 唯一", frame_ids.size() == 72, str(frame_ids.size()))
 	var map_parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://art/item_icons.json"))
 	var need := (map_parsed as Dictionary).keys() if typeof(map_parsed) == TYPE_DICTIONARY else []
 	var missing := []

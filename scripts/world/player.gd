@@ -76,6 +76,15 @@ func _build_nodes() -> void:
 	add_child(camera)
 
 
+## 装备加成：皮靴提移速、皮手套缩动作冷却。没有穿就返回 1.0。
+func _speed_multiplier() -> float:
+	return EquipmentManager.speed_multiplier() if is_instance_valid(EquipmentManager) else 1.0
+
+
+func _cooldown_multiplier() -> float:
+	return EquipmentManager.cooldown_multiplier() if is_instance_valid(EquipmentManager) else 1.0
+
+
 func _physics_process(delta: float) -> void:
 	use_cooldown = maxf(0.0, use_cooldown - delta)
 	_tick_aim()
@@ -86,7 +95,7 @@ func _physics_process(delta: float) -> void:
 		return
 	var move := InputManager.get_move_vector()
 	if move.length() > 0.1:
-		velocity = move.normalized() * SPEED
+		velocity = move.normalized() * SPEED * _speed_multiplier()
 		_update_facing(move)
 		walk_time += delta
 		_was_moving = true
@@ -295,7 +304,7 @@ func _notice_out_of_reach() -> void:
 func _use_tool() -> void:
 	if not GameManager.can_player_act() or use_cooldown > 0.0:
 		return
-	use_cooldown = 0.22
+	use_cooldown = 0.22 * _cooldown_multiplier()
 	var cell := _target_cell()
 	var tool_id := ToolStateService.tool_id_for_index(selected_tool)
 	match tool_id:

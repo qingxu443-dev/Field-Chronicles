@@ -229,7 +229,14 @@ func _test_byproduct_chain() -> void:
 	var tid := BuildingManager.force_place_facility("tannery", Vector2i(27, 17), 0)
 	_check("皮骨作坊可落位", tid != "", tid)
 	var list := ProductionManager.recipes_for_facility("tannery")
-	_check("皮骨作坊四条配方（鞣皮/骨粉/强化饲料/皮包）", list.size() == 4, str(list))
+	# P6：鞣皮 / 骨粉 / 强化饲料 / 皮包 / 围裙 / 手套 / 皮靴 共 7 条
+	_check("皮骨作坊七条配方（鞣皮/骨粉/饲料/皮包/围裙/手套/皮靴）", list.size() == 7, str(list.size()))
+	var ids: Array = []
+	for r in list:
+		ids.append(String((r as Dictionary).get("id", "")))
+	for want in ["tannery_hide", "tannery_bone_meal", "tannery_bone_feed", "tannery_leather_bag",
+			"tannery_apron", "tannery_gloves", "tannery_boots"]:
+		_check("配方含 %s" % want, ids.has(want), str(ids))
 	InventoryManager.add_to("warehouse", "hide", 4)
 	InventoryManager.add_to("warehouse", "bone", 6)
 	var r1 := ProductionManager.enqueue(tid, "tannery_hide", 1)
