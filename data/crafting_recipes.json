@@ -1,139 +1,177 @@
 {
-    "version": 1,
-    "note": "工坊配方：材料在开工时扣，成品进待领取，玩家到木工台取走。",
-    "recipes": [
+  "version": 1,
+  "note": "工坊配方：材料在开工时扣，成品进待领取，玩家到木工台取走。",
+  "recipes": [
+    {
+      "id": "workshop_make_plank",
+      "name": "刨木板",
+      "station": "workbench",
+      "requires_level": 0,
+      "desc": "把原木刨成规整的木板，细木活都用得上。",
+      "cost": [
         {
-            "id": "workshop_make_plank",
-            "name": "刨木板",
-            "station": "workbench",
-            "requires_level": 0,
-            "desc": "把原木刨成规整的木板，细木活都用得上。",
-            "cost": [
-                {
-                    "item": "timber",
-                    "need": 2
-                }
-            ],
-            "out": {
-                "item": "plank",
-                "n": 1
-            },
-            "minutes": 120,
-            "requires_building": "workshop"
-        },
-        {
-            "id": "workshop_make_timber",
-            "name": "修整旧木料",
-            "station": "workbench",
-            "requires_level": 0,
-            "desc": "把捡来的旧木料修整成能用的木料。",
-            "cost": [
-                {
-                    "item": "plank",
-                    "need": 1
-                }
-            ],
-            "out": {
-                "item": "timber",
-                "n": 2
-            },
-            "minutes": 90,
-            "requires_building": "workshop"
-        },
-        {
-            "id": "workshop_make_crate",
-            "name": "钉木箱",
-            "station": "workbench",
-            "requires_level": 1,
-            "desc": "几块木板钉成一只结实木箱，储物或卖钱都行。",
-            "cost": [
-                {
-                    "item": "plank",
-                    "need": 3
-                }
-            ],
-            "out": {
-                "item": "crate",
-                "n": 1
-            },
-            "minutes": 90,
-            "requires_building": "workshop"
-        },
-        {
-            "id": "workshop_make_stool",
-            "name": "做木凳",
-            "station": "workbench",
-            "requires_level": 1,
-            "desc": "两块木板拼一张木凳，能直接摆进屋里用。",
-            "cost": [
-                {
-                    "item": "plank",
-                    "need": 2
-                }
-            ],
-            "out": {
-                "item": "furniture_stool",
-                "n": 1
-            },
-            "minutes": 90,
-            "requires_building": "workshop"
-        },
-        {
-            "id": "workshop_mill_flour",
-            "name": "磨面粉",
-            "station": "workbench",
-            "requires_level": 0,
-            "desc": "两袋小麦磨成一袋面粉。",
-            "cost": [
-                {
-                    "item": "crop_wheat",
-                    "need": 2
-                }
-            ],
-            "out": {
-                "item": "flour",
-                "n": 1
-            },
-            "minutes": 90,
-            "requires_building": "workshop"
-        },
-        {
-            "id": "workshop_bake_bread",
-            "name": "烤面包",
-            "station": "workbench",
-            "requires_level": 0,
-            "desc": "面粉加水烘成面包。",
-            "cost": [
-                {
-                    "item": "flour",
-                    "need": 1
-                }
-            ],
-            "out": {
-                "item": "bread",
-                "n": 1
-            },
-            "minutes": 120,
-            "requires_building": "workshop"
-        },
-        {
-            "id": "workshop_cook_jam",
-            "name": "熬果酱",
-            "station": "workbench",
-            "requires_level": 0,
-            "desc": "三份草莓熬成一罐果酱。",
-            "cost": [
-                {
-                    "item": "crop_strawberry",
-                    "need": 3
-                }
-            ],
-            "out": {
-                "item": "jam",
-                "n": 1
-            },
-            "minutes": 150,
-            "requires_building": "workshop"
+          "item": "timber",
+          "need": 2
         }
-    ]
+      ],
+      "out": {
+        "item": "plank",
+        "n": 1
+      },
+      "minutes": 120,
+      "requires_building": "workshop"
+    },
+    {
+      "id": "workshop_make_timber",
+      "name": "修整旧木料",
+      "station": "workbench",
+      "requires_level": 0,
+      "desc": "把捡来的旧木料修整成能用的木料。",
+      "cost": [
+        {
+          "item": "plank",
+          "need": 1
+        }
+      ],
+      "out": {
+        "item": "timber",
+        "n": 2
+      },
+      "minutes": 90,
+      "requires_building": "workshop"
+    },
+    {
+      "id": "workshop_make_crate",
+      "name": "钉木箱",
+      "station": "workbench",
+      "requires_level": 1,
+      "desc": "几块木板钉成一只结实木箱，储物或卖钱都行。",
+      "cost": [
+        {
+          "item": "plank",
+          "need": 3
+        }
+      ],
+      "out": {
+        "item": "crate",
+        "n": 1
+      },
+      "minutes": 90,
+      "requires_building": "workshop"
+    },
+    {
+      "id": "workshop_make_stool",
+      "name": "做木凳",
+      "station": "workbench",
+      "requires_level": 1,
+      "desc": "两块木板拼一张木凳，能直接摆进屋里用。",
+      "cost": [
+        {
+          "item": "plank",
+          "need": 2
+        }
+      ],
+      "out": {
+        "item": "furniture_stool",
+        "n": 1
+      },
+      "minutes": 90,
+      "requires_building": "workshop"
+    },
+    {
+      "id": "workshop_mill_flour",
+      "name": "磨面粉",
+      "station": "workbench",
+      "requires_level": 0,
+      "desc": "两袋小麦磨成一袋面粉。",
+      "cost": [
+        {
+          "item": "crop_wheat",
+          "need": 2
+        }
+      ],
+      "out": {
+        "item": "flour",
+        "n": 1
+      },
+      "minutes": 90,
+      "requires_building": "workshop"
+    },
+    {
+      "id": "workshop_bake_bread",
+      "name": "烤面包",
+      "station": "workbench",
+      "requires_level": 0,
+      "desc": "面粉加水烘成面包。",
+      "cost": [
+        {
+          "item": "flour",
+          "need": 1
+        }
+      ],
+      "out": {
+        "item": "bread",
+        "n": 1
+      },
+      "minutes": 120,
+      "requires_building": "workshop"
+    },
+    {
+      "id": "workshop_cook_jam",
+      "name": "熬果酱",
+      "station": "workbench",
+      "requires_level": 0,
+      "desc": "三份草莓熬成一罐果酱。",
+      "cost": [
+        {
+          "item": "crop_strawberry",
+          "need": 3
+        }
+      ],
+      "out": {
+        "item": "jam",
+        "n": 1
+      },
+      "minutes": 150,
+      "requires_building": "workshop"
+    },
+    {
+      "id": "workshop_make_stone_block",
+      "name": "凿石砖",
+      "station": "stone_bench",
+      "requires_level": 2,
+      "desc": "把石料凿成规整的六面砖，砌炉膛和台面都用得上。",
+      "cost": [
+        {
+          "item": "stone",
+          "need": 2
+        }
+      ],
+      "out": {
+        "item": "stone_block",
+        "n": 1
+      },
+      "minutes": 30,
+      "requires_building": "workshop"
+    },
+    {
+      "id": "workshop_smelt_iron",
+      "name": "炼铁锭",
+      "station": "metal_bench",
+      "requires_level": 3,
+      "desc": "矿石过火，去渣出铁。金属区的第一炉。",
+      "cost": [
+        {
+          "item": "iron_ore",
+          "need": 2
+        }
+      ],
+      "out": {
+        "item": "iron_ingot",
+        "n": 1
+      },
+      "minutes": 60,
+      "requires_building": "workshop"
+    }
+  ]
 }

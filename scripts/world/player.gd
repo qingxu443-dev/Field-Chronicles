@@ -409,6 +409,32 @@ func _tool_sickle(cell: Vector2i) -> void:
 		JournalManager.note_harvested(crop_id, added)
 		_after_success("tool_sickle")
 	GameManager.notify("收获 %s x%d" % [def.get("name", c.crop_id), added])
+	# 精钢镰刀：一挥顺带割倒四邻里同类且已成熟的一格（只多一格，不连锁、不额外扣耐久）
+	if ToolStateService.tier("tool_sickle") >= 1:
+		_sickle_sweep(cell, crop_id)
+
+
+## 精钢镰刀的横扫：只收四邻里第一格同类成熟作物
+func _sickle_sweep(from_cell: Vector2i, crop_id: String) -> void:
+	for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+		var nc: Vector2i = from_cell + (d as Vector2i)
+		var c2 := SoilManager.get_cell(nc)
+		if c2 == null or c2.crop_id != crop_id or not CropManager.is_mature(c2):
+			continue
+		var def2 := CropManager.get_def(crop_id)
+		var produce2 := CropManager.get_produce_item(crop_id)
+		var y2: Array = def2.get("yield", [1, 1])
+		var bag2 = InventoryManager.get_container("bag")
+		if bag2 != null and not bag2.can_accept(produce2, "produce", int(y2[int(y2.size()) - 1])):
+			return
+		var r2 := CropManager.harvest(c2)
+		if r2.is_empty():
+			return
+		var added2 := InventoryManager.add_batch_to("bag", String(r2["item"]), int(r2["amount"]),
+			TimeManager.get_world_minutes_total(), "harvest", String(r2.get("quality", "common")), false, float(r2.get("keeping", 1.0)))
+		if added2 > 0:
+			GameManager.notify("钢刃带倒旁边一格：%s x%d" % [def2.get("name", crop_id), added2])
+		return
 
 
 func _tool_seed(cell: Vector2i) -> void:

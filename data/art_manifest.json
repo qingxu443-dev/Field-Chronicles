@@ -121,7 +121,7 @@
       "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
       "license_ref": "project-generated",
       "status": "approved",
-      "note": "2026-12-14 在 ARTGEN item_icon_atlas 1.0.0 基线上扩到 8×10 格（补羊毛剪/细羊毛/细毛线/细布衣/细毛帽）；SHA-256 4c42522296a90b4c8173326448e4bd38be0741f0f3ba101557e94b85f0c68cef；旧图备份 docs/development/backups/item_icons_before_animals_20261214.png。"
+      "note": "2026-12-14 在 ARTGEN item_icon_atlas 1.0.0 基线上扩到 8×11 格（补羊毛剪/细羊毛/细毛线/细布衣/细毛帽/铁矿石/铁锭/石砖/精钢锄/精钢镰/精钢剪）；SHA-256 6a31ef5f710786936661f720485afcb71b3a2d776ad7f628d96154a4e201421c；旧图备份 docs/development/backups/item_icons_before_animals_20261214.png。"
     },
     {
       "asset_id": "art.objects",
@@ -776,6 +776,72 @@
       "asset_id": "art.item.wool_hat_fine",
       "path": "res://art/item_icons.png",
       "note": "P6e 细毛帽图标（图集格 7,10）",
+      "kind": "texture",
+      "source_package": "project pixel art",
+      "author": "Field Chronicles Dev",
+      "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
+      "license_ref": "project-generated",
+      "status": "approved"
+    },
+    {
+      "asset_id": "art.item.iron_ore",
+      "path": "res://art/item_icons.png",
+      "note": "P6f 铁矿石图标（图集格 0,11）",
+      "kind": "texture",
+      "source_package": "project pixel art",
+      "author": "Field Chronicles Dev",
+      "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
+      "license_ref": "project-generated",
+      "status": "approved"
+    },
+    {
+      "asset_id": "art.item.iron_ingot",
+      "path": "res://art/item_icons.png",
+      "note": "P6f 铁锭图标（图集格 1,11）",
+      "kind": "texture",
+      "source_package": "project pixel art",
+      "author": "Field Chronicles Dev",
+      "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
+      "license_ref": "project-generated",
+      "status": "approved"
+    },
+    {
+      "asset_id": "art.item.stone_block",
+      "path": "res://art/item_icons.png",
+      "note": "P6f 石砖图标（图集格 2,11）",
+      "kind": "texture",
+      "source_package": "project pixel art",
+      "author": "Field Chronicles Dev",
+      "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
+      "license_ref": "project-generated",
+      "status": "approved"
+    },
+    {
+      "asset_id": "art.item.hoe_steel",
+      "path": "res://art/item_icons.png",
+      "note": "P6f 精钢锄头图标（图集格 3,11）",
+      "kind": "texture",
+      "source_package": "project pixel art",
+      "author": "Field Chronicles Dev",
+      "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
+      "license_ref": "project-generated",
+      "status": "approved"
+    },
+    {
+      "asset_id": "art.item.sickle_steel",
+      "path": "res://art/item_icons.png",
+      "note": "P6f 精钢镰刀图标（图集格 4,11）",
+      "kind": "texture",
+      "source_package": "project pixel art",
+      "author": "Field Chronicles Dev",
+      "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
+      "license_ref": "project-generated",
+      "status": "approved"
+    },
+    {
+      "asset_id": "art.item.shears_steel",
+      "path": "res://art/item_icons.png",
+      "note": "P6f 精钢羊毛剪图标（图集格 5,11）",
       "kind": "texture",
       "source_package": "project pixel art",
       "author": "Field Chronicles Dev",

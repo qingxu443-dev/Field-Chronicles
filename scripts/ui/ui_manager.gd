@@ -847,6 +847,13 @@ func crop_icon(art: int) -> AtlasTexture:
 ## 工具图标：优先走物品图标表（新工具直接画在 item_icons.png 上），
 ## 老的四件工具仍然落在 art/icons.png 那一行。
 func tool_icon(tool_id: String) -> Texture2D:
+	# 换过档的工具用档位专属图（精钢镰刀等），没换档仍用原物品图
+	var td := ToolStateService.tier_def(tool_id)
+	var tier_key := String(td.get("icon", "")) if not td.is_empty() else ""
+	if tier_key != "":
+		var tc := item_icon(tier_key)
+		if tc != null:
+			return tc
 	var ic := item_icon(ToolStateService.item_id_for_tool(tool_id))
 	if ic != null:
 		return ic

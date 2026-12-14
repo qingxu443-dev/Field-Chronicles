@@ -136,6 +136,34 @@ func _ready() -> void:
 		EconomyManager.money = 3000
 		InventoryManager.add_to_warehouse("wool", 6)
 		InventoryManager.add_to_warehouse("hide", 2)
+	if _has_arg("--upgrade-demo"):
+		# P6f 验收：工坊升到 W3、备好铁锭木料，镰刀磨到 40 点，展示可换钢刃
+		EconomyManager.money = 3000
+		if not BuildingManager.is_placed("workshop"):
+			BuildingManager.force_place("workshop", Vector2i(48, 12))
+		WorkshopManager.apply_upgrade(3)
+		InventoryManager.add_to_warehouse("iron_ingot", 7)
+		InventoryManager.add_to_warehouse("plank", 4)
+		InventoryManager.add_to_warehouse("iron_ore", 6)
+		InventoryManager.add_to_warehouse("stone", 10)
+		ToolStateService.set_durability("tool_sickle", 40)
+		ToolStateService.set_durability("tool_shears", 22)
+		if _has_arg("--upgrade-done"):
+			for _tid in ["tool_hoe", "tool_sickle", "tool_shears"]:
+				var ur := ToolStateService.upgrade(String(_tid))
+				print("[upgrade-demo] %s → tier=%d dur=%d/%d %s" % [String(_tid), ToolStateService.tier(String(_tid)),
+					ToolStateService.durability(String(_tid)), ToolStateService.max_durability(String(_tid)),
+					String(ur.get("text", ""))])
+			if GameManager.hud != null and GameManager.hud.has_method("refresh_toolbar"):
+				GameManager.hud.call("refresh_toolbar")
+		player.position = WorldManager.cell_to_world(Vector2i(50, 15))
+	if _has_arg("--iron-demo"):
+		# P6f 验收：解锁山脚，站到铁矿露头旁边
+		RegionManager.unlock("hills")
+		ForageManager.forage_changed.emit()
+		player.position = WorldManager.cell_to_world(Vector2i(52, 11))
+	if _has_arg("--ui-workshop-craft"):
+		GameManager.hud.call("open_panel", "workshop_craft")
 	if _has_arg("--ui-animals"):
 		GameManager.hud.call("open_panel", "animals")
 	if _has_arg("--ui-livestock"):
@@ -337,7 +365,7 @@ func _ready() -> void:
 		print("[ui-report] history=", DailyReportManager.get_history().size(), " status=", DailyReportManager.processing_status())
 		hud.call("open_panel", "daily_report")
 		_ui_report_ready = true
-	if _has_arg("--shot") and (_has_arg("--land-demo") or _has_arg("--ui-land") or _has_arg("--ui-facility") or _has_arg("--ui-livestock") or _has_arg("--ui-slaughter") or _has_arg("--slaughter-demo") or _has_arg("--tannery-demo") or _has_arg("--loom-demo") or _has_arg("--ui-loom") or _has_arg("--shear-demo") or _has_arg("--ui-animals") or _has_arg("--recommend-demo") or _has_arg("--ui-wardrobe") or _has_arg("--wardrobe-demo")):
+	if _has_arg("--shot") and (_has_arg("--land-demo") or _has_arg("--ui-land") or _has_arg("--ui-facility") or _has_arg("--ui-livestock") or _has_arg("--ui-slaughter") or _has_arg("--slaughter-demo") or _has_arg("--tannery-demo") or _has_arg("--loom-demo") or _has_arg("--ui-loom") or _has_arg("--shear-demo") or _has_arg("--ui-animals") or _has_arg("--upgrade-demo") or _has_arg("--iron-demo") or _has_arg("--recommend-demo") or _has_arg("--ui-wardrobe") or _has_arg("--wardrobe-demo")):
 		_capture_and_quit()
 
 

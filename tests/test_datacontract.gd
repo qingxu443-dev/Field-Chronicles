@@ -217,7 +217,7 @@ func _test_recipe_contract() -> void:
 		if InventoryManager.get_def(String(out.get("item", ""))).is_empty():
 			cproblems.append("%s 产物 %s 未登记" % [rid, String(out.get("item", ""))])
 	_check("工坊配方 id 无重复", cids.size() == _unique(cids).size(), str(cids))
-	_check("7 道工坊配方材料/产物合法", cids.size() == 7 and cproblems.is_empty(), str(cproblems))
+	_check("9 道工坊配方材料/产物合法", cids.size() == 9 and cproblems.is_empty(), str(cproblems))
 
 
 # ---------------------------------------------------------------- 加工配方（P3）

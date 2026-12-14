@@ -1156,6 +1156,7 @@ func _craft_body(v: Node) -> void:
 		v.add_child(hb)
 
 	_append_repair_section(v, "工坊负责修理农具：按缺失耐久计价，最低 %s；维修恢复满耐久，不补壶里的水。" % EconomyManager.format_money(40))
+	_append_upgrade_section(v)
 	v.add_child(HSeparator.new())
 	v.add_child(_section("配方"))
 	for r in CraftingManager.recipe_list():
@@ -1233,6 +1234,64 @@ func _append_repair_section(v: Node, intro: String) -> void:
 		v.add_child(row)
 	if not any_repair:
 		v.add_child(_hint("所有工具状态良好。"))
+
+## 工具换钢刃：需要 W3 金属区、铁锭与木料，一点就换，不走排期（当场换刃）。
+func _append_upgrade_section(v: Node) -> void:
+	v.add_child(HSeparator.new())
+	v.add_child(_section("工具升级"))
+	v.add_child(_hint("工坊金属区（W3）建成后，可以给旧工具换钢刃。耐久上限提高，旧耐久按比例带过去；升级不改快捷栏位置。"))
+	var any := false
+	for tid in ToolStateService.order:
+		var id := String(tid)
+		if ToolStateService.tier_defs(id).size() <= 1:
+			continue
+		any = true
+		var q := ToolStateService.upgrade_quote(id)
+		var card := PanelContainer.new()
+		card.theme_type_variation = "SlotCard"
+		var cv := VBoxContainer.new()
+		cv.add_theme_constant_override("separation", 4)
+		card.add_child(cv)
+		var head := HBoxContainer.new()
+		head.add_child(_label(ToolStateService.display_name(id), 18))
+		var sp := Control.new()
+		sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		head.add_child(sp)
+		var next_i := mini(ToolStateService.tier(id) + 1, ToolStateService.max_tier(id))
+		var nd: Dictionary = ToolStateService.tier_defs(id)[next_i]
+		var base_name := String(ToolStateService.get_definition(id).get("name", id))
+		var next_name := String(nd.get("name", "")) + base_name
+		head.add_child(_label("→ %s · 耐久 %d" % [next_name, int(nd.get("durability_max", 0))], 15))
+		cv.add_child(head)
+		var up: Dictionary = nd.get("upgrade", {})
+		cv.add_child(_hint(String(up.get("desc", ""))))
+		var mats: Array = []
+		for m in q.get("materials", []):
+			mats.append("%s ×%d（现有 %d）" % [InventoryManager.item_name(String((m as Dictionary).get("item", ""))),
+				int((m as Dictionary).get("need", 0)), int((m as Dictionary).get("have", 0))])
+		cv.add_child(_hint("材料：" + ("、".join(mats) if not mats.is_empty() else "无") +
+			("　花费 %s" % EconomyManager.format_money(int(q.get("cost", 0))) if int(q.get("cost", 0)) > 0 else "")))
+		var b := _btn_wide("换钢刃" if String(nd.get("id", "")) == "steel" else "升级", _on_upgrade.bind(id))
+		b.disabled = not bool(q.get("ok", false))
+		if not bool(q.get("ok", false)):
+			cv.add_child(_hint(String(q.get("text", ""))))
+		cv.add_child(b)
+		v.add_child(card)
+	if not any:
+		v.add_child(_hint("现在的工具都还没有可换的档位。"))
+
+
+func _on_upgrade(tool_id: String) -> void:
+	var r := ToolStateService.upgrade(tool_id)
+	GameManager.notify(String(r.get("text", "")))
+	_after_tool_change()
+
+
+func _after_tool_change() -> void:
+	if GameManager.hud != null and GameManager.hud.has_method("refresh_toolbar"):
+		GameManager.hud.call("refresh_toolbar")
+	_rebuild()
+
 
 func _on_repair(tool_id: String) -> void:
 	var r := ToolStateService.repair(tool_id)

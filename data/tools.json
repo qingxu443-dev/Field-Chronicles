@@ -8,8 +8,45 @@
       "category": "hoeing",
       "action_id": "farm.hoe",
       "enabled": true,
-      "durability": {"mode": "per_successful_action", "max": 100, "cost": 1},
-      "hotbar": {"pinned": true, "order": 1}
+      "durability": {
+        "mode": "per_successful_action",
+        "max": 100,
+        "cost": 1
+      },
+      "hotbar": {
+        "pinned": true,
+        "order": 1
+      },
+      "tiers": [
+        {
+          "id": "normal",
+          "name": "",
+          "icon": "",
+          "durability_max": 100
+        },
+        {
+          "id": "steel",
+          "name": "精钢",
+          "icon": "hoe_steel",
+          "durability_max": 180,
+          "upgrade": {
+            "money": 120,
+            "requires_level": 3,
+            "requires_building": "workshop",
+            "materials": [
+              {
+                "item": "iron_ingot",
+                "need": 2
+              },
+              {
+                "item": "plank",
+                "need": 1
+              }
+            ],
+            "desc": "换一片钢刃，刃口更韧：耐久 100 → 180。"
+          }
+        }
+      ]
     },
     {
       "tool_id": "tool_watering_can",
@@ -18,7 +55,11 @@
       "category": "watering",
       "action_id": "farm.water",
       "enabled": true,
-      "durability": {"mode": "per_successful_action", "max": 100, "cost": 1},
+      "durability": {
+        "mode": "per_successful_action",
+        "max": 100,
+        "cost": 1
+      },
       "resources": [
         {
           "resource_id": "resource_water",
@@ -28,7 +69,10 @@
           "refill_mode": "fill_to_max"
         }
       ],
-      "hotbar": {"pinned": true, "order": 2}
+      "hotbar": {
+        "pinned": true,
+        "order": 2
+      }
     },
     {
       "tool_id": "tool_sickle",
@@ -37,8 +81,45 @@
       "category": "harvesting",
       "action_id": "farm.harvest",
       "enabled": true,
-      "durability": {"mode": "per_successful_action", "max": 100, "cost": 1},
-      "hotbar": {"pinned": true, "order": 3}
+      "durability": {
+        "mode": "per_successful_action",
+        "max": 100,
+        "cost": 1
+      },
+      "hotbar": {
+        "pinned": true,
+        "order": 3
+      },
+      "tiers": [
+        {
+          "id": "normal",
+          "name": "",
+          "icon": "",
+          "durability_max": 100
+        },
+        {
+          "id": "steel",
+          "name": "精钢",
+          "icon": "sickle_steel",
+          "durability_max": 180,
+          "upgrade": {
+            "money": 140,
+            "requires_level": 3,
+            "requires_building": "workshop",
+            "materials": [
+              {
+                "item": "iron_ingot",
+                "need": 3
+              },
+              {
+                "item": "plank",
+                "need": 1
+              }
+            ],
+            "desc": "钢刃更薄更利：耐久 100 → 180，一挥顺带割倒旁边一格同类成熟作物。"
+          }
+        }
+      ]
     },
     {
       "tool_id": "tool_seed_bag",
@@ -47,8 +128,13 @@
       "category": "sowing",
       "action_id": "farm.sow",
       "enabled": true,
-      "durability": {"mode": "none"},
-      "hotbar": {"pinned": true, "order": 4}
+      "durability": {
+        "mode": "none"
+      },
+      "hotbar": {
+        "pinned": true,
+        "order": 4
+      }
     },
     {
       "tool_id": "tool_shears",
@@ -57,8 +143,45 @@
       "category": "shearing",
       "action_id": "livestock.shear",
       "enabled": true,
-      "durability": {"mode": "per_successful_action", "max": 60, "cost": 1},
-      "hotbar": {"pinned": true, "order": 5}
+      "durability": {
+        "mode": "per_successful_action",
+        "max": 60,
+        "cost": 1
+      },
+      "hotbar": {
+        "pinned": true,
+        "order": 5
+      },
+      "tiers": [
+        {
+          "id": "normal",
+          "name": "",
+          "icon": "",
+          "durability_max": 60
+        },
+        {
+          "id": "steel",
+          "name": "精钢",
+          "icon": "shears_steel",
+          "durability_max": 110,
+          "upgrade": {
+            "money": 120,
+            "requires_level": 3,
+            "requires_building": "workshop",
+            "materials": [
+              {
+                "item": "iron_ingot",
+                "need": 2
+              },
+              {
+                "item": "plank",
+                "need": 1
+              }
+            ],
+            "desc": "钢制剪刃更耐磨：耐久 60 → 110。"
+          }
+        }
+      ]
     }
   ]
 }

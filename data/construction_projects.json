@@ -450,6 +450,72 @@
         ]
       },
       "category": "farm"
+    },
+    {
+      "id": "workshop_upgrade_w2",
+      "name": "石材区",
+      "category": "workshop",
+      "desc": "在工坊里加石料切割台与砌筑台，把石头凿成能砌墙、砌炉膛的石砖。成本与工期为待平衡参数。",
+      "cost": 1200,
+      "materials": [
+        {
+          "item": "stone",
+          "need": 12
+        },
+        {
+          "item": "timber",
+          "need": 8
+        }
+      ],
+      "difficulty": "D2",
+      "base_days": 1.5,
+      "workload": 2,
+      "material_tier": 2,
+      "min_days": 1,
+      "max_days": 3,
+      "requires": [
+        "workshop_upgrade_w1"
+      ],
+      "effect": {
+        "type": "workshop_upgrade",
+        "level": 2
+      },
+      "worker": "artisan"
+    },
+    {
+      "id": "workshop_upgrade_w3",
+      "name": "金属区",
+      "category": "workshop",
+      "desc": "砌起炉膛、架上铁砧：这是第一处能烧矿石、锻钢刃的地方。工具想升级，得先把这里立起来。成本与工期为待平衡参数。",
+      "cost": 2000,
+      "materials": [
+        {
+          "item": "stone_block",
+          "need": 6
+        },
+        {
+          "item": "plank",
+          "need": 6
+        },
+        {
+          "item": "iron_ore",
+          "need": 4
+        }
+      ],
+      "difficulty": "D3",
+      "base_days": 2.0,
+      "workload": 3,
+      "material_tier": 3,
+      "min_days": 2,
+      "max_days": 4,
+      "requires": [
+        "workshop_upgrade_w2"
+      ],
+      "effect": {
+        "type": "workshop_upgrade",
+        "level": 3
+      },
+      "worker": "artisan"
     }
   ]
 }

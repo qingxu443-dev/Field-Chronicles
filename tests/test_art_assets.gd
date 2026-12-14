@@ -63,7 +63,7 @@ func _test_geometry() -> void:
 		["res://art/objects.png", 6 * OBJ, 4 * OBJ],
 		["res://art/player.png", 4 * T, 4 * T],
 		["res://art/icons.png", 6 * T, T],
-		["res://art/item_icons.png", 8 * T, 10 * T],
+		["res://art/item_icons.png", 8 * T, 11 * T],
 		["res://art/interior.png", 12 * T, 9 * T],
 	]
 	for c in cases:
@@ -438,6 +438,7 @@ func _test_asset_manifest() -> void:
 	var orphan: Array = []
 	if typeof(icons) == TYPE_DICTIONARY:
 		for iid in (icons as Dictionary).keys():
-			if not valid.has(String(iid)):
+			# 档位图标（hoe_steel 等）由 tools.json 的 tiers[].icon 引用，不要求登记成独立物品
+			if not valid.has(String(iid)) and not String(iid).ends_with("_steel"):
 				orphan.append(String(iid))
 	_check("图标映射没有孤立 item_id", orphan.is_empty(), str(orphan))

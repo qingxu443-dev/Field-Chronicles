@@ -736,6 +736,39 @@
       "sellable": true,
       "tradeable": true,
       "enabled": true
+    },
+    "iron_ore": {
+      "name": "铁矿石",
+      "category": "special",
+      "source": "items.json",
+      "base_buy": 0,
+      "base_sell": 34,
+      "buyable": false,
+      "sellable": true,
+      "tradeable": true,
+      "enabled": true
+    },
+    "iron_ingot": {
+      "name": "铁锭",
+      "category": "special",
+      "source": "items.json",
+      "base_buy": 0,
+      "base_sell": 120,
+      "buyable": false,
+      "sellable": true,
+      "tradeable": true,
+      "enabled": true
+    },
+    "stone_block": {
+      "name": "石砖",
+      "category": "special",
+      "source": "items.json",
+      "base_buy": 0,
+      "base_sell": 60,
+      "buyable": false,
+      "sellable": true,
+      "tradeable": true,
+      "enabled": true
     }
   }
 }

@@ -7,8 +7,15 @@
       "id": "w0",
       "name": "基础工坊",
       "desc": "规划桌、材料架和一张木工台：能做最基础的两样木活。",
-      "stations": ["planning_desk", "material_rack", "workbench"],
-      "recipes": ["workshop_make_plank", "workshop_make_timber"],
+      "stations": [
+        "planning_desk",
+        "material_rack",
+        "workbench"
+      ],
+      "recipes": [
+        "workshop_make_plank",
+        "workshop_make_timber"
+      ],
       "project": "",
       "enabled": true,
       "locked_reason": ""
@@ -18,8 +25,14 @@
       "id": "w1",
       "name": "木工区",
       "desc": "加一张木工工作台和锯架：木箱、木凳这类成件木活才做得出来。",
-      "stations": ["workbench", "wood_bench"],
-      "recipes": ["workshop_make_crate", "workshop_make_stool"],
+      "stations": [
+        "workbench",
+        "wood_bench"
+      ],
+      "recipes": [
+        "workshop_make_crate",
+        "workshop_make_stool"
+      ],
       "project": "workshop_upgrade_w1",
       "enabled": true,
       "locked_reason": ""
@@ -28,30 +41,41 @@
       "level": 2,
       "id": "w2",
       "name": "石材区",
-      "desc": "石料切割台与砌筑台：把石料凿成规整石砖，供更复杂的建筑使用。",
-      "stations": ["stone_bench"],
-      "recipes": [],
+      "desc": "石料切割台与砌筑台：把石料凿成规整石砖，供炉膛、台面与更复杂的建筑使用。",
+      "stations": [
+        "stone_bench"
+      ],
+      "recipes": [
+        "workshop_make_stone_block"
+      ],
       "project": "workshop_upgrade_w2",
-      "enabled": false,
-      "locked_reason": "缺石砖物品与加工链：规格要求先有 stone_block 定义、获取途径和配方，才会开放。"
+      "enabled": true,
+      "locked_reason": ""
     },
     {
       "level": 3,
       "id": "w3",
       "name": "金属区",
-      "desc": "简易金属台：加工铁质建筑部件与五金件。",
-      "stations": ["metal_bench"],
-      "recipes": [],
+      "desc": "炉膛与铁砧：烧矿石出铁锭，也在这里给旧工具换钢刃。",
+      "stations": [
+        "metal_bench"
+      ],
+      "recipes": [
+        "workshop_smelt_iron"
+      ],
       "project": "workshop_upgrade_w3",
-      "enabled": false,
-      "locked_reason": "缺铁锭物品与矿石采集链：当前物品表只有木料、石料、木板，没有铁。"
+      "enabled": true,
+      "locked_reason": ""
     },
     {
       "level": 4,
       "id": "w4",
       "name": "精密工区",
       "desc": "高级工作台与蓝图柜：温室构件、复杂设施与高级住宅配方。",
-      "stations": ["precision_bench", "blueprint_cabinet"],
+      "stations": [
+        "precision_bench",
+        "blueprint_cabinet"
+      ],
       "recipes": [],
       "project": "workshop_upgrade_w4",
       "enabled": false,

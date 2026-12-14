@@ -8,6 +8,7 @@ signal tool_broken(tool_id: String)
 signal tool_repaired(tool_id: String, durability_current: int)
 signal resource_changed(tool_id: String, resource_id: String, current: int, maximum: int)
 signal registry_changed()
+signal tool_upgraded(tool_id: String, tier: int)
 
 const TOOLS_PATH := "res://data/tools.json"
 const SCHEMA_VERSION := 1
@@ -82,7 +83,10 @@ func get_definition(tool_id: String) -> Dictionary:
 
 
 func display_name(tool_id: String) -> String:
-	return String(get_definition(tool_id).get("name", tool_id))
+	var base := String(get_definition(tool_id).get("name", tool_id))
+	var td := tier_def(tool_id)
+	var prefix := String(td.get("name", "")) if not td.is_empty() else ""
+	return base if prefix == "" else prefix + base
 
 
 func icon_index(tool_id: String) -> int:
@@ -135,6 +139,7 @@ func _fresh_state(tool_id: String) -> Dictionary:
 	var out := {
 		"durability_current": int(dur.get("max", 0)) if String(dur.get("mode", "none")) == "per_successful_action" else 0,
 		"resources": {},
+		"tier": 0,
 	}
 	for r in d.get("resources", []):
 		out["resources"][String(r.get("resource_id", ""))] = int(r.get("initial", r.get("max", 0)))
@@ -146,7 +151,36 @@ func _ensure_state(tool_id: String) -> void:
 		states[tool_id] = _fresh_state(tool_id)
 
 
+## 档位定义：没有 tiers 的工具视为只有一档，返回空字典
+func tier_defs(tool_id: String) -> Array:
+	var t: Array = get_definition(tool_id).get("tiers", [])
+	return t
+
+
+func tier(tool_id: String) -> int:
+	_ensure_state(tool_id)
+	return clampi(int(states[tool_id].get("tier", 0)), 0, maxi(tier_defs(tool_id).size() - 1, 0))
+
+
+func tier_def(tool_id: String) -> Dictionary:
+	var defs := tier_defs(tool_id)
+	if defs.is_empty():
+		return {}
+	return defs[clampi(tier(tool_id), 0, defs.size() - 1)]
+
+
+func max_tier(tool_id: String) -> int:
+	return maxi(tier_defs(tool_id).size() - 1, 0)
+
+
+func is_upgradable(tool_id: String) -> bool:
+	return tier_defs(tool_id).size() > 1 and tier(tool_id) < max_tier(tool_id)
+
+
 func max_durability(tool_id: String) -> int:
+	var td := tier_def(tool_id)
+	if not td.is_empty() and td.has("durability_max"):
+		return int(td.get("durability_max", 0))
 	var dur: Dictionary = get_definition(tool_id).get("durability", {})
 	return int(dur.get("max", 0))
 
@@ -296,6 +330,86 @@ func repair(tool_id: String) -> Dictionary:
 		"text": "%s修好了（耐久 %d/%d，花费 %s）" % [display_name(tool_id), mx, mx, EconomyManager.format_money(cost)]}
 
 
+# ---------------------------------------------------------------- 档位升级
+## 升级报价：返回 {ok, cost, materials:[{item,need,have}], current_tier, next_tier, desc, ...}
+## 所有拦截点都在这里给中文原因，UI 直接显示，不做二次判断。
+func upgrade_quote(tool_id: String) -> Dictionary:
+	if not has_definition(tool_id):
+		return {"ok": false, "reason": "INVALID_TOOL", "text": "没有这件工具"}
+	if not is_upgradable(tool_id):
+		return {"ok": false, "reason": "NO_MORE_TIER", "text": "%s已经是最好的了" % display_name(tool_id)}
+	var next_idx := tier(tool_id) + 1
+	var next_def: Dictionary = tier_defs(tool_id)[next_idx]
+	var up: Dictionary = next_def.get("upgrade", {})
+	if up.is_empty():
+		return {"ok": false, "reason": "NO_UPGRADE_RECIPE", "text": "%s暂时升不了" % display_name(tool_id)}
+	var need_building := String(up.get("requires_building", ""))
+	if need_building != "" and not BuildingManager.is_placed(need_building):
+		return {"ok": false, "reason": "NEED_WORKSHOP", "text": "得先盖好工坊"}
+	var need_level := int(up.get("requires_level", 0))
+	if WorkshopManager != null and WorkshopManager.level < need_level:
+		return {"ok": false, "reason": "NEED_WORKSHOP_LEVEL",
+			"text": "得先把工坊升到 %s" % WorkshopManager.level_name(need_level)}
+	var mats: Array = []
+	var short := ""
+	for m in up.get("materials", []):
+		var item := String((m as Dictionary).get("item", ""))
+		var need := int((m as Dictionary).get("need", 0))
+		var have := InventoryManager.count_in("bag", item) + InventoryManager.count_in("warehouse", item)
+		mats.append({"item": item, "need": need, "have": have, "ok": have >= need})
+		if have < need and short == "":
+			short = "%s %d/%d" % [InventoryManager.item_name(item), have, need]
+	if short != "":
+		return {"ok": false, "reason": "INSUFFICIENT_MATERIALS",
+			"text": "材料不够：%s" % short,
+			"cost": int(up.get("money", 0)), "materials": mats}
+	var cost := int(up.get("money", 0))
+	if not EconomyManager.can_afford(cost):
+		return {"ok": false, "reason": "INSUFFICIENT_MONEY",
+			"text": "资金不足：需要 %s" % EconomyManager.format_money(cost),
+			"cost": cost, "materials": mats}
+	return {"ok": true, "reason": "OK", "cost": cost, "materials": mats,
+		"current_tier": tier(tool_id), "next_tier": next_idx,
+		"next_name": String(next_def.get("name", "")),
+		"next_durability": int(next_def.get("durability_max", max_durability(tool_id))),
+		"desc": String(up.get("desc", "")), "text": "可以升级"}
+
+
+## 升级事务：先报价、再扣料扣钱、最后换档；任何一步失败都不改状态。
+func upgrade(tool_id: String) -> Dictionary:
+	var q := upgrade_quote(tool_id)
+	if not bool(q.get("ok", false)):
+		return q
+	var cost := int(q.get("cost", 0))
+	for m in q.get("materials", []):
+		var item := String((m as Dictionary).get("item", ""))
+		var need := int((m as Dictionary).get("need", 0))
+		var left := need
+		var from_bag := mini(left, InventoryManager.count_in("bag", item))
+		if from_bag > 0:
+			left -= InventoryManager.remove_from("bag", item, from_bag)
+		if left > 0:
+			InventoryManager.remove_from("warehouse", item, mini(left, InventoryManager.count_in("warehouse", item)))
+	if cost > 0 and not EconomyManager.spend(cost):
+		return {"ok": false, "reason": "INSUFFICIENT_MONEY", "text": "资金不足"}
+	var old_max := max_durability(tool_id)
+	var old_cur := durability(tool_id)
+	_ensure_state(tool_id)
+	states[tool_id]["tier"] = int(q.get("next_tier", tier(tool_id) + 1))
+	var new_max := max_durability(tool_id)
+	# 耐久按比例继承，至少保留 1 点，避免升级后直接变废铁
+	var carried := 1 if old_max > 0 else 0
+	if old_max > 0:
+		carried = clampi(int(round(float(old_cur) / float(old_max) * float(new_max))), 1, new_max)
+	states[tool_id]["durability_current"] = carried
+	tool_state_changed.emit(tool_id)
+	tool_upgraded.emit(tool_id, tier(tool_id))
+	var nm := display_name(tool_id)
+	return {"ok": true, "reason": "OK", "cost": cost, "tier": tier(tool_id),
+		"durability": carried, "max": new_max,
+		"text": "%s 换好了（耐久 %d/%d，花费 %s）" % [nm, carried, new_max, EconomyManager.format_money(cost)]}
+
+
 # ---------------------------------------------------------------- 存档
 func serialize() -> Dictionary:
 	var out := {"schema_version": SCHEMA_VERSION, "states": {}}
@@ -305,6 +419,7 @@ func serialize() -> Dictionary:
 		out["states"][String(tid)] = {
 			"durability_current": durability(String(tid)),
 			"resources": (s.get("resources", {}) as Dictionary).duplicate(true),
+			"tier": tier(String(tid)),
 		}
 	return out
 
@@ -319,6 +434,7 @@ func deserialize(data: Dictionary) -> void:
 			continue
 		var raw: Dictionary = incoming[key]
 		states[key] = _fresh_state(key)
+		states[key]["tier"] = clampi(int(raw.get("tier", 0)), 0, max_tier(key))
 		states[key]["durability_current"] = clampi(int(raw.get("durability_current", durability(key))), 0, max_durability(key))
 		var res: Dictionary = raw.get("resources", {})
 		for r in get_definition(key).get("resources", []):

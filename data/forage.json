@@ -253,6 +253,62 @@
         2
       ],
       "respawn_days": 4
+    },
+    {
+      "id": "hills_iron_1",
+      "region": "hills",
+      "cell": [
+        51,
+        9
+      ],
+      "item": "iron_ore",
+      "amount": [
+        1,
+        2
+      ],
+      "respawn_days": 4
+    },
+    {
+      "id": "hills_iron_2",
+      "region": "hills",
+      "cell": [
+        57,
+        15
+      ],
+      "item": "iron_ore",
+      "amount": [
+        1,
+        2
+      ],
+      "respawn_days": 4
+    },
+    {
+      "id": "hills_iron_3",
+      "region": "hills",
+      "cell": [
+        61,
+        21
+      ],
+      "item": "iron_ore",
+      "amount": [
+        1,
+        2
+      ],
+      "respawn_days": 4
+    },
+    {
+      "id": "hills_iron_4",
+      "region": "hills",
+      "cell": [
+        52,
+        29
+      ],
+      "item": "iron_ore",
+      "amount": [
+        1,
+        2
+      ],
+      "respawn_days": 4
     }
   ]
 }

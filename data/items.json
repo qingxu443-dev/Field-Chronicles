@@ -500,6 +500,30 @@
       },
       "durability": 320,
       "desc": "细毛线织的软帽，戴着不闷。动作冷却 -12%。衣柜里穿。"
+    },
+    {
+      "id": "iron_ore",
+      "name": "铁矿石",
+      "icon": 79,
+      "price": 60,
+      "type": "material",
+      "desc": "山脚露头的铁矿石，暗红带锈。要熔成铁锭才好用。"
+    },
+    {
+      "id": "iron_ingot",
+      "name": "铁锭",
+      "icon": 80,
+      "price": 180,
+      "type": "material",
+      "desc": "熔炉里炼出的铁锭，锻工具、打器具都靠它。"
+    },
+    {
+      "id": "stone_block",
+      "name": "石砖",
+      "icon": 81,
+      "price": 90,
+      "type": "material",
+      "desc": "凿方正的石砖，砌台面和炉膛用。"
     }
   ],
   "furniture": [
