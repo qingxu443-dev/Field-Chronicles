@@ -452,6 +452,50 @@
       "license_ref": "project-generated",
       "status": "approved",
       "note": "奶牛；2026-12-14 程序化像素图并人工确认，SHA-256 94dcc838a7f847238a287bfd31febc09dfc2095889a557f13907f97f21b16c06。"
+    },
+    {
+      "asset_id": "art.building.auto_care_station",
+      "path": "res://art/building_auto_care_station.png",
+      "kind": "texture",
+      "source_package": "project pixel art",
+      "author": "Field Chronicles Dev",
+      "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
+      "license_ref": "project-generated",
+      "status": "approved",
+      "note": "P3b 自动照料台 64×64：料槽 + 水桶 + 顶棚。"
+    },
+    {
+      "asset_id": "art.building.compost_bin",
+      "path": "res://art/building_compost_bin.png",
+      "kind": "texture",
+      "source_package": "project pixel art",
+      "author": "Field Chronicles Dev",
+      "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
+      "license_ref": "project-generated",
+      "status": "approved",
+      "note": "P3c 堆肥箱 64×64：木箱 + 腐熟堆 + 发酵热气。"
+    },
+    {
+      "asset_id": "art.building.windmill",
+      "path": "res://art/building_windmill.png",
+      "kind": "texture",
+      "source_package": "project pixel art",
+      "author": "Field Chronicles Dev",
+      "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
+      "license_ref": "project-generated",
+      "status": "approved",
+      "note": "P3c 风车 64×64：石砌塔身 + 四叶帆，替换原风车占位图（占位图保留供 ARTGEN 对照）。"
+    },
+    {
+      "asset_id": "art.building.water_wheel",
+      "path": "res://art/building_water_wheel.png",
+      "kind": "texture",
+      "source_package": "project pixel art",
+      "author": "Field Chronicles Dev",
+      "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
+      "license_ref": "project-generated",
+      "status": "approved",
+      "note": "P3c 水轮 64×64：木轮 + 支架 + 水花，替换原水轮占位图。"
     }
   ],
   "packages": [

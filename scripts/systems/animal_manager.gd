@@ -17,6 +17,7 @@ var max_animals := 8
 var feed_price := 10
 var happiness_start := 72
 var feed_bonus := 6
+var mixed_feed_bonus := 4
 var missed_loss := 8
 var produce_floor := 30
 var water_price := 2
@@ -791,7 +792,7 @@ func feed(animal_id: String, request_id: String = "") -> Dictionary:
 			InventoryManager.add_item(item, removed)
 		return _request_store(key, request_id, {"ok": false, "reason": "feed_short", "need": need})
 	a["last_fed_day"] = TimeManager.day_index
-	a["happiness"] = mini(100, int(a.get("happiness", happiness_start)) + feed_bonus)
+	a["happiness"] = mini(100, int(a.get("happiness", happiness_start)) + _feed_bonus_for(item))
 	animals_changed.emit()
 	return _request_store(key, request_id, {"ok": true, "animal": a.duplicate(true), "item": item})
 
@@ -828,7 +829,7 @@ func feed_group_from_storage(group_id: String, container_id: String = "warehouse
 				reason = "feed_short"
 			continue
 		a["last_fed_day"] = TimeManager.day_index
-		a["happiness"] = mini(100, int(a.get("happiness", happiness_start)) + feed_bonus)
+		a["happiness"] = mini(100, int(a.get("happiness", happiness_start)) + _feed_bonus_for(item))
 		fed += 1
 	if fed > 0:
 		animals_changed.emit()
@@ -874,6 +875,11 @@ func buy_feed(amount: int = 1, request_id: String = "") -> Dictionary:
 			return _request_store(key, request_id, {"ok": false, "reason": "bag_full", "need": n})
 	return _request_store(key, request_id,
 		{"ok": true, "amount": added, "cost": feed_price * added})
+
+
+## 饲料加成：混合饲料额外提升精神，鼓励玩家用磨坊加工而不是直接撒谷物。
+func _feed_bonus_for(item_id: String) -> int:
+	return feed_bonus + (mixed_feed_bonus if item_id == "feed_mix" else 0)
 
 
 func _pick_feed_item(sp: Dictionary, need: int, container_id: String = "bag") -> String:

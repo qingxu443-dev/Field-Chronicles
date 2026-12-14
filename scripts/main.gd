@@ -72,6 +72,8 @@ func _ready() -> void:
 		if _has_arg("--auto-care-demo"):
 			InventoryManager.add_to_warehouse("feed_grain", 8)
 			EconomyManager.money = 1200
+			# P3c：照料台吃动力，演示机位在羊舍东侧放一台风车
+			BuildingManager.force_place_facility("windmill", Vector2i(63, 17), 0)
 			var care_id := BuildingManager.force_place_facility("auto_care_station", Vector2i(61, 17), 0)
 			var care_inst := BuildingManager.get_instance(care_id)
 			if care_inst != null:
@@ -82,6 +84,13 @@ func _ready() -> void:
 					a["cleanliness"] = 52
 					a["manure_pending"] = 2
 				LivestockCareService.run_once(care_inst)
+		if _has_arg("--compost-demo"):
+			EconomyManager.money = 1200
+			InventoryManager.add_to_warehouse("manure", 7)
+			var bin_id2 := BuildingManager.force_place_facility("compost_bin", Vector2i(58, 18), 0)
+			var bin_inst := BuildingManager.get_instance(bin_id2)
+			if bin_inst != null:
+				CompostService.run_once(bin_inst)
 		if _has_arg("--animals-two"):
 			for _i in range(2):
 				if not AnimalManager.animals.is_empty():
@@ -95,7 +104,7 @@ func _ready() -> void:
 		if _has_arg("--sheep-fed"):
 			for a in AnimalManager.animals:
 				AnimalManager.feed(String((a as Dictionary).get("id", "")))
-		player.position = WorldManager.cell_to_world(Vector2i(62, 18))
+		player.position = WorldManager.cell_to_world(Vector2i(61, 20))
 		animal_world.call("rebuild")
 	if _has_arg("--ui-land"):
 		hud.call("open_panel", "land")

@@ -183,6 +183,30 @@
       "energy_cost": 14,
       "quality_inherit": 1.0,
       "quality_floor": "common"
+    },
+    {
+      "id": "mill_mixed_feed",
+      "name": "混合饲料",
+      "facility": "mill",
+      "minutes": 90,
+      "inputs": [
+        {
+          "item": "crop_corn",
+          "need": 2
+        },
+        {
+          "item": "crop_wheat",
+          "need": 1
+        }
+      ],
+      "outputs": [
+        {
+          "item": "feed_mix",
+          "n": 3
+        }
+      ],
+      "desc": "玉米粗磨后拌进碎麦粒压成块，牲畜更爱吃，适合喂羊和猪。",
+      "energy_cost": 5
     }
   ]
 }

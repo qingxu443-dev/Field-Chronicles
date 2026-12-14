@@ -82,7 +82,12 @@ func _claim() -> Dictionary:
 func _test_recipes() -> void:
 	print("[P3-1] 配方与材料校验")
 	var list := ProductionManager.recipes_for_facility("mill")
-	_check("两条磨坊配方", list.size() == 2, str(list.size()))
+	# P3c 加了混合饲料，磨坊现在三道配方：面粉 / 玉米粉 / 混合饲料
+	_check("三条磨坊配方", list.size() == 3, str(list.size()))
+	var mill_ids: Array = []
+	for raw in list:
+		mill_ids.append(String((raw as Dictionary).get("id", "")))
+	_check("磨坊含混合饲料配方", mill_ids.has("mill_mixed_feed"), str(mill_ids))
 	var rv := ProductionManager.recipe_view(WHEAT_FLOUR)
 	_check("配方字段齐备", String(rv.get("name", "")) != "" and int(rv.get("minutes", 0)) == 120, str(rv.get("minutes", 0)))
 	_check("材料不足时 ready=false", not bool(rv.get("ready", true)))
@@ -254,8 +259,10 @@ func _test_jam_workshop() -> void:
 	InventoryManager.add_to("warehouse", "crop_strawberry", 5)
 	var r := ProductionManager.enqueue(jam_id, "jam_strawberry", 1)
 	_check("果酱排产成功", bool(r.get("ok", false)), String(r.get("message", "")))
-	_check("磨坊看不到果酱配方", ProductionManager.recipes_for_facility("mill").size() == 2,
-		str(ProductionManager.recipes_for_facility("mill").size()))
+	var mill_ids2: Array = []
+	for raw2 in ProductionManager.recipes_for_facility("mill"):
+		mill_ids2.append(String((raw2 as Dictionary).get("id", "")))
+	_check("磨坊看不到果酱配方", not mill_ids2.has("jam_strawberry"), str(mill_ids2))
 	_check("果酱作坊只看果酱配方", ProductionManager.recipes_for_facility("jam_workshop").size() == 2,
 		str(ProductionManager.recipes_for_facility("jam_workshop").size()))
 	TimeManager.advance_minutes(150)

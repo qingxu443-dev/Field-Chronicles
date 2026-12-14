@@ -488,7 +488,7 @@
     "category": "infrastructure",
     "rotation_policy": "none",
     "max_instances": 0,
-    "sprite": "res://art/water_placeholders/windmill_placeholder.png",
+    "sprite": "res://art/building_windmill.png",
     "size": [
       2,
       2
@@ -533,7 +533,7 @@
     "category": "infrastructure",
     "rotation_policy": "none",
     "max_instances": 0,
-    "sprite": "res://art/water_placeholders/water_wheel_placeholder.png",
+    "sprite": "res://art/building_water_wheel.png",
     "size": [
       2,
       2
@@ -724,6 +724,11 @@
     },
     "farm_automation": {
       "action": "livestock_care",
+      "power": {
+        "demand_per_tick": 2500,
+        "range_from_machine": 4,
+        "balance_note": "每 10 分钟 tick 需 2500 动力；动力不足时每 tick 只照料部分畜群并轮转"
+      },
       "range_cells": 8,
       "auto_feed": true,
       "auto_water": true,
@@ -731,11 +736,66 @@
       "auto_clean": true,
       "clean_manure_threshold": 3,
       "cleanliness_floor": 40,
-      "balance_note": "覆盖半径 8 格；每 10 分钟 tick 一次；饲料从仓库扣，饮水仍按每只 2 金扣；首期不吃电力"
+      "balance_note": "覆盖半径 8 格；每 10 分钟 tick；饲料从仓库扣，饮水按每只 2 金扣；需半径 4 格内有运转的风车或水轮，动力不足时按比例少照料并轮转"
     },
     "save_policy": "instance",
     "performance_class": "water",
-    "_note": "P3b 自动照料：自动喂料/饮水/收产物/清粪；一台覆盖半径内所有畜群，首期不吃电力。"
+    "_note": "P3c：已接电力（风车/水轮，半径 4 格）与耐久维护；一台覆盖半径内所有畜群。",
+    "ports": [
+      {
+        "port_id": "power_in",
+        "resource_type": "power",
+        "direction": "input",
+        "local_anchor": [
+          0,
+          0
+        ],
+        "facing": 0
+      }
+    ]
+  },
+  {
+    "id": "compost_bin",
+    "name": "堆肥箱",
+    "category": "production",
+    "rotation_policy": "none",
+    "max_instances": 0,
+    "sprite": "res://art/building_compost_bin.png",
+    "size": [
+      2,
+      2
+    ],
+    "interact": "",
+    "prompt": "",
+    "show_orientation": false,
+    "default_enabled": false,
+    "capabilities": [],
+    "placement_rules": {
+      "allow_adjacent": false,
+      "allow_farm_edge": false
+    },
+    "build_cost": {
+      "plank": 3,
+      "timber": 4,
+      "stone": 2
+    },
+    "simulation_profile": {
+      "module": "compost",
+      "update": "tick",
+      "interval_minutes": 120,
+      "priority": 7,
+      "sleepable": false,
+      "batch": true
+    },
+    "compost_cfg": {
+      "container": "warehouse",
+      "manure_per_batch": 3,
+      "compost_per_batch": 1,
+      "balance_note": "每 120 分钟把仓库里 3 份厩肥沤成 1 份堆肥；不吃电力，靠自然发酵"
+    },
+    "save_policy": "instance",
+    "performance_class": "static",
+    "_note": "P3c 粪肥处理：厩肥进仓库后由堆肥箱定期沤成堆肥，可施肥或出售。"
   },
   {
     "id": "mill",

@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://tests/test_p3c_systems.gd" id="1_p3c"]
+
+[node name="TestP3cSystems" type="Node"]
+script = ExtResource("1_p3c")

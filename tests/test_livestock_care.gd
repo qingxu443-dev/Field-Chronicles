@@ -1,13 +1,16 @@
 extends Node
-## P3b 自动照料台测试：自动喂料、饮水、收产物、清粪、覆盖范围与缺料/缺钱。
+## P3b/P3c 自动照料台测试：自动喂料、饮水、收产物、清粪、覆盖范围、缺料/缺钱、动力门槛与轮转。
 ## 运行：godot --headless --path <project> res://tests/test_livestock_care.tscn
 
 var passed := 0
 var failed := 0
 var lines: Array = []
 var station_id := ""
+var mill_id := ""
 const COOP_CELL := Vector2i(16, 28)
 const STATION_CELL := Vector2i(18, 29)
+## 风车放在照料台东侧 3 格，落在 4 格动力半径内
+const WINDMILL_CELL := Vector2i(21, 29)
 
 
 func _ready() -> void:
@@ -19,6 +22,8 @@ func _ready() -> void:
 	_test_range_gate()
 	_test_no_feed()
 	_test_no_money_for_water()
+	_test_no_power()
+	_test_partial_power_rotation()
 	print("-------------------------------------")
 	for l in lines:
 		print(l)
@@ -41,6 +46,7 @@ func _fresh() -> void:
 	InventoryManager.deserialize_containers({})
 	BuildingManager.force_place("chicken_coop", COOP_CELL)
 	station_id = BuildingManager.force_place_facility("auto_care_station", STATION_CELL, 0)
+	mill_id = BuildingManager.force_place_facility("windmill", WINDMILL_CELL, 0)
 	InventoryManager.add_item("feed_grain", 20)
 	InventoryManager.add_to_warehouse("feed_grain", 10)
 
@@ -121,6 +127,10 @@ func _test_range_gate() -> void:
 	_make_hungry_and_thirsty()
 	var inst := _station()
 	inst.cell = Vector2i(55, 10)
+	# 风车跟着搬过去，先把动力门槛排除，只测覆盖半径
+	var wm := BuildingManager.get_instance(mill_id)
+	if wm != null:
+		wm.cell = Vector2i(58, 10)
 	var r := LivestockCareService.run_once(inst)
 	_check("站太远时不照料", int(r.get("fed_last_tick", 0)) == 0, str(r))
 	_check("给出覆盖原因", String(r.get("reason", "")).contains("覆盖半径"), str(r))
@@ -148,3 +158,44 @@ func _test_no_money_for_water() -> void:
 	_check("没钱时不饮水", int(r.get("watered_last_tick", 0)) == 0, str(r))
 	_check("给出饮水失败原因", String(r.get("reason", "")).contains("饮水失败"), str(r))
 	_check("仍会自动喂料", int(r.get("fed_last_tick", 0)) == 2, str(r))
+
+
+func _test_no_power() -> void:
+	print("[A6] 没有动力时停工")
+	_fresh()
+	_buy_chickens(2)
+	_make_hungry_and_thirsty()
+	BuildingManager.set_instance_state(mill_id, FacilityInstance.STATE_DISABLED)
+	var r := LivestockCareService.run_once(_station())
+	_check("无动力不喂料", int(r.get("fed_last_tick", 0)) == 0, str(r))
+	_check("无动力不饮水", int(r.get("watered_last_tick", 0)) == 0, str(r))
+	_check("给出没有动力原因", String(r.get("reason", "")).contains("没有动力"), str(r))
+	_check("动力比例 0", float(r.get("power_ratio", 1.0)) <= 0.001, str(r))
+	BuildingManager.set_instance_state(mill_id, FacilityInstance.STATE_ACTIVE)
+
+
+func _test_partial_power_rotation() -> void:
+	print("[A7] 动力不足按比例轮转")
+	_fresh()
+	_buy_chickens(4)
+	# 拆成两群，确保“每 tick 只照料一部分”可被观察到
+	var gid := String((AnimalManager.groups_snapshot()[0] as Dictionary).get("id", ""))
+	AnimalManager.split_group(gid, 2)
+	_check("拆成两群", AnimalManager.groups.size() == 2, str(AnimalManager.groups.size()))
+	var wm := BuildingManager.get_instance(mill_id)
+	_check("风车实例存在", wm != null, mill_id)
+	var def_backup: Dictionary = (BuildingManager.defs["windmill"]["power"] as Dictionary).duplicate(true)
+	# 把风车出力压到不足以满速驱动照料台，制造 0 < ratio < 1
+	BuildingManager.defs["windmill"]["power"]["output_per_tick"] = 900
+	_make_hungry_and_thirsty()
+	var r1 := LivestockCareService.run_once(_station())
+	var ratio := float(r1.get("power_ratio", 1.0))
+	_check("动力比例介于 0 和 1 之间", ratio > 0.0 and ratio < 1.0, str(r1))
+	_check("本 tick 只照料 1 群", int(r1.get("groups", 0)) == 1, str(r1))
+	_check("提示动力百分比", String(r1.get("reason", "")).contains("动力"), str(r1))
+	_make_hungry_and_thirsty()
+	var r2 := LivestockCareService.run_once(_station())
+	_check("下一 tick 轮到另一群", int(r2.get("groups", 0)) == 1, str(r2))
+	_check("两 tick 共喂 4 只（不重复不遗漏）", int(r1.get("fed_last_tick", 0)) + int(r2.get("fed_last_tick", 0)) == 4,
+		"%d + %d" % [int(r1.get("fed_last_tick", 0)), int(r2.get("fed_last_tick", 0))])
+	BuildingManager.defs["windmill"]["power"] = def_backup

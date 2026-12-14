@@ -5,7 +5,10 @@ extends Node
 ## - 不做第二套计时器；由 FacilitySimulationService 每 10 分钟 tick 调用一次。
 ## - 一台照料台覆盖半径内的畜群；饲料从仓库扣，饮水仍从家庭资金扣。
 ## - 自动喂料 / 饮水 / 收产物 / 清粪都在这里做规则判定，AnimalManager 仍是动物数据权威。
-## - 首期不吃电力；等 P3c 再接入动力与维护，避免自动设备一上来就因东岸没电不可用。
+## - P3c：接电力（风车/水轮，半径 4 格）。动力不足时按比例少照料畜群并逐 tick 轮转，
+##   不会永远只照顾第一群；完全没有动力则本 tick 不干活，等玩家补上动力源。
+
+const PowerSources := preload("res://scripts/power/power_sources.gd")
 
 const MODULE_ID := "livestock_care"
 const DEFAULT_RANGE := 8
@@ -48,6 +51,7 @@ func status(instance_id: String) -> Dictionary:
 		"collected_last_tick": int(st.get("collected_last_tick", 0)),
 		"cleaned_last_tick": int(st.get("cleaned_last_tick", 0)),
 		"groups": int(st.get("groups", 0)),
+		"power_ratio": float(st.get("power_ratio", 1.0)),
 		"reason": String(st.get("reason", "")),
 	}
 
@@ -76,6 +80,14 @@ func run_once(inst: FacilityInstance, _now_minutes: int = -1) -> Dictionary:
 	if not FacilityDurability.is_operational(inst.instance_id):
 		return _done(inst, st, "耐久不足，等待检修")
 
+	var power := PowerSources.supply_for(inst)
+	var power_def := PowerSources.demand_def(inst)
+	var ratio := 1.0
+	if not power_def.is_empty():
+		ratio = float(power.get("capped_ratio", 0.0))
+		st["power_ratio"] = ratio
+		if ratio <= 0.0:
+			return _done(inst, st, "没有动力（%s）" % String(power.get("reason", "半径内没有运转的风车或水轮")))
 	var cfg := _cfg(inst)
 	var range := maxi(int(cfg.get("range_cells", DEFAULT_RANGE)), 1)
 	var clean_threshold := maxi(int(cfg.get("clean_manure_threshold", DEFAULT_CLEAN_THRESHOLD)), 0)
@@ -88,12 +100,20 @@ func run_once(inst: FacilityInstance, _now_minutes: int = -1) -> Dictionary:
 	var groups: Array = AnimalManager.groups_snapshot()
 	if groups.is_empty():
 		return _done(inst, st, "还没有畜群")
-	var reasons: Array = []
+	var covered: Array = []
 	for raw in groups:
-		var g: Dictionary = raw
+		var gg: Dictionary = raw
+		if _in_range(inst, gg, range):
+			covered.append(gg)
+	if covered.is_empty():
+		return _done(inst, st, "覆盖半径 %d 格内没有畜群" % range)
+	# 动力不足按比例少照料：每 tick 至少 1 群，起始位置逐 tick 轮转，避免总从第一群开始。
+	var budget := clampi(int(ceil(float(covered.size()) * minf(ratio, 1.0))), 1, covered.size())
+	var start := int(st.get("cursor", 0)) % covered.size()
+	var reasons: Array = []
+	for k in range(budget):
+		var g: Dictionary = covered[(start + k) % covered.size()]
 		var gid := String(g.get("id", ""))
-		if not _in_range(inst, g, range):
-			continue
 		st["groups"] = int(st.get("groups", 0)) + 1
 		if auto_feed:
 			var fr := AnimalManager.feed_group_from_storage(gid)
@@ -122,13 +142,15 @@ func run_once(inst: FacilityInstance, _now_minutes: int = -1) -> Dictionary:
 					st["cleaned_last_tick"] = int(st.get("cleaned_last_tick", 0)) + 1
 				else:
 					reasons.append("清粪失败：%s" % String(clr.get("reason", "")))
-	if int(st.get("groups", 0)) <= 0:
-		return _done(inst, st, "覆盖半径 %d 格内没有畜群" % range)
+	st["cursor"] = (start + budget) % covered.size()
 	var reason := "；".join(PackedStringArray(reasons))
 	if reason == "":
 		reason = "待机：已喂过、饮过，暂无待收产物" \
 			if int(st.get("fed_last_tick", 0)) == 0 and int(st.get("watered_last_tick", 0)) == 0 \
 			else "照料完成"
+	if ratio < 0.999:
+		reason += "（动力 %.0f%%，本 tick 照料 %d/%d 群）" % [
+			ratio * 100.0, budget, covered.size()]
 	return _done(inst, st, reason)
 
 

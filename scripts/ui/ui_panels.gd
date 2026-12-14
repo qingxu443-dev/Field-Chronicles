@@ -22,6 +22,7 @@ var _market_confirm_accept: String = ""  # 市场接单二次确认（订单 id�
 var mill_instance_id: String = ""       # 当前打开的磨坊设施实例
 const WATER_DEF_IDS := ["water_pump", "water_tank", "water_sprinkler", "water_pipe", "water_valve", "windmill", "water_wheel"]
 const AUTOMATION_DEF_IDS := ["seed_drill", "harvester", "auto_care_station"]
+const COMPOST_DEF_IDS := ["compost_bin"]
 const PROCESSING_DEF_IDS := ["mill", "jam_workshop", "dryer"]
 const MARKET_CATEGORY_NAMES := {
 	"produce": "农产品", "seed": "种子", "crafted": "加工品", "tools": "工具",
@@ -1914,8 +1915,23 @@ func _food_row(item_id: String, count: int) -> HBoxContainer:
 func _build_facility() -> void:
 	title.text = "设施管理 · 水利与自动化"
 	var v := _make_scroll()
+	if OS.get_cmdline_user_args().has("--facility-compost-only"):
+		v.add_child(_hint("堆肥箱：每 120 分钟把仓库里的 3 份厩肥沤成 1 份堆肥。不吃电力；厩肥或堆肥任一放不下时整批不做，不会吃一半材料。"))
+		v.add_child(_section("建造粪肥处理设施"))
+		for def_id in COMPOST_DEF_IDS:
+			if BuildingManager.defs.has(def_id):
+				v.add_child(_facility_build_row(String(def_id)))
+		v.add_child(_section("已建成的堆肥箱"))
+		var bin_found := false
+		for inst in BuildingManager.instances:
+			if inst is FacilityInstance and inst.definition_id == "compost_bin":
+				bin_found = true
+				v.add_child(_facility_instance_row(inst))
+		if not bin_found:
+			v.add_child(_hint("还没有堆肥箱。"))
+		return
 	if OS.get_cmdline_user_args().has("--facility-auto-only"):
-		v.add_child(_hint("自动照料台：覆盖半径 8 格内的畜群，自动喂料、饮水、收产物、清粪。饲料从仓库扣，饮水按每只 2 金扣；首期不吃电力。"))
+		v.add_child(_hint("自动照料台：覆盖半径 8 格内的畜群，自动喂料、饮水、收产物、清粪。饲料从仓库扣，饮水按每只 2 金扣。需要半径 4 格内有运转的风车或水轮；动力不足时按比例少照料并逐 tick 轮转。"))
 		v.add_child(_section("建造自动照料台"))
 		v.add_child(_facility_build_row("auto_care_station"))
 		v.add_child(_section("已建设的自动照料台"))
@@ -1939,8 +1955,14 @@ func _build_facility() -> void:
 				v.add_child(_facility_build_row(String(def_id)))
 	if not AUTOMATION_DEF_IDS.is_empty():
 		v.add_child(_section("建造农业自动化设施"))
-		v.add_child(_hint("自动照料台覆盖半径 8 格内的畜群：从仓库扣饲料自动喂、按每只 2 金自动饮水、自动收蛋奶毛、厩肥满 3 份自动清粪。首期不吃电力。"))
+		v.add_child(_hint("自动照料台覆盖半径 8 格内的畜群：从仓库扣饲料自动喂、按每只 2 金自动饮水、自动收蛋奶毛、厩肥满 3 份自动清粪。需半径 4 格内有运转的风车或水轮，动力不足会降速轮转。"))
 		for def_id in AUTOMATION_DEF_IDS:
+			if BuildingManager.defs.has(def_id):
+				v.add_child(_facility_build_row(String(def_id)))
+	if not COMPOST_DEF_IDS.is_empty():
+		v.add_child(_section("建造粪肥处理设施"))
+		v.add_child(_hint("堆肥箱每 120 分钟把仓库里的 3 份厩肥沤成 1 份堆肥；不吃电力，厩肥或堆肥放不下时整批不做。"))
+		for def_id in COMPOST_DEF_IDS:
 			if BuildingManager.defs.has(def_id):
 				v.add_child(_facility_build_row(String(def_id)))
 
@@ -1970,7 +1992,8 @@ func _build_facility() -> void:
 	for inst in BuildingManager.instances:
 		if inst is not FacilityInstance:
 			continue
-		var is_farm_machine := (BuildingManager.defs.get(inst.definition_id, {}) as Dictionary).has("farm_automation")
+		var inst_def: Dictionary = BuildingManager.defs.get(inst.definition_id, {})
+		var is_farm_machine := inst_def.has("farm_automation") or inst_def.has("compost_cfg")
 		if WaterNetwork.device_role(inst) == "" and not is_farm_machine:
 			continue
 		any = true
@@ -2229,6 +2252,12 @@ func _facility_instance_row(inst: FacilityInstance) -> Control:
 	info.add_child(_label("%s %s" % [String(def.get("name", inst.definition_id)), where], 16))
 	if role != "":
 		info.add_child(_hint("网络：%s" % (_short_network(nid) if nid != "" else "未接入")))
+	if role == "" and def.has("compost_cfg"):
+		var pstatus := CompostService.status(iid)
+		info.add_child(_hint("堆肥：累计 %d 批 · 出堆肥 %d 份" % [
+			int(pstatus.get("total_batches", 0)), int(pstatus.get("total_compost", 0))]))
+		if String(pstatus.get("reason", "")) != "":
+			info.add_child(_hint(String(pstatus.get("reason", ""))))
 	if role == "":
 		var farm_def: Variant = def.get("farm_automation", {})
 		if farm_def is Dictionary and not (farm_def as Dictionary).is_empty():
@@ -2247,6 +2276,9 @@ func _facility_instance_row(inst: FacilityInstance) -> Control:
 					int(cstatus.get("fed_last_tick", 0)), int(cstatus.get("watered_last_tick", 0)),
 					int(cstatus.get("collected_last_tick", 0)), int(cstatus.get("cleaned_last_tick", 0)),
 					int(cstatus.get("groups", 0))]))
+				var care_power := float(cstatus.get("power_ratio", 1.0))
+				if care_power < 0.999:
+					info.add_child(_hint("动力 %.0f%%" % (care_power * 100.0)))
 				if String(cstatus.get("reason", "")) != "":
 					info.add_child(_hint(String(cstatus.get("reason", ""))))
 			else:
