@@ -21,6 +21,8 @@ func _run() -> void:
 	_test_current_orders_are_live_separate_data(panel)
 	_test_currency_format(panel)
 	_test_event_text_and_mobile_scroll(panel)
+	await _test_mobile_touch_layout(panel)
+	_test_item_names_and_flat_market(panel)
 	_test_transaction_signs(panel)
 	_test_data_quality_warning(panel)
 	await _test_processing_state(panel)
@@ -108,6 +110,31 @@ func _test_event_text_and_mobile_scroll(panel: Control) -> void:
 	_check("unknown event safely falls back to its message key", String(lines[1]) == "research_done")
 	_check("report list has its own scroll container", panel._sidebar_scroll is ScrollContainer)
 	_check("detail view has horizontal scrolling disabled", panel._detail_scroll.horizontal_scroll_mode == ScrollContainer.SCROLL_MODE_DISABLED)
+
+
+func _test_mobile_touch_layout(panel: Control) -> void:
+	_check("date selector uses horizontal scrolling on narrow screens", panel._sidebar_scroll.horizontal_scroll_mode == ScrollContainer.SCROLL_MODE_AUTO)
+	_check("date selector does not consume vertical report space", panel._sidebar_scroll.vertical_scroll_mode == ScrollContainer.SCROLL_MODE_DISABLED)
+	_check("date selector is a horizontal row", panel._sidebar is HBoxContainer)
+	panel.set_reports([_sample_report(6), _sample_report(5), _sample_report(4)])
+	await process_frame
+	var date_button: Button = panel._sidebar.get_child(0)
+	_check("date buttons have at least 48 logical pixels of touch height", date_button.custom_minimum_size.y >= 72.0)
+	_check("date buttons have a generous touch width", date_button.custom_minimum_size.x >= 120.0)
+	var outer: VBoxContainer = panel._frame.get_child(0).get_child(0)
+	var header: HBoxContainer = outer.get_child(0)
+	var close_button: Button = header.get_child(1)
+	_check("close button has a phone-friendly touch target", close_button.custom_minimum_size.x >= 100.0 and close_button.custom_minimum_size.y >= 56.0)
+	_check("detail area keeps horizontal scrolling disabled", panel._detail_scroll.horizontal_scroll_mode == ScrollContainer.SCROLL_MODE_DISABLED)
+
+
+func _test_item_names_and_flat_market(panel: Control) -> void:
+	var display_name: String = String(panel._display_item_name("crop_tomato", "未知作物"))
+	_check("item display resolves to a player-readable name", display_name != "" and display_name != "crop_tomato" and not display_name.begins_with("crop_"))
+	var lines: Array = panel._market_lines([
+		{"item_id": "crop_tomato", "previous_unit": 12, "current_unit": 12, "change": 0},
+	])
+	_check("unchanged market quote is labeled flat rather than down", lines.size() == 1 and String(lines[0]).contains("持平"))
 
 
 func _test_data_quality_warning(panel: Control) -> void:

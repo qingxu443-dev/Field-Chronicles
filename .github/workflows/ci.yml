@@ -181,6 +181,20 @@ jobs:
           if ($p.ExitCode -ne 0) { throw "日报运行时测试失败，退出码 $($p.ExitCode)" }
           if ((Select-String -Path $log,$err -Pattern 'SCRIPT ERROR|Parse Error|FAIL\s+[1-9]' -ErrorAction SilentlyContinue)) { throw '日报运行时测试日志包含错误' }
 
+      - name: Windows Daily Report Panel UI
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $exe = (Resolve-Path '.tools\\godot.exe').Path
+          $log = 'daily-report-panel-windows.log'
+          $err = 'daily-report-panel-windows.err'
+          $p = Start-Process -FilePath $exe -ArgumentList @('--headless', '--path', '.', '--script', 'res://tests/test_daily_report_panel.gd') -PassThru -NoNewWindow -RedirectStandardOutput $log -RedirectStandardError $err
+          if (-not $p.WaitForExit(180000)) { $p.Kill(); throw '日报面板 UI 测试超时 180s' }
+          Get-Content $log -ErrorAction SilentlyContinue
+          Get-Content $err -ErrorAction SilentlyContinue
+          if ($p.ExitCode -ne 0) { throw "日报面板 UI 测试失败，退出码 $($p.ExitCode)" }
+          if ((Select-String -Path $log,$err -Pattern 'SCRIPT ERROR|Parse Error|FAIL\\s+[1-9]' -ErrorAction SilentlyContinue)) { throw '日报面板 UI 测试日志包含错误' }
+
       - name: Windows ARTGEN preview suites
         shell: pwsh
         run: |
