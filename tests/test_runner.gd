@@ -77,7 +77,7 @@ func _test_data() -> void:
 			stages_ok = false
 	_check("每种作物 >= 5 个生长阶段", stages_ok)
 	_check("三种土壤类型", SoilManager.defs.size() == 3, "实际 %d" % SoilManager.defs.size())
-	_check("工具 4 件", InventoryManager.tools.size() == 4, "实际 %d" % InventoryManager.tools.size())
+	_check("工具 5 件（含羊毛剪）", InventoryManager.tools.size() == 5, "实际 %d" % InventoryManager.tools.size())
 
 
 func _test_farm_basic() -> void:
