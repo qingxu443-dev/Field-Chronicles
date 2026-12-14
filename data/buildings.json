@@ -1021,5 +1021,39 @@
       "update": "event"
     },
     "_note": "P5 屠宰线：队列与处理由 SlaughterService 负责，设施只提供实例与入口"
+  },
+  {
+    "id": "tannery",
+    "name": "皮骨作坊",
+    "category": "production",
+    "default_enabled": false,
+    "rotation_policy": "free",
+    "max_instances": 0,
+    "sprite": "res://art/building_tannery.png",
+    "size": [
+      3,
+      3
+    ],
+    "interact": "open_processor",
+    "prompt": "打开皮骨作坊（鞣皮、磨骨粉）",
+    "build_cost": {
+      "plank": 5,
+      "timber": 8,
+      "stone": 4
+    },
+    "capabilities": [
+      "processing"
+    ],
+    "output_capacity": 20,
+    "save_policy": "instance",
+    "simulation_profile": {
+      "batch": true,
+      "interval_minutes": 30,
+      "module": "none",
+      "priority": 9,
+      "sleepable": true,
+      "update": "event"
+    },
+    "_note": "P5 副产物链：生皮鞣成皮革，骨头磨成骨粉（磷肥）。生产由 ProductionManager 负责，设施只提供实例与入口。"
   }
 ]

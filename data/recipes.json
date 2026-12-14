@@ -224,6 +224,48 @@
       "shelf_hours": 18,
       "price": 186,
       "desc": "大火三十秒，肉嫩菜脆。"
+    },
+    {
+      "id": "recipe_beef_stew",
+      "item": "food_beef_stew",
+      "name": "红烧牛肉",
+      "facility": "stove",
+      "minutes": 60,
+      "inputs": [
+        {
+          "item": "beef",
+          "count": 2
+        },
+        {
+          "item": "crop_potato",
+          "count": 1
+        }
+      ],
+      "unlock": "recipe",
+      "shelf_hours": 24,
+      "price": 300,
+      "desc": "牛肉先煸后焖，土豆吸满肉汁。"
+    },
+    {
+      "id": "recipe_chicken_soup",
+      "item": "food_chicken_soup",
+      "name": "鸡汤",
+      "facility": "stove",
+      "minutes": 35,
+      "inputs": [
+        {
+          "item": "chicken_meat",
+          "count": 2
+        },
+        {
+          "item": "crop_carrot",
+          "count": 1
+        }
+      ],
+      "unlock": "recipe",
+      "shelf_hours": 18,
+      "price": 110,
+      "desc": "鸡肉与胡萝卜同煨，汤色清亮。"
     }
   ]
 }

@@ -21,7 +21,9 @@ func _ready() -> void:
 	_test_daily_cap()
 	_test_warehouse_gate()
 	_test_money_gate()
-	_test_unsupported_species()
+	_test_cow_and_chicken()
+	_test_byproduct_chain()
+	_test_new_recipes()
 	_test_pending_gate()
 	_test_serialize_roundtrip()
 	print("-------------------------------------")
@@ -56,6 +58,8 @@ func _fresh(with_house: bool = true) -> void:
 	InventoryManager.deserialize_containers({})
 	BuildingManager.force_place("sheep_pen", PEN_CELL)
 	BuildingManager.force_place("chicken_coop", COOP_CELL)
+	BuildingManager.force_place("cow_barn", Vector2i(19, 24))
+	BuildingManager.force_place("pig_pen", Vector2i(26, 20))
 	if with_house:
 		BuildingManager.force_place_facility("slaughterhouse", HOUSE_CELL, 0)
 
@@ -80,7 +84,8 @@ func _test_defs() -> void:
 	_fresh()
 	_check("羊可屠宰", SlaughterService.can_slaughter("sheep"))
 	_check("猪可屠宰", SlaughterService.can_slaughter("pig"))
-	_check("奶牛不进屠宰线", not SlaughterService.can_slaughter("cow"))
+	_check("奶牛可屠宰", SlaughterService.can_slaughter("cow"))
+	_check("鸡可屠宰", SlaughterService.can_slaughter("chicken"))
 	_check("日额度 12 载重", SlaughterService.daily_limit_cp == 12, str(SlaughterService.daily_limit_cp))
 	var d := SlaughterService.species_def("sheep")
 	_check("羊出 6 份羊肉", int(d.get("meat_count", 0)) == 6, str(d.get("meat_count", 0)))
@@ -129,35 +134,44 @@ func _test_process_one() -> void:
 
 func _test_daily_cap() -> void:
 	_fresh()
-	SlaughterService.stock["sheep"] = 99
-	var ids := _add_sheep(7)
+	# 把日上限临时压到 4 载重，三只羊里只该处理两只
+	var orig := SlaughterService.daily_limit_cp
+	SlaughterService.daily_limit_cp = 4
+	var ids := _add_sheep(3)
 	for i in ids:
 		SlaughterService.enqueue(String(i))
+	_check("送出 3 只羊，共 6 载重", SlaughterService.queue_weight() == 6,
+		str(SlaughterService.queue_weight()))
 	SlaughterService.run_once(_house())
-	_check("一天最多处理 6 只羊（12 载重）", SlaughterService.queue.size() == 1,
+	_check("日上限 4 只处理 2 只", SlaughterService.queue.size() == 1,
 		str(SlaughterService.queue.size()))
 	_check("今日额度归零", SlaughterService.remaining_cp() == 0, str(SlaughterService.remaining_cp()))
 	var st2 := SlaughterService.run_once(_house())
-	_check("额度用完不再吃队列", SlaughterService.queue.size() == 1)
+	_check("额度用完不再吃队列", SlaughterService.queue.size() == 1, str(SlaughterService.queue.size()))
 	_check("给出额度用完原因", String(st2.get("reason", "")).contains("额度") or String(st2.get("reason", "")).contains("用完"),
 		String(st2.get("reason", "")))
 	TimeManager.advance_minutes(24 * 60)
-	_check("第二天额度恢复", SlaughterService.remaining_cp() == 12, str(SlaughterService.remaining_cp()))
-	SlaughterService.run_once(_house())
-	_check("第二天把剩下那只处理掉", SlaughterService.queue.size() == 0, str(SlaughterService.queue.size()))
+	_check("第二天额度恢复", SlaughterService.remaining_cp() == 4, str(SlaughterService.remaining_cp()))
+	var st3 := SlaughterService.run_once(_house())
+	_check("第二天把剩下那只处理掉", SlaughterService.queue.size() == 0,
+		"queue=%d reason=%s money=%d wh=%d" % [SlaughterService.queue.size(), String(st3.get("reason", "")),
+		EconomyManager.money, InventoryManager.count_in("warehouse", "mutton")])
+	SlaughterService.daily_limit_cp = orig
 
 
 func _test_warehouse_gate() -> void:
 	_fresh()
 	var ids := _add_sheep(1)
 	SlaughterService.enqueue(String(ids[0]))
-	# 把仓库塞满，让羊肉放不进去
-	var cap := 0
+	# 仓库 60 格按物品类型计，塞满后新物品放不进去
 	var c = InventoryManager.get_container("warehouse")
-	if c != null:
-		cap = int(c.slots())
-	for _i in range(cap + 4):
-		InventoryManager.add_to("warehouse", "timber", 1)
+	var cap := int(c.slots)
+	for iid in InventoryManager.item_defs.keys():
+		if c.used_slots() >= cap:
+			break
+		InventoryManager.add_to("warehouse", String(iid), 99)
+	_check("仓库已塞满", not InventoryManager.can_add_to("warehouse", "mutton", 6),
+		"%d/%d" % [c.used_slots(), cap])
 	var before := EconomyManager.money
 	SlaughterService.run_once(_house())
 	_check("仓库满时不处理", SlaughterService.queue.size() == 1, str(SlaughterService.queue.size()))
@@ -176,14 +190,85 @@ func _test_money_gate() -> void:
 	_check("动物留在队列里不丢", InventoryManager.count_in("warehouse", "mutton") == 0)
 
 
-func _test_unsupported_species() -> void:
+## 牛 4 载重、出 8 份牛肉 + 2 张生皮 + 4 根骨头；鸡 1 载重、出 2 份鸡肉 + 1 根骨头
+func _test_cow_and_chicken() -> void:
 	_fresh()
-	var r := AnimalManager.buy("chicken")
-	var cid := String((r.get("animal", {}) as Dictionary).get("id", ""))
-	var res := SlaughterService.enqueue(cid)
-	_check("鸡不进屠宰线", not bool(res.get("ok", false))
-		and String(res.get("reason", "")) == "species_unsupported", String(res.get("reason", "")))
-	_check("鸡被放回畜群", AnimalManager.animals.size() == 1, str(AnimalManager.animals.size()))
+	var cow := AnimalManager.buy("cow")
+	var cow_id := String((cow.get("animal", {}) as Dictionary).get("id", ""))
+	var r1 := SlaughterService.enqueue(cow_id)
+	_check("奶牛可以送宰", bool(r1.get("ok", false)), String(r1.get("reason", "")))
+	_check("牛占 4 载重", SlaughterService.queue_weight() == 4, str(SlaughterService.queue_weight()))
+	var money := EconomyManager.money
+	SlaughterService.run_once(_house())
+	_check("牛出 8 份牛肉", InventoryManager.count_in("warehouse", "beef") == 8,
+		str(InventoryManager.count_in("warehouse", "beef")))
+	_check("牛出 2 张生皮", InventoryManager.count_in("warehouse", "hide") == 2,
+		str(InventoryManager.count_in("warehouse", "hide")))
+	_check("牛出 4 根骨头", InventoryManager.count_in("warehouse", "bone") == 4,
+		str(InventoryManager.count_in("warehouse", "bone")))
+	_check("牛人工费 20", EconomyManager.money == money - 20, str(money - EconomyManager.money))
+
+	var ch := AnimalManager.buy("chicken")
+	var ch_id := String((ch.get("animal", {}) as Dictionary).get("id", ""))
+	var r2 := SlaughterService.enqueue(ch_id)
+	_check("鸡可以送宰", bool(r2.get("ok", false)), String(r2.get("reason", "")))
+	_check("鸡占 1 载重", SlaughterService.queue_weight() == 1, str(SlaughterService.queue_weight()))
+	SlaughterService.run_once(_house())
+	_check("鸡出 2 份鸡肉", InventoryManager.count_in("warehouse", "chicken_meat") == 2,
+		str(InventoryManager.count_in("warehouse", "chicken_meat")))
+	_check("鸡出 1 根骨头", InventoryManager.count_in("warehouse", "bone") == 5,
+		str(InventoryManager.count_in("warehouse", "bone")))
+
+
+## 副产物链：皮骨作坊把生皮鞣成皮革、骨头磨成骨粉（磷肥）
+func _test_byproduct_chain() -> void:
+	_fresh()
+	var tid := BuildingManager.force_place_facility("tannery", Vector2i(27, 17), 0)
+	_check("皮骨作坊可落位", tid != "", tid)
+	var list := ProductionManager.recipes_for_facility("tannery")
+	_check("皮骨作坊两条配方", list.size() == 2, str(list.size()))
+	InventoryManager.add_to("warehouse", "hide", 4)
+	InventoryManager.add_to("warehouse", "bone", 6)
+	var r1 := ProductionManager.enqueue(tid, "tannery_hide", 1)
+	_check("鞣皮排产成功", bool(r1.get("ok", false)), String(r1.get("message", "")))
+	TimeManager.advance_minutes(150)
+	var claim := ProductionManager.claim(tid)
+	_check("皮革领取成功", bool(claim.get("ok", false)), str(claim))
+	_check("生皮变皮革", InventoryManager.count_in("warehouse", "leather") == 1,
+		str(InventoryManager.count_in("warehouse", "leather")))
+	_check("皮革无保质期（可久放）", InventoryManager.get_def("leather").get("shelf_hours", null) == null)
+	var r2 := ProductionManager.enqueue(tid, "tannery_bone_meal", 1)
+	_check("磨骨粉排产成功", bool(r2.get("ok", false)), String(r2.get("message", "")))
+	TimeManager.advance_minutes(60)
+	var claim2 := ProductionManager.claim(tid)
+	_check("骨粉领取成功", bool(claim2.get("ok", false)), str(claim2))
+	_check("3 根骨头出 3 份骨粉", InventoryManager.count_in("warehouse", "bone_meal") == 3,
+		str(InventoryManager.count_in("warehouse", "bone_meal")))
+	var def := InventoryManager.get_def("bone_meal")
+	_check("骨粉是肥料", String(def.get("type", "")) == "fertilizer", String(def.get("type", "")))
+	_check("骨粉补磷 10", int((def.get("nutrient", {}) as Dictionary).get("p", 0)) == 10,
+		str(def.get("nutrient", {})))
+
+
+## 新菜谱：红烧牛肉、鸡汤都能用新肉做，且原料都是已注册物品
+func _test_new_recipes() -> void:
+	_fresh()
+	KitchenManager.reset_new_game()
+	var ok := true
+	var names: Array = []
+	for rid in ["recipe_beef_stew", "recipe_chicken_soup"]:
+		var d := KitchenManager.get_recipe(rid)
+		if d.is_empty():
+			ok = false
+			continue
+		names.append(String(d.get("name", "")))
+		for raw in d.get("inputs", []):
+			if InventoryManager.get_def(String((raw as Dictionary).get("item", ""))).is_empty():
+				ok = false
+	_check("红烧牛肉与鸡汤已入菜谱", ok and names.size() == 2, str(names))
+	_check("牛肉/鸡肉能卖给市场",
+		EconomyManager.sell_price("beef") > 0 and EconomyManager.sell_price("chicken_meat") > 0,
+		"%d/%d" % [EconomyManager.sell_price("beef"), EconomyManager.sell_price("chicken_meat")])
 
 
 func _test_pending_gate() -> void:

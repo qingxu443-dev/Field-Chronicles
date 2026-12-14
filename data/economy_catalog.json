@@ -538,6 +538,72 @@
       "sellable": true,
       "tradeable": true,
       "enabled": true
+    },
+    "beef": {
+      "name": "牛肉",
+      "category": "produce",
+      "source": "items.json",
+      "base_buy": 0,
+      "base_sell": 110,
+      "buyable": false,
+      "sellable": true,
+      "tradeable": true,
+      "enabled": true
+    },
+    "chicken_meat": {
+      "name": "鸡肉",
+      "category": "produce",
+      "source": "items.json",
+      "base_buy": 0,
+      "base_sell": 52,
+      "buyable": false,
+      "sellable": true,
+      "tradeable": true,
+      "enabled": true
+    },
+    "leather": {
+      "name": "皮革",
+      "category": "crafted",
+      "source": "items.json",
+      "base_buy": 0,
+      "base_sell": 120,
+      "buyable": false,
+      "sellable": true,
+      "tradeable": true,
+      "enabled": true
+    },
+    "bone_meal": {
+      "name": "骨粉",
+      "category": "crafted",
+      "source": "items.json",
+      "base_buy": 0,
+      "base_sell": 26,
+      "buyable": false,
+      "sellable": true,
+      "tradeable": true,
+      "enabled": true
+    },
+    "food_beef_stew": {
+      "name": "红烧牛肉",
+      "category": "crafted",
+      "source": "items.json",
+      "base_buy": 0,
+      "base_sell": 300,
+      "buyable": false,
+      "sellable": true,
+      "tradeable": true,
+      "enabled": true
+    },
+    "food_chicken_soup": {
+      "name": "鸡汤",
+      "category": "crafted",
+      "source": "items.json",
+      "base_buy": 0,
+      "base_sell": 110,
+      "buyable": false,
+      "sellable": true,
+      "tradeable": true,
+      "enabled": true
     }
   }
 }

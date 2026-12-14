@@ -551,6 +551,83 @@
       "license_ref": "project-generated",
       "status": "approved",
       "note": "P5 小炒肉图标（图集格 5,4）"
+    },
+    {
+      "asset_id": "art.building.tannery",
+      "path": "res://art/building_tannery.png",
+      "kind": "texture",
+      "source_package": "project pixel art",
+      "author": "Field Chronicles Dev",
+      "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
+      "license_ref": "project-generated",
+      "status": "approved",
+      "note": "P5 皮骨作坊 96×96：夯土木架棚 + 晒皮架 + 鞣制桶，与屠宰场同一套屋形语言。"
+    },
+    {
+      "asset_id": "art.item.beef",
+      "path": "res://art/item_icons.png",
+      "kind": "texture",
+      "source_package": "project pixel art",
+      "author": "Field Chronicles Dev",
+      "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
+      "license_ref": "project-generated",
+      "status": "approved",
+      "note": "P5 牛肉图标（图集格 0,7）"
+    },
+    {
+      "asset_id": "art.item.chicken_meat",
+      "path": "res://art/item_icons.png",
+      "kind": "texture",
+      "source_package": "project pixel art",
+      "author": "Field Chronicles Dev",
+      "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
+      "license_ref": "project-generated",
+      "status": "approved",
+      "note": "P5 鸡肉图标（图集格 1,7）"
+    },
+    {
+      "asset_id": "art.item.leather",
+      "path": "res://art/item_icons.png",
+      "kind": "texture",
+      "source_package": "project pixel art",
+      "author": "Field Chronicles Dev",
+      "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
+      "license_ref": "project-generated",
+      "status": "approved",
+      "note": "P5 皮革图标（图集格 2,7）"
+    },
+    {
+      "asset_id": "art.item.bone_meal",
+      "path": "res://art/item_icons.png",
+      "kind": "texture",
+      "source_package": "project pixel art",
+      "author": "Field Chronicles Dev",
+      "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
+      "license_ref": "project-generated",
+      "status": "approved",
+      "note": "P5 骨粉图标（图集格 3,7）"
+    },
+    {
+      "asset_id": "art.item.food_beef_stew",
+      "path": "res://art/item_icons.png",
+      "kind": "texture",
+      "source_package": "project pixel art",
+      "author": "Field Chronicles Dev",
+      "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
+      "license_ref": "project-generated",
+      "status": "approved",
+      "note": "P5 红烧牛肉图标（图集格 4,7）"
+    },
+    {
+      "asset_id": "art.item.food_chicken_soup",
+      "path": "res://art/item_icons.png",
+      "kind": "texture",
+      "source_package": "project pixel art",
+      "author": "Field Chronicles Dev",
+      "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
+      "license_ref": "project-generated",
+      "status": "approved",
+      "note": "P5 鸡汤图标（图集格 5,7）"
     }
   ],
   "packages": [

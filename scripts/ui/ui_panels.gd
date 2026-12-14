@@ -23,7 +23,7 @@ var mill_instance_id: String = ""       # 当前打开的磨坊设施实例
 const WATER_DEF_IDS := ["water_pump", "water_tank", "water_sprinkler", "water_pipe", "water_valve", "windmill", "water_wheel"]
 const AUTOMATION_DEF_IDS := ["seed_drill", "harvester", "auto_care_station"]
 const COMPOST_DEF_IDS := ["compost_bin"]
-const PROCESSING_DEF_IDS := ["mill", "jam_workshop", "dryer", "slaughterhouse"]
+const PROCESSING_DEF_IDS := ["mill", "jam_workshop", "dryer", "slaughterhouse", "tannery"]
 const MARKET_CATEGORY_NAMES := {
 	"produce": "农产品", "seed": "种子", "crafted": "加工品", "tools": "工具",
 	"furniture": "家具", "special": "其他",
@@ -1317,10 +1317,49 @@ func _build_explore() -> void:
 	v.add_child(_hint("提示：采集点走到旁边按 E；区域不切场景，地图边缘就是外面的世界。"))
 
 
+## 屠宰说明按 slaughter.json 的物种表拼，以后再加物种不用改文案
+func _slaughter_intro(daily_limit: int) -> String:
+	return "送宰的牲畜排队进屠宰场，每 60 分钟处理一次，一天最多处理 %d 载重（%s）。肉放久会坏，早点卖或下锅。" % [
+		daily_limit, _slaughter_weights()]
+
+
+## 每种牲畜占几载重，从 animals.json 的 capacity_weight 取，避免两处数值打架
+func _slaughter_weights() -> String:
+	var out: Array = []
+	for raw in SlaughterService.defs.values():
+		var cfg: Dictionary = raw
+		var sid := String(cfg.get("species", ""))
+		out.append("%s %d" % [String(cfg.get("name", sid)),
+			int(AnimalManager.get_def(sid).get("capacity_weight", 1))])
+	return "、".join(out)
+
+
+## 每行一个物种：出肉、副产物、人工费
+func _slaughter_yield_lines() -> Array:
+	var out: Array = []
+	for raw in SlaughterService.defs.values():
+		var cfg: Dictionary = raw
+		var by: Array = []
+		for raw_by in cfg.get("byproducts", []):
+			var b: Dictionary = raw_by
+			by.append("%s ×%d" % [InventoryManager.item_name(String(b.get("item", ""))), int(b.get("count", 1))])
+		var text := "%s → %s ×%d" % [
+			String(cfg.get("name", "")),
+			InventoryManager.item_name(String(cfg.get("meat", ""))),
+			int(cfg.get("meat_count", 0))]
+		if not by.is_empty():
+			text += "，另得 " + "、".join(by)
+		text += "（人工 %d）" % int(cfg.get("cost", 0))
+		out.append(text)
+	return out
+
+
 func _build_slaughter() -> void:
 	var st := SlaughterService.status()
 	title.text = "屠宰场 · 待宰 %d 头" % int(st.get("queue", 0))
-	body.add_child(_hint("送宰的羊和猪会排队进屠宰场，每 60 分钟处理一次，一天最多处理 %d 载重（羊 2、猪 3）。一头羊出 6 份羊肉 + 1 张生皮 + 2 根骨头，一头猪出 8 份猪肉 + 1 张生皮 + 3 根骨头；每头扣人工费（羊 12 / 猪 15）。肉放久会坏，早点卖或下锅。" % int(st.get("daily_limit_cp", 12))))
+	body.add_child(_hint(_slaughter_intro(int(st.get("daily_limit_cp", 12)))))
+	for line in _slaughter_yield_lines():
+		body.add_child(_hint(line))
 	if not bool(st.get("building", false)):
 		body.add_child(_hint("还没建小型屠宰场。到设施面板「加工设施」里建一座（木板 6 / 木料 10 / 石料 6）。"))
 		return
@@ -4077,7 +4116,8 @@ func _build_mill() -> void:
 		var extra := []
 		if not bps.is_empty():
 			extra.append("副产品：%s" % "、".join(PackedStringArray(bps)))
-		extra.append("电费 %s" % EconomyManager.format_money(int(recipe.get("energy_cost", 0))))
+		if int(recipe.get("energy_cost", 0)) > 0:
+			extra.append("电费 %s" % EconomyManager.format_money(int(recipe.get("energy_cost", 0))))
 		extra.append("品质继承 %d%%" % int(float(recipe.get("quality_inherit", 1.0)) * 100.0))
 		row.add_child(_hint(" · ".join(PackedStringArray(extra))))
 		if String(recipe.get("desc", "")) != "":

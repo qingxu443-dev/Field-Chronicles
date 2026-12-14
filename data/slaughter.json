@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "note": "P5 屠宰线：待宰队列按畜群载重计日上限，处理完把肉与副产品放仓库。肉带保鲜批次，放久了会坏。",
+  "note": "P5 屠宰线：待宰队列按畜群载重计日上限，处理完把肉与副产品放仓库。肉带保鲜批次，放久了会坏。牛羊猪鸡都可送宰。",
   "daily_limit_cp": 12,
   "queue_cap": 24,
   "species": [
@@ -11,8 +11,14 @@
       "meat": "mutton",
       "meat_count": 6,
       "byproducts": [
-        {"item": "hide", "count": 1},
-        {"item": "bone", "count": 2}
+        {
+          "item": "hide",
+          "count": 1
+        },
+        {
+          "item": "bone",
+          "count": 2
+        }
       ],
       "cost": 12,
       "note": "一只羊出六份羊肉、一张生皮、两根骨头。"
@@ -24,11 +30,51 @@
       "meat": "pork",
       "meat_count": 8,
       "byproducts": [
-        {"item": "hide", "count": 1},
-        {"item": "bone", "count": 3}
+        {
+          "item": "hide",
+          "count": 1
+        },
+        {
+          "item": "bone",
+          "count": 3
+        }
       ],
       "cost": 15,
       "note": "猪更大，肉多两成，骨头也多。"
+    },
+    {
+      "species": "cow",
+      "name": "奶牛",
+      "minutes": 120,
+      "meat": "beef",
+      "meat_count": 8,
+      "byproducts": [
+        {
+          "item": "hide",
+          "count": 2
+        },
+        {
+          "item": "bone",
+          "count": 4
+        }
+      ],
+      "cost": 20,
+      "note": "一头牛出八份牛肉、两张生皮、四根骨头。"
+    },
+    {
+      "species": "chicken",
+      "name": "母鸡",
+      "minutes": 45,
+      "meat": "chicken_meat",
+      "meat_count": 2,
+      "byproducts": [
+        {
+          "item": "bone",
+          "count": 1
+        }
+      ],
+      "cost": 3,
+      "note": "一只鸡出两份鸡肉、一根骨头，处理得快。"
     }
   ]
 }

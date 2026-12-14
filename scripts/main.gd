@@ -136,6 +136,31 @@ func _ready() -> void:
 		if ids3.size() >= 3:
 			SlaughterService.enqueue(String(ids3[2]))
 		player.position = WorldManager.cell_to_world(Vector2i(18, 6))
+	if _has_arg("--slaughter-demo") and _has_arg("--with-cow-chicken"):
+		BuildingManager.force_place("cow_barn", Vector2i(8, 4))
+		BuildingManager.force_place("chicken_coop", Vector2i(12, 4))
+		for _i in range(2):
+			AnimalManager.buy("cow")
+		for _i in range(2):
+			AnimalManager.buy("chicken")
+	if _has_arg("--tannery-demo"):
+		# P5 副产物链验收：建皮骨作坊，仓库放生皮与骨头，开面板能看到两条配方
+		EconomyManager.money = 3000
+		var tid := ""
+		for candidate in BuildingManager.instances:
+			if candidate is FacilityInstance and candidate.definition_id == "tannery":
+				tid = candidate.instance_id
+				break
+		if tid == "":
+			tid = BuildingManager.force_place_facility("tannery", Vector2i(17, 5), 0)
+		InventoryManager.add_to_warehouse("hide", 4)
+		InventoryManager.add_to_warehouse("bone", 6)
+		player.position = WorldManager.cell_to_world(Vector2i(26, 9))
+	if _has_arg("--ui-tannery"):
+		for candidate in BuildingManager.instances:
+			if candidate is FacilityInstance and candidate.definition_id == "tannery":
+				GameManager.hud.call("open_processor", candidate.instance_id)
+				break
 	if _has_arg("--ui-slaughter"):
 		GameManager.hud.call("open_panel", "slaughter")
 	if _has_arg("--livestock-demo"):
@@ -231,7 +256,7 @@ func _ready() -> void:
 		print("[ui-report] history=", DailyReportManager.get_history().size(), " status=", DailyReportManager.processing_status())
 		hud.call("open_panel", "daily_report")
 		_ui_report_ready = true
-	if _has_arg("--shot") and (_has_arg("--land-demo") or _has_arg("--ui-land") or _has_arg("--ui-facility") or _has_arg("--ui-livestock") or _has_arg("--ui-slaughter") or _has_arg("--slaughter-demo")):
+	if _has_arg("--shot") and (_has_arg("--land-demo") or _has_arg("--ui-land") or _has_arg("--ui-facility") or _has_arg("--ui-livestock") or _has_arg("--ui-slaughter") or _has_arg("--slaughter-demo") or _has_arg("--tannery-demo")):
 		_capture_and_quit()
 
 

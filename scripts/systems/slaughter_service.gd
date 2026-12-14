@@ -167,8 +167,10 @@ func run_once(inst: FacilityInstance) -> Dictionary:
 	if queue.is_empty():
 		last_reason = "队列是空的"
 		return status()
-	if inst != null and inst.state != FacilityInstance.STATE_ACTIVE and inst.state != FacilityInstance.STATE_STANDBY:
-		last_reason = "设施已停用"
+	# 夜里设施会进休眠（sleeping），屠宰不看时辰，休眠中照样能干活；只有故障/停用才拒绝
+	if inst != null and not [FacilityInstance.STATE_ACTIVE, FacilityInstance.STATE_STANDBY,
+			FacilityInstance.STATE_SLEEPING].has(String(inst.state)):
+		last_reason = "设施已停用（先检修或重新启用）"
 		return status()
 	if remaining_cp() <= 0:
 		last_reason = "今日处理量用完了，明天继续"

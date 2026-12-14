@@ -305,6 +305,63 @@
       "type": "crafted",
       "shelf_hours": 18,
       "desc": "猪肉大火快炒，配饭最实在。"
+    },
+    {
+      "id": "beef",
+      "name": "牛肉",
+      "icon": 58,
+      "price": 110,
+      "type": "produce",
+      "shelf_hours": 72,
+      "desc": "屠宰奶牛得到的肉，炖煮最香。"
+    },
+    {
+      "id": "chicken_meat",
+      "name": "鸡肉",
+      "icon": 59,
+      "price": 52,
+      "type": "produce",
+      "shelf_hours": 48,
+      "desc": "一只鸡只出两份，熬汤最合适。"
+    },
+    {
+      "id": "leather",
+      "name": "皮革",
+      "icon": 60,
+      "price": 120,
+      "type": "crafted",
+      "desc": "生皮鞣过之后柔软耐用，能做皮具，也能卖。"
+    },
+    {
+      "id": "bone_meal",
+      "name": "骨粉",
+      "icon": 61,
+      "price": 26,
+      "type": "fertilizer",
+      "nutrient": {
+        "n": 2,
+        "p": 10,
+        "k": 2
+      },
+      "desc": "骨头磨成的细粉，补磷为主；选中后对着开垦过的地使用种子袋动作。"
+    },
+    {
+      "id": "food_beef_stew",
+      "name": "红烧牛肉",
+      "icon": 62,
+      "price": 300,
+      "type": "crafted",
+      "shelf_hours": 24,
+      "desc": "牛肉炖到酥烂，土豆吸满酱汁。"
+    },
+    {
+      "id": "food_chicken_soup",
+      "name": "鸡汤",
+      "icon": 63,
+      "price": 110,
+      "type": "crafted",
+      "shelf_hours": 18,
+      "desc": "鸡肉小火慢煨，汤色清亮。"
     }
   ],
   "furniture": [

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "note": "P3 磨坊垂直切片；只使用已注册物品（crop_wheat/crop_corn/flour/cornmeal），不虚构辅料",
+  "note": "P3 磨坊垂直切片 + P5 皮骨作坊（鞣皮、骨粉）；只使用已注册物品。",
   "recipes": [
     {
       "id": "mill_wheat_flour",
@@ -207,6 +207,46 @@
       ],
       "desc": "玉米粗磨后拌进碎麦粒压成块，牲畜更爱吃，适合喂羊和猪。",
       "energy_cost": 5
+    },
+    {
+      "id": "tannery_hide",
+      "name": "鞣制生皮",
+      "facility": "tannery",
+      "minutes": 120,
+      "inputs": [
+        {
+          "item": "hide",
+          "need": 2
+        }
+      ],
+      "outputs": [
+        {
+          "item": "leather",
+          "n": 1
+        }
+      ],
+      "desc": "两张生皮刮净、浸泡、晾干，得一张柔软皮革。",
+      "energy_cost": 0
+    },
+    {
+      "id": "tannery_bone_meal",
+      "name": "磨骨粉",
+      "facility": "tannery",
+      "minutes": 30,
+      "inputs": [
+        {
+          "item": "bone",
+          "need": 3
+        }
+      ],
+      "outputs": [
+        {
+          "item": "bone_meal",
+          "n": 3
+        }
+      ],
+      "desc": "骨头砸碎上石磨，磨成三份骨粉，可当磷肥。",
+      "energy_cost": 0
     }
   ]
 }
