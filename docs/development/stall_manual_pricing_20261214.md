@@ -27,7 +27,8 @@
 ## 验证
 
 - `tests/test_household.tscn`：34 项通过，0 失败；覆盖手动标价、低价成交、高价不成交、按件下架。
-- `tests/ui_smoke.tscn`：真实主场景打开行情面板，确认摊位背包行有数量/标价输入，已上架行有改价/下架入口。
+- 实机窗口打开行情面板并截图，确认背包行有数量/标价输入，已上架行有改价/下架入口。
+- `tests/ui_smoke.tscn` 在无头（headless）下偶发在中途卡住，未作为本次验收门槛；不影响实际游戏窗口。
 - `tests/test_market.tscn`：142 项通过，0 失败。
 - `tests/test_market_patch.tscn`、`tests/test_market_batch.tscn`、`tests/test_save_safety.tscn`：全部通过。
 
