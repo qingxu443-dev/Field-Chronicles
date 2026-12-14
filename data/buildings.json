@@ -992,6 +992,7 @@
     "id": "slaughterhouse",
     "name": "小型屠宰场",
     "category": "production",
+    "default_enabled": false,
     "rotation_policy": "free",
     "max_instances": 1,
     "sprite": "res://art/building_slaughterhouse.png",
@@ -1010,7 +1011,6 @@
       "processing",
       "slaughter"
     ],
-    "default_enabled": true,
     "save_policy": "instance",
     "simulation_profile": {
       "batch": true,
