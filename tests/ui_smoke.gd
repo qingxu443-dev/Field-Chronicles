@@ -30,6 +30,24 @@ func _ready() -> void:
 		panels.call("close")
 		await get_tree().process_frame
 
+	# 皮革背包：背包面板里的「使用」入口要能真的扩容，且不重复吃物品
+	InventoryManager.add_item("leather_bag", 2)
+	var slots_before := InventoryManager.bag_slots()
+	panels.set("bag_selected", "leather_bag")   # 模拟玩家点了背包里的皮包格子
+	hud.call("open_panel", "inventory")
+	await get_tree().process_frame
+	var use_btn := _find_button(panels.get("body"), "使用 · 背包 +%d 格" % InventoryManager.BAG_EXPAND_STEP)
+	_check("背包面板提供皮革背包使用入口", use_btn != null)
+	if use_btn != null:
+		use_btn.emit_signal("pressed")
+		await get_tree().process_frame
+		_check("点使用后背包 +6 格", InventoryManager.bag_slots() == slots_before + InventoryManager.BAG_EXPAND_STEP,
+			"%d→%d" % [slots_before, InventoryManager.bag_slots()])
+		_check("用掉一个皮包", InventoryManager.count_in("bag", "leather_bag") == 1,
+			str(InventoryManager.count_in("bag", "leather_bag")))
+	panels.call("close")
+	await get_tree().process_frame
+
 	# 农场日记提供种子谱系入口；面板内可直接自交留种。
 	hud.call("open_panel", "journal")
 	await get_tree().process_frame

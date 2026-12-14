@@ -165,8 +165,10 @@ func _test_feed_mix_recipe() -> void:
 func _test_feed_mix_bonus() -> void:
 	print("[F3] 喂混合饲料精神加成")
 	var sp: Dictionary = AnimalManager.get_def("chicken")
-	_check("鸡的饲料首选混合饲料", String((sp.get("feed_items", []) as Array)[0]) == "feed_mix",
-		str(sp.get("feed_items", [])))
+	var feed_list: Array = sp.get("feed_items", [])
+	_check("鸡的饲料首选加工饲料（强化→混合）",
+		not feed_list.is_empty() and ["feed_bone", "feed_mix"].has(String(feed_list[0])), str(feed_list))
+	_check("鸡还能吃混合饲料", feed_list.has("feed_mix"), str(feed_list))
 	var r := AnimalManager.buy("chicken")
 	_check("买到鸡", bool(r.get("ok", false)), str(r))
 	var a: Dictionary = AnimalManager.animals[0]

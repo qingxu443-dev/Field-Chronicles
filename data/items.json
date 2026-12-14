@@ -362,6 +362,23 @@
       "type": "crafted",
       "shelf_hours": 18,
       "desc": "鸡肉小火慢煨，汤色清亮。"
+    },
+    {
+      "id": "feed_bone",
+      "name": "骨粉强化饲料",
+      "icon": 64,
+      "price": 32,
+      "type": "special",
+      "feed_bonus": 8,
+      "desc": "骨粉拌进谷物压成的硬块，补钙长膘。牲畜优先吃它，喂一次额外提升精神 +8。皮骨作坊加工。"
+    },
+    {
+      "id": "leather_bag",
+      "name": "皮革背包",
+      "icon": 65,
+      "price": 260,
+      "type": "special",
+      "desc": "鞣皮缝的挎包。在背包里点「使用」后，背包多 6 格，最多扩到 48 格。"
     }
   ],
   "furniture": [

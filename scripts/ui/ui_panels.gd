@@ -36,6 +36,7 @@ var _market_cart: Dictionary = {}   # 多商品交易车 item_id -> qty
 var _market_cart_side: String = "buy"
 var _market_cart_token: String = ""
 var _market_history_item: String = ""
+var _slaughter_confirm_id: String = ""   # 奶牛宰杀二次确认：记住第二次仍待确认的动物
 var export_dialog: FileDialog
 var import_dialog: FileDialog
 var _daily_report_view: Control
@@ -276,7 +277,9 @@ func _build() -> void:
 
 
 func _build_inventory() -> void:
-	title.text = "背包 · %d/%d 格" % [InventoryManager.bag.size(), InventoryManager.BAG_SLOTS]
+	var slots := InventoryManager.bag_slots()
+	title.text = "背包 · %d/%d 格%s" % [InventoryManager.bag.size(), slots,
+		"（已扩容）" if slots > InventoryManager.BAG_SLOTS else ""]
 	var entries := InventoryManager.list_bag()
 	if entries.is_empty():
 		body.add_child(_empty_state("背包是空的", "去种子商店买些种子，或到田里收点作物。"))
@@ -300,10 +303,11 @@ func _build_inventory() -> void:
 		card.tooltip_text = "%s ×%d" % [InventoryManager.item_name(iid), n]
 		card.gui_input.connect(_on_bag_slot.bind(iid))
 		grid.add_child(card)
-	for _i in range(entries.size(), InventoryManager.BAG_SLOTS):
+	for _i in range(entries.size(), slots):
 		grid.add_child(_slot_card(null, 0, 64))
 	if not ids.has(bag_selected):
-		bag_selected = String(ids[0])
+		# 验收截图（--bag-demo）直接停在皮革背包上，方便看「使用 · 背包 +6 格」
+		bag_selected = "leather_bag" if ids.has("leather_bag") and OS.get_cmdline_user_args().has("--bag-demo") else String(ids[0])
 	body.add_child(_bag_detail(bag_selected))
 
 
@@ -346,6 +350,13 @@ func _bag_detail(item_id: String) -> Control:
 		var sell_btn := _btn("出售全部")
 		sell_btn.pressed.connect(_on_sell.bind(item_id, count))
 		acts.add_child(sell_btn)
+	if item_id == "leather_bag":
+		var slots_now := InventoryManager.bag_slots()
+		var use_btn := _btn("使用 · 背包 +%d 格" % InventoryManager.BAG_EXPAND_STEP)
+		use_btn.disabled = slots_now >= InventoryManager.BAG_SLOTS_MAX
+		use_btn.tooltip_text = "最多扩到 %d 格（现在 %d 格）" % [InventoryManager.BAG_SLOTS_MAX, slots_now]
+		use_btn.pressed.connect(_on_use_leather_bag)
+		acts.add_child(use_btn)
 	if String(def.get("type", "")) == "furniture" and GameManager.is_inside() and GameManager.interior != null:
 		var put_btn := _btn("摆到房间")
 		put_btn.pressed.connect(_on_place_furniture.bind(item_id))
@@ -393,6 +404,26 @@ func _on_select_seed(item_id: String) -> void:
 		GameManager.player.call("set_seed", crop)
 		GameManager.hud.call("refresh_toolbar")
 	GameManager.notify("当前种子：%s" % InventoryManager.item_name(item_id))
+
+
+## 皮革背包：消耗 1 个，背包 +6 格；到上限就提示，不吞物品
+func _on_use_leather_bag() -> void:
+	if InventoryManager.bag_slots() >= InventoryManager.BAG_SLOTS_MAX:
+		GameManager.notify("背包已经扩到 %d 格上限了" % InventoryManager.BAG_SLOTS_MAX)
+		return
+	if not InventoryManager.has_item("leather_bag", 1):
+		GameManager.notify("背包里没有皮革背包")
+		_rebuild()
+		return
+	# 先扩容再扣物品：扩容失败（已满）不消耗
+	var r := InventoryManager.expand_bag(InventoryManager.BAG_EXPAND_STEP)
+	if not bool(r.get("ok", false)):
+		GameManager.notify("背包已经扩到上限了")
+		_rebuild()
+		return
+	InventoryManager.remove_item("leather_bag", 1)
+	GameManager.notify("背包扩到 %d 格" % int(r.get("slots", InventoryManager.bag_slots())))
+	_rebuild()
 
 
 func _on_bag_slot(event: InputEvent, item_id: String) -> void:
@@ -1357,14 +1388,18 @@ func _slaughter_yield_lines() -> Array:
 func _build_slaughter() -> void:
 	var st := SlaughterService.status()
 	title.text = "屠宰场 · 待宰 %d 头" % int(st.get("queue", 0))
-	body.add_child(_hint(_slaughter_intro(int(st.get("daily_limit_cp", 12)))))
+	if int(st.get("houses", 0)) > 1:
+		body.add_child(_hint("已建 %d 座屠宰场，当日额度按座数叠加：%d × %d = %d 载重。" % [
+			int(st.get("houses", 0)), int(st.get("daily_limit_cp", 12)), int(st.get("houses", 0)),
+			int(st.get("limit_cp", 12))]))
+	body.add_child(_hint(_slaughter_intro(int(st.get("limit_cp", 12)))))
 	for line in _slaughter_yield_lines():
 		body.add_child(_hint(line))
 	if not bool(st.get("building", false)):
 		body.add_child(_hint("还没建小型屠宰场。到设施面板「加工设施」里建一座（木板 6 / 木料 10 / 石料 6）。"))
 		return
 	body.add_child(_hint("今日已处理 %d/%d 载重 · 累计处理 %d 头" % [
-		int(st.get("processed_cp", 0)), int(st.get("daily_limit_cp", 12)),
+		int(st.get("processed_cp", 0)), int(st.get("limit_cp", 12)),
 		int(st.get("total_processed", 0))]))
 	var reason := String(st.get("reason", ""))
 	if reason != "":
@@ -1373,7 +1408,7 @@ func _build_slaughter() -> void:
 	v.add_child(_section("待宰队列"))
 	var q := SlaughterService.queue_view()
 	if q.is_empty():
-		v.add_child(_hint("队列是空的。到畜栏面板点某只羊/猪的「送宰」就会排进来。"))
+		v.add_child(_hint("队列是空的。到畜栏面板点某只牲畜的「送宰」就会排进来；奶牛要点两次确认。"))
 	for raw in q:
 		var row: Dictionary = raw
 		var line := _label("%s · %s · %d 载重 · 出 %s ×%d" % [
@@ -1389,8 +1424,18 @@ func _build_slaughter() -> void:
 	run_btn.pressed.connect(func(): _on_slaughter_run())
 	bar.add_child(run_btn)
 	v.add_child(_hint("自动处理：屠宰场每 60 分钟自己跑一次，关着面板也会继续。仓库放不下或没钱付人工费时会停下等你。"))
-	v.add_child(_section("仓库里的肉"))
-	for iid in ["mutton", "pork", "hide", "bone"]:
+	v.add_child(_section("仓库里的肉与副产品"))
+	var meat_ids: Array = []
+	for raw_cfg in SlaughterService.defs.values():
+		var cfg2: Dictionary = raw_cfg
+		var meat_id := String(cfg2.get("meat", ""))
+		if meat_id != "" and not meat_ids.has(meat_id):
+			meat_ids.append(meat_id)
+		for raw_by in cfg2.get("byproducts", []):
+			var by_id := String((raw_by as Dictionary).get("item", ""))
+			if by_id != "" and not meat_ids.has(by_id):
+				meat_ids.append(by_id)
+	for iid in meat_ids:
 		var n := InventoryManager.count_in("warehouse", iid)
 		if n <= 0:
 			continue
@@ -1599,7 +1644,11 @@ func _build_animals() -> void:
 			int(sheep.get("count", 0)), int(sheep.get("capacity", 4)),
 			"已建好" if bool(pig.get("built", false)) else "未建",
 			int(pig.get("count", 0)), int(pig.get("capacity", 3))]))
-	body.add_child(_hint("谷物饲料：%d 份（每份 %d 金） · 小麦：%d 份（羊可直接吃）" % [InventoryManager.get_count("feed_grain"), AnimalManager.feed_price, InventoryManager.get_count("crop_wheat")]))
+	body.add_child(_hint("谷物饲料：%d 份（每份 %d 金） · 混合饲料：%d 份 · 骨粉强化饲料：%d 份 · 小麦：%d 份" % [
+		InventoryManager.get_count("feed_grain"), AnimalManager.feed_price,
+		InventoryManager.get_count("feed_mix"), InventoryManager.get_count("feed_bone"),
+		InventoryManager.get_count("crop_wheat")]))
+	body.add_child(_hint("喂食自动挑最好的：骨粉强化饲料（精神 +8）→ 混合饲料（+4）→ 谷物/作物。加工饲料在磨坊和皮骨作坊做。"))
 	var bar := HBoxContainer.new()
 	bar.add_theme_constant_override("separation", 8)
 	body.add_child(bar)
@@ -1699,6 +1748,12 @@ func _build_animals() -> void:
 		if bool(g.get("pregnant", false)):
 			v.add_child(_hint("　配种成功，%d 天后产仔；孕期可正常喂食，不参与分群/合并。" % int(g.get("due_in", 0))))
 	v.add_child(_section("逐只查看 / 操作"))
+	# 验收截图：--cow-confirm 先把第一头奶牛置为"待确认"状态，看清两步送宰
+	if _slaughter_confirm_id == "" and OS.get_cmdline_user_args().has("--cow-confirm"):
+		for raw_c in AnimalManager.animals:
+			if String((raw_c as Dictionary).get("species", "")) == "cow":
+				_slaughter_confirm_id = String((raw_c as Dictionary).get("id", ""))
+				break
 	if AnimalManager.animals.is_empty():
 		v.add_child(_hint("畜栏还是空的。先买一只母鸡或奶牛。"))
 	for raw in AnimalManager.animals:
@@ -1725,16 +1780,27 @@ func _build_animals() -> void:
 		sell_btn.pressed.connect(func(): _on_sell_animal(String(a.get("id", ""))))
 		row.add_child(sell_btn)
 		if SlaughterService.can_slaughter(String(a.get("species", ""))):
-			var sp_btn := _btn("送宰")
-			sp_btn.tooltip_text = "送进屠宰场待宰队列"
-			sp_btn.pressed.connect(func(): _on_slaughter_animal(String(a.get("id", ""))))
+			var sid2 := String(a.get("species", ""))
+			var aid2 := String(a.get("id", ""))
+			var is_cow := sid2 == "cow"
+			var armed := is_cow and _slaughter_confirm_id == aid2
+			var sp_btn := _btn("确认宰杀" if armed else ("宰奶牛" if is_cow else "送宰"))
+			sp_btn.tooltip_text = "宰了这头就不再有每日牛奶" if is_cow else "送进屠宰场待宰队列"
+			sp_btn.pressed.connect(func(): _on_slaughter_animal(aid2, sid2))
 			row.add_child(sp_btn)
 		v.add_child(row)
 		v.add_child(_hint("　%s" % String(sp.get("bio", ""))))
 	v.add_child(_hint("提示：动物在每天清晨结算产出；前一天喂过、饮过，且清洁不低于 30 才会产。"))
 
 
-func _on_slaughter_animal(animal_id: String) -> void:
+func _on_slaughter_animal(animal_id: String, species: String = "") -> void:
+	# 奶牛每次能挤奶，宰之前按两次，避免手滑把奶源送走
+	if species == "cow" and _slaughter_confirm_id != animal_id:
+		_slaughter_confirm_id = animal_id
+		GameManager.notify("宰掉这头奶牛就没有每日牛奶了；要宰就再点一次「确认宰杀」")
+		_rebuild()
+		return
+	_slaughter_confirm_id = ""
 	var r := SlaughterService.enqueue(animal_id)
 	if not bool(r.get("ok", false)):
 		var why := String(r.get("reason", ""))

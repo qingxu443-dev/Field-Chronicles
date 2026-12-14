@@ -27,6 +27,7 @@
       "housing_capacity": 4,
       "capacity_weight": 1,
       "feed_items": [
+        "feed_bone",
         "feed_mix",
         "feed_grain"
       ],
@@ -60,6 +61,7 @@
       "housing_capacity": 2,
       "capacity_weight": 4,
       "feed_items": [
+        "feed_bone",
         "feed_mix",
         "feed_grain"
       ],
@@ -82,6 +84,7 @@
       "sell_price": 120,
       "feed_item": "crop_wheat",
       "feed_items": [
+        "feed_bone",
         "feed_mix",
         "crop_wheat",
         "feed_grain"
@@ -116,6 +119,7 @@
       "sell_price": 160,
       "feed_item": "crop_potato",
       "feed_items": [
+        "feed_bone",
         "feed_mix",
         "crop_potato",
         "crop_carrot",

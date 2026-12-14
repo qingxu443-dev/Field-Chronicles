@@ -247,6 +247,50 @@
       ],
       "desc": "骨头砸碎上石磨，磨成三份骨粉，可当磷肥。",
       "energy_cost": 0
+    },
+    {
+      "id": "tannery_bone_feed",
+      "name": "骨粉强化饲料",
+      "facility": "tannery",
+      "minutes": 25,
+      "inputs": [
+        {
+          "item": "bone_meal",
+          "need": 2
+        },
+        {
+          "item": "feed_grain",
+          "need": 2
+        }
+      ],
+      "outputs": [
+        {
+          "item": "feed_bone",
+          "n": 4
+        }
+      ],
+      "desc": "骨粉掺进谷物，压成四块硬饲料，牲畜更爱吃。",
+      "energy_cost": 0
+    },
+    {
+      "id": "tannery_leather_bag",
+      "name": "缝皮背包",
+      "facility": "tannery",
+      "minutes": 60,
+      "inputs": [
+        {
+          "item": "leather",
+          "need": 3
+        }
+      ],
+      "outputs": [
+        {
+          "item": "leather_bag",
+          "n": 1
+        }
+      ],
+      "desc": "三张皮裁开、缝成挎包，能多装六格东西。",
+      "energy_cost": 0
     }
   ]
 }

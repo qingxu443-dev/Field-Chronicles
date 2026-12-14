@@ -928,9 +928,17 @@ func buy_feed(amount: int = 1, request_id: String = "") -> Dictionary:
 		{"ok": true, "amount": added, "cost": feed_price * added})
 
 
-## 饲料加成：混合饲料额外提升精神，鼓励玩家用磨坊加工而不是直接撒谷物。
+## 饲料加成：加工饲料按自己 def 里的 feed_bonus 额外提升精神（混合饲料 +4、骨粉强化饲料 +8），
+## 直接喂谷物/作物只有基础值。读物品定义而不是写死 id，新增饲料不用改这里。
 func _feed_bonus_for(item_id: String) -> int:
-	return feed_bonus + (mixed_feed_bonus if item_id == "feed_mix" else 0)
+	var extra := 0
+	var def := InventoryManager.get_def(item_id)
+	if not def.is_empty():
+		extra = maxi(0, int(def.get("feed_bonus", 0)))
+	elif item_id == "feed_mix":
+		# 旧存档/旧数据兜底：mixed_feed_bonus 仍是配置值
+		extra = mixed_feed_bonus
+	return feed_bonus + extra
 
 
 func _pick_feed_item(sp: Dictionary, need: int, container_id: String = "bag") -> String:

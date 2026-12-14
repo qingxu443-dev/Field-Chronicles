@@ -96,9 +96,25 @@ func _touch_day() -> void:
 		processed_cp = 0
 
 
+## 已建成的屠宰场座数：多建一座就多一份当日额度，不用改配置。
+func house_count() -> int:
+	if not is_instance_valid(BuildingManager):
+		return 0
+	var n := 0
+	for inst in BuildingManager.instances:
+		if inst is FacilityInstance and inst.definition_id == "slaughterhouse":
+			n += 1
+	return n
+
+
+## 当日额度 = 单座配置 × 座数（没建时按 1 座算，方便面板报数）
+func limit_cp() -> int:
+	return daily_limit_cp * maxi(1, house_count())
+
+
 func remaining_cp() -> int:
 	_touch_day()
-	return maxi(0, daily_limit_cp - processed_cp)
+	return maxi(0, limit_cp() - processed_cp)
 
 
 func queue_weight() -> int:
@@ -143,6 +159,8 @@ func status() -> Dictionary:
 		"queue": queue.size(),
 		"queue_weight": queue_weight(),
 		"daily_limit_cp": daily_limit_cp,
+		"limit_cp": limit_cp(),
+		"houses": house_count(),
 		"processed_cp": processed_cp,
 		"remaining_cp": remaining_cp(),
 		"processed_day": processed_day,

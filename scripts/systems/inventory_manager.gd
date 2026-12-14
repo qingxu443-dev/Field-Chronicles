@@ -17,6 +17,9 @@ const CONTAINERS_PATH := "res://data/containers.json"
 ## 用 preload 常量实例化容器，避免依赖全局类缓存（干净克隆首次启动也能解析）
 const CONTAINER_SCRIPT := preload("res://scripts/systems/inventory_container.gd")
 const BAG_SLOTS := 24
+## 背包扩容上限：皮革背包每次 +6 格，最多扩到 48 格
+const BAG_SLOTS_MAX := 48
+const BAG_EXPAND_STEP := 6
 const UNKNOWN := "UNKNOWN"
 const LEGACY_SOURCE := "legacy_untracked"
 ## 预留超时（世界分钟）：D3 遗留修复，令牌到期自动释放，避免预留把背包永久锁死
@@ -94,6 +97,9 @@ func _build_item_defs() -> void:
 				# 加工成品（果酱/果泥/果干）需要保质期参与腐败结算
 				if s.has("shelf_hours"):
 					special_def["shelf_hours"] = float(s.get("shelf_hours", 24.0))
+				# 饲料：保留 feed_bonus，喂食时按它叠加精神加成（混合 +4 / 骨粉强化 +8）
+				if s.has("feed_bonus"):
+					special_def["feed_bonus"] = int(s.get("feed_bonus", 0))
 				# 肥料：保留 nutrient 字典，施肥动作按它补 N/P/K
 				if s.has("nutrient"):
 					special_def["nutrient"] = (s.get("nutrient", {}) as Dictionary).duplicate()
@@ -251,6 +257,18 @@ func container_def(cid: String) -> Dictionary:
 func bag_slots() -> int:
 	var c = get_container("bag")
 	return c.slots if c != null else BAG_SLOTS
+
+
+## 背包扩容：消耗一个皮革背包，格位 +6，封顶 BAG_SLOTS_MAX。
+## 返回 {ok, slots, added}；已满时 added=0。
+func expand_bag(step: int = BAG_EXPAND_STEP) -> Dictionary:
+	var c = get_container("bag")
+	if c == null:
+		return {"ok": false, "reason": "no_bag", "slots": BAG_SLOTS, "added": 0}
+	var before: int = int(c.slots)
+	c.slots = clampi(before + maxi(1, step), BAG_SLOTS, BAG_SLOTS_MAX)
+	var added: int = int(c.slots) - before
+	return {"ok": added > 0, "reason": "" if added > 0 else "bag_full", "slots": c.slots, "added": added}
 
 
 func _emit_changed(cid: String) -> void:
@@ -570,6 +588,10 @@ func deserialize_containers(d: Dictionary) -> void:
 	_reservations.clear()
 	last_load_mismatches = 0
 	if typeof(d) != TYPE_DICTIONARY or d.is_empty():
+		# 空块（新游戏 / 极旧存档）：背包格位回到基础值，别把上一局的扩容带过来
+		var base_bag = get_container("bag")
+		if base_bag != null:
+			base_bag.slots = BAG_SLOTS
 		return
 	for key in d.keys():
 		var cid := String(key)
@@ -580,6 +602,9 @@ func deserialize_containers(d: Dictionary) -> void:
 		var keep := cid == "bag" or cid == "warehouse"
 		var blk: Dictionary = d[key] if typeof(d[key]) == TYPE_DICTIONARY else {}
 		c.deserialize(blk, keep)
+		if cid == "bag":
+			# 背包扩容（皮革背包）要跟着存档走：只接受 base..max 之间的值，旧存档无此字段就保持 24
+			c.slots = clampi(int(blk.get("slots", BAG_SLOTS)), BAG_SLOTS, BAG_SLOTS_MAX)
 		if keep:
 			# D3 遗留：过去 containers 块与 inventory 块数量不一致时静默以 inventory 为准，现在记账
 			var items: Dictionary = blk.get("items", {})

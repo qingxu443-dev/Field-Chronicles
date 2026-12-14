@@ -604,6 +604,28 @@
       "sellable": true,
       "tradeable": true,
       "enabled": true
+    },
+    "feed_bone": {
+      "name": "骨粉强化饲料",
+      "category": "crafted",
+      "source": "items.json",
+      "base_buy": 0,
+      "base_sell": 32,
+      "buyable": false,
+      "sellable": true,
+      "tradeable": true,
+      "enabled": true
+    },
+    "leather_bag": {
+      "name": "皮革背包",
+      "category": "crafted",
+      "source": "items.json",
+      "base_buy": 0,
+      "base_sell": 260,
+      "buyable": false,
+      "sellable": true,
+      "tradeable": true,
+      "enabled": true
     }
   }
 }

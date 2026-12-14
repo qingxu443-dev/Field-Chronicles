@@ -136,6 +136,9 @@ func _ready() -> void:
 		if ids3.size() >= 3:
 			SlaughterService.enqueue(String(ids3[2]))
 		player.position = WorldManager.cell_to_world(Vector2i(18, 6))
+	if _has_arg("--slaughter-demo") and _has_arg("--two-slaughter"):
+		# 多座屠宰场验收：第二座落在农舍东侧，额度按座数叠加
+		BuildingManager.force_place_facility("slaughterhouse", Vector2i(27, 4), 0)
 	if _has_arg("--slaughter-demo") and _has_arg("--with-cow-chicken"):
 		BuildingManager.force_place("cow_barn", Vector2i(8, 4))
 		BuildingManager.force_place("chicken_coop", Vector2i(12, 4))
@@ -155,7 +158,17 @@ func _ready() -> void:
 			tid = BuildingManager.force_place_facility("tannery", Vector2i(17, 5), 0)
 		InventoryManager.add_to_warehouse("hide", 4)
 		InventoryManager.add_to_warehouse("bone", 6)
+		InventoryManager.add_to_warehouse("bone_meal", 4)
+		InventoryManager.add_to_warehouse("feed_grain", 6)
+		InventoryManager.add_to_warehouse("leather", 3)
 		player.position = WorldManager.cell_to_world(Vector2i(26, 9))
+	if _has_arg("--bag-demo"):
+		# 皮革下游验收：背包里放皮包、强化饲料、皮革与骨粉，直接看背包面板的「使用」入口
+		EconomyManager.money = 3000
+		InventoryManager.add_item("leather_bag", 2)
+		InventoryManager.add_item("feed_bone", 6)
+		InventoryManager.add_item("leather", 3)
+		InventoryManager.add_item("bone_meal", 4)
 	if _has_arg("--ui-tannery"):
 		for candidate in BuildingManager.instances:
 			if candidate is FacilityInstance and candidate.definition_id == "tannery":

@@ -23,6 +23,9 @@ func _ready() -> void:
 	_test_money_gate()
 	_test_cow_and_chicken()
 	_test_byproduct_chain()
+	_test_bone_feed()
+	_test_leather_bag()
+	_test_multi_slaughterhouse()
 	_test_new_recipes()
 	_test_pending_gate()
 	_test_serialize_roundtrip()
@@ -226,7 +229,7 @@ func _test_byproduct_chain() -> void:
 	var tid := BuildingManager.force_place_facility("tannery", Vector2i(27, 17), 0)
 	_check("皮骨作坊可落位", tid != "", tid)
 	var list := ProductionManager.recipes_for_facility("tannery")
-	_check("皮骨作坊两条配方", list.size() == 2, str(list.size()))
+	_check("皮骨作坊四条配方（鞣皮/骨粉/强化饲料/皮包）", list.size() == 4, str(list))
 	InventoryManager.add_to("warehouse", "hide", 4)
 	InventoryManager.add_to("warehouse", "bone", 6)
 	var r1 := ProductionManager.enqueue(tid, "tannery_hide", 1)
@@ -248,6 +251,88 @@ func _test_byproduct_chain() -> void:
 	_check("骨粉是肥料", String(def.get("type", "")) == "fertilizer", String(def.get("type", "")))
 	_check("骨粉补磷 10", int((def.get("nutrient", {}) as Dictionary).get("p", 0)) == 10,
 		str(def.get("nutrient", {})))
+
+
+## 骨粉接进饲料：骨粉 + 谷物 → 强化饲料，喂食加成读物品 def
+func _test_bone_feed() -> void:
+	_fresh()
+	var tid := BuildingManager.force_place_facility("tannery", Vector2i(27, 17), 0)
+	InventoryManager.add_to("warehouse", "bone_meal", 2)
+	InventoryManager.add_to("warehouse", "feed_grain", 2)
+	var r := ProductionManager.enqueue(tid, "tannery_bone_feed", 1)
+	_check("强化饲料排产成功", bool(r.get("ok", false)), String(r.get("message", "")))
+	TimeManager.advance_minutes(30)
+	var claim := ProductionManager.claim(tid)
+	_check("强化饲料领取成功", bool(claim.get("ok", false)), str(claim))
+	_check("2 骨粉 + 2 谷物出 4 份强化饲料", InventoryManager.count_in("warehouse", "feed_bone") == 4,
+		str(InventoryManager.count_in("warehouse", "feed_bone")))
+	var def := InventoryManager.get_def("feed_bone")
+	_check("强化饲料 feed_bonus 8", int(def.get("feed_bonus", 0)) == 8, str(def.get("feed_bonus", 0)))
+	_check("奶牛饲料首选强化饲料",
+		String(((AnimalManager.get_def("cow").get("feed_items", []) as Array)[0])) == "feed_bone",
+		str(AnimalManager.get_def("cow").get("feed_items", [])))
+	# 真喂一次：精神应 +6 基础 +8 加成
+	var bought := AnimalManager.buy("cow")
+	_check("买到奶牛", bool(bought.get("ok", false)), str(bought))
+	var cow: Dictionary = AnimalManager.animals[0]
+	cow["last_fed_day"] = TimeManager.day_index - 1
+	cow["happiness"] = 40
+	InventoryManager.add_item("feed_bone", 4)
+	var f := AnimalManager.feed(String(cow.get("id", "")))
+	_check("喂食成功", bool(f.get("ok", false)), str(f))
+	_check("喂的是强化饲料", String(f.get("item", "")) == "feed_bone", str(f.get("item", "")))
+	_check("精神 +14（6 基础 + 8 强化）", int(cow.get("happiness", 0)) - 40 == 14,
+		"实际 +%d" % (int(cow.get("happiness", 0)) - 40))
+
+
+## 皮革做成皮具：皮包 → 背包扩容 +6 格，存档要记住
+func _test_leather_bag() -> void:
+	_fresh()
+	_check("背包默认 24 格", InventoryManager.bag_slots() == 24, str(InventoryManager.bag_slots()))
+	var tid := BuildingManager.force_place_facility("tannery", Vector2i(27, 17), 0)
+	InventoryManager.add_to("warehouse", "leather", 3)
+	var r := ProductionManager.enqueue(tid, "tannery_leather_bag", 1)
+	_check("皮包排产成功", bool(r.get("ok", false)), String(r.get("message", "")))
+	TimeManager.advance_minutes(70)
+	var claim := ProductionManager.claim(tid)
+	_check("皮包领取成功", bool(claim.get("ok", false)), str(claim))
+	_check("3 张皮革缝 1 个皮包", InventoryManager.count_in("warehouse", "leather_bag") == 1,
+		str(InventoryManager.count_in("warehouse", "leather_bag")))
+	var bag_steps: Array = []
+	var guard := 0
+	while InventoryManager.bag_slots() < InventoryManager.BAG_SLOTS_MAX and guard < 10:
+		var e := InventoryManager.expand_bag(InventoryManager.BAG_EXPAND_STEP)
+		bag_steps.append(int(e.get("slots", 0)))
+		guard += 1
+	_check("每次 +6 格：24→30→36→42→48", str(bag_steps) == "[30, 36, 42, 48]", str(bag_steps))
+	var over := InventoryManager.expand_bag(InventoryManager.BAG_EXPAND_STEP)
+	_check("到 48 格封顶", int(over.get("slots", 0)) == InventoryManager.BAG_SLOTS_MAX, str(over))
+	# 存档往返：扩容后的格数要带回来，旧存档没有该字段则回到 24
+	var snap := InventoryManager.serialize_containers()
+	InventoryManager.deserialize_containers({})
+	_check("没有 containers 块时回到 24 格", InventoryManager.bag_slots() == 24, str(InventoryManager.bag_slots()))
+	InventoryManager.deserialize_containers(snap)
+	_check("读档恢复 48 格", InventoryManager.bag_slots() == InventoryManager.BAG_SLOTS_MAX,
+		str(InventoryManager.bag_slots()))
+	InventoryManager.deserialize_containers({})
+	_check("重置后回到 24 格", InventoryManager.bag_slots() == 24, str(InventoryManager.bag_slots()))
+
+
+## 多座屠宰场：每座一份当日额度
+func _test_multi_slaughterhouse() -> void:
+	_fresh()
+	_check("一座屠宰场额度 12", SlaughterService.limit_cp() == 12, str(SlaughterService.limit_cp()))
+	BuildingManager.force_place_facility("slaughterhouse", Vector2i(30, 13), 0)
+	_check("两座屠宰场额度 24", SlaughterService.limit_cp() == 24, str(SlaughterService.limit_cp()))
+	_check("status 报座数", int(SlaughterService.status().get("houses", 0)) == 2,
+		str(SlaughterService.status().get("houses", 0)))
+	_check("剩余额度按 24 算", SlaughterService.remaining_cp() == 24, str(SlaughterService.remaining_cp()))
+	var ids := _add_sheep(4)
+	for i in ids:
+		SlaughterService.enqueue(String(i))
+	SlaughterService.run_once(_house())
+	_check("一座跑一轮处理 4 只羊（8 载重）", int(SlaughterService.status().get("processed_cp", 0)) == 8,
+		str(SlaughterService.status().get("processed_cp", 0)))
 
 
 ## 新菜谱：红烧牛肉、鸡汤都能用新肉做，且原料都是已注册物品
