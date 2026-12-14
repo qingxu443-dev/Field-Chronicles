@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "note": "P7 水产养殖首发参数。数值来自 Notion F0.2/F0.5/F0.12 候选区间，尚未经过 36 日动态模拟冻结。",
+  "feed": {
+    "id": "fish_feed",
+    "name": "通用鱼饲料",
+    "per_fish": 10,
+    "days": 7,
+    "note": "每 10 条鱼投一次吃 7 天，首发只开一种，不做三档饲料"
+  },
+  "species": [
+    {
+      "id": "carp",
+      "name": "鲤鱼",
+      "item": "fish_carp",
+      "fry_item": "fish_fry_carp",
+      "fry_price": 45,
+      "adult_price": 180,
+      "grow_days": 36,
+      "density": 2.0,
+      "temp_min": 10.0,
+      "temp_max": 30.0,
+      "quality_base": 70.0,
+      "note": "基础验证鱼种，普通自然池塘即可养"
+    },
+    {
+      "id": "crucian",
+      "name": "鲫鱼",
+      "item": "fish_crucian",
+      "fry_item": "fish_fry_crucian",
+      "fry_price": 32,
+      "adult_price": 130,
+      "grow_days": 30,
+      "density": 3.0,
+      "temp_min": 8.0,
+      "temp_max": 32.0,
+      "quality_base": 70.0,
+      "note": "小规格日常养殖，密度更高但单价低"
+    }
+  ],
+  "quality_tiers": [
+    { "id": "poor", "name": "较差", "min": 0 },
+    { "id": "normal", "name": "普通", "min": 50 },
+    { "id": "premium", "name": "优良", "min": 80 }
+  ],
+  "special": {
+    "chance": 0.02,
+    "min_quality": 85,
+    "note": "成熟且品质足够时才可能出特殊大规格，独立计数"
+  }
+}

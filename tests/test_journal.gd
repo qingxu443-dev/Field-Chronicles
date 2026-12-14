@@ -81,7 +81,9 @@ func _test_codex_no_leak() -> void:
 	_check("图鉴总数取真实作物表", int(pr["total"]) == CropManager.order.size(), str(pr))
 	_check("初始只认识初始食谱", CodexManager.is_discovered("recipe", "recipe_lettuce_salad")
 		and not CodexManager.is_discovered("recipe", "recipe_roasted_corn"))
-	_check("四类图鉴都能统计", CodexManager.all_progress().size() == 4)
+	# P7 加了 fish 一类：按 KINDS 长度校验，新增分类时只改 CodexManager，不改断言
+	_check("图鉴分类全部能统计", CodexManager.all_progress().size() == CodexManager.KINDS.size(),
+		str(CodexManager.all_progress().keys()))
 
 
 # ---------------------------------------------------------------- J2 播种 / 收获 / 购买

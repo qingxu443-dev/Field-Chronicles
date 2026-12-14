@@ -617,6 +617,9 @@ func _interact() -> void:
 			GameManager.request_enter(String(target.get("id", "")))
 		"open_mill", "open_processor":
 			GameManager.hud.call("open_processor", String(target.get("instance_id", "")))
+		"open_pond":
+			PondManager.focus_id = String(target.get("instance_id", ""))
+			GameManager.hud.call("open_panel", "pond")
 		"open_animals":
 			GameManager.hud.call("open_panel", "animals")
 		"shop":

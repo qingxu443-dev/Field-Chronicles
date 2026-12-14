@@ -20,6 +20,10 @@
     {
       "id": "variety",
       "name": "育成品种"
+    },
+    {
+      "id": "fish",
+      "name": "水产与鱼塘"
     }
   ],
   "knowledge": [

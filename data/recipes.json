@@ -266,6 +266,50 @@
       "shelf_hours": 18,
       "price": 110,
       "desc": "鸡肉与胡萝卜同煨，汤色清亮。"
+    },
+    {
+      "id": "recipe_grilled_fish",
+      "item": "food_grilled_fish",
+      "name": "香草烤鱼",
+      "facility": "counter",
+      "minutes": 8,
+      "inputs": [
+        {
+          "item": "fish_fillet",
+          "count": 1
+        },
+        {
+          "item": "wild_herb",
+          "count": 1
+        }
+      ],
+      "unlock": "initial",
+      "shelf_hours": 10,
+      "price": 260,
+      "desc": "鱼片抹盐和野香草，炭火上烤到边缘微焦。",
+      "quality_inherit": true
+    },
+    {
+      "id": "recipe_fish_soup",
+      "item": "food_fish_soup",
+      "name": "乡村鱼汤",
+      "facility": "counter",
+      "minutes": 10,
+      "inputs": [
+        {
+          "item": "fish_fillet",
+          "count": 2
+        },
+        {
+          "item": "salt",
+          "count": 1
+        }
+      ],
+      "unlock": "initial",
+      "shelf_hours": 8,
+      "price": 300,
+      "desc": "鱼片冷水下锅，小火熬到奶白，撒一把盐。",
+      "quality_inherit": true
     }
   ]
 }

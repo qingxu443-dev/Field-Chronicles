@@ -362,5 +362,37 @@
 "yarn_fine": [
 128,
 288
+],
+"fish_feed": [
+128,
+32
+],
+"fish_fry_carp": [
+192,
+128
+],
+"fish_fry_crucian": [
+224,
+128
+],
+"fish_carp": [
+192,
+192
+],
+"fish_crucian": [
+224,
+192
+],
+"fish_fillet": [
+192,
+256
+],
+"food_grilled_fish": [
+224,
+256
+],
+"food_fish_soup": [
+0,
+288
 ]
 }

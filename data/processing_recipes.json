@@ -471,6 +471,30 @@
       ],
       "desc": "细毛线起针，帽口收得紧，风钻不进去。",
       "energy_cost": 0
+    },
+    {
+      "id": "fish_fillet_cut",
+      "name": "整鱼切片",
+      "facility": "slaughter",
+      "minutes": 30,
+      "inputs": [
+        {
+          "item": "fish_carp",
+          "need": 1,
+          "alt": [
+            "fish_crucian"
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "item": "fish_fillet",
+          "n": 2
+        }
+      ],
+      "desc": "去鳞开背剔骨，一条鱼出两片净肉；鱼头鱼骨暂未注册，不生成隐藏物品。",
+      "energy_cost": 2,
+      "quality_inherit": true
     }
   ]
 }

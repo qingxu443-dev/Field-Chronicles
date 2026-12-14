@@ -105,6 +105,21 @@
         "item": "wood_ash",
         "max": 20,
         "restock": 12
+      },
+      {
+        "item": "fish_feed",
+        "max": 60,
+        "restock": 40
+      },
+      {
+        "item": "fish_fry_carp",
+        "max": 20,
+        "restock": 12
+      },
+      {
+        "item": "fish_fry_crucian",
+        "max": 20,
+        "restock": 12
       }
     ],
     "kind": "seller"
@@ -181,6 +196,40 @@
       "days": 4,
       "repeat": false,
       "cooldown_days": 0
+    },
+    {
+      "id": "order_fish_tavern",
+      "title": "酒馆的鲜鱼订单",
+      "publisher": "河湾酒馆",
+      "item": "fish_carp",
+      "count": 6,
+      "reward": 1180,
+      "days": 4,
+      "repeat": true,
+      "cooldown_days": 3,
+      "need_quality": "normal"
+    },
+    {
+      "id": "order_fish_soup_inn",
+      "title": "驿站的鱼汤订单",
+      "publisher": "驿路客栈",
+      "item": "food_fish_soup",
+      "count": 4,
+      "reward": 1420,
+      "days": 5,
+      "repeat": true,
+      "cooldown_days": 4
+    },
+    {
+      "id": "order_fish_fillet_market",
+      "title": "集市鱼摊的鱼片订单",
+      "publisher": "集市鱼摊",
+      "item": "fish_fillet",
+      "count": 8,
+      "reward": 1060,
+      "days": 4,
+      "repeat": true,
+      "cooldown_days": 2
     }
   ],
   "extra_shops": [
@@ -249,6 +298,36 @@
           "max": 80,
           "qty": 0,
           "restock": 0
+        },
+        {
+          "item": "fish_carp",
+          "max": 60,
+          "restock": 0,
+          "qty": 12
+        },
+        {
+          "item": "fish_crucian",
+          "max": 60,
+          "restock": 0,
+          "qty": 12
+        },
+        {
+          "item": "fish_fillet",
+          "max": 60,
+          "restock": 0,
+          "qty": 12
+        },
+        {
+          "item": "food_grilled_fish",
+          "max": 60,
+          "restock": 0,
+          "qty": 12
+        },
+        {
+          "item": "food_fish_soup",
+          "max": 60,
+          "restock": 0,
+          "qty": 12
         }
       ]
     }

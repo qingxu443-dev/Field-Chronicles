@@ -164,6 +164,29 @@ func _ready() -> void:
 		player.position = WorldManager.cell_to_world(Vector2i(52, 11))
 	if _has_arg("--ui-workshop-craft"):
 		GameManager.hud.call("open_panel", "workshop_craft")
+	if _has_arg("--pond-demo") or _has_arg("--ui-pond"):
+		# P7 验收：建两座鱼塘，塘 A 养到成鱼、塘 B 刚放苗
+		EconomyManager.money = 8000
+		var pa := BuildingManager.force_place_facility("pond_natural", Vector2i(11, 7), 0)
+		var pb := BuildingManager.force_place_facility("pond_pro", Vector2i(16, 7), 0)
+		for pid in [pa, pb]:
+			PondManager.fill_water(String(pid), 9999.0)
+		PondManager.buy_fry(String(pa), "carp", 16)
+		PondManager.buy_fry(String(pb), "crucian", 24)
+		InventoryManager.add_item("fish_feed", 90)
+		PondManager.feed(String(pa))
+		PondManager.feed(String(pb))
+		for i in range(40):
+			TimeManager.day_index = i + 1
+			PondManager.settle_day(i + 1)
+			if i % 6 == 0:
+				PondManager.fill_water(String(pa), 9999.0)
+				PondManager.fill_water(String(pb), 9999.0)
+				PondManager.feed(String(pa))
+				PondManager.feed(String(pb))
+		PondManager.focus_id = String(pa)
+		if _has_arg("--ui-pond"):
+			GameManager.hud.call("open_panel", "pond")
 	if _has_arg("--ui-soil"):
 		GameManager.hud.call("open_panel", "soil")
 	if _has_arg("--soil-demo"):
@@ -388,7 +411,7 @@ func _ready() -> void:
 		print("[ui-report] history=", DailyReportManager.get_history().size(), " status=", DailyReportManager.processing_status())
 		hud.call("open_panel", "daily_report")
 		_ui_report_ready = true
-	if _has_arg("--shot") and (_has_arg("--farm-animals") or _has_arg("--land-demo") or _has_arg("--ui-land") or _has_arg("--ui-facility") or _has_arg("--ui-livestock") or _has_arg("--ui-slaughter") or _has_arg("--slaughter-demo") or _has_arg("--tannery-demo") or _has_arg("--loom-demo") or _has_arg("--ui-loom") or _has_arg("--shear-demo") or _has_arg("--ui-animals") or _has_arg("--ui-soil") or _has_arg("--soil-demo") or _has_arg("--upgrade-demo") or _has_arg("--iron-demo") or _has_arg("--recommend-demo") or _has_arg("--ui-wardrobe") or _has_arg("--wardrobe-demo")):
+	if _has_arg("--shot") and (_has_arg("--farm-animals") or _has_arg("--land-demo") or _has_arg("--ui-land") or _has_arg("--ui-facility") or _has_arg("--ui-livestock") or _has_arg("--ui-slaughter") or _has_arg("--slaughter-demo") or _has_arg("--tannery-demo") or _has_arg("--loom-demo") or _has_arg("--ui-loom") or _has_arg("--shear-demo") or _has_arg("--ui-animals") or _has_arg("--ui-soil") or _has_arg("--soil-demo") or _has_arg("--ui-pond") or _has_arg("--pond-demo") or _has_arg("--upgrade-demo") or _has_arg("--iron-demo") or _has_arg("--recommend-demo") or _has_arg("--ui-wardrobe") or _has_arg("--wardrobe-demo")):
 		_capture_and_quit()
 
 

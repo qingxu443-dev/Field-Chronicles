@@ -824,6 +824,94 @@
       "sellable": true,
       "tradeable": true,
       "enabled": true
+    },
+    "fish_feed": {
+      "name": "鱼饲料",
+      "category": "feed",
+      "base_buy": 6,
+      "base_sell": 2,
+      "buyable": true,
+      "sellable": true,
+      "tradeable": true,
+      "enabled": true,
+      "source": "items.json"
+    },
+    "fish_fry_carp": {
+      "name": "鲤鱼苗",
+      "category": "fish_fry",
+      "base_buy": 45,
+      "base_sell": 0,
+      "buyable": true,
+      "sellable": false,
+      "tradeable": false,
+      "enabled": true,
+      "source": "items.json"
+    },
+    "fish_fry_crucian": {
+      "name": "鲫鱼苗",
+      "category": "fish_fry",
+      "base_buy": 32,
+      "base_sell": 0,
+      "buyable": true,
+      "sellable": false,
+      "tradeable": false,
+      "enabled": true,
+      "source": "items.json"
+    },
+    "fish_carp": {
+      "name": "鲤鱼",
+      "category": "fish",
+      "base_buy": 0,
+      "base_sell": 180,
+      "buyable": false,
+      "sellable": true,
+      "tradeable": true,
+      "enabled": true,
+      "source": "items.json"
+    },
+    "fish_crucian": {
+      "name": "鲫鱼",
+      "category": "fish",
+      "base_buy": 0,
+      "base_sell": 130,
+      "buyable": false,
+      "sellable": true,
+      "tradeable": true,
+      "enabled": true,
+      "source": "items.json"
+    },
+    "fish_fillet": {
+      "name": "鱼片",
+      "category": "food_material",
+      "base_buy": 0,
+      "base_sell": 120,
+      "buyable": false,
+      "sellable": true,
+      "tradeable": true,
+      "enabled": true,
+      "source": "items.json"
+    },
+    "food_grilled_fish": {
+      "name": "香草烤鱼",
+      "category": "food",
+      "base_buy": 0,
+      "base_sell": 260,
+      "buyable": false,
+      "sellable": true,
+      "tradeable": true,
+      "enabled": true,
+      "source": "items.json"
+    },
+    "food_fish_soup": {
+      "name": "乡村鱼汤",
+      "category": "food",
+      "base_buy": 0,
+      "base_sell": 300,
+      "buyable": false,
+      "sellable": true,
+      "tradeable": true,
+      "enabled": true,
+      "source": "items.json"
     }
   }
 }

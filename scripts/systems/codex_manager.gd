@@ -7,7 +7,7 @@ signal codex_changed
 
 const CODEX_PATH := "res://data/codex.json"
 const SAVE_BLOCK_VERSION := 1
-const KINDS := ["crop", "soil", "recipe", "knowledge"]
+const KINDS := ["crop", "soil", "recipe", "fish", "knowledge"]
 
 var discovered: Dictionary = {}    # "kind:id" -> {first_day, first_minutes, season, source, facts}
 var categories: Array = []         # [{id, name}]
@@ -134,6 +134,8 @@ func display_name(kind: String, id: String) -> String:
 			return String(sd.get("name", id))
 		"recipe":
 			return String(KitchenManager.get_recipe(id).get("name", id))
+		"fish":
+			return PondManager.species_name(id)
 		"knowledge":
 			return String(knowledge.get(id, {}).get("title", id))
 		"variety":
@@ -176,6 +178,15 @@ func detail_lines(kind: String, id: String) -> Array:
 			lines.append("原料：%s" % "、".join(PackedStringArray(ins)))
 			lines.append("%s · %d 分钟 · 售价 %d" % [KitchenManager.facility_name(String(rd.get("facility", ""))),
 				int(rd.get("minutes", 0)), int(rd.get("price", 0))])
+		"fish":
+			var fc := PondManager.species(id)
+			lines.append("苗价 %d · 成鱼 %d 金 · 约 %d 天长成" % [
+				int(fc.get("fry_price", 0)), int(fc.get("adult_price", 0)), int(fc.get("grow_days", 0))])
+			lines.append("适温 %d–%d℃ · 密度 %.1f 条/格" % [
+				int(fc.get("temp_min", 0)), int(fc.get("temp_max", 0)), float(fc.get("density", 2.0))])
+			var hc2 := fact_of("fish", id, "harvest")
+			if hc2 > 0:
+				lines.append("累计出塘：%d 条" % hc2)
 		"knowledge":
 			lines.append(String(knowledge.get(id, {}).get("desc", "")))
 		"variety":
@@ -198,6 +209,9 @@ func ids_of(kind: String) -> Array:
 		"soil":
 			for s in SoilManager.defs.keys():
 				out.append(String(s))
+		"fish":
+			for f in PondManager.species_ids():
+				out.append(String(f))
 		"recipe":
 			for r in KitchenManager.recipe_ids():
 				out.append(String(r))

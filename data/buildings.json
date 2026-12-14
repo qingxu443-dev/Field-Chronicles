@@ -1089,5 +1089,74 @@
       "update": "event"
     },
     "_note": "P6c 纺织线：羊毛纺成毛线、毛线织成布衣/毛帽。生产由 ProductionManager 负责，设施只提供实例与入口。"
+  },
+  {
+    "id": "pond_natural",
+    "name": "自然鱼塘",
+    "category": "production",
+    "rotation_policy": "free",
+    "max_instances": 0,
+    "sprite": "res://art/pond_natural.png",
+    "size": [
+      3,
+      3
+    ],
+    "interact": "open_pond",
+    "prompt": "打开鱼塘",
+    "show_orientation": true,
+    "default_enabled": false,
+    "capabilities": [
+      "can_rotate"
+    ],
+    "placement_rules": {
+      "allow_adjacent": true,
+      "allow_farm_edge": true,
+      "need_flat": true
+    },
+    "build_cost": {
+      "timber": 8,
+      "stone": 6
+    },
+    "save_policy": "instance",
+    "performance_class": "water",
+    "aquaculture": {
+      "note": "鱼塘不是水网消费者，水量走自己的账本",
+      "pro": false
+    }
+  },
+  {
+    "id": "pond_pro",
+    "name": "专业养殖池",
+    "category": "production",
+    "rotation_policy": "free",
+    "max_instances": 0,
+    "sprite": "res://art/pond_pro.png",
+    "size": [
+      4,
+      4
+    ],
+    "interact": "open_pond",
+    "prompt": "打开鱼塘",
+    "show_orientation": true,
+    "default_enabled": false,
+    "capabilities": [
+      "can_rotate"
+    ],
+    "placement_rules": {
+      "allow_adjacent": true,
+      "allow_farm_edge": true,
+      "need_flat": true
+    },
+    "build_cost": {
+      "timber": 14,
+      "stone": 12,
+      "plank": 6
+    },
+    "save_policy": "instance",
+    "performance_class": "water",
+    "aquaculture": {
+      "note": "鱼塘不是水网消费者，水量走自己的账本",
+      "pro": true
+    }
   }
 ]

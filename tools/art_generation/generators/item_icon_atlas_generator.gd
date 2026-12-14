@@ -135,6 +135,27 @@ static func _draw_item(img: Image, ox: int, oy: int, id: String, art_by_id: Dict
 	var cx := ox + 16
 	var bottom := oy + 27
 	_ellipse(img, cx, bottom + 2, 9, 3, Color(0, 0, 0, 0.14))
+	# —— 水产（P7）：鱼苗 / 成鱼 / 鱼片 / 鱼饲料 / 鱼料理
+	if id.begins_with("fish_fry_"):
+		_icon_fry(img, ox, oy, Color("#cbb072") if id.ends_with("carp") else Color("#b4b6ac"))
+		return
+	if id == "fish_carp" or id == "fish_crucian":
+		_icon_fish(img, ox, oy, Color("#d39150") if id == "fish_carp" else Color("#9aa6ae"), id == "fish_carp")
+		return
+	if id == "fish_fillet":
+		_icon_fillet(img, ox, oy)
+		return
+	if id == "fish_feed":
+		_sack(img, ox, oy, Color("#b9a374"), Color("#6f5a34"))
+		for k in range(4):
+			_disc(img, ox + 12 + (k % 2) * 8, oy + 16 + (k / 2) * 5, 1.8, Color("#7a5a2a"))
+		return
+	if id == "food_grilled_fish":
+		_icon_grilled_fish(img, ox, oy)
+		return
+	if id == "food_fish_soup":
+		_icon_fish_soup(img, ox, oy)
+		return
 	if id.begins_with("crop_"):
 		var cid := id.substr(5)
 		if cid == "potato":
@@ -456,3 +477,68 @@ static func _ellipse(img: Image, x: int, y: int, rx: int, ry: int, c: Color) -> 
 			var ny := float(yy - y) / float(maxi(1, ry))
 			if nx * nx + ny * ny <= 1.0:
 				_px(img, xx, yy, c)
+
+# ---------------------------------------------------------------- 水产图标
+static func _icon_fish(img: Image, ox: int, oy: int, body: Color, big: bool) -> void:
+	var cx := ox + 15
+	var cy := oy + 18
+	var rx := 10 if big else 8
+	var ry := 6 if big else 5
+	_ellipse(img, cx + rx + 1, cy, 3, 4, body.darkened(0.25))
+	_ellipse(img, cx, cy + 1, rx, ry, body.darkened(0.3))
+	_ellipse(img, cx, cy, rx - 1, ry - 1, body)
+	for k in range(4):
+		_px(img, cx + rx - 1 + k, cy - 5 + k, body.darkened(0.18))
+		_px(img, cx + rx - 1 + k, cy + 5 - k, body.darkened(0.18))
+	for k in range(4):
+		_px(img, cx - 3 + k, cy - ry, body.darkened(0.12))
+	_line(img, cx - rx + 5, cy - 3, cx - rx + 5, cy + 3, body.darkened(0.35))
+	_px(img, cx - rx + 3, cy - 1, Color("#f6f2e6"))
+	_px(img, cx - rx + 3, cy, Color("#2a2622"))
+	for k in range(3):
+		_line(img, cx - 1 + k * 3, cy - 2, cx - 1 + k * 3, cy + 2, body.darkened(0.22))
+
+
+static func _icon_fry(img: Image, ox: int, oy: int, body: Color) -> void:
+	_rect(img, ox + 3, oy + 22, 26, 1, Color("#8fb4c8"))
+	_ellipse(img, ox + 14, oy + 17, 7, 3, body.darkened(0.25))
+	_ellipse(img, ox + 14, oy + 16, 6, 2, body)
+	_ellipse(img, ox + 20, oy + 16, 2, 2, body.darkened(0.2))
+	_px(img, ox + 10, oy + 15, Color("#2a2622"))
+	for k in range(3):
+		_px(img, ox + 15 + k * 3, oy + 18, body.darkened(0.15))
+
+
+static func _icon_fillet(img: Image, ox: int, oy: int) -> void:
+	_ellipse(img, ox + 16, oy + 20, 10, 3, Color(0, 0, 0, 0.12))
+	for k in range(2):
+		var cx := ox + 12 + k * 8
+		var cy := oy + 15 + k * 3
+		_ellipse(img, cx, cy, 7, 5, Color("#d8b8a8"))
+		_ellipse(img, cx, cy - 1, 6, 4, Color("#f2e2d8"))
+		for t in range(3):
+			_line(img, cx - 3 + t * 3, cy - 2, cx - 3 + t * 3, cy + 2, Color("#e2c4b8"))
+		_px(img, cx - 4, cy - 2, Color("#fbf6ef"))
+
+
+static func _icon_grilled_fish(img: Image, ox: int, oy: int) -> void:
+	_ellipse(img, ox + 16, oy + 21, 12, 6, Color("#d8d2c6"))
+	_ellipse(img, ox + 16, oy + 20, 10, 5, Color("#efe9dd"))
+	_ellipse(img, ox + 15, oy + 15, 9, 4, Color("#b4703a"))
+	_ellipse(img, ox + 15, oy + 14, 8, 3, Color("#d98a46"))
+	for k in range(3):
+		_line(img, ox + 11 + k * 3, oy + 12, ox + 13 + k * 3, oy + 17, Color("#8a4a22"))
+	_disc(img, ox + 20, oy + 11, 3, Color("#6f9a46"))
+	_px(img, ox + 22, oy + 9, Color("#8fbf5a"))
+
+
+static func _icon_fish_soup(img: Image, ox: int, oy: int) -> void:
+	_ellipse(img, ox + 16, oy + 22, 11, 5, Color("#c8c0b2"))
+	_rect(img, ox + 6, oy + 14, 20, 8, Color("#efe6d4"))
+	_ellipse(img, ox + 16, oy + 14, 10, 4, Color("#f8f2e2"))
+	_ellipse(img, ox + 16, oy + 14, 8, 3, Color("#fdfaf0"))
+	_ellipse(img, ox + 14, oy + 14, 4, 2, Color("#e8d6c0"))
+	_ellipse(img, ox + 20, oy + 15, 3, 1, Color("#cfd8a8"))
+	for k in range(2):
+		_line(img, ox + 12 + k * 7, oy + 9, ox + 11 + k * 7, oy + 5, Color(0.9, 0.9, 0.9, 0.6))
+

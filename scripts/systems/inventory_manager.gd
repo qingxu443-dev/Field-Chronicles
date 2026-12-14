@@ -412,7 +412,7 @@ func transfer(from_id: String, to_id: String, item_id: String, n: int, source: S
 			continue
 		var age: float = float(now - int(p["created"])) * float(src.fresh_factor)
 		var nc: int = now - int(round(age / float(dst.fresh_factor)))
-		dst.push_batch_slice(item_id, c, nc, String(p["source"]), String(p["quality"]), false, String(p["batch_id"]), float(p.get("keeping", 1.0)))
+		dst.push_batch_slice(item_id, c, nc, String(p["source"]), String(p["quality"]), false, String(p["batch_id"]), float(p.get("keeping", 1.0)), (p.get("attributes", {}) as Dictionary))
 		carried += c
 	_emit_changed(from_id)
 	_emit_changed(to_id)
@@ -673,7 +673,7 @@ func _sync_batch_seq() -> void:
 
 
 ## 产出/买入时记一个批次；带容量与分类判定，装不下则整体失败
-func add_batch_to(cid: String, item_id: String, n: int, created: int, source: String, quality: String = UNKNOWN, legacy: bool = false, keeping: float = 1.0) -> int:
+func add_batch_to(cid: String, item_id: String, n: int, created: int, source: String, quality: String = UNKNOWN, legacy: bool = false, keeping: float = 1.0, attributes: Dictionary = {}) -> int:
 	_ensure_ready()
 	if n <= 0:
 		return 0
@@ -682,7 +682,7 @@ func add_batch_to(cid: String, item_id: String, n: int, created: int, source: St
 		return 0
 	if not c.can_accept(item_id, _type_of(item_id), n):
 		return 0
-	c.add_batch(item_id, n, created, source, quality, legacy, next_batch_id(created), keeping)
+	c.add_batch(item_id, n, created, source, quality, legacy, next_batch_id(created), keeping, attributes)
 	_emit_changed(cid)
 	return n
 
@@ -706,6 +706,36 @@ func quality_shelf_factor(quality: String) -> float:
 
 
 ## 单个批次的保质分钟数（基础保质 × 品种耐储 × 品质）
+## 某个批次的业务属性快照（鱼种/阶段/规格等由业务层写入）
+func batch_attributes(cid: String, item_id: String, batch_id: String) -> Dictionary:
+	var c = get_container(cid)
+	if c == null:
+		return {}
+	for s in c.batch_slices(item_id):
+		if String(s.get("batch_id", "")) == batch_id:
+			return (s.get("attributes", {}) as Dictionary).duplicate(true)
+	return {}
+
+
+## 按属性条件挑批次（返回第一个 count>0 且全部键匹配的切片）
+func find_batch_by_attributes(cid: String, item_id: String, want: Dictionary) -> Dictionary:
+	var c = get_container(cid)
+	if c == null:
+		return {}
+	for s in c.batch_slices(item_id):
+		if int(s.get("count", 0)) <= 0:
+			continue
+		var a: Dictionary = s.get("attributes", {})
+		var ok := true
+		for k in want.keys():
+			if String(a.get(k, "")) != String(want[k]):
+				ok = false
+				break
+		if ok:
+			return s.duplicate(true)
+	return {}
+
+
 func batch_shelf_minutes(item_id: String, batch: Dictionary) -> float:
 	var base := shelf_minutes(item_id)
 	if base <= 0.0:

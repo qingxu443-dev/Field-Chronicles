@@ -569,6 +569,70 @@
         "k": 12
       },
       "desc": "灶膛里攒的草木灰，补钾为主，顺带把土往中性抬一点，也添一点有机质。"
+    },
+    {
+      "id": "fish_feed",
+      "name": "鱼饲料",
+      "icon": 5,
+      "price": 6,
+      "type": "feed",
+      "desc": "麸皮掺菜叶压成的颗粒料，每 10 条鱼投一份够吃 7 天。"
+    },
+    {
+      "id": "fish_fry_carp",
+      "name": "鲤鱼苗",
+      "icon": 5,
+      "price": 45,
+      "type": "fish_fry",
+      "desc": "巴掌长的小鲤鱼，只能投进鱼塘，不能像普通货物那样堆着。"
+    },
+    {
+      "id": "fish_fry_crucian",
+      "name": "鲫鱼苗",
+      "icon": 5,
+      "price": 32,
+      "type": "fish_fry",
+      "desc": "细小的鲫鱼苗，长得快但卖价低，适合先练手。"
+    },
+    {
+      "id": "fish_carp",
+      "name": "鲤鱼",
+      "icon": 5,
+      "price": 180,
+      "type": "fish",
+      "desc": "整条出塘的鲤鱼，按规格与养殖品质定价；也能送进屠宰间切片。"
+    },
+    {
+      "id": "fish_crucian",
+      "name": "鲫鱼",
+      "icon": 5,
+      "price": 130,
+      "type": "fish",
+      "desc": "整条鲫鱼，个头小但耐养，鱼汤喜欢用它。"
+    },
+    {
+      "id": "fish_fillet",
+      "name": "鱼片",
+      "icon": 5,
+      "price": 120,
+      "type": "food_material",
+      "desc": "去骨片好的鱼肉，做鱼料理的主料，比整鱼更容易坏。"
+    },
+    {
+      "id": "food_grilled_fish",
+      "name": "香草烤鱼",
+      "icon": 5,
+      "price": 260,
+      "type": "food",
+      "desc": "抹了野香草的烤鱼，饱腹又暖身。"
+    },
+    {
+      "id": "food_fish_soup",
+      "name": "乡村鱼汤",
+      "icon": 5,
+      "price": 300,
+      "type": "food",
+      "desc": "奶白的一锅鱼汤，冬天最合适。"
     }
   ],
   "furniture": [

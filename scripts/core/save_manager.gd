@@ -19,7 +19,7 @@ signal saved(slot: int)
 signal deleted(slot: int)
 signal loaded(slot: int)
 
-const SAVE_VERSION := 24
+const SAVE_VERSION := 25
 ## 支持从哪些旧版本迁移（低于此版本一律当 v1 处理）
 const MIN_MIGRATABLE_VERSION := 1
 const SAVE_DIR := "user://saves"
@@ -145,6 +145,8 @@ func _collect(daily_report_override: Dictionary = {}) -> Dictionary:
 		"livestock_trade": LivestockTradeService.serialize(),
 		# P5：待宰队列与当日处理额度
 		"slaughter": SlaughterService.serialize(),
+		# P7：鱼塘账本（水量/水质/鱼群批次/特殊鱼）
+		"aquaculture": PondManager.serialize(),
 		"regions": RegionManager.serialize(),
 		"forage": ForageManager.serialize(),
 		"soil": SoilManager.serialize(),
@@ -347,6 +349,17 @@ func _migrate_step(data: Dictionary, from_version: int) -> Dictionary:
 			out = _migrate_22_to_23(out)
 		23:
 			out = _migrate_23_to_24(out)
+		24:
+			out = _migrate_24_to_25(out)
+	return out
+
+
+## v24 → v25：补 aquaculture 块（P7 鱼塘）。老档没有鱼塘，空账本即可。
+func _migrate_24_to_25(data: Dictionary) -> Dictionary:
+	var out: Dictionary = data.duplicate(true)
+	if not out.has("aquaculture") or typeof(out.get("aquaculture")) != TYPE_DICTIONARY:
+		out["aquaculture"] = {"version": 1, "ponds": {}}
+	out["version"] = 25
 	return out
 
 
@@ -850,7 +863,7 @@ func validate_save_data(data: Dictionary) -> Dictionary:
 			return _res(false, CODE_DATA_INVALID, "资金字段类型错误")
 		if float(eco["money"]) < 0.0 or float(eco["money"]) > 1000000000.0:
 			return _res(false, CODE_DATA_INVALID, "资金数值越界")
-	for optional in ["containers", "room_state", "equipment", "weather", "kitchen", "batches", "npcs", "journal", "codex", "research", "pets", "market", "environment", "construction", "crafting", "workshop", "production", "world_objects", "tool_states", "hotbar", "water", "facility_operations", "daily_reports", "breeding", "animals", "regions", "forage", "livestock_trade", "slaughter"]:
+	for optional in ["containers", "room_state", "equipment", "weather", "kitchen", "batches", "npcs", "journal", "codex", "research", "pets", "market", "environment", "construction", "crafting", "workshop", "production", "world_objects", "tool_states", "hotbar", "water", "facility_operations", "daily_reports", "breeding", "animals", "regions", "forage", "livestock_trade", "slaughter", "aquaculture"]:
 		if data.has(optional) and typeof(data[optional]) != TYPE_DICTIONARY:
 			return _res(false, CODE_DATA_INVALID, "存档数据块类型错误：%s" % optional, {"key": optional})
 	return _res(true, CODE_OK, "")
@@ -891,6 +904,7 @@ func apply_save_data(data: Dictionary) -> Dictionary:
 	# P4：牲畜市场库存与在途订单（老档没有这块时按每日满库存起）
 	LivestockTradeService.deserialize(data.get("livestock_trade", {}))
 	SlaughterService.deserialize(data.get("slaughter", {}))
+	PondManager.deserialize(data.get("aquaculture", {}))
 	RegionManager.deserialize(data.get("regions", {}))
 	ForageManager.deserialize(data.get("forage", {}))
 	SoilManager.deserialize(data.get("soil", {}))

@@ -24,6 +24,7 @@ const WATER_DEF_IDS := ["water_pump", "water_tank", "water_sprinkler", "water_pi
 const AUTOMATION_DEF_IDS := ["seed_drill", "harvester", "auto_care_station"]
 const COMPOST_DEF_IDS := ["compost_bin"]
 const PROCESSING_DEF_IDS := ["mill", "jam_workshop", "dryer", "slaughterhouse", "tannery", "loom"]
+const POND_DEF_IDS := ["pond_natural", "pond_pro"]
 const MARKET_CATEGORY_NAMES := {
 	"produce": "农产品", "seed": "种子", "crafted": "加工品", "tools": "工具",
 	"furniture": "家具", "special": "其他",
@@ -285,7 +286,211 @@ func _build() -> void:
 		"mill": _build_mill()
 		"wardrobe": _build_wardrobe()
 		"soil": _build_soil()
+		"pond": _build_pond()
 
+
+# ---------------------------------------------------------------- 鱼塘（P7）
+func _build_pond() -> void:
+	var pid := PondManager.focus_id
+	if pid == "" or not PondManager.is_pond(pid):
+		var ids: Array = PondManager.pond_ids()
+		pid = String(ids[0]) if not ids.is_empty() else ""
+	title.text = "鱼塘"
+	if pid == "":
+		body.add_child(_hint("农场里还没有鱼塘。到设施面板建一座「自然鱼塘」（3×3）或「专业养殖池」（4×4），材料够就能落地。"))
+		var go := _btn_wide("去设施面板", func(): open("facility"))
+		body.add_child(go)
+		return
+	var s := PondManager.summary(pid)
+	var eff := PondManager.efficiency_of(pid)
+	title.text = "鱼塘 · %s" % String(s.get("species_name", ""))
+	body.add_child(_hint("鱼塘不接水网，水量自己算：每天蒸发一点，下雨补回来。缺水、断食、水质差只会让鱼长得慢，不会死。"))
+	# 第一行：四个关键数
+	var top := HBoxContainer.new()
+	top.add_theme_constant_override("separation", 18)
+	body.add_child(top)
+	top.add_child(_pond_stat("存鱼", "%d / %d" % [int(s.get("fish", 0)), int(s.get("capacity", 0))], "#3f6b4a"))
+	top.add_child(_pond_stat("水位", "%d%%" % int(round(float(s.get("water", 0.0)) * 100.0)), "#3f6ea8"))
+	var q := float(s.get("quality", 0.0))
+	top.add_child(_pond_stat("水质", "%d %s" % [int(round(q)), _pond_quality_word(q)], _pond_quality_color(q)))
+	top.add_child(_pond_stat("水温", "%.1f℃" % float(s.get("water_temp", 0.0)), "#7a5a2b"))
+	top.add_child(_pond_stat("成鱼", "%d 条" % int(s.get("harvestable", 0)), "#8a5a2b"))
+	var spacer0 := Control.new()
+	spacer0.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(spacer0)
+
+	# 成长进度
+	var grow := VBoxContainer.new()
+	grow.add_theme_constant_override("separation", 4)
+	body.add_child(grow)
+	var gline := HBoxContainer.new()
+	gline.add_theme_constant_override("separation", 10)
+	grow.add_child(gline)
+	gline.add_child(_label("成长", 15))
+	var bar := ProgressBar.new()
+	bar.min_value = 0.0
+	bar.max_value = 1.0
+	bar.value = float(s.get("grow_ratio", 0.0))
+	bar.show_percentage = false
+	bar.custom_minimum_size = Vector2(240, 14)
+	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	gline.add_child(bar)
+	var stage_txt := "%s" % String(s.get("stage_name", "空塘"))
+	if int(s.get("fish", 0)) > 0:
+		stage_txt += " · 约还需 %d 天" % _pond_days_left(pid)
+	gline.add_child(_label(stage_txt, 15))
+	# 效率与原因
+	var eff_line := "今日效率 %d%% · %s" % [int(round(float(eff.get("eff", 0.0)) * 100.0)), String(eff.get("reason", ""))]
+	var eff_lab := _label(eff_line, 15)
+	var eff_c := float(eff.get("eff", 0.0))
+	eff_lab.add_theme_color_override("font_color", Color("#5f8a3f") if eff_c >= 0.99 else (Color("#a8863a") if eff_c >= 0.6 else Color("#b2503f")))
+	grow.add_child(eff_lab)
+	if int(s.get("specials", 0)) > 0:
+		grow.add_child(_hint("塘里还养出了 %d 条少见的大规格鱼，捕捞时会一起算。" % int(s.get("specials", 0))))
+
+	# 操作
+	body.add_child(_section("操作"))
+	var ops := HBoxContainer.new()
+	ops.add_theme_constant_override("separation", 8)
+	body.add_child(ops)
+	var fill := _btn("打水 +8%")
+	fill.pressed.connect(func():
+		var r := PondManager.fill_water(pid, float(PondManager.get_pond(pid).get("water_target", 1.0)) * 0.08)
+		GameManager.notify(String(r.get("msg", "")))
+		_rebuild())
+	ops.add_child(fill)
+	var pour := _btn("蓄满")
+	pour.pressed.connect(func():
+		var target := float(PondManager.get_pond(pid).get("water_target", 1.0))
+		PondManager.fill_water(pid, target)
+		GameManager.notify("水放满了")
+		_rebuild())
+	ops.add_child(pour)
+	var need := PondManager.feed_need(pid)
+	var feed_btn := _btn("投喂（需 %d）" % need if need > 0 else "投喂")
+	feed_btn.pressed.connect(func():
+		var r := PondManager.feed(pid)
+		GameManager.notify(String(r.get("msg", "")))
+		_rebuild())
+	ops.add_child(feed_btn)
+	var buy := _btn("买苗 ×10")
+	buy.pressed.connect(func():
+		var sp := String(PondManager.get_pond(pid).get("species", ""))
+		if sp == "":
+			GameManager.notify("先选鱼种")
+			return
+		var r := PondManager.buy_fry(pid, sp, 10)
+		GameManager.notify(String(r.get("msg", "")))
+		_rebuild())
+	ops.add_child(buy)
+	var fish_btn := _btn("捕捞成鱼")
+	fish_btn.pressed.connect(func():
+		var n := PondManager.harvestable(pid, 2)
+		if n <= 0:
+			GameManager.notify("还没有成鱼")
+			return
+		var r := PondManager.harvest(pid, n)
+		GameManager.notify(String(r.get("msg", "")) + "，已放进背包")
+		_rebuild())
+	ops.add_child(fish_btn)
+	var all_btn := _btn("全部捕捞")
+	all_btn.pressed.connect(func():
+		var r := PondManager.harvest(pid, PondManager.harvestable(pid, 2))
+		if bool(r.get("ok", false)):
+			GameManager.notify(String(r.get("msg", "")) + "，已放进背包")
+		else:
+			GameManager.notify(String(r.get("msg", "")))
+		_rebuild())
+	ops.add_child(all_btn)
+	var codex_btn := _btn("图鉴")
+	codex_btn.pressed.connect(func(): open("codex"))
+	ops.add_child(codex_btn)
+
+	# 鱼种选择（空塘才显示）
+	if int(s.get("fish", 0)) == 0:
+		body.add_child(_section("选鱼种"))
+		var pick := HBoxContainer.new()
+		pick.add_theme_constant_override("separation", 8)
+		body.add_child(pick)
+		for sp in PondManager.species_ids():
+			var cfg := PondManager.species(String(sp))
+			var txt := "%s · 苗 %d · %d 天 · 卖 %d" % [String(cfg.get("name", sp)), int(cfg.get("fry_price", 0)), int(cfg.get("grow_days", 0)), int(cfg.get("adult_price", 0))]
+			var b := _btn(txt)
+			b.pressed.connect(func():
+				var r := PondManager.assign_species(pid, String(sp))
+				GameManager.notify(String(r.get("msg", "")))
+				_rebuild())
+			pick.add_child(b)
+	# 批次
+	body.add_child(_section("塘里的鱼"))
+	var batches: Array = s.get("batches", [])
+	if batches.is_empty():
+		body.add_child(_hint("塘里还没鱼。选好鱼种，到商店买鱼苗，或者直接点「买苗 ×10」从苗钱里扣。"))
+	else:
+		for raw in batches:
+			var b: Dictionary = raw
+			body.add_child(_pond_batch_row(b))
+	var tail := _hint("投喂一份饲料够 10 条鱼吃 7 天；断食当天效率掉到 45%。成鱼之后不再长，但水质会慢慢变差，捞走比养着划算。")
+	body.add_child(tail)
+
+
+func _pond_stat(name_text: String, value_text: String, color: String) -> VBoxContainer:
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 0)
+	var n := _label(name_text, 13)
+	n.add_theme_color_override("font_color", Color("#8a7a64"))
+	box.add_child(n)
+	var v := _label(value_text, 19)
+	v.add_theme_color_override("font_color", Color(color))
+	box.add_child(v)
+	return box
+
+
+func _pond_quality_word(q: float) -> String:
+	if q >= 80.0:
+		return "好"
+	if q >= 55.0:
+		return "中"
+	if q >= 35.0:
+		return "差"
+	return "很差"
+
+
+func _pond_quality_color(q: float) -> String:
+	if q >= 80.0:
+		return "#3f6b4a"
+	if q >= 55.0:
+		return "#5f6b3f"
+	if q >= 35.0:
+		return "#a8863a"
+	return "#b2503f"
+
+
+func _pond_days_left(pid: String) -> int:
+	var p := PondManager.get_pond(pid)
+	var arr: Array = p.get("batches", [])
+	if arr.is_empty():
+		return 0
+	var b: Dictionary = arr[0]
+	var total := float(PondManager.species(String(b.get("species", ""))).get("grow_days", 36))
+	var left := maxf(0.0, total - float(b.get("grow", 0.0)))
+	return int(ceil(left))
+
+
+func _pond_batch_row(b: Dictionary) -> Control:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	row.custom_minimum_size = Vector2(0, 26)
+	row.add_child(_label("%s ×%d" % [PondManager.stage_name(int(b.get("stage", 0))), int(b.get("n", 0))], 15))
+	var q := float(b.get("quality", 0.0))
+	var ql := _label("品质 %d %s" % [int(round(q)), PondManager.quality_tier_name(q)], 15)
+	ql.add_theme_color_override("font_color", Color(_pond_quality_color(q)))
+	row.add_child(ql)
+	var fd := int(b.get("feed_days", 0))
+	var fl := _label("饲料还够 %d 天" % fd if fd > 0 else "没喂食", 14)
+	fl.add_theme_color_override("font_color", Color("#7a6a55") if fd > 0 else Color("#b2503f"))
+	row.add_child(fl)
+	return row
 
 # ---------------------------------------------------------------- 土壤台账（P4h）
 ## 一屏看完 18×11 块地：pH、有机质、三要素与一句建议
@@ -2767,6 +2972,12 @@ func _build_facility() -> void:
 		v.add_child(_section("建造农业自动化设施"))
 		v.add_child(_hint("自动照料台覆盖半径 8 格内的畜群：从仓库扣饲料自动喂、按每只 2 金自动饮水、自动收蛋奶毛、厩肥满 3 份自动清粪。需半径 4 格内有运转的风车或水轮，动力不足会降速轮转。"))
 		for def_id in AUTOMATION_DEF_IDS:
+			if BuildingManager.defs.has(def_id):
+				v.add_child(_facility_build_row(String(def_id)))
+	if not POND_DEF_IDS.is_empty():
+		v.add_child(_section("建造鱼塘"))
+		v.add_child(_hint("鱼塘不接灌溉水网，水自己蓄：每天蒸发一点，下雨补回来。建好后走到塘边按 E 打开面板，买苗、投喂、打水、捕捞都在里面。"))
+		for def_id in POND_DEF_IDS:
 			if BuildingManager.defs.has(def_id):
 				v.add_child(_facility_build_row(String(def_id)))
 	if not COMPOST_DEF_IDS.is_empty():

@@ -18,7 +18,7 @@ var stack_limit: int        ## 单格堆叠上限（D3 遗留修复）：同种�
 var data: Dictionary        ## item_id -> count，由 InventoryManager 注入并与旧 bag/warehouse 共享同一引用
 var meta: Dictionary        ## item_id -> {source, quality, created}
 var reserved: Dictionary    ## item_id -> 预留数量
-var batches: Dictionary     ## item_id -> Array[{batch_id, count, created, source, quality, legacy, keeping}]
+var batches: Dictionary     ## item_id -> Array[{batch_id, count, created, source, quality, legacy, keeping, attributes}]
 
 
 func _init(p_id: String, p_name: String, p_slots: int, p_allow: Array, p_open: bool, p_data: Dictionary, p_fresh_factor: float = 1.0, p_stack_limit: int = 99) -> void:
@@ -190,7 +190,7 @@ func untracked_count(item_id: String) -> int:
 
 
 ## 加入 n 个并记为一个新批次（batch_id 一般由 InventoryManager 统一发号）
-func add_batch(item_id: String, n: int, created: int, source: String, quality: String = UNKNOWN, legacy: bool = false, batch_id: String = "", keeping: float = 1.0) -> Dictionary:
+func add_batch(item_id: String, n: int, created: int, source: String, quality: String = UNKNOWN, legacy: bool = false, batch_id: String = "", keeping: float = 1.0, attributes: Dictionary = {}) -> Dictionary:
 	if n <= 0:
 		return {}
 	add_raw(item_id, n)
@@ -206,6 +206,8 @@ func add_batch(item_id: String, n: int, created: int, source: String, quality: S
 		"quality": quality,
 		"legacy": legacy,
 		"keeping": maxf(0.2, keeping),
+		# 业务属性（鱼种/阶段/规格/来源池…）：只随批次走，不塞进 item_id
+		"attributes": attributes.duplicate(true),
 	}
 	var arr: Array = batches.get(item_id, [])
 	arr.append(slice)
@@ -214,7 +216,7 @@ func add_batch(item_id: String, n: int, created: int, source: String, quality: S
 
 
 ## 只挂一个批次切片，不改变数量（数量已由 add_raw 加过）
-func push_batch_slice(item_id: String, n: int, created: int, source: String, quality: String, legacy: bool, batch_id: String, keeping: float = 1.0) -> void:
+func push_batch_slice(item_id: String, n: int, created: int, source: String, quality: String, legacy: bool, batch_id: String, keeping: float = 1.0, attributes: Dictionary = {}) -> void:
 	if n <= 0:
 		return
 	var arr: Array = batches.get(item_id, [])
@@ -226,6 +228,7 @@ func push_batch_slice(item_id: String, n: int, created: int, source: String, qua
 		"quality": quality,
 		"legacy": legacy,
 		"keeping": maxf(0.2, keeping),
+		"attributes": attributes.duplicate(true),
 	})
 	batches[item_id] = arr
 
