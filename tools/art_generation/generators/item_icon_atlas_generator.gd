@@ -10,7 +10,7 @@ const ITEMS_PATH := "res://data/items.json"
 const CROPS_PATH := "res://data/crops.json"
 const CROP_ATLAS := "res://art/crops.png"
 const COLS := 8
-const ROWS := 7
+const ROWS := 7   # 最少 7 行；映射里出现更低的行时按实际最大行自动加高
 const CELL := 32
 
 const CROP_COLORS := {
@@ -42,23 +42,26 @@ static func generate(recipe: Dictionary, profile_data: Dictionary) -> Dictionary
 		atlas_img = Image.new()
 		if atlas_img.load_png_from_buffer(FileAccess.get_file_as_bytes(CROP_ATLAS)) != OK:
 			atlas_img = null
+	var rows := ROWS
+	for raw_coord in mapping.values():
+		rows = maxi(rows, int((raw_coord as Array)[1]) / CELL + 1)
 	var cells: Dictionary = {}
 	for raw_id in mapping.keys():
 		var item_id := String(raw_id)
 		var coord: Array = mapping[raw_id]
 		var x := int(coord[0]) / CELL
 		var y := int(coord[1]) / CELL
-		if x < 0 or y < 0 or x >= COLS or y >= ROWS:
+		if x < 0 or y < 0 or x >= COLS or y >= rows:
 			return {"ok": false, "images": {}, "errors": ["图标坐标越界：%s" % item_id]}
 		var key := y * COLS + x
 		if not cells.has(key):
 			cells[key] = []
 		(cells[key] as Array).append(item_id)
-	var image := Image.create(COLS * CELL, ROWS * CELL, false, Image.FORMAT_RGBA8)
+	var image := Image.create(COLS * CELL, rows * CELL, false, Image.FORMAT_RGBA8)
 	image.fill(Color(0, 0, 0, 0))
 	var frames: Array = []
 	var covered := {}
-	for row in range(ROWS):
+	for row in range(rows):
 		for col in range(COLS):
 			var key := row * COLS + col
 			var ids: Array = (cells.get(key, []) as Array).duplicate()
@@ -101,15 +104,15 @@ static func generate(recipe: Dictionary, profile_data: Dictionary) -> Dictionary
 		"atlases": [{
 			"file": output,
 			"width": COLS * CELL,
-			"height": ROWS * CELL,
+			"height": rows * CELL,
 			"cell": {"w": CELL, "h": CELL},
 			"columns": COLS,
-			"rows": ROWS,
+			"rows": rows,
 			"frames": frames,
 		}],
 	}
 	return {"ok": true, "images": {output: image}, "manifest": manifest,
-		"width": COLS * CELL, "height": ROWS * CELL, "errors": []}
+		"width": COLS * CELL, "height": rows * CELL, "errors": []}
 
 
 static func _kind_of(id: String) -> String:
