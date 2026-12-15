@@ -18,6 +18,7 @@ var pending_delete_slot: int = -1    # 存档删除二次确认
 var pending_import: Dictionary = {}  # 导入预览/确认
 var pending_export_slot: int = -1
 var pending_make_demo := false      # 演示存档覆盖确认
+var _keep_scroll := -1               # 面板重建时要还原的滚动位置（-1 表示不还原）
 var pending_demolish: String = ""   # 设施拆除二次确认
 var _market_confirm_accept: String = ""  # 市场接单二次确认（订单 id）
 var mill_instance_id: String = ""       # 当前打开的磨坊设施实例
@@ -27,6 +28,7 @@ const AUTOMATION_DEF_IDS := ["seed_drill", "harvester", "auto_care_station"]
 const COMPOST_DEF_IDS := ["compost_bin"]
 const PROCESSING_DEF_IDS := ["mill", "jam_workshop", "dryer", "slaughterhouse", "tannery", "loom"]
 const POND_DEF_IDS := ["pond_natural", "pond_pro"]
+const ANIMAL_DEF_IDS := ["chicken_coop", "cow_barn", "sheep_pen", "pig_pen"]
 const MARKET_CATEGORY_NAMES := {
 	"produce": "农产品", "seed": "种子", "crafted": "加工品", "tools": "工具",
 	"furniture": "家具", "special": "其他",
@@ -197,6 +199,7 @@ func open_pet(pid: String) -> void:
 func open(new_mode: String) -> void:
 	# 换面板/重开面板都清掉接单确认态，避免上次的待确认订单跨面板残留
 	_market_confirm_accept = ""
+	_keep_scroll = -1
 	if visible and new_mode == mode:
 		close()
 		return
@@ -244,6 +247,8 @@ func _rebuild() -> void:
 	# 延迟重建可能在面板关闭后才执行；mode 为空时再进 _build 会递归空转
 	if not visible or mode == "":
 		return
+	# 记住当前滚动位置：否则在畜栏喂完一只，列表回到顶部，还得再滑半天找第二只
+	_keep_scroll = _current_scroll()
 	_build()
 
 
@@ -255,6 +260,7 @@ func _build() -> void:
 	dim.visible = true
 	frame.visible = true
 	for c in body.get_children():
+		body.remove_child(c)
 		c.queue_free()
 	match mode:
 		"inventory": _build_inventory()
@@ -290,6 +296,44 @@ func _build() -> void:
 		"soil": _build_soil()
 		"pond": _build_pond()
 		"profile": _build_profile()
+	_restore_scroll()
+
+
+## 当前面板的滚动位置；没有滚动区或没滚过就返回 0
+func _current_scroll() -> int:
+	var sc := _first_scroll(body)
+	return int(sc.scroll_vertical) if sc != null else 0
+
+
+func _first_scroll(n: Node) -> ScrollContainer:
+	# 取最后一个：_build 是先摘旧节点再加新节点，新滚动区永远排在后面
+	var found: ScrollContainer = null
+	for c in n.get_children():
+		if c is ScrollContainer:
+			found = c as ScrollContainer
+		else:
+			var deep := _first_scroll(c)
+			if deep != null:
+				found = deep
+	return found
+
+
+## 等一帧让新列表量完高度再设滚动，否则会被 clamp 回 0
+func _restore_scroll() -> void:
+	if _keep_scroll <= 0:
+		_keep_scroll = -1
+		return
+	var target := _keep_scroll
+	_keep_scroll = -1
+	var sc := _first_scroll(body)
+	if sc == null:
+		return
+	# 先设一次（内容已按旧尺寸排好），再等一帧布局算完重设一次，
+	# 否则内容还没量高度时会被 clamp 回顶部。
+	sc.scroll_vertical = target
+	await get_tree().process_frame
+	if is_instance_valid(sc):
+		sc.scroll_vertical = target
 
 
 # ---------------------------------------------------------------- 鱼塘（P7）
@@ -3028,7 +3072,7 @@ func _food_row(item_id: String, count: int) -> HBoxContainer:
 
 # ---------------------------------------------------------------- 设施管理（P6）
 func _build_facility() -> void:
-	title.text = "设施管理 · 水利与自动化"
+	title.text = "设施管理 · 水利 / 畜舍 / 加工 / 鱼塘"
 	var v := _make_scroll()
 	if OS.get_cmdline_user_args().has("--facility-compost-only"):
 		v.add_child(_hint("堆肥箱：每 120 分钟把仓库里的 3 份厩肥沤成 1 份堆肥。不吃电力；厩肥或堆肥任一放不下时整批不做，不会吃一半材料。"))
@@ -3093,6 +3137,24 @@ func _build_facility() -> void:
 		for def_id in COMPOST_DEF_IDS:
 			if BuildingManager.defs.has(def_id):
 				v.add_child(_facility_build_row(String(def_id)))
+
+	# 畜舍：以前只在 buildings.json 里 default_enabled:false，没有任何建造入口，
+	# 新开一局永远买不了鸡牛羊猪。这里补上正常建造入口（每种限 1 座）。
+	v.add_child(_section("建造畜舍"))
+	v.add_child(_hint("畜舍建好就能买牲畜：走到门口按 E 打开畜栏，买回来的动物按畜舍容量入住。每种畜舍只能建一座，四周要留出空地。"))
+	for def_id in ANIMAL_DEF_IDS:
+		if not BuildingManager.defs.has(def_id):
+			continue
+		v.add_child(_facility_build_row(String(def_id)))
+		var built := 0
+		for inst in BuildingManager.instances:
+			if inst is FacilityInstance and inst.definition_id == def_id:
+				built += 1
+		if built > 0:
+			var cap := int((BuildingManager.defs[def_id] as Dictionary).get("capacity", 0))
+			var sp := _species_for_housing(String(def_id))
+			var have := AnimalManager.count_of(sp) if sp != "" else 0
+			v.add_child(_hint("　已建成 %d 座 · 容量 %d 只 · 现有 %d 只" % [built, cap, int(have)]))
 
 	var diag := WaterDiagnostics.collect()
 	var diag_btn := _btn("查看 12 类水网诊断（%d）" % int(diag.get("total", 0)))
@@ -3383,6 +3445,15 @@ func _facility_build_row(def_id: String) -> Control:
 	b.pressed.connect(func(): host.call("begin_facility_placement", build_id))
 	row.add_child(b)
 	return row
+
+
+## 畜舍 def_id → 物种 id（物种定义里的 housing_building 反查）
+func _species_for_housing(def_id: String) -> String:
+	for sp_id in AnimalManager.defs.keys():
+		var sp: Dictionary = AnimalManager.defs[sp_id]
+		if String(sp.get("housing_building", "")) == def_id:
+			return String(sp_id)
+	return ""
 
 
 func _facility_instance_row(inst: FacilityInstance) -> Control:

@@ -137,6 +137,7 @@ func get_nearest_interactable(pos: Vector2, max_dist: float = 64.0) -> Dictionar
 				"interact": n.interact,
 				"prompt": n.prompt,
 				"node": n,
+				"distance": d,
 			}
 	return best
 

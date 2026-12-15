@@ -29,6 +29,16 @@ func build(slot: int = SLOT_DEFAULT) -> Dictionary:
 	TimeManager.day_index = 12
 	TimeManager.season = 1
 
+	# 0. 先铺开局默认建筑（农舍 / 仓库 / 商店）
+	# spawn_all 只在"实例与落位都为空"时才铺默认建筑；一旦我们先 force_place 了畜舍，
+	# 这段就会被跳过，玩家于是进不去屋、卖不了东西。所以必须抢在前面手动铺一次。
+	BuildingManager.call("_default_placements")
+	var defaults := 0
+	for inst in BuildingManager.instances:
+		if inst is FacilityInstance and String(inst.instance_id).begins_with("bldg_"):
+			defaults += 1
+	_log("默认建筑 %d 栋（农舍 / 仓库 / 商店）" % defaults)
+
 	# 1. 资金
 	EconomyManager.money = MONEY
 	_log("资金 %d" % EconomyManager.money)
@@ -52,8 +62,8 @@ func build(slot: int = SLOT_DEFAULT) -> Dictionary:
 
 	# 4. 畜舍：鸡牛在老农场（承载 12 正好），羊猪放东岸牧场（承载 36）
 	var spots := {
-		"chicken_coop": Vector2i(9, 27),
-		"cow_barn": Vector2i(15, 27),
+		"chicken_coop": Vector2i(11, 26),
+		"cow_barn": Vector2i(15, 26),
 		"sheep_pen": Vector2i(56, 12),
 		"pig_pen": Vector2i(61, 12),
 	}
@@ -62,6 +72,7 @@ func build(slot: int = SLOT_DEFAULT) -> Dictionary:
 		if BuildingManager.force_place(String(bid), spots[bid]) != "":
 			placed += 1
 	_log("畜舍 %d 栋" % placed)
+
 
 	# 5. 牲畜买到各圈舍上限
 	EconomyManager.money = MONEY
@@ -75,7 +86,14 @@ func build(slot: int = SLOT_DEFAULT) -> Dictionary:
 			EconomyManager.money = MONEY
 		total_animals += n
 		_log("%s ×%d" % [sp, n])
-	_log("牲畜合计 %d 只" % total_animals)
+	_log("牲畜合计 %d 只（在册 %d）" % [total_animals, AnimalManager.animals.size()])
+	# 旧版生成器在这里只有 12 只（猪只入栏 2 只），面板上显示 12/64。
+	# 逐物种对照畜舍容量，不满编就直接报出来，不要再默默少一只。
+	for sp in ["chicken", "cow", "sheep", "pig"]:
+		var need := int((AnimalManager.get_def(String(sp)) as Dictionary).get("housing_capacity", 0))
+		var have := AnimalManager.count_of(String(sp))
+		if need > 0 and have < need:
+			_log("⚠ %s 只入栏 %d/%d" % [sp, have, need])
 
 	# 6. 鱼塘：自然塘 + 精养塘，蓄满水后按容量投苗
 	var pond_species := ["carp", "crucian"]
@@ -100,6 +118,12 @@ func build(slot: int = SLOT_DEFAULT) -> Dictionary:
 			_log("放苗失败 %s：%s" % [sp, String(r2.get("msg", ""))])
 		EconomyManager.money = MONEY
 	_log("鱼塘 %d 座，鱼 %d 尾" % [ponds_built, fish_total])
+
+	# 6b. 清掉所有建筑占地（含默认建筑与鱼塘）上的树石：
+	# force_place 绕过了地形校验，不清的话玩家站在屋门口按 E 会先捡到压在地基上的树，
+	# 弹出"树太大了，去扩建面板里请人清理工地"，根本点不开畜栏。
+	var cleared := _clear_objects_under_buildings()
+	_log("清掉占地树石 %d 格" % cleared)
 
 	# 7. 声望：一次给足十级经验（写进账号级 profile）
 	var xp_before: int = ReputationManager.total_xp()
@@ -133,3 +157,22 @@ func build(slot: int = SLOT_DEFAULT) -> Dictionary:
 		return {"ok": false, "message": String(r3.get("message", "存档失败")), "log": log_lines.duplicate(), "slot": slot}
 	_log("已写入槽位 %d" % slot)
 	return {"ok": true, "message": "演示存档已写入槽位 %d" % slot, "log": log_lines.duplicate(), "slot": slot}
+
+## 把每栋建筑占地矩形（外扩 1 格）内的树石标记为已清理。
+## 返回清了几个格子，方便日志核对。
+func _clear_objects_under_buildings() -> int:
+	var n := 0
+	for inst in BuildingManager.instances:
+		if not (inst is FacilityInstance):
+			continue
+		var def: Dictionary = BuildingManager.defs.get(inst.definition_id, {})
+		var size: Array = def.get("size", [1, 1])
+		var w := maxi(1, int(size[0]))
+		var h := maxi(1, int(size[1]))
+		for dy in range(-1, h + 1):
+			for dx in range(-1, w + 1):
+				var cell: Vector2i = inst.cell + Vector2i(dx, dy)
+				if not WorldObjectManager.is_cleared(cell):
+					WorldObjectManager.mark_cleared(cell)
+					n += 1
+	return n

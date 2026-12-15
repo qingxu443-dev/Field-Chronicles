@@ -520,6 +520,7 @@ func nearest_object(pos: Vector2, max_dist: float = 56.0) -> Dictionary:
 		"cell": best["cell"],
 		"kind": int(best["kind"]),
 		"node": best["node"],
+		"distance": best_d,
 		"prompt": WorldObjectManager.prompt_for(int(best["kind"])) if harvestable else "",
 		"harvestable": harvestable,
 	}

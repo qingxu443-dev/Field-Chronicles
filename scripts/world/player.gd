@@ -164,8 +164,9 @@ func _animate(_delta: float, moving: bool) -> void:
 	if moving:
 		idx = int(FRAME_SEQ[int(walk_time * 7.0) % 4])
 	sprite.frame = facing * 4 + idx
-	# 正式素材是单帧角色，向左走用水平翻转代替独立美术
-	sprite.flip_h = facing == 1
+	# 四向 16 帧素材，每行是独立绘制的朝向（下/左/右/上），不能再翻转：
+	# 翻一次就把"朝左"变成"朝右"，摇杆向左走会看到人朝右。
+	sprite.flip_h = false
 
 
 func _facing_offset() -> Vector2i:
@@ -604,27 +605,37 @@ func _interact() -> void:
 		GameManager.hud.call("open_panel", "animals")
 		GameManager.notify("蹲下来看了看%s" % String(animal.get("name", "它")))
 		return
-	# 野外：先看脚下的树石（捡碎石、收树桩），再看建筑门
+	# 野外树石 vs 建筑门：按距离择近，同距取建筑。
+	# 以前是"树石无条件优先"，站在牛棚门口按 E 会先捡到旁边的树，
+	# 弹一句"树太大了"，门根本点不开。
+	var obj: Dictionary = {}
 	if GameManager.world != null and GameManager.world.has_method("nearest_object"):
-		var obj: Dictionary = GameManager.world.call("nearest_object", global_position)
-		if not obj.is_empty():
-			if bool(obj.get("harvestable", false)):
-				var r: Dictionary = GameManager.world.call("harvest_object", obj)
-				if bool(r.get("ok", false)):
-					var item := String(r.get("item", ""))
-					var n := int(r.get("n", 1))
-					var added := InventoryManager.add_item(item, n)
-					AudioManager.play_sfx("sfx.farming.chop")
-					if added < n:
-						GameManager.notify("%s×%d，背包只装下 %d 个" % [InventoryManager.item_name(item), n, added])
-					else:
-						GameManager.notify("%s：%s×%d" % [String(r.get("message", "收走")), InventoryManager.item_name(item), n])
-				else:
-					GameManager.notify(String(r.get("message", "这个搬不动")))
-				return
-			GameManager.notify("树太大了，去扩建面板里请人清理工地")
-			return
+		obj = GameManager.world.call("nearest_object", global_position)
 	var target := BuildingManager.get_nearest_interactable(global_position)
+	if not obj.is_empty() and not target.is_empty():
+		var bd: float = float(target.get("distance", 9999.0))
+		var od: float = float(obj.get("distance", 9999.0))
+		if bd <= od:
+			obj = {}
+		else:
+			target = {}
+	if not obj.is_empty():
+		if bool(obj.get("harvestable", false)):
+			var r: Dictionary = GameManager.world.call("harvest_object", obj)
+			if bool(r.get("ok", false)):
+				var item := String(r.get("item", ""))
+				var n := int(r.get("n", 1))
+				var added := InventoryManager.add_item(item, n)
+				AudioManager.play_sfx("sfx.farming.chop")
+				if added < n:
+					GameManager.notify("%s×%d，背包只装下 %d 个" % [InventoryManager.item_name(item), n, added])
+				else:
+					GameManager.notify("%s：%s×%d" % [String(r.get("message", "收走")), InventoryManager.item_name(item), n])
+			else:
+				GameManager.notify(String(r.get("message", "这个搬不动")))
+			return
+		GameManager.notify("树太大了，去扩建面板里请人清理工地")
+		return
 	if not target.is_empty() and String(target.get("interact", "")) == "toggle_valve":
 		var iid := String(target.get("instance_id", ""))
 		var res := WaterNetwork.command_device(iid, "toggle_valve")
