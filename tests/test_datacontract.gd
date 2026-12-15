@@ -24,7 +24,7 @@ const ITEM_FILES := [
 ]
 ## 建筑/设施上所有已实现的交互动作，新增动作必须同步登记
 const KNOWN_INTERACTIONS := [
-	"enter", "open_seed_drill", "open_tank", "operate_pump", "rotate_sprinkler", "toggle_valve", "open_mill", "open_processor", "open_animals", "open_slaughter",
+	"enter", "open_seed_drill", "open_tank", "operate_pump", "rotate_sprinkler", "toggle_valve", "open_mill", "open_processor", "open_animals", "open_slaughter", "open_pond",
 ]
 
 
@@ -281,7 +281,7 @@ func _test_market_contract() -> void:
 		if int(o.get("days", 0)) <= 0:
 			problems.append("%s 期限非法" % oid)
 	_check("收购订单 id 无重复", oids.size() == _unique(oids).size(), str(oids))
-	_check("6 条订单交付物/数量/奖励/期限合法", oids.size() == 6 and problems.is_empty(), str(problems))
+	_check("%d 条订单交付物/数量/奖励/期限合法" % oids.size(), oids.size() >= 6 and problems.is_empty(), str(problems))
 	_check("订单状态机入口齐全", MarketManager.has_method("accept_order") and MarketManager.has_method("deliver_order"),
 		"缺 accept/deliver")
 

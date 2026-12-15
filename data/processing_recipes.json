@@ -475,7 +475,7 @@
     {
       "id": "fish_fillet_cut",
       "name": "整鱼切片",
-      "facility": "slaughter",
+      "facility": "slaughterhouse",
       "minutes": 30,
       "inputs": [
         {

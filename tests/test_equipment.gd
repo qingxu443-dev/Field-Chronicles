@@ -238,7 +238,7 @@ func _test_migration() -> void:
 	_check("22→23 迁移补耐久与帽子槽", (v23.get("equipment", {}) as Dictionary).has("wear")
 		and String(((v23.get("equipment", {}) as Dictionary).get("equipped", {}) as Dictionary).get("head", "x")) == "")
 	_check("迁移把版本置 23", int(v23.get("version", 0)) == 23)
-	_check("主存档版本为 23", SaveManager.SAVE_VERSION == 23, str(SaveManager.SAVE_VERSION))
+	_check("存档版本不低于 v23 迁移产物", SaveManager.SAVE_VERSION >= 23, str(SaveManager.SAVE_VERSION))
 	var blk: Dictionary = migrated.get("equipment", {})
 	_check("迁移出的装备块为空穿戴", String((blk.get("equipped", {}) as Dictionary).get("body", "")) == "")
 

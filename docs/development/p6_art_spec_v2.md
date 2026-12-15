@@ -61,18 +61,26 @@
 
 ## 6. 每批清单与验收
 
-| 批 | 内容 | 文件 | 验收 |
-| --- | --- | --- | --- |
-| B1 | 地形 9 类 × 四季 | `terrain_{spring,summer,autumn,winter}.png` + `terrain.png` | 四张布局一致；1600×720 与 960×540 下草地/小路/水面三者可区分；无缝拼接目视无格 |
-| B2 | 建筑 7 类 | `building_*.png` | 屋顶/墙体/门窗三层次可辨；左上有光、右下有影；同屏多栋不糊 |
-| B3 | 作物图集 | `crops.png` | 4 阶段形态可数（种/苗/长/熟）；成熟态有可辨识果实色 |
-| B4 | 动物 | `animal_*.png` | 侧面轮廓可辨物种；四向行走帧不抖 |
+| 批 | 内容 | 生产脚本 | 验收 | 状态 |
+| --- | --- | --- | --- | --- |
+| B1 | 地形 9 类 × 四季 | `tools/art_generation/gen_world_art.py` | 四张布局一致；草地/小路/水面三者可区分；无缝拼接目视无格 | 完成 `6a8271f` |
+| B2 | 建筑 7 类 | `tools/art_generation/gen_buildings.py` | 屋顶/墙体/门窗三层次可辨；左上有光、右下有影；同屏多栋不糊 | 完成 `591c27a` |
+| B3 | 作物图集 | `tools/art_generation/fix_crop_maturity.py` | 4 阶段形态可数；6 阶段作物终态不缩水 | 完成 `5ff23c3` |
+| B4 | 动物 | `tools/art_generation/recolor_sheep.py` | 侧面轮廓可辨物种；羊不再"线轴"、眼睛不是雪花 | 完成 `383e821` |
 
 每批完成后跑：
-1. `<godot> --headless --path . -s tools/gen_assets.gd` 再 `--import`
+1. 对应生产脚本直出 `art/`，再 `<godot> --headless --path . --import`
 2. `tests/test_art_assets.tscn` 必须 0 失败
 3. 出对照截图（改前/改后并排）存 `docs/development/screenshots/`
 4. 更新 `data/art_manifest.json` 对应条目 note 里的 SHA-256 与日期
+
+### 6.1 生产管线现状（务必先读，别再踩）
+
+- **`tools/gen_assets.gd` 已腐朽，禁止用它产出 `art/`。** 它写 house 128×96，而测试与游戏都按 160×128 取图，跑一次就 11 项失败。
+- `tools/pack_world_art.py`（v3）是真生产管线，但依赖 `assets/packs/core/native` 素材包，本机没有（跑进去报"缺少素材包"退出）。
+- `tools/art_generation/artgen_executor.gd` 只能写 `res://artgen_preview/`，从不写 `res://art/`。
+- 结论：`art/` 现在由 `tools/art_generation/` 下四个 Python 脚本直出，**各自只负责一批**，不要指望有一个脚本能全量重生成。
+- 全量 `tools/bootstrap.sh` 会重写整个 `art/` 并覆盖两张套装图；真跑了要 `git checkout -- art/` 再补 `python3 tools/art_generation/gen_reputation_outfits.py`。
 
 ## 7. 回滚
 
