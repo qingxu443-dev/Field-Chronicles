@@ -431,7 +431,12 @@ func update_hud() -> void:
 	clock_label.text = TimeManager.get_clock_string()
 	weather_label.text = WeatherManager.get_display_summary()
 	money_label.text = EconomyManager.format_money()
-	speed_button.text = TimeManager.get_speed_name()
+	# 暂停档位要显眼：手机端手指一滑就点成「暂停」，整局时间原地不动，
+	# 玩家只会觉得"这游戏卡死在早上六点"。这里把按钮改成一句能读懂的提示。
+	var time_paused := TimeManager.speed_index == 0
+	speed_button.text = "▶ 继续" if time_paused else TimeManager.get_speed_name()
+	speed_button.modulate = Color(1.0, 0.74, 0.68) if time_paused else Color.WHITE
+	speed_button.tooltip_text = "时间已暂停，点这里继续" if time_paused else "点一下切换 暂停 / 1x / 2x"
 	update_quest_button()
 
 

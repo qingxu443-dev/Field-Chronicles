@@ -17,6 +17,8 @@ var selected_seed: String = ""
 var selected_fertilizer: String = ""
 var use_cooldown: float = 0.0
 var _last_region_cell := Vector2i(-9999, -9999)
+## 果园告示牌自动弹窗的"已进入"状态，离开范围后复位
+var _orchard_sign_near := false
 var _was_moving := false
 var _step_timer := 0.0
 ## 触屏点按瞄准：点哪块地就结算哪块；3 秒内再按"用"仍沿用这次瞄准
@@ -667,6 +669,9 @@ func _interact() -> void:
 			GameManager.hud.call("open_panel", "pond")
 		"open_animals":
 			GameManager.hud.call("open_panel", "animals")
+		"open_orchard":
+			GameManager.hud.call("open_panel", "orchard")
+			GameManager.notify("果园里能栽苗、能采收，都在这张单子上")
 		"shop":
 			GameManager.hud.call("open_panel", "shop")
 		"warehouse":
@@ -692,6 +697,32 @@ func _nearest_animal() -> Dictionary:
 	return aw.call("nearest", global_position)
 
 
+## 果园告示牌：贴到跟前就自动把果园面板弹出来一次，走开再回来还会弹。
+## 农田不种就没东西、玩家自然会去翻地；果园空着只是一片草地，
+## 光看地图没有任何"这里能栽树"的提示，第一次来的人根本不知道该按什么。
+func _tick_orchard_sign() -> void:
+	var d := _orchard_sign_distance()
+	if _orchard_sign_near:
+		if d > 96.0:
+			_orchard_sign_near = false
+		return
+	if d <= 46.0 and GameManager.can_player_act():
+		_orchard_sign_near = true
+		GameManager.hud.call("open_panel", "orchard")
+		GameManager.notify("果园告示牌：栽苗、采收都在这张单子上")
+
+
+## 到最近一块果园告示牌的距离（没有牌子时返回一个大数）
+func _orchard_sign_distance() -> float:
+	var best := 99999.0
+	for inst in BuildingManager.instances:
+		if String(inst.definition_id) != "orchard_sign":
+			continue
+		var pos := WorldManager.cell_to_world(inst.cell) + Vector2(WorldManager.TILE * 0.5, WorldManager.TILE * 0.5)
+		best = minf(best, global_position.distance_to(pos))
+	return best
+
+
 func _nearest_water_pump() -> Dictionary:
 	var target := BuildingManager.get_nearest_interactable(global_position)
 	if target.is_empty():
@@ -707,6 +738,7 @@ func _nearest_water_pump() -> Dictionary:
 func _update_prompt() -> void:
 	if GameManager.hud == null:
 		return
+	_tick_orchard_sign()
 	if GameManager.is_inside() and GameManager.interior != null:
 		var room_target: Dictionary = GameManager.interior.call("get_nearest_interactable", global_position)
 		GameManager.hud.call("set_prompt", String(room_target.get("prompt", "")) if not room_target.is_empty() else "")

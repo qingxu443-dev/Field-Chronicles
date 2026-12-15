@@ -725,12 +725,48 @@ func _notification(what: int) -> void:
 	elif what == NOTIFICATION_APPLICATION_PAUSED:
 		# Android 切后台 / 锁屏：挂起期间不计时，回来也不补算后台那段时间
 		TimeManager.set_suspended(true)
-	elif what == NOTIFICATION_APPLICATION_RESUMED:
-		TimeManager.set_suspended(false)
+	elif what == NOTIFICATION_APPLICATION_RESUMED or what == NOTIFICATION_APPLICATION_FOCUS_IN:
+		# FOCUS_IN 也一并恢复：部分机型只发焦点事件、不发 RESUMED，
+		# 只挂起不恢复的话整局时间就永久停住（表现就是"时间锁死在早上六点"）
+		resume_from_background()
+	elif what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		# 安卓实体返回键：先关面板，没有面板再开暂停菜单。
+		# 以前这里什么都不做，玩家开着面板按返回键没反应，面板关不掉，
+		# 面板一开 ui_open_count 就 > 0，时间跟着一起停。
+		_on_back_request()
+
+
+## 从后台/锁屏回来：解除时间挂起，并把可能漏掉的界面计数复位。
+## Android 部分机型只发焦点事件不发 RESUMED，这里统一入口便于测试与自愈。
+func resume_from_background() -> void:
+	TimeManager.set_suspended(false)
+
+
+func _on_back_request() -> void:
+	var p: Control = _panels_ref()
+	if _placement_active():
+		facility_placement.call("cancel")
+		return
+	if p != null and p.visible:
+		p.call("close")
+		return
+	hud.call("open_panel", "pause")
+
+
+func _panels_ref() -> Control:
+	if hud == null:
+		return null
+	return hud.get("panels") as Control
 
 
 ## 作息限制：23:00 之后还在外面浪，每小时提醒一次回家睡觉
 func _process(_delta: float) -> void:
+	# 面板计数安全阀：任何一条路径漏掉「关面板减计数」，ui_open_count 就会一直 > 0，
+	# 时间被永久冻结，玩家看到的就是"一天停在六点不动"。
+	# 计数只由面板维护，所以"计数 > 0 但面板不可见"必然是泄漏，直接归零自愈。
+	var panels_now := _panels_ref()
+	if GameManager.ui_open_count > 0 and (panels_now == null or not panels_now.visible):
+		GameManager.reset_runtime_flags()
 	var h := TimeManager.get_hour_float()
 	var late := h >= 23.0 or h < 5.0
 	if not late or (GameManager.is_inside() and GameManager.inside_building == "house"):

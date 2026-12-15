@@ -896,7 +896,10 @@
     "interact": "open_animals",
     "prompt": "打开鸡舍（喂鸡、收蛋）",
     "build_via": "farm_chicken_coop",
-    "build_cost": {"timber": 4, "stone": 2},
+    "build_cost": {
+      "timber": 4,
+      "stone": 2
+    },
     "default_enabled": false,
     "save_policy": "instance",
     "capacity": 4,
@@ -916,7 +919,10 @@
     "interact": "open_animals",
     "prompt": "打开牛棚（喂牛、挤奶）",
     "build_via": "farm_cow_barn",
-    "build_cost": {"timber": 6, "stone": 4},
+    "build_cost": {
+      "timber": 6,
+      "stone": 4
+    },
     "default_enabled": false,
     "save_policy": "instance",
     "capacity": 2,
@@ -966,7 +972,10 @@
     "interact": "open_animals",
     "prompt": "打开羊舍（喂羊、剪羊毛）",
     "build_via": "farm_sheep_pen",
-    "build_cost": {"timber": 5, "stone": 3},
+    "build_cost": {
+      "timber": 5,
+      "stone": 3
+    },
     "default_enabled": false,
     "save_policy": "instance",
     "capacity": 4,
@@ -986,7 +995,11 @@
     "interact": "open_animals",
     "prompt": "打开猪圈（喂猪、育肥）",
     "build_via": "farm_pig_pen",
-    "build_cost": {"timber": 5, "stone": 3, "plank": 1},
+    "build_cost": {
+      "timber": 5,
+      "stone": 3,
+      "plank": 1
+    },
     "default_enabled": false,
     "save_policy": "instance",
     "capacity": 3,
@@ -1162,5 +1175,26 @@
       "note": "鱼塘不是水网消费者，水量走自己的账本",
       "pro": true
     }
+  },
+  {
+    "id": "orchard_sign",
+    "name": "果园告示牌",
+    "category": "building",
+    "rotation_policy": "none",
+    "max_instances": 6,
+    "sprite": "res://art/building_orchard_sign.png",
+    "size": [
+      1,
+      1
+    ],
+    "interact": "open_orchard",
+    "prompt": "看果园告示（果园管理）",
+    "default_enabled": false,
+    "save_policy": "instance",
+    "build_cost": {
+      "timber": 4,
+      "plank": 1
+    },
+    "_note": "买下果园地块时自动竖起，不出现在施工订单里。靠近会提示，按 E / 点交互打开果园面板。"
   }
 ]

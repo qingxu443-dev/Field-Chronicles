@@ -202,6 +202,7 @@ func buy_parcel(parcel_id: String, request_id: String = "") -> Dictionary:
 	p["owned"] = true
 	_ensure_estate(String(p.get("estate", "")), parcel_id)
 	_open_farmland(p)
+	_raise_orchard_sign(p)
 	_record("buy", parcel_id, price)
 	land_changed.emit(parcel_id)
 	estate_changed.emit(String(p.get("estate", "")))
@@ -218,6 +219,30 @@ func _open_farmland(p: Dictionary) -> void:
 	if rect.size.x <= 0 or rect.size.y <= 0:
 		return
 	SoilManager.add_farmland(rect)
+
+
+## 买下"果园"用途的地块，就在地头竖一块告示牌。
+## 果园跟农田不一样：农田不种就没东西，玩家自然会去翻地；
+## 果园空着就是一片草地，没有任何视觉提示"这里可以栽树"，
+## 第一次玩的玩家根本不知道该按什么。牌子既是地标也是入口。
+func _raise_orchard_sign(p: Dictionary) -> void:
+	if String(p.get("use", "")) != "orchard":
+		return
+	var rect: Rect2i = p.get("rect", Rect2i())
+	if rect.size.x <= 0 or rect.size.y <= 0:
+		return
+	# 放在地块左侧外面一格：不占可栽格，也不会压住玩家常走的田埂
+	var cell := Vector2i(rect.position.x - 2, rect.position.y + 1)
+	var have := 0
+	for inst in BuildingManager.instances:
+		if String(inst.definition_id) != "orchard_sign":
+			continue
+		have += 1
+		if inst.cell == cell:
+			return
+	if have >= 6:
+		return
+	BuildingManager.force_place("orchard_sign", cell)
 
 
 ## 用途变更：P1 先保留接口；有建筑/动物时拒绝，避免静默抹资产。
