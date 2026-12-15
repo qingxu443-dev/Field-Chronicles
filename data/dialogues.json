@@ -225,5 +225,354 @@
     "conditions": {
       "dialogue_done": "clerk_greeting"
     }
+  },
+  {
+    "id": "dad_main_01",
+    "npc": "dad",
+    "priority": 150,
+    "repeat": "once",
+    "conditions": {
+      "quest_available": "main_01_soil"
+    },
+    "lines": [
+      "父亲把手上的账本合上：「屋后那片地荒了一整年，先把四格翻出来。」",
+      "「锄头在棚里，别嫌土硬——土硬才要人翻。」"
+    ],
+    "choices": [
+      {
+        "label": "我这就去。",
+        "effects": [
+          {
+            "type": "accept_quest",
+            "quest": "main_01_soil"
+          }
+        ]
+      },
+      {
+        "label": "回头再说。"
+      }
+    ]
+  },
+  {
+    "id": "dad_main_02",
+    "npc": "dad",
+    "priority": 155,
+    "repeat": "once",
+    "conditions": {
+      "quest_ready": "main_01_soil"
+    },
+    "lines": [
+      "父亲蹲下捏了把土：「四格，够了。看着像块地了。」",
+      "「种子我给你留了一小袋，六格。别把整袋都倒进土里。」"
+    ],
+    "choices": [
+      {
+        "label": "知道了。",
+        "effects": [
+          {
+            "type": "deliver_quest",
+            "quest": "main_01_soil"
+          },
+          {
+            "type": "accept_quest",
+            "quest": "main_02_plant"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dad_main_03",
+    "npc": "dad",
+    "priority": 155,
+    "repeat": "once",
+    "conditions": {
+      "quest_ready": "main_02_plant"
+    },
+    "lines": [
+      "父亲站在地头看了一圈：「苗出得齐，这茬有指望。」",
+      "「你娘惦记着粮缸。收下来的东西先别全卖了，给家里留点。」"
+    ],
+    "choices": [
+      {
+        "label": "我去收。",
+        "effects": [
+          {
+            "type": "deliver_quest",
+            "quest": "main_02_plant"
+          },
+          {
+            "type": "accept_quest",
+            "quest": "main_03_harvest"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "mom_main_04",
+    "npc": "mom",
+    "priority": 155,
+    "repeat": "once",
+    "conditions": {
+      "quest_ready": "main_03_harvest"
+    },
+    "lines": [
+      "母亲把刚收的菜一棵棵码进筐里：「够了，今年口粮有着落。」",
+      "「你爹说光种不卖不行。去集市认认门，把货出一出。」"
+    ],
+    "choices": [
+      {
+        "label": "我去市场看看。",
+        "effects": [
+          {
+            "type": "deliver_quest",
+            "quest": "main_03_harvest"
+          },
+          {
+            "type": "accept_quest",
+            "quest": "main_04_sell"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dad_main_05",
+    "npc": "dad",
+    "priority": 155,
+    "repeat": "once",
+    "conditions": {
+      "quest_ready": "main_04_sell"
+    },
+    "lines": [
+      "父亲数了数进账，把铜板推回来一半：「会卖货了，算入了行。」",
+      "「你娘念叨着要养鸡。先给她搭个棚——木料石料，商店里有卖。」"
+    ],
+    "choices": [
+      {
+        "label": "我去建。",
+        "effects": [
+          {
+            "type": "deliver_quest",
+            "quest": "main_04_sell"
+          },
+          {
+            "type": "accept_quest",
+            "quest": "main_05_coop"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "mom_main_06",
+    "npc": "mom",
+    "priority": 155,
+    "repeat": "once",
+    "conditions": {
+      "quest_ready": "main_05_coop"
+    },
+    "lines": [
+      "母亲围着新搭的鸡舍转了一圈：「空着怪可惜的。」",
+      "「去抓两只鸡回来。鸡蛋比什么都实在，早晚都用得上。」"
+    ],
+    "choices": [
+      {
+        "label": "我去抓鸡。",
+        "effects": [
+          {
+            "type": "deliver_quest",
+            "quest": "main_05_coop"
+          },
+          {
+            "type": "accept_quest",
+            "quest": "main_06_chicken"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "mom_main_07",
+    "npc": "mom",
+    "priority": 155,
+    "repeat": "once",
+    "conditions": {
+      "quest_ready": "main_06_chicken"
+    },
+    "lines": [
+      "母亲把两枚鸡蛋搁在窗台上：「你听，一只已经开始下蛋了。」",
+      "「你爹说不能总看天吃饭，让你去装台水泵，把水引到田里。」"
+    ],
+    "choices": [
+      {
+        "label": "我去装一台。",
+        "effects": [
+          {
+            "type": "deliver_quest",
+            "quest": "main_06_chicken"
+          },
+          {
+            "type": "accept_quest",
+            "quest": "main_07_pump"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dad_main_08",
+    "npc": "dad",
+    "priority": 155,
+    "repeat": "once",
+    "conditions": {
+      "quest_ready": "main_07_pump"
+    },
+    "lines": [
+      "父亲拧开水阀，看水顺着渠慢慢走到田边：「省事吧。」",
+      "「水都通了，塘也该挖一口。鱼不吵闹，可它有它的脾气。」"
+    ],
+    "choices": [
+      {
+        "label": "我去挖塘。",
+        "effects": [
+          {
+            "type": "deliver_quest",
+            "quest": "main_07_pump"
+          },
+          {
+            "type": "accept_quest",
+            "quest": "main_08_pond"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dad_main_09",
+    "npc": "dad",
+    "priority": 155,
+    "repeat": "once",
+    "conditions": {
+      "quest_ready": "main_08_pond"
+    },
+    "lines": [
+      "父亲看着塘面起了涟漪：「养得住。这一塘苗，算是活了。」",
+      "「镇上有订单，你娘说比摆摊稳。签了就得按时交，别砸招牌。」"
+    ],
+    "choices": [
+      {
+        "label": "我去接一单。",
+        "effects": [
+          {
+            "type": "deliver_quest",
+            "quest": "main_08_pond"
+          },
+          {
+            "type": "accept_quest",
+            "quest": "main_09_order"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "mom_main_10",
+    "npc": "mom",
+    "priority": 155,
+    "repeat": "once",
+    "conditions": {
+      "quest_ready": "main_09_order"
+    },
+    "lines": [
+      "母亲把合同存根仔细收进抽屉：「头一回按章办事，没砸招牌。」",
+      "「你爹说这附近认人不认地。再往前走走看。」"
+    ],
+    "choices": [
+      {
+        "label": "我记住了。",
+        "effects": [
+          {
+            "type": "deliver_quest",
+            "quest": "main_09_order"
+          },
+          {
+            "type": "accept_quest",
+            "quest": "main_10_level5"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dad_main_end",
+    "npc": "dad",
+    "priority": 158,
+    "repeat": "once",
+    "conditions": {
+      "quest_ready": "main_10_level5"
+    },
+    "lines": [
+      "父亲：「乡里现在提起这片地，说的是你的名字。」",
+      "「地还在长，人还得下田。往后自己看着办吧。」"
+    ],
+    "choices": [
+      {
+        "label": "我接着种。",
+        "effects": [
+          {
+            "type": "deliver_quest",
+            "quest": "main_10_level5"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dad_main_01_nudge",
+    "npc": "dad",
+    "priority": 112,
+    "repeat": "always",
+    "cooldown": 300,
+    "conditions": {
+      "quest_state": {
+        "quest": "main_01_soil",
+        "state": [
+          "ACCEPTED"
+        ]
+      }
+    },
+    "lines": [
+      "父亲：「地翻完了？不急，一格一格来，别把腰闪了。」"
+    ],
+    "choices": [
+      {
+        "label": "还没呢。"
+      }
+    ]
+  },
+  {
+    "id": "mom_main_03_nudge",
+    "npc": "mom",
+    "priority": 112,
+    "repeat": "always",
+    "cooldown": 300,
+    "conditions": {
+      "quest_state": {
+        "quest": "main_03_harvest",
+        "state": [
+          "ACCEPTED"
+        ]
+      }
+    },
+    "lines": [
+      "母亲：「收上来的东西别急着全卖，给家里留一口。」"
+    ],
+    "choices": [
+      {
+        "label": "我记着。"
+      }
+    ]
   }
 ]

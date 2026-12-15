@@ -528,13 +528,24 @@ var _demo_harvester_id: String = ""
 func _bootstrap() -> void:
 	var slot := GameManager.pending_load_slot
 	GameManager.pending_load_slot = -1
+	var fresh_start := false
 	if slot >= 0:
 		var r := SaveManager.load_game(slot)
 		if not bool(r.get("ok", false)):
 			GameManager.notify(String(r.get("message", "读取失败，已开始新游戏")))
 			SaveManager.start_new_game()
+			fresh_start = true
 	else:
 		SaveManager.start_new_game()
+		fresh_start = true
+	# 全新开局：先把玩家推到父母那边。主线委托是从对话开始的，
+	# 不提示一句，玩家只会自己瞎转。
+	if fresh_start and not _has_arg("--no-hint"):
+		var cur: Dictionary = NpcManager.current_main_quest()
+		if not cur.is_empty():
+			GameManager.notify("%s在%s，说有事要交代你（按 J 看家里托付）" % [
+				String(cur.get("npc_name", "父亲")),
+				String(NpcManager.ROOM_NAMES.get(NpcManager.current_room(String(cur.get("npc", ""))), "家里"))])
 	world.call("refresh_all_visuals")
 	# 调试机位：工具耐久 / 水壶水量 / 种子快捷栏（D18 验收用）
 	if _has_arg("--tools-demo"):
@@ -642,6 +653,13 @@ func _on_action(action: String) -> void:
 				panels.call("close")
 			else:
 				hud.call("open_panel", "profile")
+		"toggle_quests":
+			if _placement_active():
+				facility_placement.call("cancel")
+			elif panels.visible:
+				panels.call("close")
+			else:
+				hud.call("open_panel", "quests")
 		"rotate_facility":
 			if _placement_active():
 				facility_placement.call("rotate_preview", 1)

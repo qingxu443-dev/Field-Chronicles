@@ -75,7 +75,12 @@ func ensure_loaded() -> void:
 		dialogue_defs = d
 	var q: Variant = _read_json(QUESTS_PATH)
 	if typeof(q) == TYPE_DICTIONARY:
-		quest_defs = q
+		var raw: Dictionary = q
+		# v2 起是 {version, quests:{...}}；老存档格式是平铺的 quest_id -> def，两种都认
+		if typeof(raw.get("quests", null)) == TYPE_DICTIONARY:
+			quest_defs = raw["quests"]
+		else:
+			quest_defs = raw
 
 
 func _read_json(path: String) -> Variant:
@@ -358,6 +363,10 @@ func _conditions_met(cond: Dictionary, npc_id: String = "") -> bool:
 		var qid := String(cond["quest_available"])
 		if quest_state_of(qid) != QUEST_AVAILABLE:
 			return false
+	if cond.has("quest_ready"):
+		# 主线用：目标没做完之前，父母只会催你，不会收下
+		if not quest_ready(String(cond["quest_ready"])):
+			return false
 	if cond.has("quest_state"):
 		var qs: Dictionary = cond["quest_state"]
 		var qid2 := String(qs.get("quest", ""))
@@ -492,6 +501,10 @@ func _apply_effect(npc_id: String, e: Dictionary) -> Dictionary:
 			var q := accept_quest(String(e.get("quest", "")))
 			return {"ok": bool(q.get("ok", false)), "code": String(q.get("code", "")),
 				"message": String(q.get("message", "")), "text": String(q.get("message", ""))}
+		"deliver_quest":
+			var dq := deliver_quest(String(e.get("quest", "")))
+			return {"ok": bool(dq.get("ok", false)), "code": String(dq.get("code", "")),
+				"message": String(dq.get("message", "")), "text": String(dq.get("message", ""))}
 		_:
 			return {"ok": false, "code": "BAD_EFFECT", "message": "未知的对话效果：%s" % t}
 
@@ -514,13 +527,86 @@ func accept_quest(quest_id: String) -> Dictionary:
 		return {"ok": false, "code": "QUEST_UNKNOWN", "message": "没有这个委托"}
 	if quest_state_of(quest_id) != QUEST_AVAILABLE:
 		return {"ok": false, "code": "QUEST_TAKEN", "message": "这个委托已经接过了"}
+	if not quest_requires_done(quest_id):
+		return {"ok": false, "code": "QUEST_LOCKED", "message": "前一件事还没办完"}
 	quest_state[quest_id] = {"state": QUEST_ACCEPTED, "accepted_at": TimeManager.world_minutes_total,
-		"completed_at": -1}
+		"completed_at": -1, "baseline": _goal_baseline(quest_id)}
 	quest_changed.emit(quest_id, QUEST_ACCEPTED)
 	return {"ok": true, "code": "OK", "message": "接下了委托：%s" % String(def.get("title", quest_id))}
 
 
-## 交付前置：状态可交付 + 物品齐全（只查不扣）
+## 目标定义（主线才有 goal；家庭小委托走 deliver 物品清单）
+func quest_goal(quest_id: String) -> Dictionary:
+	var def := quest_def(quest_id)
+	var g: Variant = def.get("goal", {})
+	return g if g is Dictionary else {}
+
+
+## 接取时给累计型目标记基线：只算"接下这件事之后"的数量。
+## 不然玩家先把地翻完再接任务，一接就秒交，白送奖励。
+func _goal_baseline(quest_id: String) -> Dictionary:
+	var g := quest_goal(quest_id)
+	if String(g.get("type", "")) != "stat":
+		return {}
+	var stat := String(g.get("stat", ""))
+	if stat == "":
+		return {}
+	return {stat: FarmStatisticsService.total_of(stat)}
+
+
+## 目标进度：{current, target, done, text}；非目标型返回空字典
+func quest_progress(quest_id: String) -> Dictionary:
+	var g := quest_goal(quest_id)
+	if g.is_empty():
+		return {}
+	var target := maxi(int(g.get("count", 1)), 1)
+	var cur := 0
+	match String(g.get("type", "")):
+		"stat":
+			var stat := String(g.get("stat", ""))
+			var base := int(((quest_state.get(quest_id, {}) as Dictionary).get("baseline", {}) as Dictionary).get(stat, 0))
+			cur = maxi(FarmStatisticsService.total_of(stat) - base, 0)
+		"building":
+			cur = 1 if BuildingManager.is_placed(String(g.get("id", ""))) else 0
+		"animal":
+			cur = AnimalManager.count_of(String(g.get("species", "")))
+		"pond_fish":
+			for pid in PondManager.pond_ids():
+				cur += PondManager.fish_count(String(pid))
+		"level":
+			cur = ReputationManager.current_level()
+		_:
+			cur = 0
+	return {"current": cur, "target": target, "done": cur >= target,
+		"text": "%d / %d%s" % [mini(cur, target), target,
+			quest_unit(String(g.get("type", "")), String(g.get("stat", "")))]}
+
+
+func quest_unit(goal_type: String, stat: String) -> String:
+	match goal_type:
+		"stat":
+			match stat:
+				"sale_amount": return " 金"
+				"crop_harvest", "crop_planted": return " 份"
+				"soil_till": return " 格"
+				"order_done": return " 单"
+				_: return ""
+		"animal": return " 只"
+		"pond_fish": return " 尾"
+		"level": return " 级"
+	return ""
+
+
+## 前置主线是否都交付完了
+func quest_requires_done(quest_id: String) -> bool:
+	var def := quest_def(quest_id)
+	for raw in (def.get("requires", []) as Array):
+		if quest_state_of(String(raw)) != QUEST_COMPLETED:
+			return false
+	return true
+
+
+## 交付前置：状态可交付 + 目标达成（goal 型）或物品齐全（deliver 型）
 func quest_ready(quest_id: String) -> bool:
 	var def := quest_def(quest_id)
 	if def.is_empty():
@@ -528,6 +614,8 @@ func quest_ready(quest_id: String) -> bool:
 	var st := quest_state_of(quest_id)
 	if st != QUEST_ACCEPTED and st != QUEST_IN_PROGRESS:
 		return false
+	if not quest_goal(quest_id).is_empty():
+		return bool(quest_progress(quest_id).get("done", false))
 	var req: Dictionary = def.get("deliver", {})
 	for item_id in req.keys():
 		if InventoryManager.get_count(String(item_id)) < int(req[item_id]):
@@ -545,6 +633,12 @@ func deliver_quest(quest_id: String) -> Dictionary:
 		return {"ok": false, "code": "QUEST_DONE", "message": "这个委托已经结清了"}
 	if st != QUEST_ACCEPTED and st != QUEST_IN_PROGRESS:
 		return {"ok": false, "code": "QUEST_NOT_TAKEN", "message": "还没接这个委托"}
+	if not quest_goal(quest_id).is_empty():
+		if not bool(quest_progress(quest_id).get("done", false)):
+			var p := quest_progress(quest_id)
+			return {"ok": false, "code": "QUEST_NOT_DONE",
+				"message": "这件事还没办成（%s）" % String(p.get("text", ""))}
+		return _finish_quest(quest_id, def)
 	var req: Dictionary = def.get("deliver", {})
 	var missing: Array = []
 	for item_id in req.keys():
@@ -559,17 +653,76 @@ func deliver_quest(quest_id: String) -> Dictionary:
 			# 理论上不会发生；一旦发生立即按已扣部分回补，绝不吃玩家的东西
 			InventoryManager.add_item(String(item_id), int(req[item_id]) - removed)
 			return {"ok": false, "code": "QUEST_ATOMIC_FAILED", "message": "交付没完成，物品已退回"}
-	quest_state[quest_id] = {"state": QUEST_COMPLETED, "accepted_at": int((quest_state.get(quest_id, {}) as Dictionary).get("accepted_at", -1)),
-		"completed_at": TimeManager.world_minutes_total}
+	return _finish_quest(quest_id, def)
+
+
+## 结算：状态落 COMPLETED，奖励只发一次
+func _finish_quest(quest_id: String, def: Dictionary) -> Dictionary:
+	var prev: Dictionary = quest_state.get(quest_id, {})
+	quest_state[quest_id] = {
+		"state": QUEST_COMPLETED,
+		"accepted_at": int(prev.get("accepted_at", -1)),
+		"completed_at": TimeManager.world_minutes_total,
+		"baseline": prev.get("baseline", {}),
+	}
 	quest_changed.emit(quest_id, QUEST_COMPLETED)
 	var reward := int(def.get("reward_money", 0))
 	if reward > 0:
 		EconomyManager.earn(reward)
 	_add_relationship(String(def.get("npc", "")), int(def.get("reward_rel", 0)))
-	var msg := "委托完成：%s" % String(def.get("title", quest_id))
+	var msg := "%s：%s" % ["这事办成了" if String(def.get("kind", "")) == "main" else "委托完成",
+		String(def.get("title", quest_id))]
 	if reward > 0:
-		msg += "（报酬 %d 金）" % reward
+		msg += "（%d 金）" % reward
 	return {"ok": true, "code": "OK", "message": msg}
+
+
+## 主线全链（UI 用）：按章节排序，带状态、进度与奖励
+func main_chain() -> Array:
+	ensure_loaded()
+	var out: Array = []
+	for qid in quest_defs.keys():
+		var id := String(qid)
+		var def: Dictionary = quest_defs[id]
+		if String(def.get("kind", "")) != "main":
+			continue
+		out.append({
+			"id": id,
+			"chapter": int(def.get("chapter", 0)),
+			"npc": String(def.get("npc", "")),
+			"npc_name": display_name(String(def.get("npc", ""))),
+			"title": String(def.get("title", id)),
+			"desc": String(def.get("desc", "")),
+			"hint": String(def.get("hint", "")),
+			"state": quest_state_of(id),
+			"ready": quest_ready(id),
+			"progress": quest_progress(id),
+			"reward_money": int(def.get("reward_money", 0)),
+		})
+	out.sort_custom(func(a, b): return int(a["chapter"]) < int(b["chapter"]))
+	return out
+
+
+## 当前该做的那一条：优先"已接、还没交"，否则是第一件可以接的
+func current_main_quest() -> Dictionary:
+	for raw in main_chain():
+		var q: Dictionary = raw
+		var st := String(q.get("state", ""))
+		if st == QUEST_ACCEPTED or st == QUEST_IN_PROGRESS:
+			return q
+	for raw2 in main_chain():
+		var q2: Dictionary = raw2
+		if String(q2.get("state", "")) == QUEST_AVAILABLE and quest_requires_done(String(q2.get("id", ""))):
+			return q2
+	return {}
+
+
+func main_done_count() -> int:
+	var n := 0
+	for raw in main_chain():
+		if String((raw as Dictionary).get("state", "")) == QUEST_COMPLETED:
+			n += 1
+	return n
 
 
 ## 当前可交付的委托（UI 用）
@@ -644,6 +797,8 @@ func deserialize(d: Dictionary) -> void:
 			"state": String(q.get("state", QUEST_AVAILABLE)),
 			"accepted_at": int(q.get("accepted_at", -1)),
 			"completed_at": int(q.get("completed_at", -1)),
+			# 累计目标的基线必须跟着存档走，否则读档后进度会从 0 重算
+			"baseline": (q.get("baseline", {}) as Dictionary) if typeof(q.get("baseline", {})) == TYPE_DICTIONARY else {},
 		}
 	refresh_schedule(true)
 

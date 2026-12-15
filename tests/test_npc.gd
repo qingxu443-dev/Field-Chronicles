@@ -54,8 +54,22 @@ func _fresh() -> void:
 	InventoryManager.deserialize({"bag": {}, "warehouse": {}})
 	InventoryManager.deserialize_containers({})
 	NpcManager.reset_new_game()
+	_skip_main_chain()
 	InteractionRouter.panel_spy = Callable()
 	spy_modes.clear()
+
+
+## v1.4 的主线优先级高于家庭小委托（父亲一开口就是"去翻地"）。
+## 这套测试只关心 NPC/小委托本身，所以先把主线整条标成已完成，隔离干扰。
+func _skip_main_chain() -> void:
+	for raw in NpcManager.main_chain():
+		var qid := String((raw as Dictionary).get("id", ""))
+		NpcManager.quest_state[qid] = {
+			"state": NpcManager.QUEST_COMPLETED,
+			"accepted_at": -1,
+			"completed_at": -1,
+			"baseline": {},
+		}
 
 
 func _at(minute_of_day: int) -> void:

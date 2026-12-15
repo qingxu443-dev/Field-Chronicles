@@ -1,18 +1,200 @@
 {
-	"dad_corn_order": {
-		"npc": "dad",
-		"title": "给父亲留三根玉米",
-		"desc": "交付 3 根玉米，父亲晚上煮粥。",
-		"deliver": {"crop_corn": 3},
-		"reward_money": 120,
-		"reward_rel": 10
-	},
-	"mom_flower_seeds": {
-		"npc": "mom",
-		"title": "替母亲收一包生菜种",
-		"desc": "交付 2 包生菜种子，店里补货要用。",
-		"deliver": {"seed_lettuce": 2},
-		"reward_money": 60,
-		"reward_rel": 8
-	}
+  "version": 2,
+  "_note": "v2：quests 既可以是物品交付（deliver），也可以带 goal（主线目标）。goal.type=stat 读 FarmStatisticsService 累计值（接取时记基线，只算接取之后的），building/animal/pond_fish/level 读实时系统状态。",
+  "quests": {
+    "dad_corn_order": {
+      "npc": "dad",
+      "title": "给父亲留三根玉米",
+      "desc": "交付 3 根玉米，父亲晚上煮粥。",
+      "deliver": {
+        "crop_corn": 3
+      },
+      "reward_money": 120,
+      "reward_rel": 10
+    },
+    "mom_flower_seeds": {
+      "npc": "mom",
+      "title": "替母亲收一包生菜种",
+      "desc": "交付 2 包生菜种子，店里补货要用。",
+      "deliver": {
+        "seed_lettuce": 2
+      },
+      "reward_money": 60,
+      "reward_rel": 8
+    },
+    "main_01_soil": {
+      "chapter": 1,
+      "kind": "main",
+      "npc": "dad",
+      "title": "把屋后的地翻出来",
+      "desc": "父亲说屋后那片生土荒了一整年，先把四格翻成田垄，后面才谈得上种东西。",
+      "hint": "拿锄头对着屋后的空地按 F（手机点锄头再点地），翻出 4 格。",
+      "goal": {
+        "type": "stat",
+        "stat": "soil_till",
+        "count": 4
+      },
+      "requires": [],
+      "reward_money": 60,
+      "reward_rel": 6
+    },
+    "main_02_plant": {
+      "chapter": 2,
+      "kind": "main",
+      "npc": "dad",
+      "title": "种下第一茬",
+      "desc": "地翻好了就该下种。父亲把攒的种子给了你，说六格够看出一季的成色。",
+      "hint": "在翻好的田垄上播种 6 格。",
+      "goal": {
+        "type": "stat",
+        "stat": "crop_planted",
+        "count": 6
+      },
+      "requires": [
+        "main_01_soil"
+      ],
+      "reward_money": 80,
+      "reward_rel": 6
+    },
+    "main_03_harvest": {
+      "chapter": 3,
+      "kind": "main",
+      "npc": "mom",
+      "title": "收一茬回来",
+      "desc": "母亲说家里粮缸见底了，收回来的东西先别全卖掉。",
+      "hint": "收获 8 份作物。",
+      "goal": {
+        "type": "stat",
+        "stat": "crop_harvest",
+        "count": 8
+      },
+      "requires": [
+        "main_02_plant"
+      ],
+      "reward_money": 120,
+      "reward_rel": 8
+    },
+    "main_04_sell": {
+      "chapter": 4,
+      "kind": "main",
+      "npc": "dad",
+      "title": "去集市认认门",
+      "desc": "父亲说光种不卖，钱永远是纸上的数。去市场把货出手，认认行情。",
+      "hint": "在市场累计卖出 200 金。",
+      "goal": {
+        "type": "stat",
+        "stat": "sale_amount",
+        "count": 200
+      },
+      "requires": [
+        "main_03_harvest"
+      ],
+      "reward_money": 150,
+      "reward_rel": 6
+    },
+    "main_05_coop": {
+      "chapter": 5,
+      "kind": "main",
+      "npc": "mom",
+      "title": "给鸡搭个棚",
+      "desc": "母亲想养几只鸡，说鸡蛋比什么都实在。先得有地方住。",
+      "hint": "在设施管理面板建一座鸡舍（木料 4 · 石料 2）。",
+      "goal": {
+        "type": "building",
+        "id": "chicken_coop"
+      },
+      "requires": [
+        "main_04_sell"
+      ],
+      "reward_money": 200,
+      "reward_rel": 8
+    },
+    "main_06_chicken": {
+      "chapter": 6,
+      "kind": "main",
+      "npc": "mom",
+      "title": "抓两只鸡回来",
+      "desc": "棚搭好了，棚空着就是浪费。母亲让你去买两只鸡。",
+      "hint": "走到鸡舍门口按 E 打开畜栏，买 2 只鸡。",
+      "goal": {
+        "type": "animal",
+        "species": "chicken",
+        "count": 2
+      },
+      "requires": [
+        "main_05_coop"
+      ],
+      "reward_money": 150,
+      "reward_rel": 8
+    },
+    "main_07_pump": {
+      "chapter": 7,
+      "kind": "main",
+      "npc": "dad",
+      "title": "把水引到田里",
+      "desc": "父亲看天吃饭看了一辈子，说不能总指望下雨。手动水泵便宜，先装一台。",
+      "hint": "在设施管理面板建一台手动水泵（木料 2 · 石料 2），走水网接到田边。",
+      "goal": {
+        "type": "building",
+        "id": "water_pump"
+      },
+      "requires": [
+        "main_06_chicken"
+      ],
+      "reward_money": 200,
+      "reward_rel": 6
+    },
+    "main_08_pond": {
+      "chapter": 8,
+      "kind": "main",
+      "npc": "dad",
+      "title": "挖口塘养鱼",
+      "desc": "父亲说水网通了，塘就该挖一口。鱼不用天天喂，但也有它的脾气。",
+      "hint": "建一座鱼塘并投苗 10 尾以上。",
+      "goal": {
+        "type": "pond_fish",
+        "count": 10
+      },
+      "requires": [
+        "main_07_pump"
+      ],
+      "reward_money": 250,
+      "reward_rel": 6
+    },
+    "main_09_order": {
+      "chapter": 9,
+      "kind": "main",
+      "npc": "mom",
+      "title": "接第一份订单",
+      "desc": "母亲听镇上人说，接订单比摆摊稳。合同签了就得按时交，别砸招牌。",
+      "hint": "在市场接一份订单并按时交付（1 份）。",
+      "goal": {
+        "type": "stat",
+        "stat": "order_done",
+        "count": 1
+      },
+      "requires": [
+        "main_08_pond"
+      ],
+      "reward_money": 300,
+      "reward_rel": 10
+    },
+    "main_10_level5": {
+      "chapter": 10,
+      "kind": "main",
+      "npc": "dad",
+      "title": "让人知道这片地有人种",
+      "desc": "父亲说这附近认人不认地。干到乡里都听说你的名字，才算站住脚。",
+      "hint": "把账号声望练到 Lv.5「小有名气」。",
+      "goal": {
+        "type": "level",
+        "count": 5
+      },
+      "requires": [
+        "main_09_order"
+      ],
+      "reward_money": 400,
+      "reward_rel": 10
+    }
+  }
 }

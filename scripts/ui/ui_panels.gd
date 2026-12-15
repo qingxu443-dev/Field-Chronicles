@@ -296,6 +296,7 @@ func _build() -> void:
 		"soil": _build_soil()
 		"pond": _build_pond()
 		"profile": _build_profile()
+		"quests": _build_quests()
 	_restore_scroll()
 
 
@@ -334,6 +335,60 @@ func _restore_scroll() -> void:
 	await get_tree().process_frame
 	if is_instance_valid(sc):
 		sc.scroll_vertical = target
+
+
+# ---------------------------------------------------------------- 家里托付（主线，v1.4）
+func _build_quests() -> void:
+	var chain: Array = NpcManager.main_chain()
+	var done := 0
+	for raw in chain:
+		if String((raw as Dictionary).get("state", "")) == NpcManager.QUEST_COMPLETED:
+			done += 1
+	title.text = "家里托付 · %d/%d" % [done, chain.size()]
+	var v := _make_scroll()
+	v.add_child(_hint("父母托付的事都在这儿。办完回去找他们说话就能交差，交完接着给下一件——不用自己猜下一步干什么。"))
+	var cur: Dictionary = NpcManager.current_main_quest()
+	if cur.is_empty():
+		v.add_child(_section("家里暂时没有别的事了"))
+		v.add_child(_hint("该教的都教了。往后自己看着办：图鉴、研究、扩建、声望，哪样都能往下走。"))
+	else:
+		var st := String(cur.get("state", ""))
+		v.add_child(_section("第 %d 件 · %s" % [int(cur.get("chapter", 0)), String(cur.get("npc_name", ""))]))
+		v.add_child(_label(String(cur.get("title", "")), 20))
+		v.add_child(_hint(String(cur.get("desc", ""))))
+		var p: Dictionary = cur.get("progress", {})
+		if not p.is_empty():
+			v.add_child(_label("进度 %s" % String(p.get("text", "")), 16))
+			var bar := ProgressBar.new()
+			bar.max_value = maxf(float(p.get("target", 1)), 1.0)
+			bar.value = float(mini(int(p.get("current", 0)), int(p.get("target", 1))))
+			bar.custom_minimum_size = Vector2(0, 18)
+			bar.show_percentage = false
+			v.add_child(bar)
+		v.add_child(_hint("怎么做：" + String(cur.get("hint", ""))))
+		var npc_id := String(cur.get("npc", ""))
+		var npc_name := String(cur.get("npc_name", ""))
+		var room_id := NpcManager.current_room(npc_id)
+		var room_name := String(NpcManager.ROOM_NAMES.get(room_id, room_id))
+		if st == NpcManager.QUEST_ACCEPTED:
+			if bool(cur.get("ready", false)):
+				v.add_child(_hint("办成了。去找%s交差——现在在%s。" % [npc_name, room_name]))
+			else:
+				v.add_child(_hint("还没办完。%s现在在%s。" % [npc_name, room_name]))
+		elif st == NpcManager.QUEST_AVAILABLE and NpcManager.quest_requires_done(String(cur.get("id", ""))):
+			v.add_child(_hint("还没接。去%s找他/她说句话（现在在%s）。" % [npc_name, room_name]))
+	if not chain.is_empty():
+		v.add_child(_section("全部 %d 件" % chain.size()))
+		for raw in chain:
+			var q: Dictionary = raw
+			var st2 := String(q.get("state", ""))
+			var mark := "✓"
+			if st2 == NpcManager.QUEST_AVAILABLE:
+				mark = "·"
+			elif st2 == NpcManager.QUEST_ACCEPTED:
+				mark = "→"
+			v.add_child(_label("%s 第 %d 件　%s" % [mark, int(q.get("chapter", 0)), String(q.get("title", ""))], 15))
+		v.add_child(_hint("✓ 已交付 · → 进行中 · · 还没接"))
 
 
 # ---------------------------------------------------------------- 鱼塘（P7）

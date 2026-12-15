@@ -31,6 +31,7 @@ const DIRECT_KEYS := {
 	KEY_B: "toggle_facility",
 	KEY_L: "toggle_land",
 	KEY_P: "toggle_profile",
+	KEY_J: "toggle_quests",
 	KEY_R: "rotate_facility",
 }
 

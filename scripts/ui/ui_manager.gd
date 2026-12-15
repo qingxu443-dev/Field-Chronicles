@@ -49,6 +49,8 @@ func _ready() -> void:
 	WeatherManager.weather_changed.connect(update_hud)
 	EconomyManager.money_changed.connect(func(_m): update_hud())
 	InventoryManager.bag_changed.connect(refresh_toolbar)
+	# 委托完成/接取后立刻改顶栏按钮文案，不用等下一次时钟跳动
+	NpcManager.quest_changed.connect(func(_qid, _state): update_quest_button())
 	update_hud()
 	refresh_toolbar()
 
@@ -233,6 +235,13 @@ func _build_top_bar() -> void:
 	land_button.pressed.connect(func(): open_panel("land"))
 	h.add_child(land_button)
 
+	var quest_button := Button.new()
+	quest_button.name = "QuestButton"
+	quest_button.focus_mode = Control.FOCUS_NONE
+	quest_button.custom_minimum_size = Vector2(96, 34)
+	quest_button.pressed.connect(func(): open_panel("quests"))
+	h.add_child(quest_button)
+
 	var profile_button := Button.new()
 	profile_button.text = "档案 (P)"
 	profile_button.focus_mode = Control.FOCUS_NONE
@@ -248,6 +257,31 @@ func _build_top_bar() -> void:
 		TimeManager.cycle_speed()
 		update_hud())
 	h.add_child(speed_button)
+
+
+## 顶栏"委托"按钮：有进行中的主线时直接显示第几件，让玩家一眼看到当前目标
+func update_quest_button() -> void:
+	if not is_inside_tree():
+		return
+	var b := find_child("QuestButton", true, false) as Button
+	if b == null:
+		return
+	var chain: Array = NpcManager.main_chain()
+	if chain.is_empty():
+		b.text = "委托 (J)"
+		return
+	var cur: Dictionary = NpcManager.current_main_quest()
+	if cur.is_empty():
+		b.text = "委托 %d/%d" % [NpcManager.main_done_count(), chain.size()]
+		return
+	var st := String(cur.get("state", ""))
+	if st == "ACCEPTED" and bool(cur.get("ready", false)):
+		b.text = "委托 · 可交差"
+	elif st == "ACCEPTED":
+		b.text = "委托 %d/%d" % [NpcManager.main_done_count(), chain.size()]
+	else:
+		b.text = "委托 · 有新事"
+	b.tooltip_text = String(cur.get("title", ""))
 
 
 func _hud_label(text: String, size: int) -> Label:
@@ -398,6 +432,7 @@ func update_hud() -> void:
 	weather_label.text = WeatherManager.get_display_summary()
 	money_label.text = EconomyManager.format_money()
 	speed_button.text = TimeManager.get_speed_name()
+	update_quest_button()
 
 
 ## 屏幕上最多同时叠 3 条提示：连续挥锄头时同一句话会合并成「… ×N」，

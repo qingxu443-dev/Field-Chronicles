@@ -162,6 +162,8 @@ func till(cell: Vector2i) -> bool:
 	c.moisture = clampf(c.moisture + 0.04, 0.0, 1.0)
 	cell_changed.emit(cell)
 	AudioManager.play_sfx("sfx.farming.hoe")
+	# 主线"把屋后的地翻出来"要读这个数（接取时记基线，只算接取之后翻的）
+	FarmStatisticsService.record("soil_till", 1)
 	return true
 
 
