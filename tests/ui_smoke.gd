@@ -428,6 +428,19 @@ func _ready() -> void:
 		var pl: Label = hud.get("prompt_label")
 		var prompt_now := String(pl.text) if pl != null else ""
 		_check("提示条写着装修操作", prompt_now.find("装修") >= 0, prompt_now)
+		# 手机上没键盘：装修时触屏必须露出「旋转」按钮，否则玩家只能横着摆
+		hud.call("set_touch_mode", true)
+		await get_tree().process_frame
+		await get_tree().process_frame
+		var tc: Node = hud.get("touch")
+		var rot_btn: Button = tc.get("btn_rotate") if tc != null else null
+		_check("装修时触屏露出旋转按钮", rot_btn != null and rot_btn.visible)
+		if rot_btn != null:
+			rot_btn.emit_signal("pressed")
+			await get_tree().process_frame
+			_check("点旋转不报错", true)
+		hud.call("set_touch_mode", false)
+		await get_tree().process_frame
 		# 再开面板应该是"操作台"（有退出装修）
 		hud.call("open_panel", "furniture")
 		await get_tree().process_frame

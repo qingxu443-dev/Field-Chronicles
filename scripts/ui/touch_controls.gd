@@ -204,14 +204,20 @@ func _sync_panel_state() -> void:
 	visible = not open
 
 
-## 放置模式下才露出旋转/取消，其余时候不占地方
+## 放置模式 / 屋内装修模式下露出旋转（取消只在放置模式）
+## 手机上没键盘，"R 转向"没有实体键，这里必须给一颗能点的按钮
 func _sync_placement_buttons() -> void:
 	if btn_rotate == null or btn_cancel == null:
 		return
 	var fp := get_tree().get_first_node_in_group("facility_placement")
 	var placing := fp != null and fp.has_method("is_active") and bool(fp.call("is_active"))
-	if btn_rotate.visible != placing:
-		btn_rotate.visible = placing
+	var decorating := false
+	if GameManager.interior != null and is_instance_valid(GameManager.interior):
+		decorating = bool(GameManager.interior.get("decorate_mode"))
+	var show_rotate := placing or decorating
+	if btn_rotate.visible != show_rotate:
+		btn_rotate.visible = show_rotate
+	if btn_cancel.visible != placing:
 		btn_cancel.visible = placing
 
 
