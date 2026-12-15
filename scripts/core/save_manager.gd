@@ -144,6 +144,10 @@ func _collect(daily_report_override: Dictionary = {}) -> Dictionary:
 		"breeding": BreedingManager.serialize(),
 		# P1：土地产权 / Parcel 用途 / Estate / 交易流水（旧档缺省时全部未购买）
 		"land": LandService.serialize(),
+		# 产业设施（木材场/采石场/采铁场）：站点、等级、现场库存、累计日进度
+		"industry": IndustryManager.serialize(),
+		# 精力：干活成本与吃饭收益，缺省时按满精力给（老档不吃亏）
+		"vitality": VitalityManager.serialize(),
 		"animals": AnimalManager.serialize(),
 		# P4：牲畜市场当日库存与在途运输订单
 		"livestock_trade": LivestockTradeService.serialize(),
@@ -1063,8 +1067,13 @@ func apply_save_data(data: Dictionary) -> Dictionary:
 	InventoryManager.apply_legacy_made_at(KitchenManager.made_at)
 	EconomyManager.deserialize(data.get("economy", {}))
 	BuildingManager.deserialize(data.get("buildings", {}))
+	# 产业设施必须在地块与建筑之后恢复：站位要能对上已经落下去的建筑实例
+	IndustryManager.deserialize(data.get("industry", {}))
+	VitalityManager.deserialize(data.get("vitality", {}))
 	# 老档（1.9.1 之前买的果园）没有告示牌：地块已恢复，这里补一次
 	LandService.ensure_orchard_signs()
+	# 1.9.3 之前买下的地没有地界桩：地块与建筑都恢复好了，这里补一次
+	LandService.ensure_land_posts()
 	# P8：水网必须在设施实例恢复后重建；设备状态读取自独立 water 块。
 	WaterNetwork.deserialize(data.get("water", {}))
 	# 建设操作幂等窗口必须在 BuildingManager.clear_all 触发的 clear_history 之后恢复。

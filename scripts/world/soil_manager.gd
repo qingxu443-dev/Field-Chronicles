@@ -85,6 +85,9 @@ class SoilCell:
 	var variety_yield_factor: float = 1.0
 	var growth: float = 0.0
 	var planted_day: int = 0
+	## 本季已采收轮数：多轮采收作物（甜椒/黄瓜/四季豆/香草）靠它封顶，
+	## 不能只靠"成熟就重新长"——那样一株能无限割一整季。
+	var harvest_round: int = 0
 	var last_crop: String = ""
 	var last_family: String = ""
 	var rotation: Array = []          # 最近几茬的科属 id，最多 ROTATION_HISTORY_CAP 条
@@ -263,6 +266,7 @@ func set_crop(cell: Vector2i, crop_id: String, day: int, variety_id: String = ""
 	c.variety_yield_factor = BreedingManager.yield_multiplier(c.variety_id)
 	c.growth = 0.0
 	c.planted_day = day
+	c.harvest_round = 0
 	cell_changed.emit(cell)
 
 
@@ -283,6 +287,7 @@ func clear_crop(cell: Vector2i, keep_fertility: bool = false) -> void:
 	c.variety_water_factor = 1.0
 	c.variety_yield_factor = 1.0
 	c.growth = 0.0
+	c.harvest_round = 0
 	if not keep_fertility:
 		c.fertility = clampf(c.fertility - 0.08, 0.35, 1.25)
 	cell_changed.emit(cell)
@@ -601,6 +606,7 @@ func serialize() -> Dictionary:
 			"var": c.variety_id,
 			"g": snappedf(c.growth, 0.0001),
 			"pd": c.planted_day,
+			"hr": c.harvest_round,
 			"lc": c.last_crop,
 		})
 	return {"farm_rect": [farm_rect.position.x, farm_rect.position.y, farm_rect.size.x, farm_rect.size.y],
@@ -658,6 +664,7 @@ func deserialize(d: Dictionary) -> void:
 		c.variety_yield_factor = BreedingManager.yield_multiplier(c.variety_id)
 		c.growth = float(e.get("g", 0.0))
 		c.planted_day = int(e.get("pd", 0))
+		c.harvest_round = int(e.get("hr", 0))
 		c.last_crop = String(e.get("lc", ""))
 		cells[c.cell] = c
 	farm_built.emit()

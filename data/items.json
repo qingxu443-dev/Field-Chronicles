@@ -1,855 +1,882 @@
 {
-  "tools": [
-    {
-      "id": "hoe",
-      "name": "锄头",
-      "icon": 0,
-      "desc": "开垦土地，把生土变成可耕作的田垄。"
-    },
-    {
-      "id": "watering_can",
-      "name": "水壶",
-      "icon": 1,
-      "desc": "为土地与作物浇水，提升土壤湿度。"
-    },
-    {
-      "id": "sickle",
-      "name": "镰刀",
-      "icon": 2,
-      "desc": "收割成熟的作物。"
-    },
-    {
-      "id": "seed_bag",
-      "name": "种子袋",
-      "icon": 3,
-      "desc": "在已开垦的土地上播种当前选中的种子。"
-    },
-    {
-      "id": "shears",
-      "name": "羊毛剪",
-      "icon": 74,
-      "desc": "给羊剪毛用。每剪一只磨一点耐久，磨坏了去工坊或农场修建处补。"
-    }
-  ],
-  "special": [
-    {
-      "id": "coin",
-      "name": "金币",
-      "icon": 4,
-      "desc": "农场流通货币。"
-    },
-    {
-      "id": "crate",
-      "name": "木箱",
-      "icon": 5,
-      "desc": "仓库中的储物木箱。"
-    },
-    {
-      "id": "timber",
-      "name": "木料",
-      "icon": 5,
-      "price": 12,
-      "desc": "扩建和修屋用的成材木料，种子商店有卖。"
-    },
-    {
-      "id": "stone",
-      "name": "石料",
-      "icon": 5,
-      "price": 8,
-      "desc": "打地基、垒墙用的石料。种子商店每天限量出售。"
-    },
-    {
-      "id": "compost",
-      "name": "堆肥",
-      "icon": 5,
-      "price": 40,
-      "type": "fertilizer",
-      "nutrient": {
-        "n": 8,
-        "p": 8,
-        "k": 8
-      },
-      "desc": "腐熟的秸秆与厩肥，补氮磷钾各 8 点、有机质 +6；选中后对着开垦过的地使用种子袋动作。",
-      "om_delta": 6.0
-    },
-    {
-      "id": "plank",
-      "name": "木板",
-      "icon": 5,
-      "price": 20,
-      "desc": "工坊木工台刨出来的木板，细木活和家具都离不开。"
-    },
-    {
-      "id": "flour",
-      "name": "面粉",
-      "icon": 5,
-      "price": 30,
-      "type": "crafted",
-      "desc": "磨坊把小麦磨成的细面粉，可继续烘烤或出售。"
-    },
-    {
-      "id": "bread",
-      "name": "面包",
-      "icon": 5,
-      "price": 55,
-      "type": "crafted",
-      "desc": "用面粉烘烤的主食，镇上家庭愿意购买。"
-    },
-    {
-      "id": "jam",
-      "name": "果酱",
-      "icon": 5,
-      "price": 48,
-      "type": "crafted",
-      "desc": "草莓慢熬成的果酱，保存期长，适合出售。"
-    },
-    {
-      "id": "cornmeal",
-      "name": "玉米粉",
-      "icon": 4,
-      "price": 22,
-      "desc": "粗磨的玉米粉，煮粥或做饼都用得上。"
-    },
-    {
-      "id": "food_strawberry_jam",
-      "name": "草莓果酱",
-      "icon": 6,
-      "price": 38,
-      "shelf_hours": 168,
-      "type": "food",
-      "desc": "熬好的草莓酱，开盖即食，也能入菜。"
-    },
-    {
-      "id": "food_pumpkin_puree",
-      "name": "南瓜果泥",
-      "icon": 6,
-      "price": 26,
-      "shelf_hours": 96,
-      "type": "food",
-      "desc": "细腻的南瓜泥，做汤做饼都合适。"
-    },
-    {
-      "id": "dried_strawberry",
-      "name": "草莓干",
-      "icon": 6,
-      "price": 44,
-      "shelf_hours": 720,
-      "type": "food",
-      "desc": "烘干的草莓，酸甜耐放。"
-    },
-    {
-      "id": "dried_tomato",
-      "name": "番茄干",
-      "icon": 6,
-      "price": 40,
-      "shelf_hours": 720,
-      "type": "food",
-      "desc": "风干的番茄片，煮汤时很提味。"
-    },
-    {
-      "id": "feed_grain",
-      "name": "谷物饲料",
-      "icon": 44,
-      "price": 10,
-      "type": "special",
-      "desc": "鸡和牛的口粮。畜栏面板可直接购买，也可从背包喂食。"
-    },
-    {
-      "id": "feed_mix",
-      "name": "混合饲料",
-      "icon": 45,
-      "price": 22,
-      "type": "special",
-      "feed_bonus": 4,
-      "desc": "玉米粉拌碎麦粒压成的饲料块，牲畜更爱吃，喂食额外提升精神 +4。磨坊加工。"
-    },
-    {
-      "id": "egg",
-      "name": "鸡蛋",
-      "icon": 45,
-      "price": 22,
-      "shelf_hours": 336,
-      "type": "produce",
-      "desc": "母鸡每天下的蛋，可出售或做料理。"
-    },
-    {
-      "id": "milk",
-      "name": "牛奶",
-      "icon": 46,
-      "price": 38,
-      "shelf_hours": 72,
-      "type": "produce",
-      "desc": "奶牛当天产的奶，放久了会坏。"
-    },
-    {
-      "id": "pickled_carrot",
-      "name": "腌胡萝卜",
-      "icon": 47,
-      "type": "produce",
-      "shelf_hours": 720,
-      "desc": "盐渍保存的胡萝卜条，酸脆耐放。",
-      "price": 26
-    },
-    {
-      "id": "pickled_tomato",
-      "name": "腌番茄",
-      "icon": 48,
-      "type": "produce",
-      "shelf_hours": 720,
-      "desc": "整颗盐渍番茄，冬天配面包。",
-      "price": 30
-    },
-    {
-      "id": "bran",
-      "name": "麸皮",
-      "icon": 49,
-      "type": "special",
-      "shelf_hours": 168,
-      "desc": "磨粉的副产品，可拌进饲料或堆肥。",
-      "price": 8
-    },
-    {
-      "id": "wild_mushroom",
-      "name": "野蘑菇",
-      "icon": 50,
-      "type": "produce",
-      "shelf_hours": 48,
-      "desc": "林下采的蘑菇，能做汤；别放太久。",
-      "price": 18
-    },
-    {
-      "id": "wild_berries",
-      "name": "野莓",
-      "icon": 51,
-      "type": "produce",
-      "shelf_hours": 36,
-      "desc": "河岸灌木上的小浆果，酸甜。",
-      "price": 14
-    },
-    {
-      "id": "wild_herb",
-      "name": "野香草",
-      "icon": 52,
-      "type": "special",
-      "shelf_hours": 72,
-      "desc": "山坡上的香草，可做料理或卖给药铺。",
-      "price": 20
-    },
-    {
-      "id": "salt",
-      "name": "粗盐",
-      "icon": 5,
-      "type": "special",
-      "price": 6,
-      "desc": "腌渍与料理用的粗盐，种子商店有售。"
-    },
-    {
-      "id": "wool",
-      "name": "羊毛",
-      "icon": 50,
-      "price": 48,
-      "type": "produce",
-      "desc": "绵羊每三天剪下来的羊毛，可纺线或出售。"
-    },
-    {
-      "id": "mutton",
-      "name": "羊肉",
-      "icon": 51,
-      "price": 95,
-      "type": "produce",
-      "shelf_hours": 72,
-      "desc": "屠宰绵羊得到的肉，适合炖煮。"
-    },
-    {
-      "id": "pork",
-      "name": "猪肉",
-      "icon": 52,
-      "price": 110,
-      "type": "produce",
-      "shelf_hours": 72,
-      "desc": "屠宰肉猪得到的肉，适合煎炒。"
-    },
-    {
-      "id": "manure",
-      "name": "厩肥",
-      "icon": 53,
-      "price": 12,
-      "type": "fertilizer",
-      "desc": "圈舍清出的粪肥，直接施田补一点氮和有机质；送进堆肥桶能沤成更好的堆肥。",
-      "om_delta": 3.0,
-      "nutrient": {
-        "n": 3,
-        "p": 1,
-        "k": 2
-      }
-    },
-    {
-      "id": "hide",
-      "name": "生皮",
-      "icon": 54,
-      "price": 38,
-      "type": "produce",
-      "shelf_hours": 720,
-      "desc": "屠宰留下的整张皮，鞣过能卖个好价。"
-    },
-    {
-      "id": "bone",
-      "name": "骨头",
-      "icon": 55,
-      "price": 9,
-      "type": "produce",
-      "shelf_hours": 720,
-      "desc": "剔下来的骨头，能做汤底或磨粉喂鸡。"
-    },
-    {
-      "id": "food_mutton_stew",
-      "name": "炖羊肉",
-      "icon": 56,
-      "price": 168,
-      "type": "crafted",
-      "shelf_hours": 24,
-      "desc": "羊肉慢炖到脱骨，一碗顶半天。"
-    },
-    {
-      "id": "food_pork_stirfry",
-      "name": "小炒肉",
-      "icon": 57,
-      "price": 186,
-      "type": "crafted",
-      "shelf_hours": 18,
-      "desc": "猪肉大火快炒，配饭最实在。"
-    },
-    {
-      "id": "beef",
-      "name": "牛肉",
-      "icon": 58,
-      "price": 110,
-      "type": "produce",
-      "shelf_hours": 72,
-      "desc": "屠宰奶牛得到的肉，炖煮最香。"
-    },
-    {
-      "id": "chicken_meat",
-      "name": "鸡肉",
-      "icon": 59,
-      "price": 52,
-      "type": "produce",
-      "shelf_hours": 48,
-      "desc": "一只鸡只出两份，熬汤最合适。"
-    },
-    {
-      "id": "leather",
-      "name": "皮革",
-      "icon": 60,
-      "price": 120,
-      "type": "crafted",
-      "desc": "生皮鞣过之后柔软耐用，能做皮具，也能卖。"
-    },
-    {
-      "id": "bone_meal",
-      "name": "骨粉",
-      "icon": 61,
-      "price": 26,
-      "type": "fertilizer",
-      "nutrient": {
-        "n": 2,
-        "p": 10,
-        "k": 2
-      },
-      "desc": "骨头磨成的细粉，补磷为主；选中后对着开垦过的地使用种子袋动作。"
-    },
-    {
-      "id": "food_beef_stew",
-      "name": "红烧牛肉",
-      "icon": 62,
-      "price": 300,
-      "type": "crafted",
-      "shelf_hours": 24,
-      "desc": "牛肉炖到酥烂，土豆吸满酱汁。"
-    },
-    {
-      "id": "food_chicken_soup",
-      "name": "鸡汤",
-      "icon": 63,
-      "price": 110,
-      "type": "crafted",
-      "shelf_hours": 18,
-      "desc": "鸡肉小火慢煨，汤色清亮。"
-    },
-    {
-      "id": "feed_bone",
-      "name": "骨粉强化饲料",
-      "icon": 64,
-      "price": 32,
-      "type": "special",
-      "feed_bonus": 8,
-      "desc": "骨粉拌进谷物压成的硬块，补钙长膘。牲畜优先吃它，喂一次额外提升精神 +8。皮骨作坊加工。"
-    },
-    {
-      "id": "leather_bag",
-      "name": "皮革背包",
-      "icon": 65,
-      "price": 260,
-      "type": "special",
-      "desc": "鞣皮缝的挎包。在背包里点「使用」后，背包多 6 格，最多扩到 48 格。"
-    },
-    {
-      "id": "leather_apron",
-      "name": "皮围裙",
-      "icon": 66,
-      "price": 180,
-      "type": "clothing",
-      "slot": "body",
-      "effects": {
-        "wear_free_every": 4
-      },
-      "desc": "厚皮围裙，挡泥挡草籽。每 4 次成功操作省掉一次工具磨损。衣柜里穿。",
-      "durability": 320
-    },
-    {
-      "id": "leather_gloves",
-      "name": "皮手套",
-      "icon": 67,
-      "price": 140,
-      "type": "clothing",
-      "slot": "hands",
-      "effects": {
-        "cooldown": 0.25
-      },
-      "desc": "掌心加厚的手套，抓工具更稳。动作冷却缩短 25%。衣柜里穿。",
-      "durability": 260
-    },
-    {
-      "id": "leather_boots",
-      "name": "皮靴",
-      "icon": 68,
-      "price": 200,
-      "type": "clothing",
-      "slot": "feet",
-      "effects": {
-        "speed": 0.12
-      },
-      "desc": "硬底皮靴，走田埂不打滑。移动速度 +12%。衣柜里穿。",
-      "durability": 300
-    },
-    {
-      "id": "yarn",
-      "name": "毛线",
-      "icon": 69,
-      "price": 96,
-      "type": "special",
-      "desc": "两团羊毛捻成的毛线，能织布衣和毛帽。"
-    },
-    {
-      "id": "cloth_shirt",
-      "name": "布衣",
-      "icon": 70,
-      "price": 240,
-      "type": "clothing",
-      "slot": "body",
-      "effects": {
-        "speed": 0.05
-      },
-      "durability": 260,
-      "desc": "毛线织的粗布衫，比皮围裙轻便。移动速度 +5%。衣柜里穿。"
-    },
-    {
-      "id": "wool_hat",
-      "name": "毛帽",
-      "icon": 71,
-      "price": 160,
-      "type": "clothing",
-      "slot": "head",
-      "effects": {
-        "cooldown": 0.1
-      },
-      "durability": 200,
-      "desc": "厚毛线织的帽子，低头干活不挡眼。动作冷却 -10%。衣柜里穿。"
-    },
-    {
-      "id": "wool_fine",
-      "name": "细羊毛",
-      "icon": 75,
-      "price": 120,
-      "type": "special",
-      "desc": "精神好、圈舍干净的羊才剪得出的细毛，绒毛长、杂质少，能纺成细毛线。"
-    },
-    {
-      "id": "yarn_fine",
-      "name": "细毛线",
-      "icon": 76,
-      "price": 240,
-      "type": "special",
-      "desc": "细羊毛捻成的细毛线，比普通毛线匀净，织出的衣服更耐穿。"
-    },
-    {
-      "id": "cloth_shirt_fine",
-      "name": "细布衣",
-      "icon": 77,
-      "price": 620,
-      "type": "clothing",
-      "slot": "body",
-      "effects": {
-        "speed": 0.06
-      },
-      "durability": 420,
-      "desc": "细毛线织的平纹布衫，比粗布衣轻一点也耐磨得多。移动速度 +6%。衣柜里穿。"
-    },
-    {
-      "id": "wool_hat_fine",
-      "name": "细毛帽",
-      "icon": 78,
-      "price": 420,
-      "type": "clothing",
-      "slot": "head",
-      "effects": {
-        "cooldown": 0.12
-      },
-      "durability": 320,
-      "desc": "细毛线织的软帽，戴着不闷。动作冷却 -12%。衣柜里穿。"
-    },
-    {
-      "id": "iron_ore",
-      "name": "铁矿石",
-      "icon": 79,
-      "price": 60,
-      "type": "material",
-      "desc": "山脚露头的铁矿石，暗红带锈。要熔成铁锭才好用。"
-    },
-    {
-      "id": "iron_ingot",
-      "name": "铁锭",
-      "icon": 80,
-      "price": 180,
-      "type": "material",
-      "desc": "熔炉里炼出的铁锭，锻工具、打器具都靠它。"
-    },
-    {
-      "id": "stone_block",
-      "name": "石砖",
-      "icon": 81,
-      "price": 90,
-      "type": "material",
-      "desc": "凿方正的石砖，砌台面和炉膛用。"
-    },
-    {
-      "id": "lime",
-      "name": "石灰",
-      "icon": 5,
-      "price": 18,
-      "type": "fertilizer",
-      "ph_delta": 0.6,
-      "nutrient": {
-        "n": 0,
-        "p": 1,
-        "k": 0
-      },
-      "desc": "碾碎的石灰石，压酸改土用。撒一次 pH 升 0.6，最多升到 8.5；挑酸性地块撒，别当肥料天天用。"
-    },
-    {
-      "id": "sulfur",
-      "name": "硫磺粉",
-      "icon": 5,
-      "price": 24,
-      "type": "fertilizer",
-      "ph_delta": -0.5,
-      "desc": "磨细的硫磺粉，碱地改土用。撒一次 pH 降 0.5，最多降到 4.5；见效慢，但比换土便宜。"
-    },
-    {
-      "id": "wood_ash",
-      "name": "草木灰",
-      "icon": 5,
-      "price": 14,
-      "type": "fertilizer",
-      "ph_delta": 0.35,
-      "om_delta": 1.0,
-      "nutrient": {
-        "n": 0,
-        "p": 2,
-        "k": 12
-      },
-      "desc": "灶膛里攒的草木灰，补钾为主，顺带把土往中性抬一点，也添一点有机质。"
-    },
-    {
-      "id": "fish_feed",
-      "name": "鱼饲料",
-      "icon": 5,
-      "price": 6,
-      "type": "feed",
-      "desc": "麸皮掺菜叶压成的颗粒料，每 10 条鱼投一份够吃 7 天。"
-    },
-    {
-      "id": "fish_fry_carp",
-      "name": "鲤鱼苗",
-      "icon": 5,
-      "price": 45,
-      "type": "fish_fry",
-      "desc": "巴掌长的小鲤鱼，只能投进鱼塘，不能像普通货物那样堆着。"
-    },
-    {
-      "id": "fish_fry_crucian",
-      "name": "鲫鱼苗",
-      "icon": 5,
-      "price": 32,
-      "type": "fish_fry",
-      "desc": "细小的鲫鱼苗，长得快但卖价低，适合先练手。"
-    },
-    {
-      "id": "fish_carp",
-      "name": "鲤鱼",
-      "icon": 5,
-      "price": 180,
-      "type": "fish",
-      "desc": "整条出塘的鲤鱼，按规格与养殖品质定价；也能送进屠宰间切片。"
-    },
-    {
-      "id": "fish_crucian",
-      "name": "鲫鱼",
-      "icon": 5,
-      "price": 130,
-      "type": "fish",
-      "desc": "整条鲫鱼，个头小但耐养，鱼汤喜欢用它。"
-    },
-    {
-      "id": "fish_fillet",
-      "name": "鱼片",
-      "icon": 5,
-      "price": 120,
-      "type": "food_material",
-      "desc": "去骨片好的鱼肉，做鱼料理的主料，比整鱼更容易坏。"
-    },
-    {
-      "id": "food_grilled_fish",
-      "name": "香草烤鱼",
-      "icon": 5,
-      "price": 260,
-      "type": "food",
-      "desc": "抹了野香草的烤鱼，饱腹又暖身。"
-    },
-    {
-      "id": "food_fish_soup",
-      "name": "乡村鱼汤",
-      "icon": 5,
-      "price": 300,
-      "type": "food",
-      "desc": "奶白的一锅鱼汤，冬天最合适。"
-    },
-    {
-      "id": "firewood",
-      "name": "柴火",
-      "icon": 5,
-      "price": 4,
-      "type": "fuel",
-      "desc": "劈好的干柴，炉灶和烤炉都靠它烧。烧完就得添。"
-    },
-    {
-      "id": "sugar",
-      "name": "砂糖",
-      "icon": 5,
-      "price": 12,
-      "shelf_hours": 720,
-      "type": "ingredient",
-      "desc": "细白砂糖，烘焙和煮果酱的底子。"
-    },
-    {
-      "id": "butter",
-      "name": "黄油",
-      "icon": 5,
-      "price": 44,
-      "shelf_hours": 168,
-      "type": "food",
-      "desc": "乳品作坊打出的黄油，煎烤和甜点都用得上。"
-    },
-    {
-      "id": "cream",
-      "name": "奶油",
-      "icon": 5,
-      "price": 32,
-      "shelf_hours": 48,
-      "type": "food",
-      "desc": "撇出来的稠奶油，放不久，趁新鲜用。"
-    },
-    {
-      "id": "cocoa_powder",
-      "name": "可可粉",
-      "icon": 5,
-      "price": 20,
-      "shelf_hours": 720,
-      "type": "ingredient",
-      "desc": "磨细的可可粉，热可可和可可蛋糕的主料。"
-    },
-    {
-      "id": "olive_oil",
-      "name": "橄榄油",
-      "icon": 5,
-      "price": 28,
-      "shelf_hours": 720,
-      "type": "ingredient",
-      "desc": "压榨的橄榄油，拌冷菜和煎烤都行。"
-    },
-    {
-      "id": "vinegar",
-      "name": "醋",
-      "icon": 5,
-      "price": 16,
-      "shelf_hours": 720,
-      "type": "ingredient",
-      "desc": "粮食酿的醋，腌渍与调味用。"
-    },
-    {
-      "id": "honey",
-      "name": "蜂蜜",
-      "icon": 5,
-      "price": 26,
-      "shelf_hours": 720,
-      "type": "ingredient",
-      "desc": "自家蜂箱取的蜜，甜点和热饮都爱用。"
-    },
-    {
-      "id": "black_pepper",
-      "name": "黑胡椒",
-      "icon": 5,
-      "price": 18,
-      "shelf_hours": 720,
-      "type": "ingredient",
-      "desc": "现磨的黑胡椒，热菜的收尾调味。"
-    },
-    {
-      "id": "fruit_apple",
-      "name": "苹果",
-      "icon": 5,
-      "type": "produce",
-      "price": 40,
-      "shelf_hours": 96,
-      "desc": "果园里摘的苹果。卖得掉，也能下锅做糖渍和果酱。"
-    },
-    {
-      "id": "sapling_apple",
-      "name": "苹果苗",
-      "icon": 7,
-      "type": "special",
-      "price": 260,
-      "desc": "一株苹果的苗，种在果园地块上，浇水后按天慢慢长。"
-    },
-    {
-      "id": "fruit_pear",
-      "name": "梨",
-      "icon": 5,
-      "type": "produce",
-      "price": 36,
-      "shelf_hours": 96,
-      "desc": "果园里摘的梨。卖得掉，也能下锅做糖渍和果酱。"
-    },
-    {
-      "id": "sapling_pear",
-      "name": "梨苗",
-      "icon": 7,
-      "type": "special",
-      "price": 240,
-      "desc": "一株梨的苗，种在果园地块上，浇水后按天慢慢长。"
-    },
-    {
-      "id": "fruit_cherry",
-      "name": "樱桃",
-      "icon": 5,
-      "type": "produce",
-      "price": 30,
-      "shelf_hours": 96,
-      "desc": "果园里摘的樱桃。卖得掉，也能下锅做糖渍和果酱。"
-    },
-    {
-      "id": "sapling_cherry",
-      "name": "樱桃苗",
-      "icon": 7,
-      "type": "special",
-      "price": 300,
-      "desc": "一株樱桃的苗，种在果园地块上，浇水后按天慢慢长。"
-    },
-    {
-      "id": "fruit_plum",
-      "name": "李子",
-      "icon": 5,
-      "type": "produce",
-      "price": 32,
-      "shelf_hours": 96,
-      "desc": "果园里摘的李子。卖得掉，也能下锅做糖渍和果酱。"
-    },
-    {
-      "id": "sapling_plum",
-      "name": "李子苗",
-      "icon": 7,
-      "type": "special",
-      "price": 260,
-      "desc": "一株李子的苗，种在果园地块上，浇水后按天慢慢长。"
-    },
-    {
-      "id": "fruit_raspberry",
-      "name": "树莓",
-      "icon": 5,
-      "type": "produce",
-      "price": 22,
-      "shelf_hours": 96,
-      "desc": "果园里摘的树莓。卖得掉，也能下锅做糖渍和果酱。"
-    },
-    {
-      "id": "sapling_raspberry",
-      "name": "树莓苗",
-      "icon": 7,
-      "type": "special",
-      "price": 90,
-      "desc": "一株树莓的苗，种在果园地块上，浇水后按天慢慢长。"
-    },
-    {
-      "id": "fruit_blackcurrant",
-      "name": "黑加仑",
-      "icon": 5,
-      "type": "produce",
-      "price": 26,
-      "shelf_hours": 96,
-      "desc": "果园里摘的黑加仑。卖得掉，也能下锅做糖渍和果酱。"
-    },
-    {
-      "id": "sapling_blackcurrant",
-      "name": "黑加仑苗",
-      "icon": 7,
-      "type": "special",
-      "price": 110,
-      "desc": "一株黑加仑的苗，种在果园地块上，浇水后按天慢慢长。"
-    },
-    {
-      "id": "fruit_blueberry",
-      "name": "蓝莓",
-      "icon": 5,
-      "type": "produce",
-      "price": 24,
-      "shelf_hours": 96,
-      "desc": "果园里摘的蓝莓。卖得掉，也能下锅做糖渍和果酱。"
-    },
-    {
-      "id": "sapling_blueberry",
-      "name": "蓝莓苗",
-      "icon": 7,
-      "type": "special",
-      "price": 130,
-      "desc": "一株蓝莓的苗，种在果园地块上，浇水后按天慢慢长。"
-    }
-  ],
-  "furniture": [
-    {
-      "id": "furniture_stool",
-      "name": "木凳",
-      "icon": 5,
-      "price": 60,
-      "sprite": "chair_wood",
-      "desc": "一把结实的木凳，可以摆进屋里。"
-    },
-    {
-      "id": "furniture_lamp",
-      "name": "落地灯",
-      "icon": 4,
-      "price": 140,
-      "sprite": "nightstand_lamp",
-      "desc": "带灯罩的落地灯，夜里点亮屋子。"
-    }
-  ]
+	"tools": [
+		{
+			"id": "hoe",
+			"name": "锄头",
+			"icon": 0,
+			"desc": "开垦土地，把生土变成可耕作的田垄。"
+		},
+		{
+			"id": "watering_can",
+			"name": "水壶",
+			"icon": 1,
+			"desc": "为土地与作物浇水，提升土壤湿度。"
+		},
+		{
+			"id": "sickle",
+			"name": "镰刀",
+			"icon": 2,
+			"desc": "收割成熟的作物。"
+		},
+		{
+			"id": "seed_bag",
+			"name": "种子袋",
+			"icon": 3,
+			"desc": "在已开垦的土地上播种当前选中的种子。"
+		},
+		{
+			"id": "shears",
+			"name": "羊毛剪",
+			"icon": 74,
+			"desc": "给羊剪毛用。每剪一只磨一点耐久，磨坏了去工坊或农场修建处补。"
+		}
+	],
+	"special": [
+		{
+			"id": "coin",
+			"name": "金币",
+			"icon": 4,
+			"desc": "农场流通货币。"
+		},
+		{
+			"id": "crate",
+			"name": "木箱",
+			"icon": 5,
+			"desc": "仓库中的储物木箱。"
+		},
+		{
+			"id": "timber",
+			"name": "木料",
+			"icon": 5,
+			"price": 12,
+			"desc": "扩建和修屋用的成材木料，种子商店有卖。"
+		},
+		{
+			"id": "stone",
+			"name": "石料",
+			"icon": 5,
+			"price": 8,
+			"desc": "打地基、垒墙用的石料。种子商店每天限量出售。"
+		},
+		{
+			"id": "compost",
+			"name": "堆肥",
+			"icon": 5,
+			"price": 40,
+			"type": "fertilizer",
+			"nutrient": {
+				"n": 8,
+				"p": 8,
+				"k": 8
+			},
+			"desc": "腐熟的秸秆与厩肥，补氮磷钾各 8 点、有机质 +6；选中后对着开垦过的地使用种子袋动作。",
+			"om_delta": 6.0
+		},
+		{
+			"id": "plank",
+			"name": "木板",
+			"icon": 5,
+			"price": 20,
+			"desc": "工坊木工台刨出来的木板，细木活和家具都离不开。"
+		},
+		{
+			"id": "flour",
+			"name": "面粉",
+			"icon": 5,
+			"price": 30,
+			"type": "crafted",
+			"desc": "磨坊把小麦磨成的细面粉，可继续烘烤或出售。"
+		},
+		{
+			"id": "bread",
+			"name": "面包",
+			"icon": 5,
+			"price": 55,
+			"type": "crafted",
+			"desc": "用面粉烘烤的主食，镇上家庭愿意购买。"
+		},
+		{
+			"id": "jam",
+			"name": "果酱",
+			"icon": 5,
+			"price": 48,
+			"type": "crafted",
+			"desc": "草莓慢熬成的果酱，保存期长，适合出售。"
+		},
+		{
+			"id": "cornmeal",
+			"name": "玉米粉",
+			"icon": 4,
+			"price": 22,
+			"desc": "粗磨的玉米粉，煮粥或做饼都用得上。"
+		},
+		{
+			"id": "food_strawberry_jam",
+			"name": "草莓果酱",
+			"icon": 6,
+			"price": 38,
+			"shelf_hours": 168,
+			"type": "food",
+			"desc": "熬好的草莓酱，开盖即食，也能入菜。"
+		},
+		{
+			"id": "food_pumpkin_puree",
+			"name": "南瓜果泥",
+			"icon": 6,
+			"price": 26,
+			"shelf_hours": 96,
+			"type": "food",
+			"desc": "细腻的南瓜泥，做汤做饼都合适。"
+		},
+		{
+			"id": "dried_strawberry",
+			"name": "草莓干",
+			"icon": 6,
+			"price": 44,
+			"shelf_hours": 720,
+			"type": "food",
+			"desc": "烘干的草莓，酸甜耐放。"
+		},
+		{
+			"id": "dried_tomato",
+			"name": "番茄干",
+			"icon": 6,
+			"price": 40,
+			"shelf_hours": 720,
+			"type": "food",
+			"desc": "风干的番茄片，煮汤时很提味。"
+		},
+		{
+			"id": "feed_grain",
+			"name": "谷物饲料",
+			"icon": 44,
+			"price": 10,
+			"type": "special",
+			"desc": "鸡和牛的口粮。畜栏面板可直接购买，也可从背包喂食。"
+		},
+		{
+			"id": "feed_mix",
+			"name": "混合饲料",
+			"icon": 45,
+			"price": 22,
+			"type": "special",
+			"feed_bonus": 4,
+			"desc": "玉米粉拌碎麦粒压成的饲料块，牲畜更爱吃，喂食额外提升精神 +4。磨坊加工。"
+		},
+		{
+			"id": "egg",
+			"name": "鸡蛋",
+			"icon": 45,
+			"price": 22,
+			"shelf_hours": 336,
+			"type": "produce",
+			"desc": "母鸡每天下的蛋，可出售或做料理。"
+		},
+		{
+			"id": "milk",
+			"name": "牛奶",
+			"icon": 46,
+			"price": 38,
+			"shelf_hours": 72,
+			"type": "produce",
+			"desc": "奶牛当天产的奶，放久了会坏。"
+		},
+		{
+			"id": "pickled_carrot",
+			"name": "腌胡萝卜",
+			"icon": 47,
+			"type": "produce",
+			"shelf_hours": 720,
+			"desc": "盐渍保存的胡萝卜条，酸脆耐放。",
+			"price": 26
+		},
+		{
+			"id": "pickled_tomato",
+			"name": "腌番茄",
+			"icon": 48,
+			"type": "produce",
+			"shelf_hours": 720,
+			"desc": "整颗盐渍番茄，冬天配面包。",
+			"price": 30
+		},
+		{
+			"id": "bran",
+			"name": "麸皮",
+			"icon": 49,
+			"type": "special",
+			"shelf_hours": 168,
+			"desc": "磨粉的副产品，可拌进饲料或堆肥。",
+			"price": 8
+		},
+		{
+			"id": "wild_mushroom",
+			"name": "野蘑菇",
+			"icon": 50,
+			"type": "produce",
+			"shelf_hours": 48,
+			"desc": "林下采的蘑菇，能做汤；别放太久。",
+			"price": 18
+		},
+		{
+			"id": "wild_berries",
+			"name": "野莓",
+			"icon": 51,
+			"type": "produce",
+			"shelf_hours": 36,
+			"desc": "河岸灌木上的小浆果，酸甜。",
+			"price": 14
+		},
+		{
+			"id": "wild_herb",
+			"name": "野香草",
+			"icon": 52,
+			"type": "special",
+			"shelf_hours": 72,
+			"desc": "山坡上的香草，可做料理或卖给药铺。",
+			"price": 20
+		},
+		{
+			"id": "salt",
+			"name": "粗盐",
+			"icon": 5,
+			"type": "special",
+			"price": 6,
+			"desc": "腌渍与料理用的粗盐，种子商店有售。"
+		},
+		{
+			"id": "wool",
+			"name": "羊毛",
+			"icon": 50,
+			"price": 48,
+			"type": "produce",
+			"desc": "绵羊每三天剪下来的羊毛，可纺线或出售。"
+		},
+		{
+			"id": "mutton",
+			"name": "羊肉",
+			"icon": 51,
+			"price": 95,
+			"type": "produce",
+			"shelf_hours": 72,
+			"desc": "屠宰绵羊得到的肉，适合炖煮。"
+		},
+		{
+			"id": "pork",
+			"name": "猪肉",
+			"icon": 52,
+			"price": 110,
+			"type": "produce",
+			"shelf_hours": 72,
+			"desc": "屠宰肉猪得到的肉，适合煎炒。"
+		},
+		{
+			"id": "manure",
+			"name": "厩肥",
+			"icon": 53,
+			"price": 12,
+			"type": "fertilizer",
+			"desc": "圈舍清出的粪肥，直接施田补一点氮和有机质；送进堆肥桶能沤成更好的堆肥。",
+			"om_delta": 3.0,
+			"nutrient": {
+				"n": 3,
+				"p": 1,
+				"k": 2
+			}
+		},
+		{
+			"id": "hide",
+			"name": "生皮",
+			"icon": 54,
+			"price": 38,
+			"type": "produce",
+			"shelf_hours": 720,
+			"desc": "屠宰留下的整张皮，鞣过能卖个好价。"
+		},
+		{
+			"id": "bone",
+			"name": "骨头",
+			"icon": 55,
+			"price": 9,
+			"type": "produce",
+			"shelf_hours": 720,
+			"desc": "剔下来的骨头，能做汤底或磨粉喂鸡。"
+		},
+		{
+			"id": "food_mutton_stew",
+			"name": "炖羊肉",
+			"icon": 56,
+			"price": 168,
+			"type": "crafted",
+			"shelf_hours": 24,
+			"desc": "羊肉慢炖到脱骨，一碗顶半天。"
+		},
+		{
+			"id": "food_pork_stirfry",
+			"name": "小炒肉",
+			"icon": 57,
+			"price": 186,
+			"type": "crafted",
+			"shelf_hours": 18,
+			"desc": "猪肉大火快炒，配饭最实在。"
+		},
+		{
+			"id": "beef",
+			"name": "牛肉",
+			"icon": 58,
+			"price": 110,
+			"type": "produce",
+			"shelf_hours": 72,
+			"desc": "屠宰奶牛得到的肉，炖煮最香。"
+		},
+		{
+			"id": "chicken_meat",
+			"name": "鸡肉",
+			"icon": 59,
+			"price": 52,
+			"type": "produce",
+			"shelf_hours": 48,
+			"desc": "一只鸡只出两份，熬汤最合适。"
+		},
+		{
+			"id": "leather",
+			"name": "皮革",
+			"icon": 60,
+			"price": 120,
+			"type": "crafted",
+			"desc": "生皮鞣过之后柔软耐用，能做皮具，也能卖。"
+		},
+		{
+			"id": "bone_meal",
+			"name": "骨粉",
+			"icon": 61,
+			"price": 26,
+			"type": "fertilizer",
+			"nutrient": {
+				"n": 2,
+				"p": 10,
+				"k": 2
+			},
+			"desc": "骨头磨成的细粉，补磷为主；选中后对着开垦过的地使用种子袋动作。"
+		},
+		{
+			"id": "food_beef_stew",
+			"name": "红烧牛肉",
+			"icon": 62,
+			"price": 300,
+			"type": "crafted",
+			"shelf_hours": 24,
+			"desc": "牛肉炖到酥烂，土豆吸满酱汁。"
+		},
+		{
+			"id": "food_chicken_soup",
+			"name": "鸡汤",
+			"icon": 63,
+			"price": 110,
+			"type": "crafted",
+			"shelf_hours": 18,
+			"desc": "鸡肉小火慢煨，汤色清亮。"
+		},
+		{
+			"id": "feed_bone",
+			"name": "骨粉强化饲料",
+			"icon": 64,
+			"price": 32,
+			"type": "special",
+			"feed_bonus": 8,
+			"desc": "骨粉拌进谷物压成的硬块，补钙长膘。牲畜优先吃它，喂一次额外提升精神 +8。皮骨作坊加工。"
+		},
+		{
+			"id": "leather_bag",
+			"name": "皮革背包",
+			"icon": 65,
+			"price": 260,
+			"type": "special",
+			"desc": "鞣皮缝的挎包。在背包里点「使用」后，背包多 6 格，最多扩到 48 格。"
+		},
+		{
+			"id": "leather_apron",
+			"name": "皮围裙",
+			"icon": 66,
+			"price": 180,
+			"type": "clothing",
+			"slot": "body",
+			"effects": {
+				"wear_free_every": 4
+			},
+			"desc": "厚皮围裙，挡泥挡草籽。每 4 次成功操作省掉一次工具磨损。衣柜里穿。",
+			"durability": 320
+		},
+		{
+			"id": "leather_gloves",
+			"name": "皮手套",
+			"icon": 67,
+			"price": 140,
+			"type": "clothing",
+			"slot": "hands",
+			"effects": {
+				"cooldown": 0.25
+			},
+			"desc": "掌心加厚的手套，抓工具更稳。动作冷却缩短 25%。衣柜里穿。",
+			"durability": 260
+		},
+		{
+			"id": "leather_boots",
+			"name": "皮靴",
+			"icon": 68,
+			"price": 200,
+			"type": "clothing",
+			"slot": "feet",
+			"effects": {
+				"speed": 0.12
+			},
+			"desc": "硬底皮靴，走田埂不打滑。移动速度 +12%。衣柜里穿。",
+			"durability": 300
+		},
+		{
+			"id": "yarn",
+			"name": "毛线",
+			"icon": 69,
+			"price": 96,
+			"type": "special",
+			"desc": "两团羊毛捻成的毛线，能织布衣和毛帽。"
+		},
+		{
+			"id": "cloth_shirt",
+			"name": "布衣",
+			"icon": 70,
+			"price": 240,
+			"type": "clothing",
+			"slot": "body",
+			"effects": {
+				"speed": 0.05
+			},
+			"durability": 260,
+			"desc": "毛线织的粗布衫，比皮围裙轻便。移动速度 +5%。衣柜里穿。"
+		},
+		{
+			"id": "wool_hat",
+			"name": "毛帽",
+			"icon": 71,
+			"price": 160,
+			"type": "clothing",
+			"slot": "head",
+			"effects": {
+				"cooldown": 0.1
+			},
+			"durability": 200,
+			"desc": "厚毛线织的帽子，低头干活不挡眼。动作冷却 -10%。衣柜里穿。"
+		},
+		{
+			"id": "wool_fine",
+			"name": "细羊毛",
+			"icon": 75,
+			"price": 120,
+			"type": "special",
+			"desc": "精神好、圈舍干净的羊才剪得出的细毛，绒毛长、杂质少，能纺成细毛线。"
+		},
+		{
+			"id": "yarn_fine",
+			"name": "细毛线",
+			"icon": 76,
+			"price": 240,
+			"type": "special",
+			"desc": "细羊毛捻成的细毛线，比普通毛线匀净，织出的衣服更耐穿。"
+		},
+		{
+			"id": "cloth_shirt_fine",
+			"name": "细布衣",
+			"icon": 77,
+			"price": 620,
+			"type": "clothing",
+			"slot": "body",
+			"effects": {
+				"speed": 0.06
+			},
+			"durability": 420,
+			"desc": "细毛线织的平纹布衫，比粗布衣轻一点也耐磨得多。移动速度 +6%。衣柜里穿。"
+		},
+		{
+			"id": "wool_hat_fine",
+			"name": "细毛帽",
+			"icon": 78,
+			"price": 420,
+			"type": "clothing",
+			"slot": "head",
+			"effects": {
+				"cooldown": 0.12
+			},
+			"durability": 320,
+			"desc": "细毛线织的软帽，戴着不闷。动作冷却 -12%。衣柜里穿。"
+		},
+		{
+			"id": "iron_ore",
+			"name": "铁矿石",
+			"icon": 79,
+			"price": 60,
+			"type": "material",
+			"desc": "山脚露头的铁矿石，暗红带锈。要熔成铁锭才好用。"
+		},
+		{
+			"id": "iron_ingot",
+			"name": "铁锭",
+			"icon": 80,
+			"price": 180,
+			"type": "material",
+			"desc": "熔炉里炼出的铁锭，锻工具、打器具都靠它。"
+		},
+		{
+			"id": "stone_block",
+			"name": "石砖",
+			"icon": 81,
+			"price": 90,
+			"type": "material",
+			"desc": "凿方正的石砖，砌台面和炉膛用。"
+		},
+		{
+			"id": "lime",
+			"name": "石灰",
+			"icon": 5,
+			"price": 18,
+			"type": "fertilizer",
+			"ph_delta": 0.6,
+			"nutrient": {
+				"n": 0,
+				"p": 1,
+				"k": 0
+			},
+			"desc": "碾碎的石灰石，压酸改土用。撒一次 pH 升 0.6，最多升到 8.5；挑酸性地块撒，别当肥料天天用。"
+		},
+		{
+			"id": "sulfur",
+			"name": "硫磺粉",
+			"icon": 5,
+			"price": 24,
+			"type": "fertilizer",
+			"ph_delta": -0.5,
+			"desc": "磨细的硫磺粉，碱地改土用。撒一次 pH 降 0.5，最多降到 4.5；见效慢，但比换土便宜。"
+		},
+		{
+			"id": "wood_ash",
+			"name": "草木灰",
+			"icon": 5,
+			"price": 14,
+			"type": "fertilizer",
+			"ph_delta": 0.35,
+			"om_delta": 1.0,
+			"nutrient": {
+				"n": 0,
+				"p": 2,
+				"k": 12
+			},
+			"desc": "灶膛里攒的草木灰，补钾为主，顺带把土往中性抬一点，也添一点有机质。"
+		},
+		{
+			"id": "fish_feed",
+			"name": "鱼饲料",
+			"icon": 5,
+			"price": 6,
+			"type": "feed",
+			"desc": "麸皮掺菜叶压成的颗粒料，每 10 条鱼投一份够吃 7 天。"
+		},
+		{
+			"id": "fish_fry_carp",
+			"name": "鲤鱼苗",
+			"icon": 5,
+			"price": 45,
+			"type": "fish_fry",
+			"desc": "巴掌长的小鲤鱼，只能投进鱼塘，不能像普通货物那样堆着。"
+		},
+		{
+			"id": "fish_fry_crucian",
+			"name": "鲫鱼苗",
+			"icon": 5,
+			"price": 32,
+			"type": "fish_fry",
+			"desc": "细小的鲫鱼苗，长得快但卖价低，适合先练手。"
+		},
+		{
+			"id": "fish_carp",
+			"name": "鲤鱼",
+			"icon": 5,
+			"price": 180,
+			"type": "fish",
+			"desc": "整条出塘的鲤鱼，按规格与养殖品质定价；也能送进屠宰间切片。"
+		},
+		{
+			"id": "fish_crucian",
+			"name": "鲫鱼",
+			"icon": 5,
+			"price": 130,
+			"type": "fish",
+			"desc": "整条鲫鱼，个头小但耐养，鱼汤喜欢用它。"
+		},
+		{
+			"id": "fish_fillet",
+			"name": "鱼片",
+			"icon": 5,
+			"price": 120,
+			"type": "food_material",
+			"desc": "去骨片好的鱼肉，做鱼料理的主料，比整鱼更容易坏。"
+		},
+		{
+			"id": "food_grilled_fish",
+			"name": "香草烤鱼",
+			"icon": 5,
+			"price": 260,
+			"type": "food",
+			"desc": "抹了野香草的烤鱼，饱腹又暖身。"
+		},
+		{
+			"id": "food_fish_soup",
+			"name": "乡村鱼汤",
+			"icon": 5,
+			"price": 300,
+			"type": "food",
+			"desc": "奶白的一锅鱼汤，冬天最合适。"
+		},
+		{
+			"id": "firewood",
+			"name": "柴火",
+			"icon": 5,
+			"price": 4,
+			"type": "fuel",
+			"desc": "劈好的干柴，炉灶和烤炉都靠它烧。烧完就得添。"
+		},
+		{
+			"id": "sugar",
+			"name": "砂糖",
+			"icon": 5,
+			"price": 12,
+			"shelf_hours": 720,
+			"type": "ingredient",
+			"desc": "细白砂糖，烘焙和煮果酱的底子。"
+		},
+		{
+			"id": "butter",
+			"name": "黄油",
+			"icon": 5,
+			"price": 44,
+			"shelf_hours": 168,
+			"type": "food",
+			"desc": "乳品作坊打出的黄油，煎烤和甜点都用得上。"
+		},
+		{
+			"id": "cream",
+			"name": "奶油",
+			"icon": 5,
+			"price": 32,
+			"shelf_hours": 48,
+			"type": "food",
+			"desc": "撇出来的稠奶油，放不久，趁新鲜用。"
+		},
+		{
+			"id": "cocoa_powder",
+			"name": "可可粉",
+			"icon": 5,
+			"price": 20,
+			"shelf_hours": 720,
+			"type": "ingredient",
+			"desc": "磨细的可可粉，热可可和可可蛋糕的主料。"
+		},
+		{
+			"id": "olive_oil",
+			"name": "橄榄油",
+			"icon": 5,
+			"price": 28,
+			"shelf_hours": 720,
+			"type": "ingredient",
+			"desc": "压榨的橄榄油，拌冷菜和煎烤都行。"
+		},
+		{
+			"id": "vinegar",
+			"name": "醋",
+			"icon": 5,
+			"price": 16,
+			"shelf_hours": 720,
+			"type": "ingredient",
+			"desc": "粮食酿的醋，腌渍与调味用。"
+		},
+		{
+			"id": "honey",
+			"name": "蜂蜜",
+			"icon": 5,
+			"price": 26,
+			"shelf_hours": 720,
+			"type": "ingredient",
+			"desc": "自家蜂箱取的蜜，甜点和热饮都爱用。"
+		},
+		{
+			"id": "black_pepper",
+			"name": "黑胡椒",
+			"icon": 5,
+			"price": 18,
+			"shelf_hours": 720,
+			"type": "ingredient",
+			"desc": "现磨的黑胡椒，热菜的收尾调味。"
+		},
+		{
+			"id": "fruit_apple",
+			"name": "苹果",
+			"icon": 5,
+			"type": "produce",
+			"price": 40,
+			"shelf_hours": 96,
+			"desc": "果园里摘的苹果。卖得掉，也能下锅做糖渍和果酱。"
+		},
+		{
+			"id": "sapling_apple",
+			"name": "苹果苗",
+			"icon": 7,
+			"type": "special",
+			"price": 260,
+			"desc": "一株苹果的苗，种在果园地块上，浇水后按天慢慢长。"
+		},
+		{
+			"id": "fruit_pear",
+			"name": "梨",
+			"icon": 5,
+			"type": "produce",
+			"price": 36,
+			"shelf_hours": 96,
+			"desc": "果园里摘的梨。卖得掉，也能下锅做糖渍和果酱。"
+		},
+		{
+			"id": "sapling_pear",
+			"name": "梨苗",
+			"icon": 7,
+			"type": "special",
+			"price": 240,
+			"desc": "一株梨的苗，种在果园地块上，浇水后按天慢慢长。"
+		},
+		{
+			"id": "fruit_cherry",
+			"name": "樱桃",
+			"icon": 5,
+			"type": "produce",
+			"price": 30,
+			"shelf_hours": 96,
+			"desc": "果园里摘的樱桃。卖得掉，也能下锅做糖渍和果酱。"
+		},
+		{
+			"id": "sapling_cherry",
+			"name": "樱桃苗",
+			"icon": 7,
+			"type": "special",
+			"price": 300,
+			"desc": "一株樱桃的苗，种在果园地块上，浇水后按天慢慢长。"
+		},
+		{
+			"id": "fruit_plum",
+			"name": "李子",
+			"icon": 5,
+			"type": "produce",
+			"price": 32,
+			"shelf_hours": 96,
+			"desc": "果园里摘的李子。卖得掉，也能下锅做糖渍和果酱。"
+		},
+		{
+			"id": "sapling_plum",
+			"name": "李子苗",
+			"icon": 7,
+			"type": "special",
+			"price": 260,
+			"desc": "一株李子的苗，种在果园地块上，浇水后按天慢慢长。"
+		},
+		{
+			"id": "fruit_raspberry",
+			"name": "树莓",
+			"icon": 5,
+			"type": "produce",
+			"price": 22,
+			"shelf_hours": 96,
+			"desc": "果园里摘的树莓。卖得掉，也能下锅做糖渍和果酱。"
+		},
+		{
+			"id": "sapling_raspberry",
+			"name": "树莓苗",
+			"icon": 7,
+			"type": "special",
+			"price": 90,
+			"desc": "一株树莓的苗，种在果园地块上，浇水后按天慢慢长。"
+		},
+		{
+			"id": "fruit_blackcurrant",
+			"name": "黑加仑",
+			"icon": 5,
+			"type": "produce",
+			"price": 26,
+			"shelf_hours": 96,
+			"desc": "果园里摘的黑加仑。卖得掉，也能下锅做糖渍和果酱。"
+		},
+		{
+			"id": "sapling_blackcurrant",
+			"name": "黑加仑苗",
+			"icon": 7,
+			"type": "special",
+			"price": 110,
+			"desc": "一株黑加仑的苗，种在果园地块上，浇水后按天慢慢长。"
+		},
+		{
+			"id": "fruit_blueberry",
+			"name": "蓝莓",
+			"icon": 5,
+			"type": "produce",
+			"price": 24,
+			"shelf_hours": 96,
+			"desc": "果园里摘的蓝莓。卖得掉，也能下锅做糖渍和果酱。"
+		},
+		{
+			"id": "sapling_blueberry",
+			"name": "蓝莓苗",
+			"icon": 7,
+			"type": "special",
+			"price": 130,
+			"desc": "一株蓝莓的苗，种在果园地块上，浇水后按天慢慢长。"
+		},
+		{
+			"id": "food_ground_meat",
+			"name": "肉馅",
+			"icon": 29,
+			"price": 30,
+			"type": "food",
+			"desc": "剁出来的肉馅，香肠、肉派、酿甜椒都要用它。",
+			"shelf_hours": 24
+		},
+		{
+			"id": "food_bone_broth",
+			"name": "骨汤底",
+			"icon": 40,
+			"price": 26,
+			"type": "food",
+			"desc": "骨头吊出来的白汤，熬汤炖菜的底子。",
+			"shelf_hours": 48
+		},
+		{
+			"id": "food_rendered_animal_fat",
+			"name": "熬猪油",
+			"icon": 30,
+			"price": 24,
+			"type": "food",
+			"desc": "小火熬的猪油，雪白一罐，油渣撒盐能吃。",
+			"shelf_hours": 96
+		}
+	],
+	"furniture": [
+		{
+			"id": "furniture_stool",
+			"name": "木凳",
+			"icon": 5,
+			"price": 60,
+			"sprite": "chair_wood",
+			"desc": "一把结实的木凳，可以摆进屋里。"
+		},
+		{
+			"id": "furniture_lamp",
+			"name": "落地灯",
+			"icon": 4,
+			"price": 140,
+			"sprite": "nightstand_lamp",
+			"desc": "带灯罩的落地灯，夜里点亮屋子。"
+		}
+	]
 }

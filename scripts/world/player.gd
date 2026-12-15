@@ -327,6 +327,10 @@ func _notice_out_of_reach() -> void:
 func _use_tool() -> void:
 	if not GameManager.can_player_act() or use_cooldown > 0.0:
 		return
+	# 精力见底就挥不动了：给一句明确提示，别让玩家按半天没反应还以为卡了
+	if VitalityManager.is_exhausted():
+		GameManager.notify("一点力气都没有了——回去睡一觉，或者吃点东西")
+		return
 	use_cooldown = 0.22 * _cooldown_multiplier()
 	var cell := _target_cell()
 	var tool_id := ToolStateService.tool_id_for_index(selected_tool)
@@ -355,6 +359,8 @@ func _tool_ready(tool_id: String) -> bool:
 
 
 func _after_success(tool_id: String) -> void:
+	# 每次真正干成一件事扣 1 点精力（挥空不扣，避免乱按掉体力）
+	VitalityManager.spend(1.0)
 	var spent := ToolStateService.apply_success(tool_id)
 	if int(spent.get("durability", 0)) > 0 and ToolStateService.is_broken(tool_id):
 		GameManager.notify("%s用坏了，去工坊修一下" % ToolStateService.display_name(tool_id))
@@ -672,12 +678,19 @@ func _interact() -> void:
 		"open_orchard":
 			GameManager.hud.call("open_panel", "orchard")
 			GameManager.notify("果园里能栽苗、能采收，都在这张单子上")
+		"open_land":
+			GameManager.hud.call("open_panel", "land")
+			GameManager.notify("这块地的产权、用途都在单子上；旁边还有产业设施入口")
+		"open_industry":
+			IndustryManager.focus_key = IndustryManager.key_of_instance(String(target.get("instance_id", "")))
+			GameManager.hud.call("open_panel", "industry")
 		"shop":
 			GameManager.hud.call("open_panel", "shop")
 		"warehouse":
 			GameManager.hud.call("open_panel", "warehouse")
 		"sleep":
 			TimeManager.sleep_until_morning()
+			VitalityManager.sleep_reset()
 			GameManager.notify("一觉睡到第二天早上 6:00")
 
 

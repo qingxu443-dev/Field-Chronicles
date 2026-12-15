@@ -715,7 +715,15 @@ func _on_season_started(season: int) -> void:
 			names.append(String(d.get("name", crop_id)))
 	var season_name: String = TimeManager.SEASON_NAMES[clampi(season, 0, 3)]
 	var plantable := "、".join(PackedStringArray(names)) if not names.is_empty() else "这一季没有作物能种"
-	GameManager.notify("%s季到了 · 可种：%s" % [season_name, plantable])
+	# 换季先结算地里的旧茬：一年生枯萎、多年生香草休眠留株。
+	# 不结算的话，夏季作物能一路长到冬天，季末行为就成了空配置。
+	var st: Dictionary = CropManager.on_season_started(season)
+	var note := ""
+	if int(st.get("withered", 0)) > 0:
+		note += " · %d 格过季作物枯了" % int(st.get("withered", 0))
+	if int(st.get("dormant", 0)) > 0:
+		note += " · %d 株香草休眠留株" % int(st.get("dormant", 0))
+	GameManager.notify("%s季到了 · 可种：%s%s" % [season_name, plantable, note])
 
 
 func _notification(what: int) -> void:

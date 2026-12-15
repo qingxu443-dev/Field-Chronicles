@@ -71,8 +71,8 @@ func _test_crop_data() -> void:
 		if fam == "" or nut.is_empty() or not nut.has("n") or not nut.has("p") or not nut.has("k"):
 			ok = false
 		families[fam] = true
-	_check("12 个作物（含大豆）都有科属与 N/P/K 吸收量", ok and CropManager.order.size() == 12, "ids=%d" % CropManager.order.size())
-	_check("现有作物覆盖 7 个科属", families.size() == 7, str(families.keys()))
+	_check("29 个作物都有科属与 N/P/K 吸收量", ok and CropManager.order.size() == 29, "ids=%d" % CropManager.order.size())
+	_check("现有作物覆盖 11 个科属", families.size() == 11, str(families.keys()))
 	_check("硬粒小麦与小麦同科（可互相轮作参照）",
 		String(CropManager.get_def("wheat_durum").get("family", "")) == "cereal")
 

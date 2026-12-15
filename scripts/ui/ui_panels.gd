@@ -283,6 +283,7 @@ func _build() -> void:
 		"pet": _build_pet()
 		"kitchen": _build_kitchen()
 		"orchard": _build_orchard()
+		"industry": _build_industry()
 		"pause": _build_pause()
 		"settings": _build_settings()
 		"save": _build_save()
@@ -297,6 +298,7 @@ func _build() -> void:
 		"soil": _build_soil()
 		"pond": _build_pond()
 		"profile": _build_profile()
+		"furniture": _build_furniture()
 		"quests": _build_quests()
 	_restore_scroll()
 
@@ -1096,6 +1098,15 @@ func _bag_detail(item_id: String) -> Control:
 		use_btn.tooltip_text = "最多扩到 %d 格（现在 %d 格）" % [InventoryManager.BAG_SLOTS_MAX, slots_now]
 		use_btn.pressed.connect(_on_use_leather_bag)
 		acts.add_child(use_btn)
+	# 料理：当场吃一份补精力，或叫上全家吃三人份把当天上限顶高
+	if String(def.get("type", "")) == "food":
+		var eat_btn := _btn("吃一份 · 精力 +%d" % int(round(clampf(float(def.get("price", 10)) * 0.30, 8.0, 45.0))))
+		eat_btn.pressed.connect(_on_eat_food.bind(item_id))
+		acts.add_child(eat_btn)
+		var meal_btn := _btn("全家共餐 · 3 份")
+		meal_btn.tooltip_text = "一家三口一起吃，当天精力上限 +10（最多 +20）"
+		meal_btn.pressed.connect(_on_family_meal.bind(item_id))
+		acts.add_child(meal_btn)
 	if String(def.get("type", "")) == "furniture" and GameManager.is_inside() and GameManager.interior != null:
 		var put_btn := _btn("摆到房间")
 		put_btn.pressed.connect(_on_place_furniture.bind(item_id))
@@ -1400,7 +1411,16 @@ func _shop_row(tex: Texture2D, name_text: String, meta: String, buttons: Array, 
 func _build_land() -> void:
 	title.text = "土地总览 · 已拥有 %d/%d 块" % [LandService.owned_parcels().size(), LandService.ordered_parcels().size()]
 	var v := _make_scroll()
-	v.add_child(_hint("四块新地都和自家农田一样大：22×14 格。买地后走进去，就能在设施面板里建羊舍。余额：%s。" % EconomyManager.format_money()))
+	v.add_child(_hint("每块新地都是 22×14 格，和自家农田一样大。余额：%s。" % EconomyManager.format_money()))
+	var nav := HBoxContainer.new()
+	nav.add_theme_constant_override("separation", 6)
+	var nb := _btn("产业设施（%d 座）" % IndustryManager.all_sites().size())
+	nb.pressed.connect(func() -> void: open("industry"))
+	nav.add_child(nb)
+	var eb := _btn("施工订单")
+	eb.pressed.connect(func() -> void: open("expand"))
+	nav.add_child(eb)
+	v.add_child(nav)
 	for raw in LandService.ordered_parcels():
 		var p: Dictionary = raw
 		var owned := bool(p.get("owned", false))
@@ -1414,11 +1434,13 @@ func _build_land() -> void:
 		var spacer := Control.new()
 		spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		head.add_child(spacer)
-		head.add_child(_label("已拥有" if owned else "待售", 15))
+		head.add_child(_label(_land_status_text(p), 15))
 		cv.add_child(head)
 		var r: Rect2i = p.get("rect", Rect2i())
-		cv.add_child(_hint("位置 %d,%d · 面积 %d×%d · 用途 %s" % [
-			r.position.x, r.position.y, r.size.x, r.size.y, LandService.use_name(String(p.get("use", "other")))]))
+		cv.add_child(_hint("位置 %d,%d · 面积 %d×%d · 用途 %s%s" % [
+			r.position.x, r.position.y, r.size.x, r.size.y,
+			LandService.use_name(String(p.get("use", "other"))),
+			"（剧情固定用途）" if bool(p.get("use_locked", false)) else ""]))
 		cv.add_child(_hint(String(p.get("desc", ""))))
 		if owned:
 			if String(p.get("use", "")) == "orchard":
@@ -1453,6 +1475,21 @@ func _build_land() -> void:
 	v.add_child(_hint("提示：买地后地块边界会变绿；未买的地块是琥珀色，价格直接标在地面上。"))
 
 
+## 地产卡右上角那行字：产权 → 开发 → 用途，三段各说各的，
+## 不再用一个"已拥有"概括所有事情。
+func _land_status_text(p: Dictionary) -> String:
+	var owned := bool(p.get("owned", false))
+	if not owned:
+		var region := String(p.get("region", "farm"))
+		var open := region == "farm" or RegionManager.is_discovered(region)
+		return "待售" if open else "待探索"
+	if String(p.get("development_status", "")) != LandService.DEV_READY:
+		return "已购 · 待开发"
+	if String(p.get("use_status", "")) != LandService.USE_ACTIVE:
+		return "已购 · 用途未启动"
+	return "已购 · 经营中"
+
+
 func _on_buy_parcel(pid: String) -> void:
 	var r := LandService.buy_parcel(pid)
 	if bool(r.get("ok", false)):
@@ -1477,8 +1514,25 @@ func _land_reason(code: String) -> String:
 
 
 func _build_expand() -> void:
-	title.text = "扩建与工坊 · 施工订单 · 资金 %s" % EconomyManager.format_money()
+	title.text = "农场规划桌 · 资金 %s" % EconomyManager.format_money()
 	var v := _make_scroll()
+
+	# ---- 四个分区入口：土地 / 产业 / 住宅 / 施工
+	# 以前这张桌子只写"农舍现状 + 施工订单"，三个家具门牌全指向这里，
+	# 玩家进来找不到买地和盖产业设施的地方。现在一进来先摆分区。
+	v.add_child(_section("先办哪件事"))
+	var nav := HBoxContainer.new()
+	nav.add_theme_constant_override("separation", 6)
+	var land_n := LandService.owned_parcels().size()
+	var b_land := _btn("土地总览（%d 块）" % land_n)
+	b_land.pressed.connect(func() -> void: open("land"))
+	nav.add_child(b_land)
+	var b_ind := _btn("产业设施（%d 座）" % IndustryManager.all_sites().size())
+	b_ind.pressed.connect(func() -> void: open("industry"))
+	nav.add_child(b_ind)
+	v.add_child(nav)
+	v.add_child(_hint("买地、改用途在「土地总览」；木材场、采石场在「产业设施」；房子和工坊的扩建还在这张桌子下面的施工订单里。"))
+	v.add_child(HSeparator.new())
 
 	v.add_child(_section("农舍现状"))
 	var st := InteriorEnvironment.expansion_status()
@@ -3164,6 +3218,132 @@ func _build_kitchen() -> void:
 	v.add_child(_hint("能做什么由设施决定：料理台不动火，炉灶煎炒，烤炉烤制，汤锅慢熬。明火设备每开一锅都要烧柴，柴放在背包、仓库或屋里柜子里都算数。一次最多 5 份，份数与耗时同比例增加。做好的菜先进这台设备的取货口，点「全部收取」才进背包；把在烧的那锅倒掉不退材料也不退柴。成品会随游戏时间变陈，坏了只能丢。"))
 
 
+# ---------------------------------------------------------------- 产业设施
+func _build_industry() -> void:
+	title.text = "产业设施"
+	var v := _make_scroll()
+	v.add_child(_hint("木材场和采石场不用施工队：选好地、付钱，当天就开工。每天结算时产一批货，攒在场地里等你来领。囤满就停，不补昨天欠的。"))
+
+	var list: Array = IndustryManager.all_sites()
+	if list.is_empty():
+		v.add_child(_hint("场上还没有产业设施。下面挑一种，点「选址新建」，到地图上放下 4×4 的占地。"))
+	else:
+		v.add_child(_section("场上已有的设施（%d 座）" % list.size()))
+		for raw in list:
+			v.add_child(_industry_site_row(raw))
+
+	v.add_child(_section("可以兴建的设施"))
+	for def_id in IndustryManager.order:
+		v.add_child(_industry_def_row(String(def_id)))
+	v.add_child(_hint("产业设施占地 4×4，必须整块落在你买下的地里，不能压房子、不能跨地界。同一种每多建一座，价格涨五成（向上取整到 50）。"))
+
+
+func _fmt_yield(y: float) -> String:
+	if absf(y - round(y)) < 0.01:
+		return "%d 个" % int(round(y))
+	return "%.1f 个（两天一个）" % y
+
+
+func _industry_reason(reason: String) -> String:
+	match reason:
+		"no_money": return "钱不够"
+		"max_level": return "已经满级"
+		"unknown_site": return "没有这种设施"
+		"site_disabled": return "这个设施还没开放"
+		"overlap_site": return "这里已经有产业设施"
+		"blocked": return "这里被建筑占着"
+		"not_owned": return "这块地还没买下"
+		"cross_boundary": return "设施不能压在地界上"
+		"outside_parcel": return "只能建在已买下的地块里"
+		"not_operable": return "这块地还没开发完"
+		"objects_present": return "地里还有树石，先清掉再开工"
+		"container_full": return "背包放不下，货还留在地上"
+		"empty": return "现在没货可领"
+		_: return reason
+
+
+func _industry_site_row(raw: Dictionary) -> Control:
+	var s: Dictionary = raw
+	var key := String(s.get("key", ""))
+	var d := IndustryManager.def_of(String(s.get("def_id", "")))
+	var lvl := int(s.get("level", 1))
+	var stored := int(floor(IndustryManager.stored_of(key)))
+	var cap := IndustryManager.storage_cap_of(s)
+	var item := String(d.get("output_item", ""))
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 4)
+	var full := IndustryManager.is_full(key)
+	var head := _label("%s · Lv%d%s" % [String(d.get("name", "")), lvl, "　已囤满" if full else ""])
+	head.add_theme_font_size_override("font_size", 18)
+	box.add_child(head)
+	box.add_child(_hint("现场存着 %s ×%d / %d　日产 %s" % [
+		InventoryManager.item_name(item), stored, cap, _fmt_yield(IndustryManager.daily_yield_of(s))]))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	var b1 := _btn("领走 %d" % stored if stored > 0 else "暂时没货")
+	b1.disabled = stored <= 0
+	b1.pressed.connect(func() -> void:
+		var r := IndustryManager.claim(key)
+		if bool(r.get("ok", false)):
+			GameManager.notify("领到 %s ×%d" % [InventoryManager.item_name(String(r.get("item", ""))),
+				int(r.get("amount", 0))])
+		else:
+			GameManager.notify(_industry_reason(String(r.get("reason", ""))))
+		_rebuild())
+	row.add_child(b1)
+	if lvl < IndustryManager.max_level:
+		var fee := IndustryManager.upgrade_price(key)
+		var b2 := _btn("升级 Lv%d · %d ALF" % [lvl + 1, fee])
+		b2.pressed.connect(func() -> void:
+			var r := IndustryManager.upgrade_site(key)
+			if bool(r.get("ok", false)):
+				GameManager.notify("升级到 Lv%d，日产跟着涨" % int((r.get("site", {}) as Dictionary).get("level", lvl + 1)))
+			else:
+				GameManager.notify(_industry_reason(String(r.get("reason", ""))))
+			_rebuild())
+		row.add_child(b2)
+	else:
+		row.add_child(_label("已满级"))
+	box.add_child(row)
+	box.add_child(HSeparator.new())
+	return box
+
+
+func _industry_def_row(def_id: String) -> Control:
+	var d := IndustryManager.def_of(def_id)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 4)
+	var n := IndustryManager.count_of_def(def_id)
+	var head := _label("%s　已有 %d 座" % [String(d.get("name", "")), n])
+	head.add_theme_font_size_override("font_size", 18)
+	box.add_child(head)
+	if IndustryManager.is_enabled(def_id):
+		var ys: Array = d.get("daily_yield", [])
+		var caps: Array = d.get("storage_cap", [])
+		box.add_child(_hint("首座 %d ALF，第二座起每座涨五成。日产 %s（Lv1/2/3），库存上限 %s。" % [
+			int(d.get("base_price", 0)),
+			"/".join(PackedStringArray(ys.map(func(v): return str(v)))),
+			"/".join(PackedStringArray(caps.map(func(v): return str(v))))]))
+		box.add_child(_hint(String(d.get("desc", ""))))
+		var price := IndustryManager.price_for(def_id)
+		var b := _btn("选址新建 · %d ALF" % price)
+		b.pressed.connect(func() -> void:
+			close()
+			var c := get_tree().get_first_node_in_group("facility_placement")
+			if c == null:
+				GameManager.notify("找不到放置控制器")
+				return
+			var r: Dictionary = c.call("begin_industry", def_id)
+			if not bool(r.get("ok", false)):
+				GameManager.notify(String(r.get("message", "开不了选址模式")))
+				GameManager.hud.call("open_panel", "industry"))
+		box.add_child(b)
+	else:
+		box.add_child(_hint("暂未开放：%s" % String(d.get("disabled_reason", "还没做"))) )
+	box.add_child(HSeparator.new())
+	return box
+
+
 # ---------------------------------------------------------------- 果园
 func _build_orchard() -> void:
 	title.text = "果园"
@@ -3328,6 +3508,12 @@ func _recipe_row(d: Dictionary) -> HBoxContainer:
 	head.add_theme_constant_override("separation", 8)
 	info.add_child(head)
 	head.add_child(_label(String(d.get("name", rid)), 18))
+	# 熟练度：做到 Lv.4 一锅多一份，Lv.5 还快两成。挂在菜名后面，玩家一眼知道练了没练。
+	var lv := KitchenManager.mastery_level(rid)
+	if lv > 0:
+		var lvl := _label("Lv.%d" % lv, 13)
+		lvl.add_theme_color_override("font_color", Color("#5c7a3a") if lv >= 4 else Color("#7a6a4a"))
+		head.add_child(lvl)
 	if not KitchenManager.is_unlocked(rid):
 		var lock := _label("未解锁", 13)
 		lock.add_theme_color_override("font_color", Color("#a4504a"))
@@ -3977,6 +4163,45 @@ func _orientation_name(o: int) -> String:
 		2: return "南"
 		_: return "西"
 
+## 装修（KX-1b 的落地形态）：不做自由拖拽，改成"清单 + 收起"。
+## 屋内家具本来就能在背包里点「摆到房间」，这里补上另一半——
+## 摆错了能收回来，改动立刻生效，不用回存档找后悔药。
+func _build_furniture() -> void:
+	if not GameManager.is_inside() or GameManager.interior == null:
+		title.text = "屋内家具"
+		body.add_child(_hint("得先进屋。走到农舍或仓库门口按 E。"))
+		return
+	var room := String(GameManager.interior.get("building_id"))
+	title.text = "屋内家具 · %s" % room
+	var list: Array = RoomStateManager.furniture_in(room)
+	body.add_child(_hint("摆放：背包里点家具 →「摆到房间」，系统会放到脚边最近的空格。这里可以收起重新摆。共 %d 件。" % list.size()))
+	var sc := _make_scroll()
+	if list.is_empty():
+		sc.add_child(_hint("这间屋子还没摆家具。"))
+	for raw in list:
+		var f: Dictionary = raw
+		var item_id := String(f.get("item", ""))
+		var cell_arr: Array = f.get("cell", [0, 0])
+		var cell := Vector2i(int(cell_arr[0]), int(cell_arr[1]))
+		var row := HBoxContainer.new()
+		var icon := TextureRect.new()
+		icon.texture = host.call("icon_for_item", item_id)
+		icon.custom_minimum_size = Vector2(34, 34)
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		row.add_child(icon)
+		var nl := _label("%s · (%d,%d)" % [InventoryManager.item_name(item_id), cell.x, cell.y])
+		nl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(nl)
+		var back := _btn("收起")
+		back.pressed.connect(func() -> void:
+			var r := RoomStateManager.remove_furniture(room, cell)
+			GameManager.notify(String(r.get("message", "")))
+			_rebuild())
+		row.add_child(back)
+		sc.add_child(row)
+
+
 func _build_pause() -> void:
 	title.text = "暂停菜单"
 	var v := VBoxContainer.new()
@@ -3984,6 +4209,7 @@ func _build_pause() -> void:
 	body.add_child(v)
 
 	v.add_child(_btn_wide("继续游戏", close))
+	v.add_child(_btn_wide("屋内家具布局", func(): open("furniture")))
 	v.add_child(_btn_wide("存档管理", func(): open("save")))
 	v.add_child(_btn_wide("设置", func(): open("settings")))
 	v.add_child(_btn_wide("触屏操作：%s" % ("开" if GameManager.touch_mode else "关"), func():
@@ -5091,6 +5317,20 @@ func _on_sell_item(item_id: String, count: int) -> void:
 func _on_select_shop(sid: String) -> void:
 	if not MarketManager.select_shop(sid):
 		return
+	_rebuild()
+
+
+func _on_eat_food(item_id: String) -> void:
+	var r := VitalityManager.eat(item_id)
+	GameManager.notify(String(r.get("message", "")))
+	host.call("update_hud")
+	_rebuild()
+
+
+func _on_family_meal(item_id: String) -> void:
+	var r := VitalityManager.family_meal(item_id, 3)
+	GameManager.notify(String(r.get("message", "")))
+	host.call("update_hud")
 	_rebuild()
 
 

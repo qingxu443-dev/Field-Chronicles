@@ -12,7 +12,10 @@ const MAX_BATCH := 5
 const BASE_SLOTS := 1
 ## 兜底表：数据文件缺失时也能跑，不至于整个厨房打不开。
 ## 真正的名称/燃料/取货口一律以 data/kitchen_facilities.json 为准。
-const FACILITY_NAMES := {"counter": "料理台", "stove": "炉灶", "oven": "烤炉", "kettle": "汤锅"}
+const FACILITY_NAMES := {
+	"counter": "料理台", "stove": "炉灶", "oven": "烤炉", "kettle": "汤锅",
+	"juicer": "榨汁机", "teapot": "茶壶", "herb_drying_rack": "香草干燥架",
+}
 ## 每台设备自己的取货口容器：成品先落在这里，玩家走到设备旁主动领取。
 ## 不用影子 Dictionary 存成品，直接复用统一容器服务，批次/保鲜/存档才能对得上。
 const OUT_CONTAINER := {
@@ -20,6 +23,9 @@ const OUT_CONTAINER := {
 	"stove": "kitchen_stove_out",
 	"oven": "kitchen_oven_out",
 	"kettle": "kitchen_kettle_out",
+	"juicer": "kitchen_juicer_out",
+	"teapot": "kitchen_teapot_out",
+	"herb_drying_rack": "kitchen_herb_out",
 }
 ## 柴火可能放在哪：做饭时按这个顺序找，背包优先，其次仓库和屋里柜子
 const FUEL_HOMES := ["bag", "warehouse", "house_storage"]
@@ -282,8 +288,45 @@ func needs(recipe_id: String, batches: int) -> Dictionary:
 	return out
 
 
+## 熟练度：同一道菜做够次数就上手，快一点、多出一份。
+## 阈值按"做过几锅"算，不看份数——一次做 5 份不该等于做过 5 次。
+const MASTERY_STEPS := [3, 8, 16, 30]
+
+
+func mastery_count(recipe_id: String) -> int:
+	return int((codex.get(recipe_id, {}) as Dictionary).get("success", 0))
+
+
+## 0 = 没做过；1..5 = 做过的档位（1 是"做过一次"）
+func mastery_level(recipe_id: String) -> int:
+	var n := mastery_count(recipe_id)
+	var lv := 0 if n <= 0 else 1
+	for step in MASTERY_STEPS:
+		if n >= int(step):
+			lv += 1
+	return clampi(lv, 0, 5)
+
+
+func mastery_text(recipe_id: String) -> String:
+	var lv := mastery_level(recipe_id)
+	if lv <= 0:
+		return "没做过"
+	if lv >= 5:
+		return "Lv.5 拿手菜"
+	var nxt := int(MASTERY_STEPS[lv - 1])
+	return "Lv.%d 熟练（再做 %d 锅到 Lv.%d）" % [lv, maxi(nxt - mastery_count(recipe_id), 0), lv + 1]
+
+
+## 熟练加成：Lv.4 起每锅多出一份；Lv.5 时间再打八折
+func mastery_bonus_servings(recipe_id: String, batches: int) -> int:
+	return batches if mastery_level(recipe_id) >= 4 else 0
+
+
 func minutes_for(recipe_id: String, batches: int) -> int:
-	return int(get_recipe(recipe_id).get("minutes", 0)) * batches
+	var base := int(get_recipe(recipe_id).get("minutes", 0)) * batches
+	if mastery_level(recipe_id) >= 5:
+		base = int(ceil(float(base) * 0.8))
+	return maxi(base, 1)
 
 
 func is_busy() -> bool:
@@ -512,9 +555,11 @@ func _finish_task(t: Dictionary) -> void:
 	# 成品先落到该设备自己的取货口，玩家走到设备旁再领取；取货口也满时才进台面暂存，绝不丢
 	var target := task_facility(t)
 	var cid := out_container(target)
-	var added := InventoryManager.add_batch_to(cid, item, batches, abs_minutes(), "cook")
-	if added < batches:
-		pending[item] = int(pending.get(item, 0)) + (batches - added)
+	# 熟练到 Lv.4 以后一锅多出一份：这是"越做越顺手"的实物回报
+	var out_count := batches + mastery_bonus_servings(recipe_id, batches)
+	var added := InventoryManager.add_batch_to(cid, item, out_count, abs_minutes(), "cook")
+	if added < out_count:
+		pending[item] = int(pending.get(item, 0)) + (out_count - added)
 		GameManager.notify("%s做好了，但%s取货口放不下，先搁在台面上" % [
 			String(d.get("name", item)), facility_name(target)])
 	if not made_at.has(item):
@@ -525,9 +570,11 @@ func _finish_task(t: Dictionary) -> void:
 	codex[recipe_id] = c
 	ProfileProgress.cook_done(recipe_id, batches)
 	task_changed.emit()
-	if added >= batches:
-		GameManager.notify("%s出锅了 x%d，放在%s取货口" % [
-			String(d.get("name", item)), batches, facility_name(target)])
+	if added >= out_count:
+		var lv := mastery_level(recipe_id)
+		var tail := "（Lv.%d 顺手多出一份）" % lv if out_count > batches else ""
+		GameManager.notify("%s出锅了 x%d，放在%s取货口%s" % [
+			String(d.get("name", item)), out_count, facility_name(target), tail])
 
 
 ## 玩家走到设备旁，把该设备取货口的成品批量领进背包。背包满就只领能装下的部分。

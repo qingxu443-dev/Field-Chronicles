@@ -142,6 +142,18 @@ func grow_pass(minutes: float, temp: float) -> Array:
 		var def := get_def(c.crop_id)
 		if def.is_empty():
 			continue
+		# 多年生香草（迷迭香/百里香/薄荷/欧芹）走休眠：不在适宜季时停长但留株。
+		# 其他作物保持旧行为，避免改动已发布手感。
+		if String(def.get("season_end_behavior", "retain")) == "retain_dormant" \
+				and not SoilManager.in_greenhouse(c.cell):
+			var seasons: Array = def.get("season", [])
+			var fits := false
+			for v in seasons:
+				if int(v) == TimeManager.season:
+					fits = true
+					break
+			if not fits:
+				continue
 		var before := stage_index(c.growth, def)
 		var cell_temp := temp
 		if SoilManager.in_greenhouse(c.cell):
@@ -175,7 +187,18 @@ func harvest(cell_obj, silent: bool = false) -> Dictionary:
 	scale *= float(cell_obj.variety_yield_factor) if cell_obj != null else 1.0
 	var amount := maxi(1, int(round(randf_range(float(lo), float(hi)) * scale)))
 	var item := get_produce_item(crop_id)
-	SoilManager.clear_crop(cell_obj.cell)
+	# 多轮采收：甜椒、黄瓜、西葫芦、四季豆、罗勒、多年生香草收完留株，
+	# 回退到 regrow_start 再长一轮；轮数到顶或本该单次收获才清掉。
+	# 以前这里无条件 clear_crop，等于把"多次采收"写成了"只有一次"。
+	var pattern := String(def.get("harvest_pattern", "single"))
+	var rounds_max := maxi(int(def.get("max_harvests_per_season", 1)), 1)
+	var round_now := int(cell_obj.harvest_round)
+	if pattern == "regrow" and round_now + 1 < rounds_max:
+		cell_obj.harvest_round = round_now + 1
+		cell_obj.growth = clampf(float(def.get("regrow_start", 0.6)), 0.2, 0.95)
+		SoilManager.cell_changed.emit(cell_obj.cell)
+	else:
+		SoilManager.clear_crop(cell_obj.cell)
 	# 收割时小概率自然授粉，给种子谱系增加新后代
 	BreedingManager.harvest_pollination(crop_id, variety_id)
 	# 品质：品种产量/耐储 + 地块肥力 + 种性稳定度共同决定；耐储系数同时写进批次，影响腐败
@@ -192,6 +215,39 @@ func harvest(cell_obj, silent: bool = false) -> Dictionary:
 	if not silent:
 		AudioManager.play_sfx("sfx.farming.harvest")
 	return {"item": item, "amount": amount, "quality": grade, "keeping": vkeep, "variety_id": variety_id}
+
+
+## 季末结算：离开适宜季节后
+## - withers：一年生作物直接枯萎（清株，地还在）；
+## - retain_dormant：多年生香草保留植株，本季采收轮数归零，下一适宜季节继续长；
+## - retain：旧作物维持原样（不改变既有行为）。
+func on_season_started(season: int) -> Dictionary:
+	var withered := 0
+	var reset := 0
+	for c in SoilManager.cells.values():
+		if String(c.crop_id) == "":
+			continue
+		var def := get_def(String(c.crop_id))
+		if def.is_empty():
+			continue
+		var seasons: Array = def.get("season", [])
+		var fits := false
+		for v in seasons:
+			if int(v) == season:
+				fits = true
+				break
+		if fits:
+			continue
+		match String(def.get("season_end_behavior", "retain")):
+			"withers":
+				SoilManager.clear_crop(c.cell)
+				withered += 1
+			"retain_dormant":
+				c.harvest_round = 0
+				reset += 1
+			_:
+				pass
+	return {"withered": withered, "dormant": reset}
 
 
 func get_stage_count(crop_id: String) -> int:

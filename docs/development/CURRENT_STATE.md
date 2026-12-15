@@ -1,7 +1,7 @@
 # 当前事实基线（审计 / 交接先读这页）
 
 > 这页是唯一权威的"当前游戏有什么"台账。任何审计、交接、新对话要判断某个功能在不在，先读这里，再决定要不要相信别处看到的结论。
-> 最后核对：2026-12-16 08:50（dev，v1.9.2）
+> 最后核对：2026-12-16 01:10（dev，v1.10.0）
 > Notion 同步页：https://app.notion.com/p/43793483bfdf81e4b883cd544b0d72b6
 
 ## 一、基线（唯一权威）
@@ -10,10 +10,10 @@
 | --- | --- |
 | 开发分支 | `dev`（**不是** `feat/market-order-partial`） |
 | HEAD | 本次发布提交（见第六节版本历史 1.3.1 行） |
-| 版本 | 1.9.2 / code 192 |
+| 版本 | 1.10.0 / code 1100 |
 | 存档版本 | `SAVE_VERSION = 28`（`scripts/core/save_manager.gd`） |
-| 测试 | 87 套 / 5475 条断言 / 0 失败 |
-| APK | `build/android/FieldChronicles-1.9.2.apk`（code 192） |
+| 测试 | 90 套 / 约 5800 条断言 / 0 失败 |
+| APK | `build/android/FieldChronicles-1.10.0.apk`（code 1100） |
 | CI | Linux + Windows 双 job，最近一次代码提交全绿 |
 
 ### 审计前置规则（三条，缺一条结论就作废）
@@ -38,6 +38,10 @@
 | P4b 育种与谱系 | 牲畜面板 → 育种 | `data/breeding.json` | 畜群与配种 |
 | P5 世界·区域·NPC·宠物 | `探索 (M)` | `region_manager.gd`、`npc_manager.gd`、`pet_manager.gd` | NPC / 宠物 / 交互 |
 | P6 表现层 | 全局 | 动物漫游、工坊升级、建造、音频 | 音频系统（936）/ 工坊升级 / 施工 |
+| KX-5 作物第二波（17 种） | 种子店 / 田里 | `data/crops.json`（29 种）+ `crop_manager.harvest()` 多轮采收 + `on_season_started()` 季末结算 + `soil_manager.SoilCell.harvest_round` | test_crops_extension |
+| KX-6+7 厨房第二波 | 农舍厨房面板 | `data/recipes.json`（62 道）、`kitchen_facilities.json`（7 台）、熟练度 `mastery_level()`、`vitality_manager.gd`（精力/共餐） | test_kitchen_wave2 / 设备队列 / 厨房扩展 |
+| 屋内家具布局 | 暂停菜单 | `RoomStateManager.furniture_in/remove_furniture` + `ui_panels._build_furniture()` | test_room_state |
+| 产业用地（木材/采石） | 产业设施面板 / 规划桌 | `industry_manager.gd`、`data/industry.json`、`land_service.can_place_industry` | test_industry |
 | P7 鱼塘与水产 | 世界里两座鱼塘 | `scripts/world/pond_manager.gd`（638 行）、`data/fish.json` | 水产（51） |
 | D23 农场档案与声望 | 顶栏 `档案 (P)` | `player_profile_store.gd`、`reputation_manager.gd` | 档案（79） |
 | D22/D24 套装与衣柜 | 农舍衣柜 | `room_state_manager.gd`、`art/player_artisan.png`、`player_festival.png` | 衣柜（36） |

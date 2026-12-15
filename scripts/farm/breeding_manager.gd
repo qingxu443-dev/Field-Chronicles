@@ -14,6 +14,8 @@ var loci: Array = []
 var base_genotype: Dictionary = {}
 var mutation_chance := 0.03
 var natural_cross_chance := 0.08
+## 育种空间：配置里的 max_varieties 表示"除初始品种之外还能再育出几个"。
+## 作物从 12 种扩到 29 种后，若仍按总数 24 封顶，一开局就顶满，自交一次都做不了。
 var max_varieties := 24
 var max_generation := 6
 var stable_generation := 4
@@ -127,7 +129,7 @@ func cross(a_id: String, b_id: String) -> Dictionary:
 	var gen := maxi(int(a.get("generation", 0)), int(b.get("generation", 0))) + 1
 	if gen > max_generation:
 		return {"ok": false, "reason": "generation_limit"}
-	if varieties.size() >= max_varieties:
+	if varieties.size() >= variety_cap():
 		return {"ok": false, "reason": "variety_limit"}
 	var child := _make_child(a, b, gen, false)
 	varieties[child["id"]] = child
@@ -138,13 +140,22 @@ func cross(a_id: String, b_id: String) -> Dictionary:
 
 ## 自然授粉：有概率从同作物的另一品种得到后代；没有另一品种时按低概率突变。
 ## 自交留种：同一品种内部选配，保留亲本基因型并允许低概率突变。
+## 当前允许的品种总数 = 初始品种数 + 配置的育种空间
+func variety_cap() -> int:
+	var base := 0
+	for v in varieties.values():
+		if int((v as Dictionary).get("generation", 0)) == 0:
+			base += 1
+	return maxi(base + max_varieties, max_varieties)
+
+
 func self_pollinate(source_id: String) -> Dictionary:
 	var source := variety(source_id)
 	if source.is_empty():
 		return {"ok": false, "reason": "unknown_variety"}
 	if int(source.get("generation", 0)) + 1 > max_generation:
 		return {"ok": false, "reason": "generation_limit"}
-	if varieties.size() >= max_varieties:
+	if varieties.size() >= variety_cap():
 		return {"ok": false, "reason": "variety_limit"}
 	var child := _make_child(source, source, int(source.get("generation", 0)) + 1, true)
 	varieties[child["id"]] = child
@@ -159,7 +170,7 @@ func natural_pollinate(crop_id: String, source_id: String, force: bool = false) 
 	var source := variety(source_id)
 	if source.is_empty() or String(source.get("crop_id", "")) != crop_id:
 		return {"ok": false, "reason": "invalid_source"}
-	if varieties.size() >= max_varieties:
+	if varieties.size() >= variety_cap():
 		return {"ok": false, "reason": "variety_limit"}
 	if int(source.get("generation", 0)) + 1 > max_generation:
 		return {"ok": false, "reason": "generation_limit"}

@@ -78,7 +78,7 @@ func _stock_food() -> void:
 # ---------------------------------------------------------------- V1 定义
 func _test_defs() -> void:
 	print("[V1] 设施定义")
-	_check("四台设备都在表里", KitchenManager.facility_ids().size() == 4, str(KitchenManager.facility_ids()))
+	_check("七台设备都在表里", KitchenManager.facility_ids().size() == 7, str(KitchenManager.facility_ids()))
 	_check("料理台不烧柴", not KitchenManager.needs_fuel(COUNTER))
 	_check("炉灶烧柴", KitchenManager.needs_fuel(STOVE))
 	_check("烤炉烧柴", KitchenManager.needs_fuel(OVEN))
@@ -101,7 +101,7 @@ func _test_defs() -> void:
 # ---------------------------------------------------------------- V2 扩建门槛
 func _test_expansion_gate() -> void:
 	print("[V2] 扩建才装得上新设备")
-	_check("没扩建只有两台设备", KitchenManager.built_facilities().size() == 2,
+	_check("没扩建只有五台不需扩建的设备", KitchenManager.built_facilities().size() == 5,
 		str(KitchenManager.built_facilities().size()))
 	_check("没扩建时烤炉没装", not KitchenManager.is_built(OVEN))
 	_check("没扩建时汤锅没装", not KitchenManager.is_built(KETTLE))
@@ -113,7 +113,7 @@ func _test_expansion_gate() -> void:
 		str(InventoryManager.get_count("crop_potato")))
 	_check("被拒也不扣柴", KitchenManager.fuel_stock(OVEN) == 20, str(KitchenManager.fuel_stock(OVEN)))
 	KitchenManager.apply_kitchen_extension(1)
-	_check("扩建后四台设备都能用", KitchenManager.built_facilities().size() == 4,
+	_check("扩建后七台设备都能用", KitchenManager.built_facilities().size() == 7,
 		str(KitchenManager.built_facilities().size()))
 	_check("扩建后烤炉装上了", KitchenManager.is_built(OVEN))
 	_check("扩建后汤锅装上了", KitchenManager.is_built(KETTLE))
@@ -201,8 +201,8 @@ func _test_new_recipes() -> void:
 	InventoryManager.add_item("crop_strawberry", 10)
 	InventoryManager.add_item("crop_wheat", 10)
 	InventoryManager.add_item("crop_pumpkin", 5)
-	_check("烤炉有三道菜", KitchenManager.recipes_at(OVEN).size() == 3, str(KitchenManager.recipes_at(OVEN).size()))
-	_check("汤锅有三道菜", KitchenManager.recipes_at(KETTLE).size() == 3, str(KitchenManager.recipes_at(KETTLE).size()))
+	_check("烤炉有十五道菜", KitchenManager.recipes_at(OVEN).size() == 15, str(KitchenManager.recipes_at(OVEN).size()))
+	_check("汤锅有八道菜", KitchenManager.recipes_at(KETTLE).size() == 8, str(KitchenManager.recipes_at(KETTLE).size()))
 	var r := KitchenManager.craft(BAKED, 1, OVEN)
 	_check("烤炉能开锅", bool(r.get("ok", false)), String(r.get("message", "")))
 	TimeManager.advance_minutes(KitchenManager.minutes_for(BAKED, 1))
@@ -218,7 +218,7 @@ func _test_new_recipes() -> void:
 	_check("图鉴记下了新菜", int(KitchenManager.codex.get(BAKED, {}).get("success", 0)) == 1,
 		str(KitchenManager.codex.get(BAKED, {})))
 	# 配方表整体没被写坏
-	_check("配方总数 20", KitchenManager.recipe_ids().size() == 20, str(KitchenManager.recipe_ids().size()))
+	_check("配方总数 62", KitchenManager.recipe_ids().size() == 62, str(KitchenManager.recipe_ids().size()))
 	var counter_has_new := false
 	for d in KitchenManager.recipes_at(COUNTER):
 		if String((d as Dictionary).get("facility", "")) != COUNTER:

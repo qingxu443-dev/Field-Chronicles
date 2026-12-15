@@ -125,6 +125,22 @@ func build(slot: int = SLOT_DEFAULT) -> Dictionary:
 	var cleared := _clear_objects_under_buildings()
 	_log("清掉占地树石 %d 格" % cleared)
 
+	# 6c. 产业设施：清障之后才建，否则 check_placement 会因为树石拒绝。
+	# 演示档预置两座，玩家一进游戏就能摸到"日结算 → 现场领取"这条链。
+	var industry_spots := {"timber_yard": Vector2i(12, 40), "quarry": Vector2i(57, 45)}
+	var built_sites := 0
+	for def_id in industry_spots.keys():
+		var spot: Vector2i = industry_spots[def_id]
+		var br: Dictionary = IndustryManager.buy_site(String(def_id), spot)
+		if bool(br.get("ok", false)):
+			built_sites += 1
+		else:
+			_log("产业设施 %s 没建成：%s" % [def_id, String(br.get("detail", br.get("reason", "")))])
+	_log("产业设施 %d 座" % built_sites)
+	# 先垫三天的货，免得演示档里场地全是空的、看不出产量
+	for i in 3:
+		IndustryManager.settle_day(TimeManager.day_index + i)
+
 	# 7. 声望：一次给足十级经验（写进账号级 profile）
 	var xp_before: int = ReputationManager.total_xp()
 	var need: int = maxi(0, TARGET_XP - xp_before)
@@ -156,14 +172,40 @@ func build(slot: int = SLOT_DEFAULT) -> Dictionary:
 		"sapling_raspberry": 6, "sapling_blackcurrant": 4, "sapling_blueberry": 4,
 		"fruit_apple": 12, "fruit_pear": 10, "fruit_cherry": 10, "fruit_plum": 8,
 		"fruit_raspberry": 12, "fruit_blackcurrant": 10, "fruit_blueberry": 10,
+		# 第二波 17 种作物：种子和成品都给一点，玩家能立刻试新菜
+		"seed_onion": 10, "seed_cabbage": 10, "seed_bell_pepper": 8, "seed_cucumber": 10,
+		"seed_zucchini": 8, "seed_pea": 12, "seed_green_bean": 10, "seed_beetroot": 10,
+		"seed_garlic": 8, "seed_parsnip": 8, "seed_celery": 10, "seed_basil": 8,
+		"seed_rosemary": 6, "seed_thyme": 6, "seed_mint": 8, "seed_parsley": 8, "seed_dill": 8,
+		"crop_onion": 8, "crop_cabbage": 8, "crop_bell_pepper": 6, "crop_cucumber": 8,
+		"crop_zucchini": 6, "crop_pea": 8, "crop_green_bean": 8, "crop_beetroot": 6,
+		"crop_garlic": 6, "crop_parsnip": 6, "crop_celery": 8, "crop_basil": 6,
+		"crop_rosemary": 4, "crop_thyme": 4, "crop_mint": 6, "crop_parsley": 6, "crop_dill": 6,
+		"black_pepper": 20, "olive_oil": 20, "vinegar": 20, "flour": 30, "cornmeal": 30,
+		"bread": 10, "salt": 30, "bone": 10, "pork": 12, "beef": 8, "mutton": 8, "chicken_meat": 8,
+		# 几道做好的菜：进游戏就能吃到"全家共餐"，也能直接看到取货口长什么样
+		"food_apple_pie": 3, "food_apple_juice": 3, "food_mint_tea": 3,
 	}
+	# 仓库只有 60 格，第二波作物加进来后一次要放 90 多类，必然装不下。
+	# 按"仓库 → 储藏箱 → 冰箱 → 整理柜"的顺序找地方，一格都不浪费；
+	# 全满才放弃并记一笔，免得演示档看起来有货、实际点开是空的。
 	var stock_ok := 0
+	var unplaced: Array = []
 	for item in stock.keys():
-		if InventoryManager.get_def(String(item)).is_empty():
+		var iid := String(item)
+		var n := int(stock[item])
+		if InventoryManager.get_def(iid).is_empty():
 			continue
-		InventoryManager.add_to("warehouse", String(item), int(stock[item]))
-		stock_ok += 1
-	_log("仓库补货 %d 类" % stock_ok)
+		var stored := false
+		for cid in ["warehouse", "house_storage", "fridge", "house_cabinet"]:
+			if InventoryManager.add_to(cid, iid, n) >= n:
+				stored = true
+				break
+		if stored:
+			stock_ok += 1
+		else:
+			unplaced.append(iid)
+	_log("仓库补货 %d 类%s" % [stock_ok, "" if unplaced.is_empty() else "（放不下 %d 类）" % unplaced.size()])
 
 	# 8b. 果园：东岸 B 预置一排已经结果的果树/灌木。
 	# 演示档已经买下全部地块，但果园空着的话玩家进去只能看到一块空田，

@@ -1,473 +1,1663 @@
 {
-  "_note": "家庭厨房首批 8 道料理（厨房冻结包 K4）。recipe_id 与 item_id 分离；原料一律用已注册的农产品 crop_{crop_id}，不引用未实现的糖/盐/油/面粉。",
-  "recipes": [
-    {
-      "id": "recipe_lettuce_salad",
-      "item": "food_lettuce_salad",
-      "name": "生菜沙拉",
-      "facility": "counter",
-      "minutes": 5,
-      "inputs": [
-        {
-          "item": "crop_lettuce",
-          "count": 2
-        }
-      ],
-      "unlock": "initial",
-      "shelf_hours": 12,
-      "price": 16,
-      "desc": "生菜洗净撕碎，拌一点油醋，清口的小菜。"
-    },
-    {
-      "id": "recipe_tomato_lettuce_salad",
-      "item": "food_tomato_lettuce_salad",
-      "name": "番茄生菜沙拉",
-      "facility": "counter",
-      "minutes": 6,
-      "inputs": [
-        {
-          "item": "crop_tomato",
-          "count": 1
-        },
-        {
-          "item": "crop_lettuce",
-          "count": 1
-        }
-      ],
-      "unlock": "harvest",
-      "harvest": [
-        "tomato",
-        "lettuce"
-      ],
-      "shelf_hours": 12,
-      "price": 22,
-      "desc": "番茄的酸甜压住生菜的青气，夏天最合适。"
-    },
-    {
-      "id": "recipe_roasted_corn",
-      "item": "food_roasted_corn",
-      "name": "烤玉米",
-      "facility": "stove",
-      "minutes": 8,
-      "inputs": [
-        {
-          "item": "crop_corn",
-          "count": 2
-        }
-      ],
-      "unlock": "harvest",
-      "harvest": [
-        "corn"
-      ],
-      "shelf_hours": 24,
-      "price": 20,
-      "desc": "炉火把玉米粒烤得微焦，甜味全逼出来了。"
-    },
-    {
-      "id": "recipe_roasted_potato",
-      "item": "food_roasted_potato",
-      "name": "烤马铃薯",
-      "facility": "stove",
-      "minutes": 8,
-      "inputs": [
-        {
-          "item": "crop_potato",
-          "count": 2
-        }
-      ],
-      "unlock": "harvest",
-      "harvest": [
-        "potato"
-      ],
-      "shelf_hours": 24,
-      "price": 19,
-      "desc": "带皮埋进炉灰里，剥开时冒白气。"
-    },
-    {
-      "id": "recipe_carrot_potato_pan",
-      "item": "food_carrot_potato_pan",
-      "name": "胡萝卜马铃薯煎锅",
-      "facility": "stove",
-      "minutes": 10,
-      "inputs": [
-        {
-          "item": "crop_carrot",
-          "count": 1
-        },
-        {
-          "item": "crop_potato",
-          "count": 1
-        }
-      ],
-      "unlock": "harvest",
-      "harvest": [
-        "carrot",
-        "potato"
-      ],
-      "shelf_hours": 24,
-      "price": 26,
-      "desc": "切块下锅煎到边角焦黄，撒一撮盐就是一顿。"
-    },
-    {
-      "id": "recipe_farm_vegetable_stew",
-      "item": "food_farm_vegetable_stew",
-      "name": "农家蔬菜炖锅",
-      "facility": "stove",
-      "minutes": 15,
-      "inputs": [
-        {
-          "item": "crop_tomato",
-          "count": 1
-        },
-        {
-          "item": "crop_carrot",
-          "count": 1
-        },
-        {
-          "item": "crop_potato",
-          "count": 1
-        }
-      ],
-      "unlock": "harvest",
-      "harvest": [
-        "tomato",
-        "carrot",
-        "potato"
-      ],
-      "shelf_hours": 24,
-      "price": 34,
-      "desc": "三样菜一起炖到软烂，是冬天最省事的一锅。"
-    },
-    {
-      "id": "recipe_pumpkin_mash",
-      "item": "food_pumpkin_mash",
-      "name": "南瓜泥",
-      "facility": "stove",
-      "minutes": 12,
-      "inputs": [
-        {
-          "item": "crop_pumpkin",
-          "count": 1
-        },
-        {
-          "item": "crop_potato",
-          "count": 1
-        }
-      ],
-      "unlock": "harvest",
-      "harvest": [
-        "pumpkin",
-        "potato"
-      ],
-      "shelf_hours": 24,
-      "price": 28,
-      "desc": "南瓜压成泥，甜得不用再加东西。"
-    },
-    {
-      "id": "recipe_strawberry_bowl",
-      "item": "food_strawberry_bowl",
-      "name": "草莓碗",
-      "facility": "counter",
-      "minutes": 5,
-      "inputs": [
-        {
-          "item": "crop_strawberry",
-          "count": 2
-        }
-      ],
-      "unlock": "harvest",
-      "harvest": [
-        "strawberry"
-      ],
-      "shelf_hours": 12,
-      "price": 24,
-      "desc": "草莓对半切，摆满一小碗，红得很实在。"
-    },
-    {
-      "id": "recipe_mutton_stew",
-      "item": "food_mutton_stew",
-      "name": "炖羊肉",
-      "facility": "stove",
-      "minutes": 45,
-      "inputs": [
-        {
-          "item": "mutton",
-          "count": 2
-        },
-        {
-          "item": "crop_potato",
-          "count": 1
-        }
-      ],
-      "unlock": "recipe",
-      "shelf_hours": 24,
-      "price": 168,
-      "desc": "羊肉先煎后炖，土豆吸满汤。"
-    },
-    {
-      "id": "recipe_pork_stirfry",
-      "item": "food_pork_stirfry",
-      "name": "小炒肉",
-      "facility": "stove",
-      "minutes": 20,
-      "inputs": [
-        {
-          "item": "pork",
-          "count": 2
-        },
-        {
-          "item": "crop_lettuce",
-          "count": 1
-        }
-      ],
-      "unlock": "recipe",
-      "shelf_hours": 18,
-      "price": 186,
-      "desc": "大火三十秒，肉嫩菜脆。"
-    },
-    {
-      "id": "recipe_beef_stew",
-      "item": "food_beef_stew",
-      "name": "红烧牛肉",
-      "facility": "stove",
-      "minutes": 60,
-      "inputs": [
-        {
-          "item": "beef",
-          "count": 2
-        },
-        {
-          "item": "crop_potato",
-          "count": 1
-        }
-      ],
-      "unlock": "recipe",
-      "shelf_hours": 24,
-      "price": 300,
-      "desc": "牛肉先煸后焖，土豆吸满肉汁。"
-    },
-    {
-      "id": "recipe_chicken_soup",
-      "item": "food_chicken_soup",
-      "name": "鸡汤",
-      "facility": "stove",
-      "minutes": 35,
-      "inputs": [
-        {
-          "item": "chicken_meat",
-          "count": 2
-        },
-        {
-          "item": "crop_carrot",
-          "count": 1
-        }
-      ],
-      "unlock": "recipe",
-      "shelf_hours": 18,
-      "price": 110,
-      "desc": "鸡肉与胡萝卜同煨，汤色清亮。"
-    },
-    {
-      "id": "recipe_grilled_fish",
-      "item": "food_grilled_fish",
-      "name": "香草烤鱼",
-      "facility": "counter",
-      "minutes": 8,
-      "inputs": [
-        {
-          "item": "fish_fillet",
-          "count": 1
-        },
-        {
-          "item": "wild_herb",
-          "count": 1
-        }
-      ],
-      "unlock": "initial",
-      "shelf_hours": 10,
-      "price": 260,
-      "desc": "鱼片抹盐和野香草，炭火上烤到边缘微焦。",
-      "quality_inherit": true
-    },
-    {
-      "id": "recipe_fish_soup",
-      "item": "food_fish_soup",
-      "name": "乡村鱼汤",
-      "facility": "counter",
-      "minutes": 10,
-      "inputs": [
-        {
-          "item": "fish_fillet",
-          "count": 2
-        },
-        {
-          "item": "salt",
-          "count": 1
-        }
-      ],
-      "unlock": "initial",
-      "shelf_hours": 8,
-      "price": 300,
-      "desc": "鱼片冷水下锅，小火熬到奶白，撒一把盐。",
-      "quality_inherit": true
-    },
-    {
-      "id": "recipe_baked_potato",
-      "item": "food_baked_potato",
-      "name": "黄油烤土豆",
-      "facility": "oven",
-      "minutes": 20,
-      "inputs": [
-        {
-          "item": "crop_potato",
-          "count": 2
-        },
-        {
-          "item": "butter",
-          "count": 1
-        }
-      ],
-      "unlock": "harvest",
-      "harvest": [
-        "potato"
-      ],
-      "shelf_hours": 24,
-      "price": 42,
-      "desc": "土豆对半剖开，塞一块黄油进炉膛，皮焦了芯是粉的。",
-      "quality_inherit": true
-    },
-    {
-      "id": "recipe_honey_pumpkin",
-      "item": "food_honey_pumpkin",
-      "name": "蜂蜜烤南瓜",
-      "facility": "oven",
-      "minutes": 35,
-      "inputs": [
-        {
-          "item": "crop_pumpkin",
-          "count": 1
-        },
-        {
-          "item": "honey",
-          "count": 1
-        }
-      ],
-      "unlock": "harvest",
-      "harvest": [
-        "pumpkin"
-      ],
-      "shelf_hours": 24,
-      "price": 48,
-      "desc": "南瓜切厚片刷蜂蜜，烤到边缘起糖色。",
-      "quality_inherit": true
-    },
-    {
-      "id": "recipe_cheese_bread",
-      "item": "food_cheese_bread",
-      "name": "奶油奶酪面包",
-      "facility": "oven",
-      "minutes": 30,
-      "inputs": [
-        {
-          "item": "crop_wheat",
-          "count": 2
-        },
-        {
-          "item": "butter",
-          "count": 1
-        },
-        {
-          "item": "cream",
-          "count": 1
-        }
-      ],
-      "unlock": "harvest",
-      "harvest": [
-        "wheat"
-      ],
-      "shelf_hours": 36,
-      "price": 62,
-      "desc": "面团揉进奶油，出炉前铺一层奶酪回炉上色。",
-      "quality_inherit": true
-    },
-    {
-      "id": "recipe_tomato_soup",
-      "item": "food_tomato_soup",
-      "name": "番茄浓汤",
-      "facility": "kettle",
-      "minutes": 18,
-      "inputs": [
-        {
-          "item": "crop_tomato",
-          "count": 2
-        },
-        {
-          "item": "butter",
-          "count": 1
-        }
-      ],
-      "unlock": "harvest",
-      "harvest": [
-        "tomato"
-      ],
-      "shelf_hours": 18,
-      "price": 46,
-      "desc": "番茄先炒出红油再下水，熬到勺子能挂住。",
-      "quality_inherit": true
-    },
-    {
-      "id": "recipe_berry_jam",
-      "item": "food_berry_jam",
-      "name": "草莓糖渍",
-      "facility": "kettle",
-      "minutes": 22,
-      "inputs": [
-        {
-          "item": "crop_strawberry",
-          "count": 3
-        },
-        {
-          "item": "sugar",
-          "count": 1
-        }
-      ],
-      "unlock": "harvest",
-      "harvest": [
-        "strawberry"
-      ],
-      "shelf_hours": 168,
-      "price": 44,
-      "desc": "草莓和砂糖一层层铺进铜锅，熬到冒大泡就装罐。",
-      "quality_inherit": true
-    },
-    {
-      "id": "recipe_corn_cream_soup",
-      "item": "food_corn_cream_soup",
-      "name": "甜玉米奶油汤",
-      "facility": "kettle",
-      "minutes": 25,
-      "inputs": [
-        {
-          "item": "crop_corn",
-          "count": 2
-        },
-        {
-          "item": "cream",
-          "count": 1
-        },
-        {
-          "item": "honey",
-          "count": 1
-        }
-      ],
-      "unlock": "harvest",
-      "harvest": [
-        "corn"
-      ],
-      "shelf_hours": 18,
-      "price": 66,
-      "desc": "玉米粒打碎过筛，加奶油小火吊着，起锅前点蜂蜜。",
-      "quality_inherit": true
-    }
-  ]
+	"_note": "家庭厨房首批 8 道料理（厨房冻结包 K4）。recipe_id 与 item_id 分离；原料一律用已注册的农产品 crop_{crop_id}，不引用未实现的糖/盐/油/面粉。",
+	"recipes": [
+		{
+			"id": "recipe_lettuce_salad",
+			"item": "food_lettuce_salad",
+			"name": "生菜沙拉",
+			"facility": "counter",
+			"minutes": 5,
+			"inputs": [
+				{
+					"item": "crop_lettuce",
+					"count": 2
+				}
+			],
+			"unlock": "initial",
+			"shelf_hours": 12,
+			"price": 16,
+			"desc": "生菜洗净撕碎，拌一点油醋，清口的小菜。"
+		},
+		{
+			"id": "recipe_tomato_lettuce_salad",
+			"item": "food_tomato_lettuce_salad",
+			"name": "番茄生菜沙拉",
+			"facility": "counter",
+			"minutes": 6,
+			"inputs": [
+				{
+					"item": "crop_tomato",
+					"count": 1
+				},
+				{
+					"item": "crop_lettuce",
+					"count": 1
+				}
+			],
+			"unlock": "harvest",
+			"harvest": [
+				"tomato",
+				"lettuce"
+			],
+			"shelf_hours": 12,
+			"price": 22,
+			"desc": "番茄的酸甜压住生菜的青气，夏天最合适。"
+		},
+		{
+			"id": "recipe_roasted_corn",
+			"item": "food_roasted_corn",
+			"name": "烤玉米",
+			"facility": "stove",
+			"minutes": 8,
+			"inputs": [
+				{
+					"item": "crop_corn",
+					"count": 2
+				}
+			],
+			"unlock": "harvest",
+			"harvest": [
+				"corn"
+			],
+			"shelf_hours": 24,
+			"price": 20,
+			"desc": "炉火把玉米粒烤得微焦，甜味全逼出来了。"
+		},
+		{
+			"id": "recipe_roasted_potato",
+			"item": "food_roasted_potato",
+			"name": "烤马铃薯",
+			"facility": "stove",
+			"minutes": 8,
+			"inputs": [
+				{
+					"item": "crop_potato",
+					"count": 2
+				}
+			],
+			"unlock": "harvest",
+			"harvest": [
+				"potato"
+			],
+			"shelf_hours": 24,
+			"price": 19,
+			"desc": "带皮埋进炉灰里，剥开时冒白气。"
+		},
+		{
+			"id": "recipe_carrot_potato_pan",
+			"item": "food_carrot_potato_pan",
+			"name": "胡萝卜马铃薯煎锅",
+			"facility": "stove",
+			"minutes": 10,
+			"inputs": [
+				{
+					"item": "crop_carrot",
+					"count": 1
+				},
+				{
+					"item": "crop_potato",
+					"count": 1
+				}
+			],
+			"unlock": "harvest",
+			"harvest": [
+				"carrot",
+				"potato"
+			],
+			"shelf_hours": 24,
+			"price": 26,
+			"desc": "切块下锅煎到边角焦黄，撒一撮盐就是一顿。"
+		},
+		{
+			"id": "recipe_farm_vegetable_stew",
+			"item": "food_farm_vegetable_stew",
+			"name": "农家蔬菜炖锅",
+			"facility": "stove",
+			"minutes": 15,
+			"inputs": [
+				{
+					"item": "crop_tomato",
+					"count": 1
+				},
+				{
+					"item": "crop_carrot",
+					"count": 1
+				},
+				{
+					"item": "crop_potato",
+					"count": 1
+				}
+			],
+			"unlock": "harvest",
+			"harvest": [
+				"tomato",
+				"carrot",
+				"potato"
+			],
+			"shelf_hours": 24,
+			"price": 34,
+			"desc": "三样菜一起炖到软烂，是冬天最省事的一锅。"
+		},
+		{
+			"id": "recipe_pumpkin_mash",
+			"item": "food_pumpkin_mash",
+			"name": "南瓜泥",
+			"facility": "stove",
+			"minutes": 12,
+			"inputs": [
+				{
+					"item": "crop_pumpkin",
+					"count": 1
+				},
+				{
+					"item": "crop_potato",
+					"count": 1
+				}
+			],
+			"unlock": "harvest",
+			"harvest": [
+				"pumpkin",
+				"potato"
+			],
+			"shelf_hours": 24,
+			"price": 28,
+			"desc": "南瓜压成泥，甜得不用再加东西。"
+		},
+		{
+			"id": "recipe_strawberry_bowl",
+			"item": "food_strawberry_bowl",
+			"name": "草莓碗",
+			"facility": "counter",
+			"minutes": 5,
+			"inputs": [
+				{
+					"item": "crop_strawberry",
+					"count": 2
+				}
+			],
+			"unlock": "harvest",
+			"harvest": [
+				"strawberry"
+			],
+			"shelf_hours": 12,
+			"price": 24,
+			"desc": "草莓对半切，摆满一小碗，红得很实在。"
+		},
+		{
+			"id": "recipe_mutton_stew",
+			"item": "food_mutton_stew",
+			"name": "炖羊肉",
+			"facility": "stove",
+			"minutes": 45,
+			"inputs": [
+				{
+					"item": "mutton",
+					"count": 2
+				},
+				{
+					"item": "crop_potato",
+					"count": 1
+				}
+			],
+			"unlock": "recipe",
+			"shelf_hours": 24,
+			"price": 168,
+			"desc": "羊肉先煎后炖，土豆吸满汤。"
+		},
+		{
+			"id": "recipe_pork_stirfry",
+			"item": "food_pork_stirfry",
+			"name": "小炒肉",
+			"facility": "stove",
+			"minutes": 20,
+			"inputs": [
+				{
+					"item": "pork",
+					"count": 2
+				},
+				{
+					"item": "crop_lettuce",
+					"count": 1
+				}
+			],
+			"unlock": "recipe",
+			"shelf_hours": 18,
+			"price": 186,
+			"desc": "大火三十秒，肉嫩菜脆。"
+		},
+		{
+			"id": "recipe_beef_stew",
+			"item": "food_beef_stew",
+			"name": "红烧牛肉",
+			"facility": "stove",
+			"minutes": 60,
+			"inputs": [
+				{
+					"item": "beef",
+					"count": 2
+				},
+				{
+					"item": "crop_potato",
+					"count": 1
+				}
+			],
+			"unlock": "recipe",
+			"shelf_hours": 24,
+			"price": 300,
+			"desc": "牛肉先煸后焖，土豆吸满肉汁。"
+		},
+		{
+			"id": "recipe_chicken_soup",
+			"item": "food_chicken_soup",
+			"name": "鸡汤",
+			"facility": "stove",
+			"minutes": 35,
+			"inputs": [
+				{
+					"item": "chicken_meat",
+					"count": 2
+				},
+				{
+					"item": "crop_carrot",
+					"count": 1
+				}
+			],
+			"unlock": "recipe",
+			"shelf_hours": 18,
+			"price": 110,
+			"desc": "鸡肉与胡萝卜同煨，汤色清亮。"
+		},
+		{
+			"id": "recipe_grilled_fish",
+			"item": "food_grilled_fish",
+			"name": "香草烤鱼",
+			"facility": "counter",
+			"minutes": 8,
+			"inputs": [
+				{
+					"item": "fish_fillet",
+					"count": 1
+				},
+				{
+					"item": "wild_herb",
+					"count": 1
+				}
+			],
+			"unlock": "initial",
+			"shelf_hours": 10,
+			"price": 260,
+			"desc": "鱼片抹盐和野香草，炭火上烤到边缘微焦。",
+			"quality_inherit": true
+		},
+		{
+			"id": "recipe_fish_soup",
+			"item": "food_fish_soup",
+			"name": "乡村鱼汤",
+			"facility": "counter",
+			"minutes": 10,
+			"inputs": [
+				{
+					"item": "fish_fillet",
+					"count": 2
+				},
+				{
+					"item": "salt",
+					"count": 1
+				}
+			],
+			"unlock": "initial",
+			"shelf_hours": 8,
+			"price": 300,
+			"desc": "鱼片冷水下锅，小火熬到奶白，撒一把盐。",
+			"quality_inherit": true
+		},
+		{
+			"id": "recipe_baked_potato",
+			"item": "food_baked_potato",
+			"name": "黄油烤土豆",
+			"facility": "oven",
+			"minutes": 20,
+			"inputs": [
+				{
+					"item": "crop_potato",
+					"count": 2
+				},
+				{
+					"item": "butter",
+					"count": 1
+				}
+			],
+			"unlock": "harvest",
+			"harvest": [
+				"potato"
+			],
+			"shelf_hours": 24,
+			"price": 42,
+			"desc": "土豆对半剖开，塞一块黄油进炉膛，皮焦了芯是粉的。",
+			"quality_inherit": true
+		},
+		{
+			"id": "recipe_honey_pumpkin",
+			"item": "food_honey_pumpkin",
+			"name": "蜂蜜烤南瓜",
+			"facility": "oven",
+			"minutes": 35,
+			"inputs": [
+				{
+					"item": "crop_pumpkin",
+					"count": 1
+				},
+				{
+					"item": "honey",
+					"count": 1
+				}
+			],
+			"unlock": "harvest",
+			"harvest": [
+				"pumpkin"
+			],
+			"shelf_hours": 24,
+			"price": 48,
+			"desc": "南瓜切厚片刷蜂蜜，烤到边缘起糖色。",
+			"quality_inherit": true
+		},
+		{
+			"id": "recipe_cheese_bread",
+			"item": "food_cheese_bread",
+			"name": "奶油奶酪面包",
+			"facility": "oven",
+			"minutes": 30,
+			"inputs": [
+				{
+					"item": "crop_wheat",
+					"count": 2
+				},
+				{
+					"item": "butter",
+					"count": 1
+				},
+				{
+					"item": "cream",
+					"count": 1
+				}
+			],
+			"unlock": "harvest",
+			"harvest": [
+				"wheat"
+			],
+			"shelf_hours": 36,
+			"price": 62,
+			"desc": "面团揉进奶油，出炉前铺一层奶酪回炉上色。",
+			"quality_inherit": true
+		},
+		{
+			"id": "recipe_tomato_soup",
+			"item": "food_tomato_soup",
+			"name": "番茄浓汤",
+			"facility": "kettle",
+			"minutes": 18,
+			"inputs": [
+				{
+					"item": "crop_tomato",
+					"count": 2
+				},
+				{
+					"item": "butter",
+					"count": 1
+				}
+			],
+			"unlock": "harvest",
+			"harvest": [
+				"tomato"
+			],
+			"shelf_hours": 18,
+			"price": 46,
+			"desc": "番茄先炒出红油再下水，熬到勺子能挂住。",
+			"quality_inherit": true
+		},
+		{
+			"id": "recipe_berry_jam",
+			"item": "food_berry_jam",
+			"name": "草莓糖渍",
+			"facility": "kettle",
+			"minutes": 22,
+			"inputs": [
+				{
+					"item": "crop_strawberry",
+					"count": 3
+				},
+				{
+					"item": "sugar",
+					"count": 1
+				}
+			],
+			"unlock": "harvest",
+			"harvest": [
+				"strawberry"
+			],
+			"shelf_hours": 168,
+			"price": 44,
+			"desc": "草莓和砂糖一层层铺进铜锅，熬到冒大泡就装罐。",
+			"quality_inherit": true
+		},
+		{
+			"id": "recipe_corn_cream_soup",
+			"item": "food_corn_cream_soup",
+			"name": "甜玉米奶油汤",
+			"facility": "kettle",
+			"minutes": 25,
+			"inputs": [
+				{
+					"item": "crop_corn",
+					"count": 2
+				},
+				{
+					"item": "cream",
+					"count": 1
+				},
+				{
+					"item": "honey",
+					"count": 1
+				}
+			],
+			"unlock": "harvest",
+			"harvest": [
+				"corn"
+			],
+			"shelf_hours": 18,
+			"price": 66,
+			"desc": "玉米粒打碎过筛，加奶油小火吊着，起锅前点蜂蜜。",
+			"quality_inherit": true
+		},
+		{
+			"id": "recipe_stuffed_pepper",
+			"item": "food_stuffed_pepper",
+			"name": "酿甜椒",
+			"facility": "oven",
+			"minutes": 26,
+			"inputs": [
+				{
+					"item": "crop_bell_pepper",
+					"count": 2
+				},
+				{
+					"item": "cornmeal",
+					"count": 1
+				},
+				{
+					"item": "pork",
+					"count": 1
+				},
+				{
+					"item": "cream",
+					"count": 1
+				}
+			],
+			"unlock": "harvest",
+			"harvest": [
+				"bell_pepper"
+			],
+			"shelf_hours": 30,
+			"price": 58,
+			"servings_per_output": 3,
+			"desc": "甜椒挖空塞进肉末和玉米糊，烤到皮起皱，一咬汁水就出来。"
+		},
+		{
+			"id": "recipe_cucumber_salad",
+			"item": "food_cucumber_salad",
+			"name": "拍黄瓜",
+			"facility": "counter",
+			"minutes": 4,
+			"inputs": [
+				{
+					"item": "crop_cucumber",
+					"count": 2
+				},
+				{
+					"item": "black_pepper",
+					"count": 1
+				},
+				{
+					"item": "vinegar",
+					"count": 1
+				},
+				{
+					"item": "salt",
+					"count": 1
+				}
+			],
+			"unlock": "harvest",
+			"harvest": [
+				"cucumber"
+			],
+			"shelf_hours": 10,
+			"price": 26,
+			"servings_per_output": 3,
+			"desc": "刀背拍裂再拌，裂口才吃得住醋和蒜味。"
+		},
+		{
+			"id": "recipe_zucchini_fritters",
+			"item": "food_zucchini_fritters",
+			"name": "西葫芦煎饼",
+			"facility": "stove",
+			"minutes": 12,
+			"inputs": [
+				{
+					"item": "crop_zucchini",
+					"count": 2
+				},
+				{
+					"item": "flour",
+					"count": 1
+				},
+				{
+					"item": "egg",
+					"count": 1
+				},
+				{
+					"item": "olive_oil",
+					"count": 1
+				}
+			],
+			"unlock": "harvest",
+			"harvest": [
+				"zucchini"
+			],
+			"shelf_hours": 18,
+			"price": 40,
+			"servings_per_output": 3,
+			"desc": "擦成丝拌面糊，两面煎黄，外脆里软。"
+		},
+		{
+			"id": "recipe_pea_soup",
+			"item": "food_pea_soup",
+			"name": "豌豆浓汤",
+			"facility": "kettle",
+			"minutes": 20,
+			"inputs": [
+				{
+					"item": "crop_pea",
+					"count": 3
+				},
+				{
+					"item": "cream",
+					"count": 1
+				},
+				{
+					"item": "butter",
+					"count": 1
+				}
+			],
+			"unlock": "harvest",
+			"harvest": [
+				"pea"
+			],
+			"shelf_hours": 24,
+			"price": 44,
+			"servings_per_output": 3,
+			"desc": "豌豆煮烂打成泥，最后淋一圈奶油，颜色绿得发亮。"
+		},
+		{
+			"id": "recipe_green_bean_stirfry",
+			"item": "food_green_bean_stirfry",
+			"name": "干煸四季豆",
+			"facility": "stove",
+			"minutes": 14,
+			"inputs": [
+				{
+					"item": "crop_green_bean",
+					"count": 3
+				},
+				{
+					"item": "crop_garlic",
+					"count": 1
+				},
+				{
+					"item": "olive_oil",
+					"count": 1
+				},
+				{
+					"item": "salt",
+					"count": 1
+				}
+			],
+			"unlock": "harvest",
+			"harvest": [
+				"green_bean",
+				"garlic"
+			],
+			"shelf_hours": 18,
+			"price": 42,
+			"servings_per_output": 3,
+			"desc": "豆角煸到起虎皮，蒜末最后下，香得呛人。"
+		},
+		{
+			"id": "recipe_beet_salad",
+			"item": "food_beet_salad",
+			"name": "甜菜根沙拉",
+			"facility": "counter",
+			"minutes": 6,
+			"inputs": [
+				{
+					"item": "crop_beetroot",
+					"count": 2
+				},
+				{
+					"item": "vinegar",
+					"count": 1
+				},
+				{
+					"item": "olive_oil",
+					"count": 1
+				}
+			],
+			"unlock": "harvest",
+			"harvest": [
+				"beetroot"
+			],
+			"shelf_hours": 14,
+			"price": 30,
+			"servings_per_output": 3,
+			"desc": "甜菜切片拌油醋，红得能染盘子。"
+		},
+		{
+			"id": "recipe_garlic_bread",
+			"item": "food_garlic_bread",
+			"name": "蒜香面包",
+			"facility": "oven",
+			"minutes": 18,
+			"inputs": [
+				{
+					"item": "bread",
+					"count": 1
+				},
+				{
+					"item": "crop_garlic",
+					"count": 2
+				},
+				{
+					"item": "butter",
+					"count": 1
+				}
+			],
+			"unlock": "harvest",
+			"harvest": [
+				"garlic"
+			],
+			"shelf_hours": 20,
+			"price": 38,
+			"servings_per_output": 3,
+			"desc": "黄油化开拌蒜泥，抹厚厚一层烤到边角焦脆。"
+		},
+		{
+			"id": "recipe_onion_soup",
+			"item": "food_onion_soup",
+			"name": "焦糖洋葱汤",
+			"facility": "kettle",
+			"minutes": 30,
+			"inputs": [
+				{
+					"item": "crop_onion",
+					"count": 3
+				},
+				{
+					"item": "butter",
+					"count": 1
+				},
+				{
+					"item": "salt",
+					"count": 1
+				}
+			],
+			"unlock": "harvest",
+			"harvest": [
+				"onion"
+			],
+			"shelf_hours": 26,
+			"price": 46,
+			"servings_per_output": 3,
+			"desc": "洋葱慢火炒到琥珀色，汤色深得发黑，甜得不像洋葱。"
+		},
+		{
+			"id": "recipe_celery_slaw",
+			"item": "food_celery_slaw",
+			"name": "芹菜丝沙拉",
+			"facility": "counter",
+			"minutes": 5,
+			"inputs": [
+				{
+					"item": "crop_celery",
+					"count": 2
+				},
+				{
+					"item": "vinegar",
+					"count": 1
+				},
+				{
+					"item": "salt",
+					"count": 1
+				}
+			],
+			"unlock": "harvest",
+			"harvest": [
+				"celery"
+			],
+			"shelf_hours": 10,
+			"price": 24,
+			"servings_per_output": 3,
+			"desc": "芹菜切细丝冰水泡脆，拌醋，清口。"
+		},
+		{
+			"id": "recipe_herb_roast_veg",
+			"item": "food_herb_roast_veg",
+			"name": "香草烤杂蔬",
+			"facility": "oven",
+			"minutes": 28,
+			"inputs": [
+				{
+					"item": "crop_parsnip",
+					"count": 1
+				},
+				{
+					"item": "crop_carrot",
+					"count": 1
+				},
+				{
+					"item": "crop_thyme",
+					"count": 1
+				},
+				{
+					"item": "olive_oil",
+					"count": 1
+				}
+			],
+			"unlock": "harvest",
+			"harvest": [
+				"parsnip",
+				"thyme"
+			],
+			"shelf_hours": 24,
+			"price": 48,
+			"servings_per_output": 3,
+			"desc": "根茎切块拌油和百里香，烤到边缘焦糖化。"
+		},
+		{
+			"id": "recipe_apple_pie",
+			"item": "food_apple_pie",
+			"name": "苹果派",
+			"facility": "oven",
+			"minutes": 35,
+			"inputs": [
+				{
+					"item": "fruit_apple",
+					"count": 3
+				},
+				{
+					"item": "flour",
+					"count": 2
+				},
+				{
+					"item": "sugar",
+					"count": 1
+				},
+				{
+					"item": "butter",
+					"count": 1
+				}
+			],
+			"unlock": "harvest",
+			"harvest": [
+				"apple"
+			],
+			"shelf_hours": 40,
+			"price": 88,
+			"servings_per_output": 3,
+			"desc": "苹果片层层叠进酥皮，出炉时满屋子都是肉桂似的甜香。"
+		},
+		{
+			"id": "recipe_pear_tart",
+			"item": "food_pear_tart",
+			"name": "梨塔",
+			"facility": "oven",
+			"minutes": 30,
+			"inputs": [
+				{
+					"item": "fruit_pear",
+					"count": 2
+				},
+				{
+					"item": "flour",
+					"count": 1
+				},
+				{
+					"item": "sugar",
+					"count": 1
+				},
+				{
+					"item": "cream",
+					"count": 1
+				}
+			],
+			"unlock": "harvest",
+			"harvest": [
+				"pear"
+			],
+			"shelf_hours": 36,
+			"price": 72,
+			"servings_per_output": 3,
+			"desc": "梨片铺成一圈，奶油馅半凝，凉了更好吃。"
+		},
+		{
+			"id": "recipe_cherry_clafoutis",
+			"item": "food_cherry_clafoutis",
+			"name": "樱桃克拉芙缇",
+			"facility": "oven",
+			"minutes": 32,
+			"inputs": [
+				{
+					"item": "fruit_cherry",
+					"count": 3
+				},
+				{
+					"item": "egg",
+					"count": 2
+				},
+				{
+					"item": "milk",
+					"count": 1
+				},
+				{
+					"item": "sugar",
+					"count": 1
+				}
+			],
+			"unlock": "harvest",
+			"harvest": [
+				"cherry"
+			],
+			"shelf_hours": 30,
+			"price": 84,
+			"servings_per_output": 3,
+			"desc": "樱桃沉在蛋奶糊里，烤完鼓起来又塌下去，趁热吃。"
+		},
+		{
+			"id": "recipe_plum_cake",
+			"item": "food_plum_cake",
+			"name": "李子蛋糕",
+			"facility": "oven",
+			"minutes": 34,
+			"inputs": [
+				{
+					"item": "fruit_plum",
+					"count": 2
+				},
+				{
+					"item": "flour",
+					"count": 2
+				},
+				{
+					"item": "butter",
+					"count": 1
+				},
+				{
+					"item": "sugar",
+					"count": 1
+				}
+			],
+			"unlock": "harvest",
+			"harvest": [
+				"plum"
+			],
+			"shelf_hours": 36,
+			"price": 76,
+			"servings_per_output": 3,
+			"desc": "李子对半切开码在面糊上，烤完果肉化成酱。"
+		},
+		{
+			"id": "recipe_blueberry_muffin",
+			"item": "food_blueberry_muffin",
+			"name": "蓝莓松饼",
+			"facility": "oven",
+			"minutes": 22,
+			"inputs": [
+				{
+					"item": "fruit_blueberry",
+					"count": 2
+				},
+				{
+					"item": "flour",
+					"count": 1
+				},
+				{
+					"item": "egg",
+					"count": 1
+				},
+				{
+					"item": "sugar",
+					"count": 1
+				}
+			],
+			"unlock": "harvest",
+			"harvest": [
+				"blueberry"
+			],
+			"shelf_hours": 28,
+			"price": 56,
+			"servings_per_output": 3,
+			"desc": "蓝莓一压就爆汁，把面糊染成淡紫色。"
+		},
+		{
+			"id": "recipe_raspberry_tart",
+			"item": "food_raspberry_tart",
+			"name": "树莓果酱挞",
+			"facility": "oven",
+			"minutes": 24,
+			"inputs": [
+				{
+					"item": "fruit_raspberry",
+					"count": 3
+				},
+				{
+					"item": "flour",
+					"count": 1
+				},
+				{
+					"item": "jam",
+					"count": 1
+				},
+				{
+					"item": "sugar",
+					"count": 1
+				}
+			],
+			"unlock": "harvest",
+			"harvest": [
+				"raspberry"
+			],
+			"shelf_hours": 26,
+			"price": 64,
+			"servings_per_output": 3,
+			"desc": "挞皮先烤空，填果酱再码鲜树莓，酸得正好。"
+		},
+		{
+			"id": "recipe_orchard_crumble",
+			"item": "food_orchard_crumble",
+			"name": "果园水果酥",
+			"facility": "oven",
+			"minutes": 30,
+			"inputs": [
+				{
+					"item": "fruit_apple",
+					"count": 1
+				},
+				{
+					"item": "fruit_pear",
+					"count": 1
+				},
+				{
+					"item": "fruit_plum",
+					"count": 1
+				},
+				{
+					"item": "flour",
+					"count": 1
+				},
+				{
+					"item": "butter",
+					"count": 1
+				}
+			],
+			"unlock": "harvest",
+			"harvest": [
+				"apple",
+				"pear"
+			],
+			"shelf_hours": 32,
+			"price": 80,
+			"servings_per_output": 3,
+			"desc": "三种果子混着烤，上面盖一层手搓的酥粒。"
+		},
+		{
+			"id": "recipe_apple_juice",
+			"item": "food_apple_juice",
+			"name": "苹果汁",
+			"facility": "juicer",
+			"minutes": 6,
+			"inputs": [
+				{
+					"item": "fruit_apple",
+					"count": 2
+				}
+			],
+			"unlock": "harvest",
+			"harvest": [
+				"apple"
+			],
+			"shelf_hours": 10,
+			"price": 34,
+			"servings_per_output": 3,
+			"desc": "压出来的汁带一点氧化的褐，甜得很直白。"
+		},
+		{
+			"id": "recipe_pear_juice",
+			"item": "food_pear_juice",
+			"name": "梨汁",
+			"facility": "juicer",
+			"minutes": 6,
+			"inputs": [
+				{
+					"item": "fruit_pear",
+					"count": 2
+				}
+			],
+			"unlock": "harvest",
+			"harvest": [
+				"pear"
+			],
+			"shelf_hours": 10,
+			"price": 32,
+			"servings_per_output": 3,
+			"desc": "梨汁清得像水，回味却厚。"
+		},
+		{
+			"id": "recipe_berry_juice",
+			"item": "food_berry_juice",
+			"name": "浆果混合汁",
+			"facility": "juicer",
+			"minutes": 8,
+			"inputs": [
+				{
+					"item": "fruit_raspberry",
+					"count": 1
+				},
+				{
+					"item": "fruit_blueberry",
+					"count": 1
+				}
+			],
+			"unlock": "harvest",
+			"harvest": [
+				"raspberry",
+				"blueberry"
+			],
+			"shelf_hours": 12,
+			"price": 40,
+			"servings_per_output": 3,
+			"desc": "两种浆果一起压，颜色深到发黑。"
+		},
+		{
+			"id": "recipe_cherry_cordial",
+			"item": "food_cherry_cordial",
+			"name": "樱桃露",
+			"facility": "juicer",
+			"minutes": 10,
+			"inputs": [
+				{
+					"item": "fruit_cherry",
+					"count": 3
+				},
+				{
+					"item": "sugar",
+					"count": 1
+				}
+			],
+			"unlock": "harvest",
+			"harvest": [
+				"cherry"
+			],
+			"shelf_hours": 20,
+			"price": 58,
+			"servings_per_output": 3,
+			"desc": "樱桃去核加糖渍一夜，汁水稠得挂杯。"
+		},
+		{
+			"id": "recipe_mint_tea",
+			"item": "food_mint_tea",
+			"name": "薄荷茶",
+			"facility": "teapot",
+			"minutes": 8,
+			"inputs": [
+				{
+					"item": "crop_mint",
+					"count": 2
+				},
+				{
+					"item": "honey",
+					"count": 1
+				}
+			],
+			"unlock": "harvest",
+			"harvest": [
+				"mint"
+			],
+			"shelf_hours": 12,
+			"price": 28,
+			"servings_per_output": 3,
+			"desc": "薄荷叶一烫就香，蜂蜜最后调。"
+		},
+		{
+			"id": "recipe_thyme_tea",
+			"item": "food_thyme_tea",
+			"name": "百里香茶",
+			"facility": "teapot",
+			"minutes": 10,
+			"inputs": [
+				{
+					"item": "crop_thyme",
+					"count": 2
+				},
+				{
+					"item": "honey",
+					"count": 1
+				}
+			],
+			"unlock": "harvest",
+			"harvest": [
+				"thyme"
+			],
+			"shelf_hours": 12,
+			"price": 30,
+			"servings_per_output": 3,
+			"desc": "味道有点像药，喝完喉咙很舒服。"
+		},
+		{
+			"id": "recipe_rosemary_tea",
+			"item": "food_rosemary_tea",
+			"name": "迷迭香茶",
+			"facility": "teapot",
+			"minutes": 10,
+			"inputs": [
+				{
+					"item": "crop_rosemary",
+					"count": 2
+				},
+				{
+					"item": "honey",
+					"count": 1
+				}
+			],
+			"unlock": "harvest",
+			"harvest": [
+				"rosemary"
+			],
+			"shelf_hours": 12,
+			"price": 32,
+			"servings_per_output": 3,
+			"desc": "松脂气很冲，配油腻的肉菜刚好。"
+		},
+		{
+			"id": "recipe_basil_tea",
+			"item": "food_basil_tea",
+			"name": "罗勒茶",
+			"facility": "teapot",
+			"minutes": 8,
+			"inputs": [
+				{
+					"item": "crop_basil",
+					"count": 2
+				},
+				{
+					"item": "sugar",
+					"count": 1
+				}
+			],
+			"unlock": "harvest",
+			"harvest": [
+				"basil"
+			],
+			"shelf_hours": 12,
+			"price": 26,
+			"servings_per_output": 3,
+			"desc": "罗勒的八角味化进水里，意外地好喝。"
+		},
+		{
+			"id": "recipe_dried_basil",
+			"item": "food_dried_basil",
+			"name": "干罗勒",
+			"facility": "herb_drying_rack",
+			"minutes": 180,
+			"inputs": [
+				{
+					"item": "crop_basil",
+					"count": 3
+				}
+			],
+			"unlock": "harvest",
+			"harvest": [
+				"basil"
+			],
+			"shelf_hours": 720,
+			"price": 44,
+			"servings_per_output": 3,
+			"desc": "倒挂风干三天，揉碎装罐，冬天也能有夏天的味道。"
+		},
+		{
+			"id": "recipe_dried_rosemary",
+			"item": "food_dried_rosemary",
+			"name": "干迷迭香",
+			"facility": "herb_drying_rack",
+			"minutes": 200,
+			"inputs": [
+				{
+					"item": "crop_rosemary",
+					"count": 3
+				}
+			],
+			"unlock": "harvest",
+			"harvest": [
+				"rosemary"
+			],
+			"shelf_hours": 720,
+			"price": 50,
+			"servings_per_output": 3,
+			"desc": "木质茎最耐干，香气反而更集中。"
+		},
+		{
+			"id": "recipe_dried_thyme",
+			"item": "food_dried_thyme",
+			"name": "干百里香",
+			"facility": "herb_drying_rack",
+			"minutes": 190,
+			"inputs": [
+				{
+					"item": "crop_thyme",
+					"count": 3
+				}
+			],
+			"unlock": "harvest",
+			"harvest": [
+				"thyme"
+			],
+			"shelf_hours": 720,
+			"price": 46,
+			"servings_per_output": 3,
+			"desc": "细叶干得最快，两天就脆。"
+		},
+		{
+			"id": "recipe_dried_mint",
+			"item": "food_dried_mint",
+			"name": "干薄荷",
+			"facility": "herb_drying_rack",
+			"minutes": 170,
+			"inputs": [
+				{
+					"item": "crop_mint",
+					"count": 3
+				}
+			],
+			"unlock": "harvest",
+			"harvest": [
+				"mint"
+			],
+			"shelf_hours": 720,
+			"price": 40,
+			"servings_per_output": 3,
+			"desc": "干薄荷泡水不如鲜的冲，但能存一整年。"
+		},
+		{
+			"id": "recipe_dried_parsley",
+			"item": "food_dried_parsley",
+			"name": "干欧芹",
+			"facility": "herb_drying_rack",
+			"minutes": 175,
+			"inputs": [
+				{
+					"item": "crop_parsley",
+					"count": 3
+				}
+			],
+			"unlock": "harvest",
+			"harvest": [
+				"parsley"
+			],
+			"shelf_hours": 720,
+			"price": 42,
+			"servings_per_output": 3,
+			"desc": "颜色会变暗，味道却更沉。"
+		},
+		{
+			"id": "recipe_dried_dill",
+			"item": "food_dried_dill",
+			"name": "干莳萝",
+			"facility": "herb_drying_rack",
+			"minutes": 165,
+			"inputs": [
+				{
+					"item": "crop_dill",
+					"count": 3
+				}
+			],
+			"unlock": "harvest",
+			"harvest": [
+				"dill"
+			],
+			"shelf_hours": 720,
+			"price": 38,
+			"servings_per_output": 3,
+			"desc": "莳萝干了以后像细羽，腌鱼时撒一把。"
+		},
+		{
+			"id": "recipe_sausage_platter",
+			"item": "food_sausage_platter",
+			"name": "香肠拼盘",
+			"facility": "stove",
+			"minutes": 16,
+			"inputs": [
+				{
+					"item": "food_ground_meat",
+					"count": 1
+				},
+				{
+					"item": "black_pepper",
+					"count": 1
+				},
+				{
+					"item": "salt",
+					"count": 1
+				},
+				{
+					"item": "crop_garlic",
+					"count": 1
+				}
+			],
+			"unlock": "harvest",
+			"harvest": [
+				"garlic"
+			],
+			"shelf_hours": 22,
+			"price": 66,
+			"servings_per_output": 3,
+			"desc": "肉馅灌进肠衣扎成小段，煎到皮裂开。"
+		},
+		{
+			"id": "recipe_bacon_eggs",
+			"item": "food_bacon_eggs",
+			"name": "培根煎蛋",
+			"facility": "stove",
+			"minutes": 10,
+			"inputs": [
+				{
+					"item": "pork",
+					"count": 1
+				},
+				{
+					"item": "egg",
+					"count": 2
+				},
+				{
+					"item": "salt",
+					"count": 1
+				}
+			],
+			"unlock": "harvest",
+			"shelf_hours": 16,
+			"price": 48,
+			"servings_per_output": 3,
+			"desc": "肥肉先煎出油，蛋直接打进油里，边缘焦脆。"
+		},
+		{
+			"id": "recipe_meat_pie",
+			"item": "food_meat_pie",
+			"name": "肉派",
+			"facility": "oven",
+			"minutes": 38,
+			"inputs": [
+				{
+					"item": "food_ground_meat",
+					"count": 1
+				},
+				{
+					"item": "flour",
+					"count": 2
+				},
+				{
+					"item": "crop_onion",
+					"count": 1
+				},
+				{
+					"item": "butter",
+					"count": 1
+				}
+			],
+			"unlock": "harvest",
+			"harvest": [
+				"onion"
+			],
+			"shelf_hours": 40,
+			"price": 92,
+			"servings_per_output": 3,
+			"desc": "肉馅和洋葱炒干再包，切开断面全是汁。"
+		},
+		{
+			"id": "recipe_roast_chicken",
+			"item": "food_roast_chicken",
+			"name": "烤鸡",
+			"facility": "oven",
+			"minutes": 45,
+			"inputs": [
+				{
+					"item": "chicken_meat",
+					"count": 2
+				},
+				{
+					"item": "crop_rosemary",
+					"count": 1
+				},
+				{
+					"item": "crop_garlic",
+					"count": 1
+				},
+				{
+					"item": "butter",
+					"count": 1
+				}
+			],
+			"unlock": "harvest",
+			"harvest": [
+				"rosemary"
+			],
+			"shelf_hours": 36,
+			"price": 110,
+			"servings_per_output": 3,
+			"desc": "香草塞进腹腔，黄油抹皮，烤到皮脆肉嫩。"
+		},
+		{
+			"id": "recipe_braised_pork",
+			"item": "food_braised_pork",
+			"name": "红烧肉",
+			"facility": "kettle",
+			"minutes": 50,
+			"inputs": [
+				{
+					"item": "pork",
+					"count": 2
+				},
+				{
+					"item": "sugar",
+					"count": 1
+				},
+				{
+					"item": "vinegar",
+					"count": 1
+				},
+				{
+					"item": "salt",
+					"count": 1
+				}
+			],
+			"unlock": "harvest",
+			"shelf_hours": 36,
+			"price": 104,
+			"servings_per_output": 3,
+			"desc": "糖色炒到枣红，小火焖到筷子一戳就透。"
+		},
+		{
+			"id": "recipe_beef_steak",
+			"item": "food_beef_steak",
+			"name": "煎牛排",
+			"facility": "stove",
+			"minutes": 12,
+			"inputs": [
+				{
+					"item": "beef",
+					"count": 1
+				},
+				{
+					"item": "butter",
+					"count": 1
+				},
+				{
+					"item": "black_pepper",
+					"count": 1
+				},
+				{
+					"item": "crop_thyme",
+					"count": 1
+				}
+			],
+			"unlock": "harvest",
+			"harvest": [
+				"thyme"
+			],
+			"shelf_hours": 20,
+			"price": 122,
+			"servings_per_output": 3,
+			"desc": "锅烧到冒烟再下肉，两面各一分半，静置再切。"
+		},
+		{
+			"id": "recipe_lamb_chops",
+			"item": "food_lamb_chops",
+			"name": "香煎羊排",
+			"facility": "stove",
+			"minutes": 14,
+			"inputs": [
+				{
+					"item": "mutton",
+					"count": 1
+				},
+				{
+					"item": "crop_garlic",
+					"count": 1
+				},
+				{
+					"item": "crop_rosemary",
+					"count": 1
+				},
+				{
+					"item": "olive_oil",
+					"count": 1
+				}
+			],
+			"unlock": "harvest",
+			"harvest": [
+				"rosemary"
+			],
+			"shelf_hours": 20,
+			"price": 118,
+			"servings_per_output": 3,
+			"desc": "羊排用蒜和迷迭香腌过，煎到骨头边带血。"
+		},
+		{
+			"id": "recipe_bone_broth_soup",
+			"item": "food_bone_broth_soup",
+			"name": "骨汤炖菜",
+			"facility": "kettle",
+			"minutes": 40,
+			"inputs": [
+				{
+					"item": "food_bone_broth",
+					"count": 1
+				},
+				{
+					"item": "crop_carrot",
+					"count": 1
+				},
+				{
+					"item": "crop_onion",
+					"count": 1
+				},
+				{
+					"item": "crop_celery",
+					"count": 1
+				}
+			],
+			"unlock": "harvest",
+			"harvest": [
+				"celery"
+			],
+			"shelf_hours": 30,
+			"price": 70,
+			"servings_per_output": 3,
+			"desc": "骨汤打底，三样根茎炖到软，汤面浮一层油光。"
+		},
+		{
+			"id": "recipe_ground_meat",
+			"item": "food_ground_meat",
+			"name": "肉馅",
+			"facility": "counter",
+			"minutes": 8,
+			"inputs": [
+				{
+					"item": "pork",
+					"count": 1
+				},
+				{
+					"item": "salt",
+					"count": 1
+				}
+			],
+			"unlock": "harvest",
+			"shelf_hours": 24,
+			"price": 30,
+			"servings_per_output": 3,
+			"desc": "刀背剁出来的肉馅比绞的更有嚼头，是香肠和肉派的底。"
+		},
+		{
+			"id": "recipe_bone_broth",
+			"item": "food_bone_broth",
+			"name": "骨汤底",
+			"facility": "kettle",
+			"minutes": 60,
+			"inputs": [
+				{
+					"item": "bone",
+					"count": 2
+				},
+				{
+					"item": "crop_onion",
+					"count": 1
+				},
+				{
+					"item": "vinegar",
+					"count": 1
+				}
+			],
+			"unlock": "harvest",
+			"harvest": [
+				"onion"
+			],
+			"shelf_hours": 48,
+			"price": 26,
+			"servings_per_output": 3,
+			"desc": "骨头加一点醋小火吊两小时，汤白得像奶。"
+		},
+		{
+			"id": "recipe_rendered_fat",
+			"item": "food_rendered_animal_fat",
+			"name": "熬猪油",
+			"facility": "stove",
+			"minutes": 25,
+			"inputs": [
+				{
+					"item": "pork",
+					"count": 2
+				}
+			],
+			"unlock": "harvest",
+			"shelf_hours": 96,
+			"price": 24,
+			"servings_per_output": 3,
+			"desc": "肥膘小火慢熬，油渣捞出来撒盐就是零嘴。"
+		}
+	]
 }

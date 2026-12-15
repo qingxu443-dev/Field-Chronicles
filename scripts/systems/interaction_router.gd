@@ -742,6 +742,7 @@ func _dispatch(d: Dictionary, ctx: Dictionary) -> Dictionary:
 			return _ok(d)
 		"sleep":
 			TimeManager.sleep_until_morning()
+			VitalityManager.sleep_reset()
 			var saved := SaveManager.save_game(0, true)
 			var msg := _ok_text_of(d)
 			if not bool(saved.get("ok", false)):

@@ -1,1200 +1,1286 @@
 [
-  {
-    "id": "house",
-    "name": "农舍",
-    "category": "building",
-    "rotation_policy": "free",
-    "max_instances": 1,
-    "sprite": "res://art/building_house.png",
-    "size": [
-      5,
-      4
-    ],
-    "default_cell": [
-      3,
-      4
-    ],
-    "interact": "enter",
-    "prompt": "进屋（农舍）"
-  },
-  {
-    "id": "warehouse",
-    "name": "仓库",
-    "category": "building",
-    "rotation_policy": "free",
-    "max_instances": 1,
-    "sprite": "res://art/building_warehouse.png",
-    "size": [
-      5,
-      4
-    ],
-    "default_cell": [
-      29,
-      6
-    ],
-    "interact": "enter",
-    "prompt": "进入仓库"
-  },
-  {
-    "id": "shop",
-    "name": "种子商店",
-    "category": "building",
-    "rotation_policy": "free",
-    "max_instances": 1,
-    "sprite": "res://art/building_shop.png",
-    "size": [
-      4,
-      3
-    ],
-    "default_cell": [
-      6,
-      26
-    ],
-    "interact": "enter",
-    "prompt": "进店（种子商店）"
-  },
-  {
-    "id": "workshop",
-    "name": "工坊",
-    "category": "building",
-    "rotation_policy": "free",
-    "max_instances": 1,
-    "sprite": "res://art/building_workshop.png",
-    "size": [
-      5,
-      4
-    ],
-    "default_cell": [
-      35,
-      18
-    ],
-    "interact": "enter",
-    "prompt": "进入工坊",
-    "default_enabled": false,
-    "build_via": "workshop_build"
-  },
-  {
-    "id": "storage",
-    "name": "储藏室",
-    "category": "building",
-    "rotation_policy": "free",
-    "max_instances": 1,
-    "sprite": "res://art/building_storage.png",
-    "size": [
-      4,
-      3
-    ],
-    "default_cell": [
-      40,
-      10
-    ],
-    "interact": "enter",
-    "prompt": "进入储藏室",
-    "default_enabled": false,
-    "build_via": "house_storage_room"
-  },
-  {
-    "id": "workroom",
-    "name": "工作间",
-    "category": "building",
-    "rotation_policy": "free",
-    "max_instances": 1,
-    "sprite": "res://art/building_workroom.png",
-    "size": [
-      4,
-      3
-    ],
-    "default_cell": [
-      35,
-      13
-    ],
-    "interact": "enter",
-    "prompt": "进入工作间",
-    "default_enabled": false,
-    "build_via": "house_workroom"
-  },
-  {
-    "id": "water_pump",
-    "name": "手动水泵",
-    "category": "infrastructure",
-    "rotation_policy": "free",
-    "max_instances": 0,
-    "sprite": "res://art/water_placeholders/water_pump_placeholder.png",
-    "size": [
-      1,
-      1
-    ],
-    "interact": "operate_pump",
-    "prompt": "操作水泵（按住）",
-    "default_enabled": false,
-    "capabilities": [
-      "can_rotate"
-    ],
-    "placement_rules": {
-      "allow_adjacent": true,
-      "allow_farm_edge": true
-    },
-    "build_cost": {
-      "timber": 2,
-      "stone": 2
-    },
-    "ports": [
-      {
-        "port_id": "water_out",
-        "resource_type": "water",
-        "direction": "output",
-        "local_anchor": [
-          0,
-          0
-        ],
-        "facing": 1
-      }
-    ],
-    "simulation_profile": {
-      "module": "water",
-      "update": "tick",
-      "interval_minutes": 10,
-      "priority": 1,
-      "sleepable": false,
-      "batch": true
-    },
-    "water": {
-      "role": "pump",
-      "pump_mwu_per_tick": 9000,
-      "source_id": "source_farm_well",
-      "source_range": 2,
-      "manual": true,
-      "automation": {
-        "auto_available": true,
-        "auto_default": false,
-        "low_ratio": 0.35,
-        "high_ratio": 0.95,
-        "balance_note": "低/高水位阈值是待平衡参数，等待经济与灌溉节奏校准"
-      },
-      "power": {
-        "demand_per_tick": 9000,
-        "range_from_pump": 4,
-        "manual_ok": true,
-        "auto_needs_power": true,
-        "balance_note": "自动泵必须由半径 4 格内的风车/水轮供能；手动摇泵不受动力限制"
-      }
-    },
-    "save_policy": "instance",
-    "performance_class": "water"
-  },
-  {
-    "id": "water_tank",
-    "name": "水箱",
-    "category": "infrastructure",
-    "rotation_policy": "free",
-    "max_instances": 0,
-    "sprite": "res://art/water_placeholders/water_tank_placeholder.png",
-    "size": [
-      2,
-      2
-    ],
-    "interact": "open_tank",
-    "prompt": "查看水箱",
-    "default_enabled": false,
-    "capabilities": [
-      "can_rotate"
-    ],
-    "placement_rules": {
-      "allow_adjacent": true,
-      "allow_farm_edge": true
-    },
-    "build_cost": {
-      "timber": 3,
-      "stone": 2
-    },
-    "ports": [
-      {
-        "port_id": "water_w",
-        "resource_type": "water",
-        "direction": "bidirectional",
-        "local_anchor": [
-          0,
-          0
-        ],
-        "facing": 3
-      },
-      {
-        "port_id": "water_n",
-        "resource_type": "water",
-        "direction": "bidirectional",
-        "local_anchor": [
-          0,
-          0
-        ],
-        "facing": 0
-      },
-      {
-        "port_id": "water_e",
-        "resource_type": "water",
-        "direction": "bidirectional",
-        "local_anchor": [
-          1,
-          0
-        ],
-        "facing": 1
-      },
-      {
-        "port_id": "water_s",
-        "resource_type": "water",
-        "direction": "bidirectional",
-        "local_anchor": [
-          0,
-          1
-        ],
-        "facing": 2
-      }
-    ],
-    "simulation_profile": {
-      "module": "water",
-      "update": "tick",
-      "interval_minutes": 10,
-      "priority": 2,
-      "sleepable": false,
-      "batch": true
-    },
-    "water": {
-      "role": "tank",
-      "capacity_mwu": 45000,
-      "rate_in_mwu_per_tick": 9000,
-      "rate_out_mwu_per_tick": 9000
-    },
-    "save_policy": "instance",
-    "performance_class": "water"
-  },
-  {
-    "id": "water_sprinkler",
-    "name": "方向洒水器",
-    "category": "infrastructure",
-    "rotation_policy": "free",
-    "max_instances": 0,
-    "sprite": "res://art/water_placeholders/water_sprinkler_placeholder.png",
-    "size": [
-      1,
-      1
-    ],
-    "interact": "rotate_sprinkler",
-    "prompt": "旋转洒水器",
-    "show_orientation": true,
-    "default_enabled": false,
-    "capabilities": [
-      "can_rotate"
-    ],
-    "placement_rules": {
-      "allow_adjacent": true,
-      "allow_farm_edge": true
-    },
-    "build_cost": {
-      "timber": 1,
-      "stone": 1
-    },
-    "ports": [
-      {
-        "port_id": "water_in",
-        "resource_type": "water",
-        "direction": "input",
-        "local_anchor": [
-          0,
-          0
-        ],
-        "facing": 2
-      }
-    ],
-    "simulation_profile": {
-      "module": "water",
-      "update": "tick",
-      "interval_minutes": 10,
-      "priority": 3,
-      "sleepable": false,
-      "batch": true
-    },
-    "water": {
-      "role": "sprinkler",
-      "demand_mwu_per_cell": 1000,
-      "coverage_pattern": "front_3x2"
-    },
-    "save_policy": "instance",
-    "performance_class": "water"
-  },
-  {
-    "id": "water_pipe",
-    "name": "水管",
-    "category": "infrastructure",
-    "rotation_policy": "free",
-    "max_instances": 0,
-    "sprite": "res://art/water_placeholders/water_pipe_placeholder.png",
-    "size": [
-      1,
-      1
-    ],
-    "interact": "",
-    "prompt": "",
-    "default_enabled": false,
-    "capabilities": [
-      "can_rotate"
-    ],
-    "placement_rules": {
-      "allow_adjacent": true,
-      "allow_farm_edge": true
-    },
-    "build_cost": {
-      "stone": 1
-    },
-    "ports": [
-      {
-        "port_id": "water_n",
-        "resource_type": "water",
-        "direction": "bidirectional",
-        "local_anchor": [
-          0,
-          0
-        ],
-        "facing": 0
-      },
-      {
-        "port_id": "water_e",
-        "resource_type": "water",
-        "direction": "bidirectional",
-        "local_anchor": [
-          0,
-          0
-        ],
-        "facing": 1
-      },
-      {
-        "port_id": "water_s",
-        "resource_type": "water",
-        "direction": "bidirectional",
-        "local_anchor": [
-          0,
-          0
-        ],
-        "facing": 2
-      },
-      {
-        "port_id": "water_w",
-        "resource_type": "water",
-        "direction": "bidirectional",
-        "local_anchor": [
-          0,
-          0
-        ],
-        "facing": 3
-      }
-    ],
-    "simulation_profile": {
-      "module": "none",
-      "update": "event",
-      "priority": 9,
-      "sleepable": true,
-      "batch": true
-    },
-    "water": {
-      "role": "pipe"
-    },
-    "save_policy": "instance",
-    "performance_class": "static"
-  },
-  {
-    "id": "water_valve",
-    "name": "水阀",
-    "category": "infrastructure",
-    "rotation_policy": "none",
-    "max_instances": 0,
-    "sprite": "res://art/water_placeholders/water_valve_placeholder.png",
-    "size": [
-      1,
-      1
-    ],
-    "interact": "toggle_valve",
-    "prompt": "开关水阀",
-    "show_flow_state": true,
-    "default_enabled": false,
-    "capabilities": [],
-    "placement_rules": {
-      "allow_adjacent": true,
-      "allow_farm_edge": true
-    },
-    "build_cost": {
-      "timber": 1,
-      "stone": 1
-    },
-    "ports": [
-      {
-        "port_id": "water_n",
-        "resource_type": "water",
-        "direction": "bidirectional",
-        "local_anchor": [
-          0,
-          0
-        ],
-        "facing": 0
-      },
-      {
-        "port_id": "water_e",
-        "resource_type": "water",
-        "direction": "bidirectional",
-        "local_anchor": [
-          0,
-          0
-        ],
-        "facing": 1
-      },
-      {
-        "port_id": "water_s",
-        "resource_type": "water",
-        "direction": "bidirectional",
-        "local_anchor": [
-          0,
-          0
-        ],
-        "facing": 2
-      },
-      {
-        "port_id": "water_w",
-        "resource_type": "water",
-        "direction": "bidirectional",
-        "local_anchor": [
-          0,
-          0
-        ],
-        "facing": 3
-      }
-    ],
-    "simulation_profile": {
-      "module": "none",
-      "update": "event",
-      "interval_minutes": 10,
-      "priority": 9,
-      "sleepable": true,
-      "batch": true
-    },
-    "water": {
-      "role": "valve"
-    },
-    "save_policy": "instance",
-    "performance_class": "static",
-    "default_configuration": {
-      "flow_enabled": true
-    }
-  },
-  {
-    "id": "windmill",
-    "name": "风车",
-    "category": "infrastructure",
-    "rotation_policy": "none",
-    "max_instances": 0,
-    "sprite": "res://art/building_windmill.png",
-    "size": [
-      2,
-      2
-    ],
-    "interact": "",
-    "prompt": "",
-    "default_enabled": false,
-    "capabilities": [],
-    "placement_rules": {
-      "allow_adjacent": false,
-      "allow_farm_edge": false
-    },
-    "build_cost": {
-      "timber": 8,
-      "stone": 4,
-      "plank": 3
-    },
-    "simulation_profile": {
-      "module": "none",
-      "update": "event",
-      "interval_minutes": 10,
-      "priority": 9,
-      "sleepable": true,
-      "batch": true
-    },
-    "power": {
-      "role": "source",
-      "kind": "wind",
-      "output_per_tick": 9000,
-      "range": 4,
-      "wind_base": 0.3,
-      "wind_gain": 1.0,
-      "max_factor": 1.15,
-      "balance_note": "9000 动力/tick、风力映射 0.30+风强、半径 4 格均为待平衡参数"
-    },
-    "save_policy": "instance",
-    "performance_class": "static"
-  },
-  {
-    "id": "water_wheel",
-    "name": "水轮",
-    "category": "infrastructure",
-    "rotation_policy": "none",
-    "max_instances": 0,
-    "sprite": "res://art/building_water_wheel.png",
-    "size": [
-      2,
-      2
-    ],
-    "interact": "",
-    "prompt": "",
-    "default_enabled": false,
-    "capabilities": [],
-    "placement_rules": {
-      "allow_adjacent": false,
-      "allow_farm_edge": false,
-      "allow_bank": true,
-      "require_water_adjacent": true
-    },
-    "build_cost": {
-      "timber": 6,
-      "stone": 8
-    },
-    "simulation_profile": {
-      "module": "none",
-      "update": "event",
-      "interval_minutes": 10,
-      "priority": 9,
-      "sleepable": true,
-      "batch": true
-    },
-    "power": {
-      "role": "source",
-      "kind": "water",
-      "output_per_tick": 9000,
-      "range": 4,
-      "balance_note": "水轮不受天气影响，稳定 9000 动力/tick；半径 4 格为待平衡参数"
-    },
-    "save_policy": "instance",
-    "performance_class": "static"
-  },
-  {
-    "id": "seed_drill",
-    "name": "播种机",
-    "category": "production",
-    "rotation_policy": "free",
-    "max_instances": 0,
-    "sprite": "res://art/water_placeholders/seed_drill_placeholder.png",
-    "size": [
-      1,
-      1
-    ],
-    "interact": "open_seed_drill",
-    "prompt": "设置播种机",
-    "show_orientation": true,
-    "default_enabled": false,
-    "capabilities": [
-      "can_rotate"
-    ],
-    "placement_rules": {
-      "allow_adjacent": true,
-      "allow_farm_edge": true
-    },
-    "build_cost": {
-      "timber": 4,
-      "stone": 2,
-      "plank": 2
-    },
-    "ports": [
-      {
-        "port_id": "power_in",
-        "resource_type": "power",
-        "direction": "input",
-        "local_anchor": [
-          0,
-          0
-        ],
-        "facing": 0
-      }
-    ],
-    "simulation_profile": {
-      "module": "farm",
-      "update": "tick",
-      "interval_minutes": 10,
-      "priority": 5,
-      "sleepable": false,
-      "batch": true
-    },
-    "farm_automation": {
-      "action": "plant",
-      "coverage_pattern": "front_3x2",
-      "cells_per_tick": 3,
-      "default_crop": "wheat",
-      "power": {
-        "demand_per_tick": 3000,
-        "range_from_machine": 4
-      },
-      "balance_note": "每 tick 3 格、动力需求 3000、半径 4 格均为待平衡参数；种子从背包扣，不做种子箱"
-    },
-    "save_policy": "instance",
-    "performance_class": "water"
-  },
-  {
-    "id": "harvester",
-    "name": "收割机",
-    "category": "production",
-    "rotation_policy": "free",
-    "max_instances": 0,
-    "sprite": "res://art/water_placeholders/harvester_placeholder.png",
-    "size": [
-      1,
-      1
-    ],
-    "interact": "",
-    "prompt": "",
-    "show_orientation": true,
-    "default_enabled": false,
-    "capabilities": [
-      "can_rotate"
-    ],
-    "placement_rules": {
-      "allow_adjacent": true,
-      "allow_farm_edge": true
-    },
-    "build_cost": {
-      "timber": 5,
-      "stone": 2,
-      "plank": 4
-    },
-    "ports": [
-      {
-        "port_id": "power_in",
-        "resource_type": "power",
-        "direction": "input",
-        "local_anchor": [
-          0,
-          0
-        ],
-        "facing": 0
-      }
-    ],
-    "simulation_profile": {
-      "module": "farm_harvest",
-      "update": "tick",
-      "interval_minutes": 10,
-      "priority": 6,
-      "sleepable": false,
-      "batch": true
-    },
-    "farm_automation": {
-      "action": "harvest",
-      "coverage_pattern": "front_5x3",
-      "cells_per_tick": 6,
-      "power": {
-        "demand_per_tick": 4000,
-        "range_from_machine": 4
-      },
-      "balance_note": "每 tick 6 格、动力需求 4000、覆盖 5x3、半径 4 格均为待平衡参数；产物直接进背包，不做粮桶"
-    },
-    "save_policy": "instance",
-    "performance_class": "water"
-  },
-  {
-    "id": "auto_care_station",
-    "name": "自动照料台",
-    "category": "production",
-    "rotation_policy": "free",
-    "max_instances": 0,
-    "sprite": "res://art/building_auto_care_station.png",
-    "size": [
-      2,
-      2
-    ],
-    "interact": "open_animals",
-    "prompt": "打开畜栏（自动照料）",
-    "show_orientation": true,
-    "default_enabled": false,
-    "capabilities": [
-      "livestock_care"
-    ],
-    "build_cost": {
-      "plank": 4,
-      "timber": 6,
-      "stone": 4
-    },
-    "simulation_profile": {
-      "module": "livestock_care",
-      "update": "tick",
-      "interval_minutes": 10,
-      "priority": 5,
-      "sleepable": false,
-      "batch": true
-    },
-    "farm_automation": {
-      "action": "livestock_care",
-      "power": {
-        "demand_per_tick": 2500,
-        "range_from_machine": 4,
-        "balance_note": "每 10 分钟 tick 需 2500 动力；动力不足时每 tick 只照料部分畜群并轮转"
-      },
-      "range_cells": 8,
-      "auto_feed": true,
-      "auto_water": true,
-      "auto_collect": true,
-      "auto_clean": true,
-      "clean_manure_threshold": 3,
-      "cleanliness_floor": 40,
-      "balance_note": "覆盖半径 8 格；每 10 分钟 tick；饲料从仓库扣，饮水按每只 2 金扣；需半径 4 格内有运转的风车或水轮，动力不足时按比例少照料并轮转"
-    },
-    "save_policy": "instance",
-    "performance_class": "water",
-    "_note": "P3c：已接电力（风车/水轮，半径 4 格）与耐久维护；一台覆盖半径内所有畜群。",
-    "ports": [
-      {
-        "port_id": "power_in",
-        "resource_type": "power",
-        "direction": "input",
-        "local_anchor": [
-          0,
-          0
-        ],
-        "facing": 0
-      }
-    ]
-  },
-  {
-    "id": "compost_bin",
-    "name": "堆肥箱",
-    "category": "production",
-    "rotation_policy": "none",
-    "max_instances": 0,
-    "sprite": "res://art/building_compost_bin.png",
-    "size": [
-      2,
-      2
-    ],
-    "interact": "",
-    "prompt": "",
-    "show_orientation": false,
-    "default_enabled": false,
-    "capabilities": [],
-    "placement_rules": {
-      "allow_adjacent": false,
-      "allow_farm_edge": false
-    },
-    "build_cost": {
-      "plank": 3,
-      "timber": 4,
-      "stone": 2
-    },
-    "simulation_profile": {
-      "module": "compost",
-      "update": "tick",
-      "interval_minutes": 120,
-      "priority": 7,
-      "sleepable": false,
-      "batch": true
-    },
-    "compost_cfg": {
-      "container": "warehouse",
-      "manure_per_batch": 3,
-      "compost_per_batch": 1,
-      "balance_note": "每 120 分钟把仓库里 3 份厩肥沤成 1 份堆肥；不吃电力，靠自然发酵"
-    },
-    "save_policy": "instance",
-    "performance_class": "static",
-    "_note": "P3c 粪肥处理：厩肥进仓库后由堆肥箱定期沤成堆肥，可施肥或出售。"
-  },
-  {
-    "id": "mill",
-    "name": "磨坊",
-    "category": "production",
-    "rotation_policy": "free",
-    "max_instances": 0,
-    "sprite": "res://art/water_placeholders/mill_placeholder.png",
-    "size": [
-      2,
-      2
-    ],
-    "interact": "open_mill",
-    "prompt": "打开磨坊（加工谷物）",
-    "build_cost": {
-      "plank": 4,
-      "timber": 8,
-      "stone": 4
-    },
-    "capabilities": [
-      "processing"
-    ],
-    "default_enabled": false,
-    "save_policy": "instance",
-    "simulation_profile": {
-      "batch": true,
-      "interval_minutes": 10,
-      "module": "none",
-      "priority": 9,
-      "sleepable": true,
-      "update": "event"
-    },
-    "_note": "P3 磨坊垂直切片：贴图暂用风车占位；生产本体由 ProductionManager 负责，设施只提供实例与入口"
-  },
-  {
-    "id": "jam_workshop",
-    "name": "果酱作坊",
-    "category": "production",
-    "rotation_policy": "free",
-    "max_instances": 0,
-    "sprite": "res://art/water_placeholders/jam_workshop_placeholder.png",
-    "size": [
-      2,
-      2
-    ],
-    "interact": "open_processor",
-    "prompt": "打开果酱作坊（加工保存食品）",
-    "build_cost": {
-      "plank": 5,
-      "timber": 6,
-      "stone": 3
-    },
-    "capabilities": [
-      "processing"
-    ],
-    "output_capacity": 20,
-    "default_enabled": false,
-    "save_policy": "instance",
-    "_note": "P3 保存加工：贴图暂借风车占位；生产由 ProductionManager 统一负责"
-  },
-  {
-    "id": "dryer",
-    "name": "干燥机",
-    "category": "production",
-    "rotation_policy": "free",
-    "max_instances": 0,
-    "sprite": "res://art/water_placeholders/dryer_placeholder.png",
-    "size": [
-      2,
-      2
-    ],
-    "interact": "open_processor",
-    "prompt": "打开干燥机（烘干果蔬）",
-    "build_cost": {
-      "plank": 6,
-      "timber": 4,
-      "stone": 5
-    },
-    "capabilities": [
-      "processing"
-    ],
-    "output_capacity": 20,
-    "default_enabled": false,
-    "save_policy": "instance",
-    "_note": "P3 保存加工：贴图暂借风车占位；生产由 ProductionManager 统一负责"
-  },
-  {
-    "id": "chicken_coop",
-    "name": "鸡舍",
-    "category": "building",
-    "rotation_policy": "free",
-    "max_instances": 1,
-    "sprite": "res://art/building_chicken_coop.png",
-    "size": [
-      2,
-      2
-    ],
-    "interact": "open_animals",
-    "prompt": "打开鸡舍（喂鸡、收蛋）",
-    "build_via": "farm_chicken_coop",
-    "build_cost": {
-      "timber": 4,
-      "stone": 2
-    },
-    "default_enabled": false,
-    "save_policy": "instance",
-    "capacity": 4,
-    "_note": "P0-A：容量权威与 animals.json 对齐为 4；P2 改用 Pen 容量（目标 12）时再迁移。"
-  },
-  {
-    "id": "cow_barn",
-    "name": "牛棚",
-    "category": "building",
-    "rotation_policy": "free",
-    "max_instances": 1,
-    "sprite": "res://art/building_cow_barn.png",
-    "size": [
-      3,
-      2
-    ],
-    "interact": "open_animals",
-    "prompt": "打开牛棚（喂牛、挤奶）",
-    "build_via": "farm_cow_barn",
-    "build_cost": {
-      "timber": 6,
-      "stone": 4
-    },
-    "default_enabled": false,
-    "save_policy": "instance",
-    "capacity": 2,
-    "_note": "畜牧场景入口；实体由 AnimalWorld 生成，数据由 AnimalManager 负责。"
-  },
-  {
-    "id": "pickling_crocks",
-    "name": "腌渍缸",
-    "category": "production",
-    "rotation_policy": "free",
-    "max_instances": 0,
-    "sprite": "res://art/building_pickling_crocks.png",
-    "size": [
-      2,
-      2
-    ],
-    "interact": "open_processor",
-    "prompt": "打开腌渍缸（腌菜、延长保存）",
-    "build_cost": {
-      "plank": 3,
-      "timber": 6,
-      "stone": 8
-    },
-    "capabilities": [
-      "processing"
-    ],
-    "output_capacity": 20,
-    "default_enabled": false,
-    "save_policy": "instance",
-    "power": {
-      "demand_per_tick": 3000,
-      "range_from_pump": 4
-    },
-    "_note": "P3 腌渍：由 ProductionManager 统一生产；动力来自附近风车/水轮。"
-  },
-  {
-    "id": "sheep_pen",
-    "name": "羊舍",
-    "category": "building",
-    "rotation_policy": "free",
-    "max_instances": 1,
-    "sprite": "res://art/building_sheep_pen.png",
-    "size": [
-      3,
-      2
-    ],
-    "interact": "open_animals",
-    "prompt": "打开羊舍（喂羊、剪羊毛）",
-    "build_via": "farm_sheep_pen",
-    "build_cost": {
-      "timber": 5,
-      "stone": 3
-    },
-    "default_enabled": false,
-    "save_policy": "instance",
-    "capacity": 4,
-    "_note": "P2：东岸 A 地块的羊舍，群体容量 4。"
-  },
-  {
-    "id": "pig_pen",
-    "name": "猪圈",
-    "category": "building",
-    "rotation_policy": "free",
-    "max_instances": 1,
-    "sprite": "res://art/building_pig_pen.png",
-    "size": [
-      3,
-      2
-    ],
-    "interact": "open_animals",
-    "prompt": "打开猪圈（喂猪、育肥）",
-    "build_via": "farm_pig_pen",
-    "build_cost": {
-      "timber": 5,
-      "stone": 3,
-      "plank": 1
-    },
-    "default_enabled": false,
-    "save_policy": "instance",
-    "capacity": 3,
-    "_note": "P2：首期猪只育肥出售，容量 3。"
-  },
-  {
-    "id": "slaughterhouse",
-    "name": "小型屠宰场",
-    "category": "production",
-    "default_enabled": false,
-    "rotation_policy": "free",
-    "max_instances": 1,
-    "sprite": "res://art/building_slaughterhouse.png",
-    "size": [
-      3,
-      3
-    ],
-    "interact": "open_slaughter",
-    "prompt": "打开屠宰场（待宰队列）",
-    "build_cost": {
-      "plank": 6,
-      "timber": 10,
-      "stone": 6
-    },
-    "capabilities": [
-      "processing",
-      "slaughter"
-    ],
-    "save_policy": "instance",
-    "simulation_profile": {
-      "batch": true,
-      "interval_minutes": 60,
-      "module": "slaughter",
-      "priority": 8,
-      "sleepable": true,
-      "update": "event"
-    },
-    "_note": "P5 屠宰线：队列与处理由 SlaughterService 负责，设施只提供实例与入口"
-  },
-  {
-    "id": "tannery",
-    "name": "皮骨作坊",
-    "category": "production",
-    "default_enabled": false,
-    "rotation_policy": "free",
-    "max_instances": 0,
-    "sprite": "res://art/building_tannery.png",
-    "size": [
-      3,
-      3
-    ],
-    "interact": "open_processor",
-    "prompt": "打开皮骨作坊（鞣皮、磨骨粉）",
-    "build_cost": {
-      "plank": 5,
-      "timber": 8,
-      "stone": 4
-    },
-    "capabilities": [
-      "processing"
-    ],
-    "output_capacity": 20,
-    "save_policy": "instance",
-    "simulation_profile": {
-      "batch": true,
-      "interval_minutes": 30,
-      "module": "none",
-      "priority": 9,
-      "sleepable": true,
-      "update": "event"
-    },
-    "_note": "P5 副产物链：生皮鞣成皮革，骨头磨成骨粉（磷肥）。生产由 ProductionManager 负责，设施只提供实例与入口。"
-  },
-  {
-    "id": "loom",
-    "name": "织机",
-    "category": "production",
-    "default_enabled": false,
-    "rotation_policy": "free",
-    "max_instances": 0,
-    "sprite": "res://art/building_loom.png",
-    "size": [
-      2,
-      2
-    ],
-    "interact": "open_processor",
-    "prompt": "打开织机（纺线、织布）",
-    "build_cost": {
-      "plank": 4,
-      "timber": 6,
-      "stone": 2
-    },
-    "capabilities": [
-      "processing"
-    ],
-    "output_capacity": 20,
-    "save_policy": "instance",
-    "simulation_profile": {
-      "batch": true,
-      "interval_minutes": 30,
-      "module": "none",
-      "priority": 9,
-      "sleepable": true,
-      "update": "event"
-    },
-    "_note": "P6c 纺织线：羊毛纺成毛线、毛线织成布衣/毛帽。生产由 ProductionManager 负责，设施只提供实例与入口。"
-  },
-  {
-    "id": "pond_natural",
-    "name": "自然鱼塘",
-    "category": "production",
-    "rotation_policy": "free",
-    "max_instances": 0,
-    "sprite": "res://art/pond_natural.png",
-    "size": [
-      3,
-      3
-    ],
-    "interact": "open_pond",
-    "prompt": "打开鱼塘",
-    "show_orientation": true,
-    "default_enabled": false,
-    "capabilities": [
-      "can_rotate"
-    ],
-    "placement_rules": {
-      "allow_adjacent": true,
-      "allow_farm_edge": true,
-      "need_flat": true
-    },
-    "build_cost": {
-      "timber": 8,
-      "stone": 6
-    },
-    "save_policy": "instance",
-    "performance_class": "water",
-    "aquaculture": {
-      "note": "鱼塘不是水网消费者，水量走自己的账本",
-      "pro": false
-    }
-  },
-  {
-    "id": "pond_pro",
-    "name": "专业养殖池",
-    "category": "production",
-    "rotation_policy": "free",
-    "max_instances": 0,
-    "sprite": "res://art/pond_pro.png",
-    "size": [
-      4,
-      4
-    ],
-    "interact": "open_pond",
-    "prompt": "打开鱼塘",
-    "show_orientation": true,
-    "default_enabled": false,
-    "capabilities": [
-      "can_rotate"
-    ],
-    "placement_rules": {
-      "allow_adjacent": true,
-      "allow_farm_edge": true,
-      "need_flat": true
-    },
-    "build_cost": {
-      "timber": 14,
-      "stone": 12,
-      "plank": 6
-    },
-    "save_policy": "instance",
-    "performance_class": "water",
-    "aquaculture": {
-      "note": "鱼塘不是水网消费者，水量走自己的账本",
-      "pro": true
-    }
-  },
-  {
-    "id": "orchard_sign",
-    "name": "果园告示牌",
-    "category": "building",
-    "rotation_policy": "none",
-    "max_instances": 6,
-    "sprite": "res://art/building_orchard_sign.png",
-    "size": [
-      1,
-      1
-    ],
-    "interact": "open_orchard",
-    "prompt": "看果园告示（果园管理）",
-    "default_enabled": false,
-    "save_policy": "instance",
-    "build_cost": {
-      "timber": 4,
-      "plank": 1
-    },
-    "_note": "买下果园地块时自动竖起，不出现在施工订单里。靠近会提示，按 E / 点交互打开果园面板。"
-  }
+	{
+		"id": "house",
+		"name": "农舍",
+		"category": "building",
+		"rotation_policy": "free",
+		"max_instances": 1,
+		"sprite": "res://art/building_house.png",
+		"size": [
+			5,
+			4
+		],
+		"default_cell": [
+			3,
+			4
+		],
+		"interact": "enter",
+		"prompt": "进屋（农舍）"
+	},
+	{
+		"id": "warehouse",
+		"name": "仓库",
+		"category": "building",
+		"rotation_policy": "free",
+		"max_instances": 1,
+		"sprite": "res://art/building_warehouse.png",
+		"size": [
+			5,
+			4
+		],
+		"default_cell": [
+			29,
+			6
+		],
+		"interact": "enter",
+		"prompt": "进入仓库"
+	},
+	{
+		"id": "shop",
+		"name": "种子商店",
+		"category": "building",
+		"rotation_policy": "free",
+		"max_instances": 1,
+		"sprite": "res://art/building_shop.png",
+		"size": [
+			4,
+			3
+		],
+		"default_cell": [
+			6,
+			26
+		],
+		"interact": "enter",
+		"prompt": "进店（种子商店）"
+	},
+	{
+		"id": "workshop",
+		"name": "工坊",
+		"category": "building",
+		"rotation_policy": "free",
+		"max_instances": 1,
+		"sprite": "res://art/building_workshop.png",
+		"size": [
+			5,
+			4
+		],
+		"default_cell": [
+			35,
+			18
+		],
+		"interact": "enter",
+		"prompt": "进入工坊",
+		"default_enabled": false,
+		"build_via": "workshop_build"
+	},
+	{
+		"id": "storage",
+		"name": "储藏室",
+		"category": "building",
+		"rotation_policy": "free",
+		"max_instances": 1,
+		"sprite": "res://art/building_storage.png",
+		"size": [
+			4,
+			3
+		],
+		"default_cell": [
+			40,
+			10
+		],
+		"interact": "enter",
+		"prompt": "进入储藏室",
+		"default_enabled": false,
+		"build_via": "house_storage_room"
+	},
+	{
+		"id": "workroom",
+		"name": "工作间",
+		"category": "building",
+		"rotation_policy": "free",
+		"max_instances": 1,
+		"sprite": "res://art/building_workroom.png",
+		"size": [
+			4,
+			3
+		],
+		"default_cell": [
+			35,
+			13
+		],
+		"interact": "enter",
+		"prompt": "进入工作间",
+		"default_enabled": false,
+		"build_via": "house_workroom"
+	},
+	{
+		"id": "water_pump",
+		"name": "手动水泵",
+		"category": "infrastructure",
+		"rotation_policy": "free",
+		"max_instances": 0,
+		"sprite": "res://art/water_placeholders/water_pump_placeholder.png",
+		"size": [
+			1,
+			1
+		],
+		"interact": "operate_pump",
+		"prompt": "操作水泵（按住）",
+		"default_enabled": false,
+		"capabilities": [
+			"can_rotate"
+		],
+		"placement_rules": {
+			"allow_adjacent": true,
+			"allow_farm_edge": true
+		},
+		"build_cost": {
+			"timber": 2,
+			"stone": 2
+		},
+		"ports": [
+			{
+				"port_id": "water_out",
+				"resource_type": "water",
+				"direction": "output",
+				"local_anchor": [
+					0,
+					0
+				],
+				"facing": 1
+			}
+		],
+		"simulation_profile": {
+			"module": "water",
+			"update": "tick",
+			"interval_minutes": 10,
+			"priority": 1,
+			"sleepable": false,
+			"batch": true
+		},
+		"water": {
+			"role": "pump",
+			"pump_mwu_per_tick": 9000,
+			"source_id": "source_farm_well",
+			"source_range": 2,
+			"manual": true,
+			"automation": {
+				"auto_available": true,
+				"auto_default": false,
+				"low_ratio": 0.35,
+				"high_ratio": 0.95,
+				"balance_note": "低/高水位阈值是待平衡参数，等待经济与灌溉节奏校准"
+			},
+			"power": {
+				"demand_per_tick": 9000,
+				"range_from_pump": 4,
+				"manual_ok": true,
+				"auto_needs_power": true,
+				"balance_note": "自动泵必须由半径 4 格内的风车/水轮供能；手动摇泵不受动力限制"
+			}
+		},
+		"save_policy": "instance",
+		"performance_class": "water"
+	},
+	{
+		"id": "water_tank",
+		"name": "水箱",
+		"category": "infrastructure",
+		"rotation_policy": "free",
+		"max_instances": 0,
+		"sprite": "res://art/water_placeholders/water_tank_placeholder.png",
+		"size": [
+			2,
+			2
+		],
+		"interact": "open_tank",
+		"prompt": "查看水箱",
+		"default_enabled": false,
+		"capabilities": [
+			"can_rotate"
+		],
+		"placement_rules": {
+			"allow_adjacent": true,
+			"allow_farm_edge": true
+		},
+		"build_cost": {
+			"timber": 3,
+			"stone": 2
+		},
+		"ports": [
+			{
+				"port_id": "water_w",
+				"resource_type": "water",
+				"direction": "bidirectional",
+				"local_anchor": [
+					0,
+					0
+				],
+				"facing": 3
+			},
+			{
+				"port_id": "water_n",
+				"resource_type": "water",
+				"direction": "bidirectional",
+				"local_anchor": [
+					0,
+					0
+				],
+				"facing": 0
+			},
+			{
+				"port_id": "water_e",
+				"resource_type": "water",
+				"direction": "bidirectional",
+				"local_anchor": [
+					1,
+					0
+				],
+				"facing": 1
+			},
+			{
+				"port_id": "water_s",
+				"resource_type": "water",
+				"direction": "bidirectional",
+				"local_anchor": [
+					0,
+					1
+				],
+				"facing": 2
+			}
+		],
+		"simulation_profile": {
+			"module": "water",
+			"update": "tick",
+			"interval_minutes": 10,
+			"priority": 2,
+			"sleepable": false,
+			"batch": true
+		},
+		"water": {
+			"role": "tank",
+			"capacity_mwu": 45000,
+			"rate_in_mwu_per_tick": 9000,
+			"rate_out_mwu_per_tick": 9000
+		},
+		"save_policy": "instance",
+		"performance_class": "water"
+	},
+	{
+		"id": "water_sprinkler",
+		"name": "方向洒水器",
+		"category": "infrastructure",
+		"rotation_policy": "free",
+		"max_instances": 0,
+		"sprite": "res://art/water_placeholders/water_sprinkler_placeholder.png",
+		"size": [
+			1,
+			1
+		],
+		"interact": "rotate_sprinkler",
+		"prompt": "旋转洒水器",
+		"show_orientation": true,
+		"default_enabled": false,
+		"capabilities": [
+			"can_rotate"
+		],
+		"placement_rules": {
+			"allow_adjacent": true,
+			"allow_farm_edge": true
+		},
+		"build_cost": {
+			"timber": 1,
+			"stone": 1
+		},
+		"ports": [
+			{
+				"port_id": "water_in",
+				"resource_type": "water",
+				"direction": "input",
+				"local_anchor": [
+					0,
+					0
+				],
+				"facing": 2
+			}
+		],
+		"simulation_profile": {
+			"module": "water",
+			"update": "tick",
+			"interval_minutes": 10,
+			"priority": 3,
+			"sleepable": false,
+			"batch": true
+		},
+		"water": {
+			"role": "sprinkler",
+			"demand_mwu_per_cell": 1000,
+			"coverage_pattern": "front_3x2"
+		},
+		"save_policy": "instance",
+		"performance_class": "water"
+	},
+	{
+		"id": "water_pipe",
+		"name": "水管",
+		"category": "infrastructure",
+		"rotation_policy": "free",
+		"max_instances": 0,
+		"sprite": "res://art/water_placeholders/water_pipe_placeholder.png",
+		"size": [
+			1,
+			1
+		],
+		"interact": "",
+		"prompt": "",
+		"default_enabled": false,
+		"capabilities": [
+			"can_rotate"
+		],
+		"placement_rules": {
+			"allow_adjacent": true,
+			"allow_farm_edge": true
+		},
+		"build_cost": {
+			"stone": 1
+		},
+		"ports": [
+			{
+				"port_id": "water_n",
+				"resource_type": "water",
+				"direction": "bidirectional",
+				"local_anchor": [
+					0,
+					0
+				],
+				"facing": 0
+			},
+			{
+				"port_id": "water_e",
+				"resource_type": "water",
+				"direction": "bidirectional",
+				"local_anchor": [
+					0,
+					0
+				],
+				"facing": 1
+			},
+			{
+				"port_id": "water_s",
+				"resource_type": "water",
+				"direction": "bidirectional",
+				"local_anchor": [
+					0,
+					0
+				],
+				"facing": 2
+			},
+			{
+				"port_id": "water_w",
+				"resource_type": "water",
+				"direction": "bidirectional",
+				"local_anchor": [
+					0,
+					0
+				],
+				"facing": 3
+			}
+		],
+		"simulation_profile": {
+			"module": "none",
+			"update": "event",
+			"priority": 9,
+			"sleepable": true,
+			"batch": true
+		},
+		"water": {
+			"role": "pipe"
+		},
+		"save_policy": "instance",
+		"performance_class": "static"
+	},
+	{
+		"id": "water_valve",
+		"name": "水阀",
+		"category": "infrastructure",
+		"rotation_policy": "none",
+		"max_instances": 0,
+		"sprite": "res://art/water_placeholders/water_valve_placeholder.png",
+		"size": [
+			1,
+			1
+		],
+		"interact": "toggle_valve",
+		"prompt": "开关水阀",
+		"show_flow_state": true,
+		"default_enabled": false,
+		"capabilities": [],
+		"placement_rules": {
+			"allow_adjacent": true,
+			"allow_farm_edge": true
+		},
+		"build_cost": {
+			"timber": 1,
+			"stone": 1
+		},
+		"ports": [
+			{
+				"port_id": "water_n",
+				"resource_type": "water",
+				"direction": "bidirectional",
+				"local_anchor": [
+					0,
+					0
+				],
+				"facing": 0
+			},
+			{
+				"port_id": "water_e",
+				"resource_type": "water",
+				"direction": "bidirectional",
+				"local_anchor": [
+					0,
+					0
+				],
+				"facing": 1
+			},
+			{
+				"port_id": "water_s",
+				"resource_type": "water",
+				"direction": "bidirectional",
+				"local_anchor": [
+					0,
+					0
+				],
+				"facing": 2
+			},
+			{
+				"port_id": "water_w",
+				"resource_type": "water",
+				"direction": "bidirectional",
+				"local_anchor": [
+					0,
+					0
+				],
+				"facing": 3
+			}
+		],
+		"simulation_profile": {
+			"module": "none",
+			"update": "event",
+			"interval_minutes": 10,
+			"priority": 9,
+			"sleepable": true,
+			"batch": true
+		},
+		"water": {
+			"role": "valve"
+		},
+		"save_policy": "instance",
+		"performance_class": "static",
+		"default_configuration": {
+			"flow_enabled": true
+		}
+	},
+	{
+		"id": "windmill",
+		"name": "风车",
+		"category": "infrastructure",
+		"rotation_policy": "none",
+		"max_instances": 0,
+		"sprite": "res://art/building_windmill.png",
+		"size": [
+			2,
+			2
+		],
+		"interact": "",
+		"prompt": "",
+		"default_enabled": false,
+		"capabilities": [],
+		"placement_rules": {
+			"allow_adjacent": false,
+			"allow_farm_edge": false
+		},
+		"build_cost": {
+			"timber": 8,
+			"stone": 4,
+			"plank": 3
+		},
+		"simulation_profile": {
+			"module": "none",
+			"update": "event",
+			"interval_minutes": 10,
+			"priority": 9,
+			"sleepable": true,
+			"batch": true
+		},
+		"power": {
+			"role": "source",
+			"kind": "wind",
+			"output_per_tick": 9000,
+			"range": 4,
+			"wind_base": 0.3,
+			"wind_gain": 1.0,
+			"max_factor": 1.15,
+			"balance_note": "9000 动力/tick、风力映射 0.30+风强、半径 4 格均为待平衡参数"
+		},
+		"save_policy": "instance",
+		"performance_class": "static"
+	},
+	{
+		"id": "water_wheel",
+		"name": "水轮",
+		"category": "infrastructure",
+		"rotation_policy": "none",
+		"max_instances": 0,
+		"sprite": "res://art/building_water_wheel.png",
+		"size": [
+			2,
+			2
+		],
+		"interact": "",
+		"prompt": "",
+		"default_enabled": false,
+		"capabilities": [],
+		"placement_rules": {
+			"allow_adjacent": false,
+			"allow_farm_edge": false,
+			"allow_bank": true,
+			"require_water_adjacent": true
+		},
+		"build_cost": {
+			"timber": 6,
+			"stone": 8
+		},
+		"simulation_profile": {
+			"module": "none",
+			"update": "event",
+			"interval_minutes": 10,
+			"priority": 9,
+			"sleepable": true,
+			"batch": true
+		},
+		"power": {
+			"role": "source",
+			"kind": "water",
+			"output_per_tick": 9000,
+			"range": 4,
+			"balance_note": "水轮不受天气影响，稳定 9000 动力/tick；半径 4 格为待平衡参数"
+		},
+		"save_policy": "instance",
+		"performance_class": "static"
+	},
+	{
+		"id": "seed_drill",
+		"name": "播种机",
+		"category": "production",
+		"rotation_policy": "free",
+		"max_instances": 0,
+		"sprite": "res://art/water_placeholders/seed_drill_placeholder.png",
+		"size": [
+			1,
+			1
+		],
+		"interact": "open_seed_drill",
+		"prompt": "设置播种机",
+		"show_orientation": true,
+		"default_enabled": false,
+		"capabilities": [
+			"can_rotate"
+		],
+		"placement_rules": {
+			"allow_adjacent": true,
+			"allow_farm_edge": true
+		},
+		"build_cost": {
+			"timber": 4,
+			"stone": 2,
+			"plank": 2
+		},
+		"ports": [
+			{
+				"port_id": "power_in",
+				"resource_type": "power",
+				"direction": "input",
+				"local_anchor": [
+					0,
+					0
+				],
+				"facing": 0
+			}
+		],
+		"simulation_profile": {
+			"module": "farm",
+			"update": "tick",
+			"interval_minutes": 10,
+			"priority": 5,
+			"sleepable": false,
+			"batch": true
+		},
+		"farm_automation": {
+			"action": "plant",
+			"coverage_pattern": "front_3x2",
+			"cells_per_tick": 3,
+			"default_crop": "wheat",
+			"power": {
+				"demand_per_tick": 3000,
+				"range_from_machine": 4
+			},
+			"balance_note": "每 tick 3 格、动力需求 3000、半径 4 格均为待平衡参数；种子从背包扣，不做种子箱"
+		},
+		"save_policy": "instance",
+		"performance_class": "water"
+	},
+	{
+		"id": "harvester",
+		"name": "收割机",
+		"category": "production",
+		"rotation_policy": "free",
+		"max_instances": 0,
+		"sprite": "res://art/water_placeholders/harvester_placeholder.png",
+		"size": [
+			1,
+			1
+		],
+		"interact": "",
+		"prompt": "",
+		"show_orientation": true,
+		"default_enabled": false,
+		"capabilities": [
+			"can_rotate"
+		],
+		"placement_rules": {
+			"allow_adjacent": true,
+			"allow_farm_edge": true
+		},
+		"build_cost": {
+			"timber": 5,
+			"stone": 2,
+			"plank": 4
+		},
+		"ports": [
+			{
+				"port_id": "power_in",
+				"resource_type": "power",
+				"direction": "input",
+				"local_anchor": [
+					0,
+					0
+				],
+				"facing": 0
+			}
+		],
+		"simulation_profile": {
+			"module": "farm_harvest",
+			"update": "tick",
+			"interval_minutes": 10,
+			"priority": 6,
+			"sleepable": false,
+			"batch": true
+		},
+		"farm_automation": {
+			"action": "harvest",
+			"coverage_pattern": "front_5x3",
+			"cells_per_tick": 6,
+			"power": {
+				"demand_per_tick": 4000,
+				"range_from_machine": 4
+			},
+			"balance_note": "每 tick 6 格、动力需求 4000、覆盖 5x3、半径 4 格均为待平衡参数；产物直接进背包，不做粮桶"
+		},
+		"save_policy": "instance",
+		"performance_class": "water"
+	},
+	{
+		"id": "auto_care_station",
+		"name": "自动照料台",
+		"category": "production",
+		"rotation_policy": "free",
+		"max_instances": 0,
+		"sprite": "res://art/building_auto_care_station.png",
+		"size": [
+			2,
+			2
+		],
+		"interact": "open_animals",
+		"prompt": "打开畜栏（自动照料）",
+		"show_orientation": true,
+		"default_enabled": false,
+		"capabilities": [
+			"livestock_care"
+		],
+		"build_cost": {
+			"plank": 4,
+			"timber": 6,
+			"stone": 4
+		},
+		"simulation_profile": {
+			"module": "livestock_care",
+			"update": "tick",
+			"interval_minutes": 10,
+			"priority": 5,
+			"sleepable": false,
+			"batch": true
+		},
+		"farm_automation": {
+			"action": "livestock_care",
+			"power": {
+				"demand_per_tick": 2500,
+				"range_from_machine": 4,
+				"balance_note": "每 10 分钟 tick 需 2500 动力；动力不足时每 tick 只照料部分畜群并轮转"
+			},
+			"range_cells": 8,
+			"auto_feed": true,
+			"auto_water": true,
+			"auto_collect": true,
+			"auto_clean": true,
+			"clean_manure_threshold": 3,
+			"cleanliness_floor": 40,
+			"balance_note": "覆盖半径 8 格；每 10 分钟 tick；饲料从仓库扣，饮水按每只 2 金扣；需半径 4 格内有运转的风车或水轮，动力不足时按比例少照料并轮转"
+		},
+		"save_policy": "instance",
+		"performance_class": "water",
+		"_note": "P3c：已接电力（风车/水轮，半径 4 格）与耐久维护；一台覆盖半径内所有畜群。",
+		"ports": [
+			{
+				"port_id": "power_in",
+				"resource_type": "power",
+				"direction": "input",
+				"local_anchor": [
+					0,
+					0
+				],
+				"facing": 0
+			}
+		]
+	},
+	{
+		"id": "compost_bin",
+		"name": "堆肥箱",
+		"category": "production",
+		"rotation_policy": "none",
+		"max_instances": 0,
+		"sprite": "res://art/building_compost_bin.png",
+		"size": [
+			2,
+			2
+		],
+		"interact": "",
+		"prompt": "",
+		"show_orientation": false,
+		"default_enabled": false,
+		"capabilities": [],
+		"placement_rules": {
+			"allow_adjacent": false,
+			"allow_farm_edge": false
+		},
+		"build_cost": {
+			"plank": 3,
+			"timber": 4,
+			"stone": 2
+		},
+		"simulation_profile": {
+			"module": "compost",
+			"update": "tick",
+			"interval_minutes": 120,
+			"priority": 7,
+			"sleepable": false,
+			"batch": true
+		},
+		"compost_cfg": {
+			"container": "warehouse",
+			"manure_per_batch": 3,
+			"compost_per_batch": 1,
+			"balance_note": "每 120 分钟把仓库里 3 份厩肥沤成 1 份堆肥；不吃电力，靠自然发酵"
+		},
+		"save_policy": "instance",
+		"performance_class": "static",
+		"_note": "P3c 粪肥处理：厩肥进仓库后由堆肥箱定期沤成堆肥，可施肥或出售。"
+	},
+	{
+		"id": "mill",
+		"name": "磨坊",
+		"category": "production",
+		"rotation_policy": "free",
+		"max_instances": 0,
+		"sprite": "res://art/water_placeholders/mill_placeholder.png",
+		"size": [
+			2,
+			2
+		],
+		"interact": "open_mill",
+		"prompt": "打开磨坊（加工谷物）",
+		"build_cost": {
+			"plank": 4,
+			"timber": 8,
+			"stone": 4
+		},
+		"capabilities": [
+			"processing"
+		],
+		"default_enabled": false,
+		"save_policy": "instance",
+		"simulation_profile": {
+			"batch": true,
+			"interval_minutes": 10,
+			"module": "none",
+			"priority": 9,
+			"sleepable": true,
+			"update": "event"
+		},
+		"_note": "P3 磨坊垂直切片：贴图暂用风车占位；生产本体由 ProductionManager 负责，设施只提供实例与入口"
+	},
+	{
+		"id": "jam_workshop",
+		"name": "果酱作坊",
+		"category": "production",
+		"rotation_policy": "free",
+		"max_instances": 0,
+		"sprite": "res://art/water_placeholders/jam_workshop_placeholder.png",
+		"size": [
+			2,
+			2
+		],
+		"interact": "open_processor",
+		"prompt": "打开果酱作坊（加工保存食品）",
+		"build_cost": {
+			"plank": 5,
+			"timber": 6,
+			"stone": 3
+		},
+		"capabilities": [
+			"processing"
+		],
+		"output_capacity": 20,
+		"default_enabled": false,
+		"save_policy": "instance",
+		"_note": "P3 保存加工：贴图暂借风车占位；生产由 ProductionManager 统一负责"
+	},
+	{
+		"id": "dryer",
+		"name": "干燥机",
+		"category": "production",
+		"rotation_policy": "free",
+		"max_instances": 0,
+		"sprite": "res://art/water_placeholders/dryer_placeholder.png",
+		"size": [
+			2,
+			2
+		],
+		"interact": "open_processor",
+		"prompt": "打开干燥机（烘干果蔬）",
+		"build_cost": {
+			"plank": 6,
+			"timber": 4,
+			"stone": 5
+		},
+		"capabilities": [
+			"processing"
+		],
+		"output_capacity": 20,
+		"default_enabled": false,
+		"save_policy": "instance",
+		"_note": "P3 保存加工：贴图暂借风车占位；生产由 ProductionManager 统一负责"
+	},
+	{
+		"id": "chicken_coop",
+		"name": "鸡舍",
+		"category": "building",
+		"rotation_policy": "free",
+		"max_instances": 1,
+		"sprite": "res://art/building_chicken_coop.png",
+		"size": [
+			2,
+			2
+		],
+		"interact": "open_animals",
+		"prompt": "打开鸡舍（喂鸡、收蛋）",
+		"build_via": "farm_chicken_coop",
+		"build_cost": {
+			"timber": 4,
+			"stone": 2
+		},
+		"default_enabled": false,
+		"save_policy": "instance",
+		"capacity": 4,
+		"_note": "P0-A：容量权威与 animals.json 对齐为 4；P2 改用 Pen 容量（目标 12）时再迁移。"
+	},
+	{
+		"id": "cow_barn",
+		"name": "牛棚",
+		"category": "building",
+		"rotation_policy": "free",
+		"max_instances": 1,
+		"sprite": "res://art/building_cow_barn.png",
+		"size": [
+			3,
+			2
+		],
+		"interact": "open_animals",
+		"prompt": "打开牛棚（喂牛、挤奶）",
+		"build_via": "farm_cow_barn",
+		"build_cost": {
+			"timber": 6,
+			"stone": 4
+		},
+		"default_enabled": false,
+		"save_policy": "instance",
+		"capacity": 2,
+		"_note": "畜牧场景入口；实体由 AnimalWorld 生成，数据由 AnimalManager 负责。"
+	},
+	{
+		"id": "pickling_crocks",
+		"name": "腌渍缸",
+		"category": "production",
+		"rotation_policy": "free",
+		"max_instances": 0,
+		"sprite": "res://art/building_pickling_crocks.png",
+		"size": [
+			2,
+			2
+		],
+		"interact": "open_processor",
+		"prompt": "打开腌渍缸（腌菜、延长保存）",
+		"build_cost": {
+			"plank": 3,
+			"timber": 6,
+			"stone": 8
+		},
+		"capabilities": [
+			"processing"
+		],
+		"output_capacity": 20,
+		"default_enabled": false,
+		"save_policy": "instance",
+		"power": {
+			"demand_per_tick": 3000,
+			"range_from_pump": 4
+		},
+		"_note": "P3 腌渍：由 ProductionManager 统一生产；动力来自附近风车/水轮。"
+	},
+	{
+		"id": "sheep_pen",
+		"name": "羊舍",
+		"category": "building",
+		"rotation_policy": "free",
+		"max_instances": 1,
+		"sprite": "res://art/building_sheep_pen.png",
+		"size": [
+			3,
+			2
+		],
+		"interact": "open_animals",
+		"prompt": "打开羊舍（喂羊、剪羊毛）",
+		"build_via": "farm_sheep_pen",
+		"build_cost": {
+			"timber": 5,
+			"stone": 3
+		},
+		"default_enabled": false,
+		"save_policy": "instance",
+		"capacity": 4,
+		"_note": "P2：东岸 A 地块的羊舍，群体容量 4。"
+	},
+	{
+		"id": "pig_pen",
+		"name": "猪圈",
+		"category": "building",
+		"rotation_policy": "free",
+		"max_instances": 1,
+		"sprite": "res://art/building_pig_pen.png",
+		"size": [
+			3,
+			2
+		],
+		"interact": "open_animals",
+		"prompt": "打开猪圈（喂猪、育肥）",
+		"build_via": "farm_pig_pen",
+		"build_cost": {
+			"timber": 5,
+			"stone": 3,
+			"plank": 1
+		},
+		"default_enabled": false,
+		"save_policy": "instance",
+		"capacity": 3,
+		"_note": "P2：首期猪只育肥出售，容量 3。"
+	},
+	{
+		"id": "slaughterhouse",
+		"name": "小型屠宰场",
+		"category": "production",
+		"default_enabled": false,
+		"rotation_policy": "free",
+		"max_instances": 1,
+		"sprite": "res://art/building_slaughterhouse.png",
+		"size": [
+			3,
+			3
+		],
+		"interact": "open_slaughter",
+		"prompt": "打开屠宰场（待宰队列）",
+		"build_cost": {
+			"plank": 6,
+			"timber": 10,
+			"stone": 6
+		},
+		"capabilities": [
+			"processing",
+			"slaughter"
+		],
+		"save_policy": "instance",
+		"simulation_profile": {
+			"batch": true,
+			"interval_minutes": 60,
+			"module": "slaughter",
+			"priority": 8,
+			"sleepable": true,
+			"update": "event"
+		},
+		"_note": "P5 屠宰线：队列与处理由 SlaughterService 负责，设施只提供实例与入口"
+	},
+	{
+		"id": "tannery",
+		"name": "皮骨作坊",
+		"category": "production",
+		"default_enabled": false,
+		"rotation_policy": "free",
+		"max_instances": 0,
+		"sprite": "res://art/building_tannery.png",
+		"size": [
+			3,
+			3
+		],
+		"interact": "open_processor",
+		"prompt": "打开皮骨作坊（鞣皮、磨骨粉）",
+		"build_cost": {
+			"plank": 5,
+			"timber": 8,
+			"stone": 4
+		},
+		"capabilities": [
+			"processing"
+		],
+		"output_capacity": 20,
+		"save_policy": "instance",
+		"simulation_profile": {
+			"batch": true,
+			"interval_minutes": 30,
+			"module": "none",
+			"priority": 9,
+			"sleepable": true,
+			"update": "event"
+		},
+		"_note": "P5 副产物链：生皮鞣成皮革，骨头磨成骨粉（磷肥）。生产由 ProductionManager 负责，设施只提供实例与入口。"
+	},
+	{
+		"id": "loom",
+		"name": "织机",
+		"category": "production",
+		"default_enabled": false,
+		"rotation_policy": "free",
+		"max_instances": 0,
+		"sprite": "res://art/building_loom.png",
+		"size": [
+			2,
+			2
+		],
+		"interact": "open_processor",
+		"prompt": "打开织机（纺线、织布）",
+		"build_cost": {
+			"plank": 4,
+			"timber": 6,
+			"stone": 2
+		},
+		"capabilities": [
+			"processing"
+		],
+		"output_capacity": 20,
+		"save_policy": "instance",
+		"simulation_profile": {
+			"batch": true,
+			"interval_minutes": 30,
+			"module": "none",
+			"priority": 9,
+			"sleepable": true,
+			"update": "event"
+		},
+		"_note": "P6c 纺织线：羊毛纺成毛线、毛线织成布衣/毛帽。生产由 ProductionManager 负责，设施只提供实例与入口。"
+	},
+	{
+		"id": "pond_natural",
+		"name": "自然鱼塘",
+		"category": "production",
+		"rotation_policy": "free",
+		"max_instances": 0,
+		"sprite": "res://art/pond_natural.png",
+		"size": [
+			3,
+			3
+		],
+		"interact": "open_pond",
+		"prompt": "打开鱼塘",
+		"show_orientation": true,
+		"default_enabled": false,
+		"capabilities": [
+			"can_rotate"
+		],
+		"placement_rules": {
+			"allow_adjacent": true,
+			"allow_farm_edge": true,
+			"need_flat": true
+		},
+		"build_cost": {
+			"timber": 8,
+			"stone": 6
+		},
+		"save_policy": "instance",
+		"performance_class": "water",
+		"aquaculture": {
+			"note": "鱼塘不是水网消费者，水量走自己的账本",
+			"pro": false
+		}
+	},
+	{
+		"id": "pond_pro",
+		"name": "专业养殖池",
+		"category": "production",
+		"rotation_policy": "free",
+		"max_instances": 0,
+		"sprite": "res://art/pond_pro.png",
+		"size": [
+			4,
+			4
+		],
+		"interact": "open_pond",
+		"prompt": "打开鱼塘",
+		"show_orientation": true,
+		"default_enabled": false,
+		"capabilities": [
+			"can_rotate"
+		],
+		"placement_rules": {
+			"allow_adjacent": true,
+			"allow_farm_edge": true,
+			"need_flat": true
+		},
+		"build_cost": {
+			"timber": 14,
+			"stone": 12,
+			"plank": 6
+		},
+		"save_policy": "instance",
+		"performance_class": "water",
+		"aquaculture": {
+			"note": "鱼塘不是水网消费者，水量走自己的账本",
+			"pro": true
+		}
+	},
+	{
+		"id": "orchard_sign",
+		"name": "果园告示牌",
+		"category": "building",
+		"rotation_policy": "none",
+		"max_instances": 6,
+		"sprite": "res://art/building_orchard_sign.png",
+		"size": [
+			1,
+			1
+		],
+		"interact": "open_orchard",
+		"prompt": "看果园告示（果园管理）",
+		"default_enabled": false,
+		"save_policy": "instance",
+		"build_cost": {
+			"timber": 4,
+			"plank": 1
+		},
+		"_note": "买下果园地块时自动竖起，不出现在施工订单里。靠近会提示，按 E / 点交互打开果园面板。"
+	},
+	{
+		"id": "industry_timber_yard",
+		"name": "木材场",
+		"category": "production",
+		"rotation_policy": "none",
+		"max_instances": 0,
+		"sprite": "res://art/industry_timber_yard.png",
+		"size": [
+			4,
+			4
+		],
+		"interact": "open_industry",
+		"prompt": "木材场（产量 / 领取木料）",
+		"default_enabled": false,
+		"save_policy": "instance",
+		"placement_rules": {
+			"allow_adjacent": true,
+			"allow_farm_edge": true,
+			"need_flat": true
+		},
+		"_note": "产业设施。由 IndustryManager 购买落位，不进施工订单，也不需要用途转换。"
+	},
+	{
+		"id": "industry_quarry",
+		"name": "采石场",
+		"category": "production",
+		"rotation_policy": "none",
+		"max_instances": 0,
+		"sprite": "res://art/industry_quarry.png",
+		"size": [
+			4,
+			4
+		],
+		"interact": "open_industry",
+		"prompt": "采石场（产量 / 领取石料）",
+		"default_enabled": false,
+		"save_policy": "instance",
+		"placement_rules": {
+			"allow_adjacent": true,
+			"allow_farm_edge": true,
+			"need_flat": true
+		},
+		"_note": "产业设施。石料是厨房扩建的硬瓶颈，这座设施直接解它。"
+	},
+	{
+		"id": "industry_iron_mine",
+		"name": "采铁场",
+		"category": "production",
+		"rotation_policy": "none",
+		"max_instances": 0,
+		"sprite": "res://art/industry_iron_mine.png",
+		"size": [
+			4,
+			4
+		],
+		"interact": "open_industry",
+		"prompt": "采铁场（产量 / 领取矿石）",
+		"default_enabled": false,
+		"save_policy": "instance",
+		"placement_rules": {
+			"allow_adjacent": true,
+			"allow_farm_edge": true,
+			"need_flat": true
+		},
+		"_note": "产业设施。矿石要配熔炉才成铁，熔炼线实装后才可购买。"
+	},
+	{
+		"id": "land_post",
+		"name": "地界桩",
+		"category": "building",
+		"rotation_policy": "none",
+		"max_instances": 8,
+		"sprite": "res://art/building_land_post.png",
+		"size": [
+			1,
+			1
+		],
+		"interact": "open_land",
+		"prompt": "看这块地（产权 / 用途 / 产业）",
+		"default_enabled": false,
+		"save_policy": "instance",
+		"build_cost": {
+			"timber": 2
+		},
+		"_note": "买地时自动竖在地头。果园告示牌之外的第二类地块入口：农场规划桌和地图界桩两条路都能进土地面板。"
+	}
 ]

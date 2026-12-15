@@ -1,49 +1,82 @@
 {
-  "_note": "厨房设施定义。料理台不动火；炉灶/烤炉/汤锅要烧柴。燃料按分钟折算，向上取整。烤炉与汤锅属于扩建后才装得上的设备（requires_expansion）。",
-  "facilities": [
-    {
-      "id": "counter",
-      "name": "料理台",
-      "desc": "切、拌、摆盘的地方，不用火。凉拌和鲜果都从这里出。",
-      "needs_fuel": false,
-      "fuel_item": "",
-      "fuel_minutes_per_unit": 0,
-      "out_container": "kitchen_counter_out",
-      "requires_expansion": false,
-      "art": 0
-    },
-    {
-      "id": "stove",
-      "name": "炉灶",
-      "desc": "一口铁锅架在灶上，煎炒烤炖都靠它。烧柴。",
-      "needs_fuel": true,
-      "fuel_item": "firewood",
-      "fuel_minutes_per_unit": 30,
-      "out_container": "kitchen_stove_out",
-      "requires_expansion": false,
-      "art": 0
-    },
-    {
-      "id": "oven",
-      "name": "烤炉",
-      "desc": "砌在墙里的砖砌炉膛，蓄热慢但火力稳，烤面包和根茎最合适。烧柴，比炉灶费。",
-      "needs_fuel": true,
-      "fuel_item": "firewood",
-      "fuel_minutes_per_unit": 40,
-      "out_container": "kitchen_oven_out",
-      "requires_expansion": true,
-      "art": 0
-    },
-    {
-      "id": "kettle",
-      "name": "汤锅",
-      "desc": "吊在灶口上的大铜锅，火候小、时间长，专门熬汤和煮糖渍。烧柴。",
-      "needs_fuel": true,
-      "fuel_item": "firewood",
-      "fuel_minutes_per_unit": 20,
-      "out_container": "kitchen_kettle_out",
-      "requires_expansion": true,
-      "art": 0
-    }
-  ]
+	"_note": "厨房设施定义。料理台不动火；炉灶/烤炉/汤锅要烧柴。燃料按分钟折算，向上取整。烤炉与汤锅属于扩建后才装得上的设备（requires_expansion）。",
+	"facilities": [
+		{
+			"id": "counter",
+			"name": "料理台",
+			"desc": "切、拌、摆盘的地方，不用火。凉拌和鲜果都从这里出。",
+			"needs_fuel": false,
+			"fuel_item": "",
+			"fuel_minutes_per_unit": 0,
+			"out_container": "kitchen_counter_out",
+			"requires_expansion": false,
+			"art": 0
+		},
+		{
+			"id": "stove",
+			"name": "炉灶",
+			"desc": "一口铁锅架在灶上，煎炒烤炖都靠它。烧柴。",
+			"needs_fuel": true,
+			"fuel_item": "firewood",
+			"fuel_minutes_per_unit": 30,
+			"out_container": "kitchen_stove_out",
+			"requires_expansion": false,
+			"art": 0
+		},
+		{
+			"id": "oven",
+			"name": "烤炉",
+			"desc": "砌在墙里的砖砌炉膛，蓄热慢但火力稳，烤面包和根茎最合适。烧柴，比炉灶费。",
+			"needs_fuel": true,
+			"fuel_item": "firewood",
+			"fuel_minutes_per_unit": 40,
+			"out_container": "kitchen_oven_out",
+			"requires_expansion": true,
+			"art": 0
+		},
+		{
+			"id": "kettle",
+			"name": "汤锅",
+			"desc": "吊在灶口上的大铜锅，火候小、时间长，专门熬汤和煮糖渍。烧柴。",
+			"needs_fuel": true,
+			"fuel_item": "firewood",
+			"fuel_minutes_per_unit": 20,
+			"out_container": "kitchen_kettle_out",
+			"requires_expansion": true,
+			"art": 0
+		},
+		{
+			"id": "juicer",
+			"name": "榨汁机",
+			"desc": "木螺杆压果，出汁率不高但不用火，果园的果子当天就能变成一杯。",
+			"needs_fuel": false,
+			"fuel_item": "",
+			"fuel_minutes_per_unit": 0,
+			"out_container": "kitchen_juicer_out",
+			"requires_expansion": false,
+			"art": 0
+		},
+		{
+			"id": "teapot",
+			"name": "茶壶",
+			"desc": "陶壶坐小火上闷着，香草和果皮的味道慢慢出来。烧柴，火极小。",
+			"needs_fuel": true,
+			"fuel_item": "firewood",
+			"fuel_minutes_per_unit": 45,
+			"out_container": "kitchen_teapot_out",
+			"requires_expansion": false,
+			"art": 0
+		},
+		{
+			"id": "herb_drying_rack",
+			"name": "香草干燥架",
+			"desc": "背阴通风的三层竹架，香草倒挂上去，两三天就成了能存一年的干货。",
+			"needs_fuel": false,
+			"fuel_item": "",
+			"fuel_minutes_per_unit": 0,
+			"out_container": "kitchen_herb_out",
+			"requires_expansion": false,
+			"art": 0
+		}
+	]
 }

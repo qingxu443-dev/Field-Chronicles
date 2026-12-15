@@ -1,0 +1,48 @@
+{
+	"version": 1,
+	"note": "依据《木材与矿物产业用地系统｜购买、自动生产与现场领取规格》。数值全部为 ALF。",
+	"site_size": [4, 4],
+	"max_level": 3,
+	"price_scale": 1.5,
+	"price_round": 50,
+	"claim_container": "bag",
+	"sites": [
+		{
+			"id": "timber_yard",
+			"name": "木材场",
+			"enabled": true,
+			"building_id": "industry_timber_yard",
+			"base_price": 1800,
+			"upgrade_cost": [1200, 1800],
+			"output_item": "timber",
+			"daily_yield": [1.0, 2.0, 3.0],
+			"storage_cap": [14, 56, 126],
+			"desc": "伐木架与木料堆。雇工每天送来一批原木，攒够了自己来拉走。"
+		},
+		{
+			"id": "quarry",
+			"name": "采石场",
+			"enabled": true,
+			"building_id": "industry_quarry",
+			"base_price": 1500,
+			"upgrade_cost": [1000, 1500],
+			"output_item": "stone",
+			"daily_yield": [1.0, 2.0, 3.0],
+			"storage_cap": [14, 56, 126],
+			"desc": "露天石塘与碎石堆。石料是砌墙、修渠、扩厨房的硬通货。"
+		},
+		{
+			"id": "iron_mine",
+			"name": "采铁场",
+			"enabled": false,
+			"building_id": "industry_iron_mine",
+			"base_price": 2400,
+			"upgrade_cost": [1600, 2400],
+			"output_item": "iron_ore",
+			"daily_yield": [0.5, 1.0, 2.0],
+			"storage_cap": [7, 28, 84],
+			"desc": "矿洞与运石轨道。矿石要配熔炉才成铁，熔炼线没通之前不开放。",
+			"disabled_reason": "熔炼线（熔炉与铁锭配方）尚未实装，开了只能囤矿石"
+		}
+	]
+}

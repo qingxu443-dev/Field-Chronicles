@@ -1,283 +1,1543 @@
 [
-  {
-    "id": "wheat",
-    "name": "小麦",
-    "variety": "普通小麦",
-    "art": 0,
-    "season": [0, 1],
-    "grow_days": 4.0,
-    "water_need": 0.45,
-    "family": "cereal",
-    "nutrients": {"n": 18, "p": 8, "k": 10},
-    "temp_min": 6.0,
-    "temp_max": 26.0,
-    "yield": [2, 4],
-    "sell_price": 14,
-    "seed_price": 8,
-    "stages": [
-      {"name": "播种", "at": 0.0},
-      {"name": "发芽", "at": 0.10},
-      {"name": "幼苗", "at": 0.30},
-      {"name": "抽穗", "at": 0.62},
-      {"name": "成熟", "at": 1.0}
-    ]
-  },
-  {
-    "id": "corn",
-    "name": "玉米",
-    "variety": "甜玉米",
-    "art": 1,
-    "season": [1],
-    "grow_days": 6.0,
-    "water_need": 0.5,
-    "family": "cereal",
-    "nutrients": {"n": 20, "p": 9, "k": 12},
-    "temp_min": 16.0,
-    "temp_max": 33.0,
-    "yield": [2, 3],
-    "sell_price": 26,
-    "seed_price": 14,
-    "stages": [
-      {"name": "播种", "at": 0.0},
-      {"name": "发芽", "at": 0.09},
-      {"name": "幼苗", "at": 0.28},
-      {"name": "拔节", "at": 0.55},
-      {"name": "灌浆", "at": 0.8},
-      {"name": "成熟", "at": 1.0}
-    ]
-  },
-  {
-    "id": "potato",
-    "name": "马铃薯",
-    "variety": "黄心马铃薯",
-    "art": 2,
-    "season": [0, 2],
-    "grow_days": 5.0,
-    "water_need": 0.4,
-    "family": "solanaceous",
-    "nutrients": {"n": 14, "p": 10, "k": 18},
-    "temp_min": 8.0,
-    "temp_max": 24.0,
-    "yield": [3, 5],
-    "sell_price": 12,
-    "seed_price": 7,
-    "stages": [
-      {"name": "播种", "at": 0.0},
-      {"name": "发芽", "at": 0.12},
-      {"name": "幼苗", "at": 0.32},
-      {"name": "现蕾", "at": 0.6},
-      {"name": "成熟", "at": 1.0}
-    ]
-  },
-  {
-    "id": "carrot",
-    "name": "胡萝卜",
-    "variety": "橙心胡萝卜",
-    "art": 3,
-    "season": [0, 2],
-    "grow_days": 4.0,
-    "water_need": 0.42,
-    "family": "root",
-    "nutrients": {"n": 10, "p": 8, "k": 14},
-    "temp_min": 7.0,
-    "temp_max": 24.0,
-    "yield": [3, 5],
-    "sell_price": 11,
-    "seed_price": 6,
-    "stages": [
-      {"name": "播种", "at": 0.0},
-      {"name": "发芽", "at": 0.11},
-      {"name": "幼苗", "at": 0.34},
-      {"name": "根膨大", "at": 0.65},
-      {"name": "成熟", "at": 1.0}
-    ]
-  },
-  {
-    "id": "tomato",
-    "name": "番茄",
-    "variety": "大果番茄",
-    "art": 4,
-    "season": [1],
-    "grow_days": 5.0,
-    "water_need": 0.55,
-    "family": "solanaceous",
-    "nutrients": {"n": 13, "p": 9, "k": 17},
-    "temp_min": 15.0,
-    "temp_max": 30.0,
-    "yield": [3, 6],
-    "sell_price": 18,
-    "seed_price": 10,
-    "stages": [
-      {"name": "播种", "at": 0.0},
-      {"name": "发芽", "at": 0.10},
-      {"name": "幼苗", "at": 0.30},
-      {"name": "开花", "at": 0.55},
-      {"name": "结果", "at": 0.8},
-      {"name": "成熟", "at": 1.0}
-    ]
-  },
-  {
-    "id": "strawberry",
-    "name": "草莓",
-    "variety": "红颜草莓",
-    "art": 5,
-    "season": [0, 1],
-    "grow_days": 4.5,
-    "water_need": 0.5,
-    "family": "rosaceous",
-    "nutrients": {"n": 10, "p": 9, "k": 12},
-    "temp_min": 10.0,
-    "temp_max": 26.0,
-    "yield": [2, 4],
-    "sell_price": 22,
-    "seed_price": 12,
-    "stages": [
-      {"name": "播种", "at": 0.0},
-      {"name": "发芽", "at": 0.12},
-      {"name": "幼苗", "at": 0.34},
-      {"name": "开花", "at": 0.58},
-      {"name": "成熟", "at": 1.0}
-    ]
-  },
-  {
-    "id": "pumpkin",
-    "name": "南瓜",
-    "variety": "蜜本南瓜",
-    "art": 6,
-    "season": [2],
-    "grow_days": 7.0,
-    "water_need": 0.5,
-    "family": "cucurbit",
-    "nutrients": {"n": 16, "p": 10, "k": 16},
-    "temp_min": 12.0,
-    "temp_max": 28.0,
-    "yield": [1, 2],
-    "sell_price": 45,
-    "seed_price": 20,
-    "stages": [
-      {"name": "播种", "at": 0.0},
-      {"name": "发芽", "at": 0.09},
-      {"name": "幼苗", "at": 0.26},
-      {"name": "抽蔓", "at": 0.5},
-      {"name": "坐果", "at": 0.75},
-      {"name": "成熟", "at": 1.0}
-    ]
-  },
-  {
-    "id": "lettuce",
-    "name": "生菜",
-    "variety": "奶油生菜",
-    "art": 7,
-    "season": [0, 3],
-    "grow_days": 3.5,
-    "water_need": 0.55,
-    "family": "leafy",
-    "nutrients": {"n": 14, "p": 6, "k": 10},
-    "temp_min": 4.0,
-    "temp_max": 22.0,
-    "yield": [2, 3],
-    "sell_price": 10,
-    "seed_price": 5,
-    "stages": [
-      {"name": "播种", "at": 0.0},
-      {"name": "发芽", "at": 0.13},
-      {"name": "幼苗", "at": 0.36},
-      {"name": "卷心", "at": 0.66},
-      {"name": "成熟", "at": 1.0}
-    ]
-  },
-  {
-    "id": "wheat_durum",
-    "name": "硬粒小麦",
-    "variety": "小麦",
-    "art": 0,
-    "season": [1, 2],
-    "grow_days": 5.5,
-    "water_need": 0.38,
-    "family": "cereal",
-    "nutrients": {"n": 18, "p": 8, "k": 10},
-    "temp_min": 10.0,
-    "temp_max": 30.0,
-    "yield": [3, 5],
-    "sell_price": 20,
-    "seed_price": 11,
-    "stages": [
-      {"name": "播种", "at": 0.0},
-      {"name": "发芽", "at": 0.10},
-      {"name": "幼苗", "at": 0.30},
-      {"name": "抽穗", "at": 0.62},
-      {"name": "成熟", "at": 1.0}
-    ]
-  },
-  {
-    "id": "tomato_cherry",
-    "name": "樱桃番茄",
-    "variety": "番茄",
-    "art": 4,
-    "season": [1],
-    "grow_days": 4.0,
-    "water_need": 0.52,
-    "family": "solanaceous",
-    "nutrients": {"n": 13, "p": 9, "k": 17},
-    "temp_min": 15.0,
-    "temp_max": 30.0,
-    "yield": [4, 7],
-    "sell_price": 12,
-    "seed_price": 9,
-    "stages": [
-      {"name": "播种", "at": 0.0},
-      {"name": "发芽", "at": 0.10},
-      {"name": "幼苗", "at": 0.30},
-      {"name": "开花", "at": 0.55},
-      {"name": "结果", "at": 0.8},
-      {"name": "成熟", "at": 1.0}
-    ]
-  },
-  {
-    "id": "lettuce_ice",
-    "name": "冰心生菜",
-    "variety": "生菜",
-    "art": 7,
-    "season": [0, 3],
-    "grow_days": 5.0,
-    "water_need": 0.6,
-    "family": "leafy",
-    "nutrients": {"n": 14, "p": 6, "k": 10},
-    "temp_min": 2.0,
-    "temp_max": 20.0,
-    "yield": [1, 2],
-    "sell_price": 26,
-    "seed_price": 13,
-    "stages": [
-      {"name": "播种", "at": 0.0},
-      {"name": "发芽", "at": 0.12},
-      {"name": "幼苗", "at": 0.35},
-      {"name": "卷心", "at": 0.66},
-      {"name": "成熟", "at": 1.0}
-    ]
-  },
-  {
-    "id": "soybean",
-    "name": "大豆",
-    "variety": "青大豆",
-    "art": 8,
-    "season": [1, 2],
-    "grow_days": 5.5,
-    "water_need": 0.42,
-    "family": "legume",
-    "nutrients": {"n": 4, "p": 9, "k": 12},
-    "fix_n": 7,
-    "temp_min": 12.0,
-    "temp_max": 30.0,
-    "yield": [2, 4],
-    "sell_price": 20,
-    "seed_price": 12,
-    "stages": [
-      {"name": "播种", "at": 0.0},
-      {"name": "发芽", "at": 0.12},
-      {"name": "分枝", "at": 0.35},
-      {"name": "结荚", "at": 0.65},
-      {"name": "成熟", "at": 1.0}
-    ]
-  }
+	{
+		"id": "wheat",
+		"name": "小麦",
+		"variety": "普通小麦",
+		"art": 0,
+		"season": [
+			0,
+			1
+		],
+		"grow_days": 4.0,
+		"water_need": 0.45,
+		"family": "cereal",
+		"nutrients": {
+			"n": 18,
+			"p": 8,
+			"k": 10
+		},
+		"temp_min": 6.0,
+		"temp_max": 26.0,
+		"yield": [
+			2,
+			4
+		],
+		"sell_price": 14,
+		"seed_price": 8,
+		"stages": [
+			{
+				"name": "播种",
+				"at": 0.0
+			},
+			{
+				"name": "发芽",
+				"at": 0.1
+			},
+			{
+				"name": "幼苗",
+				"at": 0.3
+			},
+			{
+				"name": "抽穗",
+				"at": 0.62
+			},
+			{
+				"name": "成熟",
+				"at": 1.0
+			}
+		],
+		"harvest_pattern": "single",
+		"regrow_days": 0.0,
+		"regrow_start": 0.0,
+		"max_harvests_per_season": 1,
+		"season_end_behavior": "retain"
+	},
+	{
+		"id": "corn",
+		"name": "玉米",
+		"variety": "甜玉米",
+		"art": 1,
+		"season": [
+			1
+		],
+		"grow_days": 6.0,
+		"water_need": 0.5,
+		"family": "cereal",
+		"nutrients": {
+			"n": 20,
+			"p": 9,
+			"k": 12
+		},
+		"temp_min": 16.0,
+		"temp_max": 33.0,
+		"yield": [
+			2,
+			3
+		],
+		"sell_price": 26,
+		"seed_price": 14,
+		"stages": [
+			{
+				"name": "播种",
+				"at": 0.0
+			},
+			{
+				"name": "发芽",
+				"at": 0.09
+			},
+			{
+				"name": "幼苗",
+				"at": 0.28
+			},
+			{
+				"name": "拔节",
+				"at": 0.55
+			},
+			{
+				"name": "灌浆",
+				"at": 0.8
+			},
+			{
+				"name": "成熟",
+				"at": 1.0
+			}
+		],
+		"harvest_pattern": "single",
+		"regrow_days": 0.0,
+		"regrow_start": 0.0,
+		"max_harvests_per_season": 1,
+		"season_end_behavior": "retain"
+	},
+	{
+		"id": "potato",
+		"name": "马铃薯",
+		"variety": "黄心马铃薯",
+		"art": 2,
+		"season": [
+			0,
+			2
+		],
+		"grow_days": 5.0,
+		"water_need": 0.4,
+		"family": "solanaceous",
+		"nutrients": {
+			"n": 14,
+			"p": 10,
+			"k": 18
+		},
+		"temp_min": 8.0,
+		"temp_max": 24.0,
+		"yield": [
+			3,
+			5
+		],
+		"sell_price": 12,
+		"seed_price": 7,
+		"stages": [
+			{
+				"name": "播种",
+				"at": 0.0
+			},
+			{
+				"name": "发芽",
+				"at": 0.12
+			},
+			{
+				"name": "幼苗",
+				"at": 0.32
+			},
+			{
+				"name": "现蕾",
+				"at": 0.6
+			},
+			{
+				"name": "成熟",
+				"at": 1.0
+			}
+		],
+		"harvest_pattern": "single",
+		"regrow_days": 0.0,
+		"regrow_start": 0.0,
+		"max_harvests_per_season": 1,
+		"season_end_behavior": "retain"
+	},
+	{
+		"id": "carrot",
+		"name": "胡萝卜",
+		"variety": "橙心胡萝卜",
+		"art": 3,
+		"season": [
+			0,
+			2
+		],
+		"grow_days": 4.0,
+		"water_need": 0.42,
+		"family": "root",
+		"nutrients": {
+			"n": 10,
+			"p": 8,
+			"k": 14
+		},
+		"temp_min": 7.0,
+		"temp_max": 24.0,
+		"yield": [
+			3,
+			5
+		],
+		"sell_price": 11,
+		"seed_price": 6,
+		"stages": [
+			{
+				"name": "播种",
+				"at": 0.0
+			},
+			{
+				"name": "发芽",
+				"at": 0.11
+			},
+			{
+				"name": "幼苗",
+				"at": 0.34
+			},
+			{
+				"name": "根膨大",
+				"at": 0.65
+			},
+			{
+				"name": "成熟",
+				"at": 1.0
+			}
+		],
+		"harvest_pattern": "single",
+		"regrow_days": 0.0,
+		"regrow_start": 0.0,
+		"max_harvests_per_season": 1,
+		"season_end_behavior": "retain"
+	},
+	{
+		"id": "tomato",
+		"name": "番茄",
+		"variety": "大果番茄",
+		"art": 4,
+		"season": [
+			1
+		],
+		"grow_days": 5.0,
+		"water_need": 0.55,
+		"family": "solanaceous",
+		"nutrients": {
+			"n": 13,
+			"p": 9,
+			"k": 17
+		},
+		"temp_min": 15.0,
+		"temp_max": 30.0,
+		"yield": [
+			3,
+			6
+		],
+		"sell_price": 18,
+		"seed_price": 10,
+		"stages": [
+			{
+				"name": "播种",
+				"at": 0.0
+			},
+			{
+				"name": "发芽",
+				"at": 0.1
+			},
+			{
+				"name": "幼苗",
+				"at": 0.3
+			},
+			{
+				"name": "开花",
+				"at": 0.55
+			},
+			{
+				"name": "结果",
+				"at": 0.8
+			},
+			{
+				"name": "成熟",
+				"at": 1.0
+			}
+		],
+		"harvest_pattern": "single",
+		"regrow_days": 0.0,
+		"regrow_start": 0.0,
+		"max_harvests_per_season": 1,
+		"season_end_behavior": "retain"
+	},
+	{
+		"id": "strawberry",
+		"name": "草莓",
+		"variety": "红颜草莓",
+		"art": 5,
+		"season": [
+			0,
+			1
+		],
+		"grow_days": 4.5,
+		"water_need": 0.5,
+		"family": "rosaceous",
+		"nutrients": {
+			"n": 10,
+			"p": 9,
+			"k": 12
+		},
+		"temp_min": 10.0,
+		"temp_max": 26.0,
+		"yield": [
+			2,
+			4
+		],
+		"sell_price": 22,
+		"seed_price": 12,
+		"stages": [
+			{
+				"name": "播种",
+				"at": 0.0
+			},
+			{
+				"name": "发芽",
+				"at": 0.12
+			},
+			{
+				"name": "幼苗",
+				"at": 0.34
+			},
+			{
+				"name": "开花",
+				"at": 0.58
+			},
+			{
+				"name": "成熟",
+				"at": 1.0
+			}
+		],
+		"harvest_pattern": "single",
+		"regrow_days": 0.0,
+		"regrow_start": 0.0,
+		"max_harvests_per_season": 1,
+		"season_end_behavior": "retain"
+	},
+	{
+		"id": "pumpkin",
+		"name": "南瓜",
+		"variety": "蜜本南瓜",
+		"art": 6,
+		"season": [
+			2
+		],
+		"grow_days": 7.0,
+		"water_need": 0.5,
+		"family": "cucurbit",
+		"nutrients": {
+			"n": 16,
+			"p": 10,
+			"k": 16
+		},
+		"temp_min": 12.0,
+		"temp_max": 28.0,
+		"yield": [
+			1,
+			2
+		],
+		"sell_price": 45,
+		"seed_price": 20,
+		"stages": [
+			{
+				"name": "播种",
+				"at": 0.0
+			},
+			{
+				"name": "发芽",
+				"at": 0.09
+			},
+			{
+				"name": "幼苗",
+				"at": 0.26
+			},
+			{
+				"name": "抽蔓",
+				"at": 0.5
+			},
+			{
+				"name": "坐果",
+				"at": 0.75
+			},
+			{
+				"name": "成熟",
+				"at": 1.0
+			}
+		],
+		"harvest_pattern": "single",
+		"regrow_days": 0.0,
+		"regrow_start": 0.0,
+		"max_harvests_per_season": 1,
+		"season_end_behavior": "retain"
+	},
+	{
+		"id": "lettuce",
+		"name": "生菜",
+		"variety": "奶油生菜",
+		"art": 7,
+		"season": [
+			0,
+			3
+		],
+		"grow_days": 3.5,
+		"water_need": 0.55,
+		"family": "leafy",
+		"nutrients": {
+			"n": 14,
+			"p": 6,
+			"k": 10
+		},
+		"temp_min": 4.0,
+		"temp_max": 22.0,
+		"yield": [
+			2,
+			3
+		],
+		"sell_price": 10,
+		"seed_price": 5,
+		"stages": [
+			{
+				"name": "播种",
+				"at": 0.0
+			},
+			{
+				"name": "发芽",
+				"at": 0.13
+			},
+			{
+				"name": "幼苗",
+				"at": 0.36
+			},
+			{
+				"name": "卷心",
+				"at": 0.66
+			},
+			{
+				"name": "成熟",
+				"at": 1.0
+			}
+		],
+		"harvest_pattern": "single",
+		"regrow_days": 0.0,
+		"regrow_start": 0.0,
+		"max_harvests_per_season": 1,
+		"season_end_behavior": "retain"
+	},
+	{
+		"id": "wheat_durum",
+		"name": "硬粒小麦",
+		"variety": "小麦",
+		"art": 0,
+		"season": [
+			1,
+			2
+		],
+		"grow_days": 5.5,
+		"water_need": 0.38,
+		"family": "cereal",
+		"nutrients": {
+			"n": 18,
+			"p": 8,
+			"k": 10
+		},
+		"temp_min": 10.0,
+		"temp_max": 30.0,
+		"yield": [
+			3,
+			5
+		],
+		"sell_price": 20,
+		"seed_price": 11,
+		"stages": [
+			{
+				"name": "播种",
+				"at": 0.0
+			},
+			{
+				"name": "发芽",
+				"at": 0.1
+			},
+			{
+				"name": "幼苗",
+				"at": 0.3
+			},
+			{
+				"name": "抽穗",
+				"at": 0.62
+			},
+			{
+				"name": "成熟",
+				"at": 1.0
+			}
+		],
+		"harvest_pattern": "single",
+		"regrow_days": 0.0,
+		"regrow_start": 0.0,
+		"max_harvests_per_season": 1,
+		"season_end_behavior": "retain"
+	},
+	{
+		"id": "tomato_cherry",
+		"name": "樱桃番茄",
+		"variety": "番茄",
+		"art": 4,
+		"season": [
+			1
+		],
+		"grow_days": 4.0,
+		"water_need": 0.52,
+		"family": "solanaceous",
+		"nutrients": {
+			"n": 13,
+			"p": 9,
+			"k": 17
+		},
+		"temp_min": 15.0,
+		"temp_max": 30.0,
+		"yield": [
+			4,
+			7
+		],
+		"sell_price": 12,
+		"seed_price": 9,
+		"stages": [
+			{
+				"name": "播种",
+				"at": 0.0
+			},
+			{
+				"name": "发芽",
+				"at": 0.1
+			},
+			{
+				"name": "幼苗",
+				"at": 0.3
+			},
+			{
+				"name": "开花",
+				"at": 0.55
+			},
+			{
+				"name": "结果",
+				"at": 0.8
+			},
+			{
+				"name": "成熟",
+				"at": 1.0
+			}
+		],
+		"harvest_pattern": "single",
+		"regrow_days": 0.0,
+		"regrow_start": 0.0,
+		"max_harvests_per_season": 1,
+		"season_end_behavior": "retain"
+	},
+	{
+		"id": "lettuce_ice",
+		"name": "冰心生菜",
+		"variety": "生菜",
+		"art": 7,
+		"season": [
+			0,
+			3
+		],
+		"grow_days": 5.0,
+		"water_need": 0.6,
+		"family": "leafy",
+		"nutrients": {
+			"n": 14,
+			"p": 6,
+			"k": 10
+		},
+		"temp_min": 2.0,
+		"temp_max": 20.0,
+		"yield": [
+			1,
+			2
+		],
+		"sell_price": 26,
+		"seed_price": 13,
+		"stages": [
+			{
+				"name": "播种",
+				"at": 0.0
+			},
+			{
+				"name": "发芽",
+				"at": 0.12
+			},
+			{
+				"name": "幼苗",
+				"at": 0.35
+			},
+			{
+				"name": "卷心",
+				"at": 0.66
+			},
+			{
+				"name": "成熟",
+				"at": 1.0
+			}
+		],
+		"harvest_pattern": "single",
+		"regrow_days": 0.0,
+		"regrow_start": 0.0,
+		"max_harvests_per_season": 1,
+		"season_end_behavior": "retain"
+	},
+	{
+		"id": "soybean",
+		"name": "大豆",
+		"variety": "青大豆",
+		"art": 8,
+		"season": [
+			1,
+			2
+		],
+		"grow_days": 5.5,
+		"water_need": 0.42,
+		"family": "legume",
+		"nutrients": {
+			"n": 4,
+			"p": 9,
+			"k": 12
+		},
+		"fix_n": 7,
+		"temp_min": 12.0,
+		"temp_max": 30.0,
+		"yield": [
+			2,
+			4
+		],
+		"sell_price": 20,
+		"seed_price": 12,
+		"stages": [
+			{
+				"name": "播种",
+				"at": 0.0
+			},
+			{
+				"name": "发芽",
+				"at": 0.12
+			},
+			{
+				"name": "分枝",
+				"at": 0.35
+			},
+			{
+				"name": "结荚",
+				"at": 0.65
+			},
+			{
+				"name": "成熟",
+				"at": 1.0
+			}
+		],
+		"harvest_pattern": "single",
+		"regrow_days": 0.0,
+		"regrow_start": 0.0,
+		"max_harvests_per_season": 1,
+		"season_end_behavior": "retain"
+	},
+	{
+		"id": "onion",
+		"name": "洋葱",
+		"variety": "黄皮洋葱",
+		"art": 9,
+		"season": [
+			0,
+			2
+		],
+		"grow_days": 5.0,
+		"water_need": 0.45,
+		"family": "allium",
+		"nutrients": {
+			"n": 14,
+			"p": 8,
+			"k": 12
+		},
+		"temp_min": 5.0,
+		"temp_max": 25.0,
+		"yield": [
+			2,
+			4
+		],
+		"sell_price": 16,
+		"seed_price": 8,
+		"harvest_pattern": "single",
+		"regrow_days": 0,
+		"regrow_start": 0.0,
+		"max_harvests_per_season": 1,
+		"season_end_behavior": "withers",
+		"stages": [
+			{
+				"name": "播种",
+				"at": 0.0
+			},
+			{
+				"name": "发芽",
+				"at": 0.1
+			},
+			{
+				"name": "幼苗",
+				"at": 0.3
+			},
+			{
+				"name": "旺盛",
+				"at": 0.65
+			},
+			{
+				"name": "成熟",
+				"at": 1.0
+			}
+		]
+	},
+	{
+		"id": "cabbage",
+		"name": "卷心菜",
+		"variety": "圆球甘蓝",
+		"art": 10,
+		"season": [
+			0,
+			2
+		],
+		"grow_days": 5.5,
+		"water_need": 0.5,
+		"family": "brassica",
+		"nutrients": {
+			"n": 18,
+			"p": 10,
+			"k": 14
+		},
+		"temp_min": 6.0,
+		"temp_max": 24.0,
+		"yield": [
+			2,
+			3
+		],
+		"sell_price": 18,
+		"seed_price": 9,
+		"harvest_pattern": "single",
+		"regrow_days": 0,
+		"regrow_start": 0.0,
+		"max_harvests_per_season": 1,
+		"season_end_behavior": "withers",
+		"stages": [
+			{
+				"name": "播种",
+				"at": 0.0
+			},
+			{
+				"name": "发芽",
+				"at": 0.1
+			},
+			{
+				"name": "幼苗",
+				"at": 0.3
+			},
+			{
+				"name": "旺盛",
+				"at": 0.65
+			},
+			{
+				"name": "成熟",
+				"at": 1.0
+			}
+		]
+	},
+	{
+		"id": "bell_pepper",
+		"name": "甜椒",
+		"variety": "红灯笼椒",
+		"art": 11,
+		"season": [
+			1
+		],
+		"grow_days": 6.5,
+		"water_need": 0.55,
+		"family": "solanaceous",
+		"nutrients": {
+			"n": 16,
+			"p": 9,
+			"k": 16
+		},
+		"temp_min": 16.0,
+		"temp_max": 32.0,
+		"yield": [
+			2,
+			4
+		],
+		"sell_price": 24,
+		"seed_price": 12,
+		"harvest_pattern": "regrow",
+		"regrow_days": 2.0,
+		"regrow_start": 0.69,
+		"max_harvests_per_season": 3,
+		"season_end_behavior": "withers",
+		"stages": [
+			{
+				"name": "播种",
+				"at": 0.0
+			},
+			{
+				"name": "发芽",
+				"at": 0.1
+			},
+			{
+				"name": "幼苗",
+				"at": 0.3
+			},
+			{
+				"name": "旺盛",
+				"at": 0.65
+			},
+			{
+				"name": "成熟",
+				"at": 1.0
+			}
+		]
+	},
+	{
+		"id": "cucumber",
+		"name": "黄瓜",
+		"variety": "刺黄瓜",
+		"art": 12,
+		"season": [
+			1
+		],
+		"grow_days": 4.5,
+		"water_need": 0.6,
+		"family": "cucurbit",
+		"nutrients": {
+			"n": 14,
+			"p": 8,
+			"k": 15
+		},
+		"temp_min": 16.0,
+		"temp_max": 30.0,
+		"yield": [
+			3,
+			5
+		],
+		"sell_price": 12,
+		"seed_price": 7,
+		"harvest_pattern": "regrow",
+		"regrow_days": 1.5,
+		"regrow_start": 0.67,
+		"max_harvests_per_season": 3,
+		"season_end_behavior": "withers",
+		"stages": [
+			{
+				"name": "播种",
+				"at": 0.0
+			},
+			{
+				"name": "发芽",
+				"at": 0.1
+			},
+			{
+				"name": "幼苗",
+				"at": 0.3
+			},
+			{
+				"name": "旺盛",
+				"at": 0.65
+			},
+			{
+				"name": "成熟",
+				"at": 1.0
+			}
+		]
+	},
+	{
+		"id": "zucchini",
+		"name": "西葫芦",
+		"variety": "翠玉西葫芦",
+		"art": 13,
+		"season": [
+			1
+		],
+		"grow_days": 5.0,
+		"water_need": 0.55,
+		"family": "cucurbit",
+		"nutrients": {
+			"n": 15,
+			"p": 9,
+			"k": 15
+		},
+		"temp_min": 14.0,
+		"temp_max": 30.0,
+		"yield": [
+			2,
+			4
+		],
+		"sell_price": 18,
+		"seed_price": 9,
+		"harvest_pattern": "regrow",
+		"regrow_days": 2.0,
+		"regrow_start": 0.6,
+		"max_harvests_per_season": 3,
+		"season_end_behavior": "withers",
+		"stages": [
+			{
+				"name": "播种",
+				"at": 0.0
+			},
+			{
+				"name": "发芽",
+				"at": 0.1
+			},
+			{
+				"name": "幼苗",
+				"at": 0.3
+			},
+			{
+				"name": "旺盛",
+				"at": 0.65
+			},
+			{
+				"name": "成熟",
+				"at": 1.0
+			}
+		]
+	},
+	{
+		"id": "pea",
+		"name": "豌豆",
+		"variety": "青豌豆",
+		"art": 14,
+		"season": [
+			0
+		],
+		"grow_days": 4.0,
+		"water_need": 0.4,
+		"family": "legume",
+		"nutrients": {
+			"n": 8,
+			"p": 10,
+			"k": 8
+		},
+		"temp_min": 5.0,
+		"temp_max": 22.0,
+		"yield": [
+			2,
+			4
+		],
+		"sell_price": 15,
+		"seed_price": 8,
+		"harvest_pattern": "single",
+		"regrow_days": 0,
+		"regrow_start": 0.0,
+		"max_harvests_per_season": 1,
+		"season_end_behavior": "withers",
+		"stages": [
+			{
+				"name": "播种",
+				"at": 0.0
+			},
+			{
+				"name": "发芽",
+				"at": 0.1
+			},
+			{
+				"name": "幼苗",
+				"at": 0.3
+			},
+			{
+				"name": "旺盛",
+				"at": 0.65
+			},
+			{
+				"name": "成熟",
+				"at": 1.0
+			}
+		]
+	},
+	{
+		"id": "green_bean",
+		"name": "四季豆",
+		"variety": "矮生四季豆",
+		"art": 15,
+		"season": [
+			1
+		],
+		"grow_days": 5.0,
+		"water_need": 0.5,
+		"family": "legume",
+		"nutrients": {
+			"n": 8,
+			"p": 9,
+			"k": 12
+		},
+		"temp_min": 14.0,
+		"temp_max": 30.0,
+		"yield": [
+			2,
+			4
+		],
+		"sell_price": 17,
+		"seed_price": 8,
+		"harvest_pattern": "regrow",
+		"regrow_days": 2.0,
+		"regrow_start": 0.6,
+		"max_harvests_per_season": 3,
+		"season_end_behavior": "withers",
+		"stages": [
+			{
+				"name": "播种",
+				"at": 0.0
+			},
+			{
+				"name": "发芽",
+				"at": 0.1
+			},
+			{
+				"name": "幼苗",
+				"at": 0.3
+			},
+			{
+				"name": "旺盛",
+				"at": 0.65
+			},
+			{
+				"name": "成熟",
+				"at": 1.0
+			}
+		]
+	},
+	{
+		"id": "beetroot",
+		"name": "甜菜根",
+		"variety": "红甜菜",
+		"art": 16,
+		"season": [
+			0,
+			2
+		],
+		"grow_days": 5.0,
+		"water_need": 0.45,
+		"family": "root",
+		"nutrients": {
+			"n": 10,
+			"p": 8,
+			"k": 16
+		},
+		"temp_min": 7.0,
+		"temp_max": 24.0,
+		"yield": [
+			2,
+			4
+		],
+		"sell_price": 17,
+		"seed_price": 9,
+		"harvest_pattern": "single",
+		"regrow_days": 0,
+		"regrow_start": 0.0,
+		"max_harvests_per_season": 1,
+		"season_end_behavior": "withers",
+		"stages": [
+			{
+				"name": "播种",
+				"at": 0.0
+			},
+			{
+				"name": "发芽",
+				"at": 0.1
+			},
+			{
+				"name": "幼苗",
+				"at": 0.3
+			},
+			{
+				"name": "旺盛",
+				"at": 0.65
+			},
+			{
+				"name": "成熟",
+				"at": 1.0
+			}
+		]
+	},
+	{
+		"id": "garlic",
+		"name": "大蒜",
+		"variety": "紫皮大蒜",
+		"art": 17,
+		"season": [
+			0
+		],
+		"grow_days": 6.0,
+		"water_need": 0.35,
+		"family": "allium",
+		"nutrients": {
+			"n": 10,
+			"p": 8,
+			"k": 14
+		},
+		"temp_min": 8.0,
+		"temp_max": 24.0,
+		"yield": [
+			2,
+			3
+		],
+		"sell_price": 24,
+		"seed_price": 12,
+		"harvest_pattern": "single",
+		"regrow_days": 0,
+		"regrow_start": 0.0,
+		"max_harvests_per_season": 1,
+		"season_end_behavior": "withers",
+		"stages": [
+			{
+				"name": "播种",
+				"at": 0.0
+			},
+			{
+				"name": "发芽",
+				"at": 0.1
+			},
+			{
+				"name": "幼苗",
+				"at": 0.3
+			},
+			{
+				"name": "旺盛",
+				"at": 0.65
+			},
+			{
+				"name": "成熟",
+				"at": 1.0
+			}
+		]
+	},
+	{
+		"id": "parsnip",
+		"name": "防风草",
+		"variety": "白根防风草",
+		"art": 18,
+		"season": [
+			0,
+			2
+		],
+		"grow_days": 6.0,
+		"water_need": 0.4,
+		"family": "root",
+		"nutrients": {
+			"n": 12,
+			"p": 8,
+			"k": 14
+		},
+		"temp_min": 5.0,
+		"temp_max": 22.0,
+		"yield": [
+			2,
+			4
+		],
+		"sell_price": 19,
+		"seed_price": 10,
+		"harvest_pattern": "single",
+		"regrow_days": 0,
+		"regrow_start": 0.0,
+		"max_harvests_per_season": 1,
+		"season_end_behavior": "withers",
+		"stages": [
+			{
+				"name": "播种",
+				"at": 0.0
+			},
+			{
+				"name": "发芽",
+				"at": 0.1
+			},
+			{
+				"name": "幼苗",
+				"at": 0.3
+			},
+			{
+				"name": "旺盛",
+				"at": 0.65
+			},
+			{
+				"name": "成熟",
+				"at": 1.0
+			}
+		]
+	},
+	{
+		"id": "celery",
+		"name": "芹菜",
+		"variety": "实心芹菜",
+		"art": 19,
+		"season": [
+			0,
+			1
+		],
+		"grow_days": 5.5,
+		"water_need": 0.6,
+		"family": "leafy",
+		"nutrients": {
+			"n": 16,
+			"p": 10,
+			"k": 12
+		},
+		"temp_min": 8.0,
+		"temp_max": 24.0,
+		"yield": [
+			2,
+			3
+		],
+		"sell_price": 17,
+		"seed_price": 9,
+		"harvest_pattern": "single",
+		"regrow_days": 0,
+		"regrow_start": 0.0,
+		"max_harvests_per_season": 1,
+		"season_end_behavior": "withers",
+		"stages": [
+			{
+				"name": "播种",
+				"at": 0.0
+			},
+			{
+				"name": "发芽",
+				"at": 0.1
+			},
+			{
+				"name": "幼苗",
+				"at": 0.3
+			},
+			{
+				"name": "旺盛",
+				"at": 0.65
+			},
+			{
+				"name": "成熟",
+				"at": 1.0
+			}
+		]
+	},
+	{
+		"id": "basil",
+		"name": "罗勒",
+		"variety": "甜罗勒",
+		"art": 20,
+		"season": [
+			1
+		],
+		"grow_days": 4.0,
+		"water_need": 0.5,
+		"family": "herb_annual",
+		"nutrients": {
+			"n": 12,
+			"p": 8,
+			"k": 10
+		},
+		"temp_min": 16.0,
+		"temp_max": 30.0,
+		"yield": [
+			2,
+			3
+		],
+		"sell_price": 18,
+		"seed_price": 9,
+		"harvest_pattern": "regrow",
+		"regrow_days": 2.0,
+		"regrow_start": 0.5,
+		"max_harvests_per_season": 3,
+		"season_end_behavior": "withers",
+		"stages": [
+			{
+				"name": "播种",
+				"at": 0.0
+			},
+			{
+				"name": "发芽",
+				"at": 0.1
+			},
+			{
+				"name": "幼苗",
+				"at": 0.3
+			},
+			{
+				"name": "旺盛",
+				"at": 0.65
+			},
+			{
+				"name": "成熟",
+				"at": 1.0
+			}
+		]
+	},
+	{
+		"id": "rosemary",
+		"name": "迷迭香",
+		"variety": "直立迷迭香",
+		"art": 21,
+		"season": [
+			0
+		],
+		"grow_days": 6.0,
+		"water_need": 0.3,
+		"family": "herb_perennial",
+		"nutrients": {
+			"n": 8,
+			"p": 8,
+			"k": 10
+		},
+		"temp_min": 8.0,
+		"temp_max": 28.0,
+		"yield": [
+			1,
+			2
+		],
+		"sell_price": 22,
+		"seed_price": 11,
+		"harvest_pattern": "regrow",
+		"regrow_days": 3.0,
+		"regrow_start": 0.5,
+		"max_harvests_per_season": 2,
+		"season_end_behavior": "retain_dormant",
+		"stages": [
+			{
+				"name": "播种",
+				"at": 0.0
+			},
+			{
+				"name": "发芽",
+				"at": 0.1
+			},
+			{
+				"name": "幼苗",
+				"at": 0.3
+			},
+			{
+				"name": "旺盛",
+				"at": 0.65
+			},
+			{
+				"name": "成熟",
+				"at": 1.0
+			}
+		]
+	},
+	{
+		"id": "thyme",
+		"name": "百里香",
+		"variety": "宽叶百里香",
+		"art": 22,
+		"season": [
+			0
+		],
+		"grow_days": 5.5,
+		"water_need": 0.3,
+		"family": "herb_perennial",
+		"nutrients": {
+			"n": 8,
+			"p": 8,
+			"k": 10
+		},
+		"temp_min": 6.0,
+		"temp_max": 26.0,
+		"yield": [
+			1,
+			2
+		],
+		"sell_price": 20,
+		"seed_price": 10,
+		"harvest_pattern": "regrow",
+		"regrow_days": 3.0,
+		"regrow_start": 0.45,
+		"max_harvests_per_season": 2,
+		"season_end_behavior": "retain_dormant",
+		"stages": [
+			{
+				"name": "播种",
+				"at": 0.0
+			},
+			{
+				"name": "发芽",
+				"at": 0.1
+			},
+			{
+				"name": "幼苗",
+				"at": 0.3
+			},
+			{
+				"name": "旺盛",
+				"at": 0.65
+			},
+			{
+				"name": "成熟",
+				"at": 1.0
+			}
+		]
+	},
+	{
+		"id": "mint",
+		"name": "薄荷",
+		"variety": "留兰香",
+		"art": 23,
+		"season": [
+			0,
+			1
+		],
+		"grow_days": 5.0,
+		"water_need": 0.55,
+		"family": "herb_perennial",
+		"nutrients": {
+			"n": 12,
+			"p": 8,
+			"k": 12
+		},
+		"temp_min": 8.0,
+		"temp_max": 28.0,
+		"yield": [
+			2,
+			3
+		],
+		"sell_price": 15,
+		"seed_price": 8,
+		"harvest_pattern": "regrow",
+		"regrow_days": 2.0,
+		"regrow_start": 0.6,
+		"max_harvests_per_season": 3,
+		"season_end_behavior": "retain_dormant",
+		"stages": [
+			{
+				"name": "播种",
+				"at": 0.0
+			},
+			{
+				"name": "发芽",
+				"at": 0.1
+			},
+			{
+				"name": "幼苗",
+				"at": 0.3
+			},
+			{
+				"name": "旺盛",
+				"at": 0.65
+			},
+			{
+				"name": "成熟",
+				"at": 1.0
+			}
+		]
+	},
+	{
+		"id": "parsley",
+		"name": "欧芹",
+		"variety": "平叶欧芹",
+		"art": 24,
+		"season": [
+			0,
+			2
+		],
+		"grow_days": 4.5,
+		"water_need": 0.5,
+		"family": "herb_perennial",
+		"nutrients": {
+			"n": 12,
+			"p": 8,
+			"k": 10
+		},
+		"temp_min": 5.0,
+		"temp_max": 24.0,
+		"yield": [
+			2,
+			3
+		],
+		"sell_price": 16,
+		"seed_price": 8,
+		"harvest_pattern": "regrow",
+		"regrow_days": 3.0,
+		"regrow_start": 0.35,
+		"max_harvests_per_season": 2,
+		"season_end_behavior": "retain_dormant",
+		"stages": [
+			{
+				"name": "播种",
+				"at": 0.0
+			},
+			{
+				"name": "发芽",
+				"at": 0.1
+			},
+			{
+				"name": "幼苗",
+				"at": 0.3
+			},
+			{
+				"name": "旺盛",
+				"at": 0.65
+			},
+			{
+				"name": "成熟",
+				"at": 1.0
+			}
+		]
+	},
+	{
+		"id": "dill",
+		"name": "莳萝",
+		"variety": "小茴香莳萝",
+		"art": 25,
+		"season": [
+			0,
+			1
+		],
+		"grow_days": 4.0,
+		"water_need": 0.4,
+		"family": "herb_annual",
+		"nutrients": {
+			"n": 10,
+			"p": 8,
+			"k": 10
+		},
+		"temp_min": 8.0,
+		"temp_max": 25.0,
+		"yield": [
+			2,
+			3
+		],
+		"sell_price": 14,
+		"seed_price": 7,
+		"harvest_pattern": "single",
+		"regrow_days": 0,
+		"regrow_start": 0.0,
+		"max_harvests_per_season": 1,
+		"season_end_behavior": "withers",
+		"stages": [
+			{
+				"name": "播种",
+				"at": 0.0
+			},
+			{
+				"name": "发芽",
+				"at": 0.1
+			},
+			{
+				"name": "幼苗",
+				"at": 0.3
+			},
+			{
+				"name": "旺盛",
+				"at": 0.65
+			},
+			{
+				"name": "成熟",
+				"at": 1.0
+			}
+		]
+	}
 ]

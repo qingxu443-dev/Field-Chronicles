@@ -25,6 +25,9 @@ var _last_place_ok: bool = false
 var _last_reason: String = ""
 var _ghost_for: String = ""
 var _preview_key: String = ""
+## 产业设施模式：同样是"预览 → 落位"，但落位走 IndustryManager 的购买事务
+## （扣钱 + 建房 + 记账），不走 FacilityBuildService 的材料预留。
+var industry_mode: bool = false
 
 
 func _ready() -> void:
@@ -47,6 +50,7 @@ func begin(def_id: String) -> Dictionary:
 	definition_id = def_id
 	orientation = 0
 	_preview_key = ""
+	industry_mode = false
 	active = true
 	visible = true
 	set_process(true)
@@ -57,9 +61,32 @@ func begin(def_id: String) -> Dictionary:
 	return {"ok": true, "definition_id": def_id}
 
 
+## 产业设施选址（木材场/采石场/采铁场）。与普通设施共用预览与取消逻辑。
+func begin_industry(def_id: String) -> Dictionary:
+	var d: Dictionary = IndustryManager.def_of(def_id)
+	if d.is_empty():
+		return {"ok": false, "message": "没有这种产业设施"}
+	if not IndustryManager.is_enabled(def_id):
+		return {"ok": false, "message": String(d.get("disabled_reason", "这个设施还没开放"))}
+	definition_id = def_id
+	orientation = 0
+	_preview_key = ""
+	industry_mode = true
+	active = true
+	visible = true
+	set_process(true)
+	_ensure_ghost()
+	var price := IndustryManager.price_for(def_id)
+	GameManager.notify("给%s选址：点地面落位（%d ALF）· Esc 取消" % [
+		String(d.get("name", def_id)), price])
+	_update_preview()
+	return {"ok": true, "definition_id": def_id}
+
+
 func cancel(notify: bool = true) -> void:
 	if not active:
 		return
+	industry_mode = false
 	active = false
 	visible = false
 	set_process(false)
@@ -140,7 +167,8 @@ func _update_preview() -> void:
 		cell.y * TILE + size.y * TILE * 0.5
 	)
 	_ghost_marker.rotation = orientation * PI * 0.5
-	var chk := BuildingManager.can_place_building(definition_id, cell, orientation)
+	var chk: Dictionary = IndustryManager.check_placement(definition_id, new_cell) \
+		if industry_mode else BuildingManager.can_place_building(definition_id, cell, orientation)
 	_last_place_ok = bool(chk.get("ok", false))
 	_last_reason = String(chk.get("reason", ""))
 	ghost.modulate = Color(0.62, 1.0, 0.68, 0.78) if _last_place_ok else Color(1.0, 0.48, 0.48, 0.78)
@@ -180,6 +208,8 @@ func build_here(target_cell: Vector2i, target_orientation: int = -1) -> Dictiona
 	if not active:
 		return {"ok": false, "message": "尚未进入放置模式"}
 	var o := orientation if target_orientation < 0 else FacilityInstance.normalize_orientation(target_orientation)
+	if industry_mode:
+		return _build_industry_at(target_cell)
 	var chk := BuildingManager.can_place_building(definition_id, target_cell, o)
 	if not bool(chk.get("ok", false)):
 		var why := String(chk.get("reason", "位置无效"))
@@ -193,6 +223,24 @@ func build_here(target_cell: Vector2i, target_orientation: int = -1) -> Dictiona
 			cancel(false)
 	else:
 		GameManager.notify(String(res.get("message", "建造失败")))
+	if active:
+		_update_preview()
+	return res
+
+
+func _build_industry_at(target_cell: Vector2i) -> Dictionary:
+	var chk := IndustryManager.check_placement(definition_id, target_cell)
+	if not bool(chk.get("ok", false)):
+		var why := String(chk.get("detail", "这里放不下"))
+		GameManager.notify(why)
+		return {"ok": false, "error": "placement_failed", "message": why}
+	var res := IndustryManager.buy_site(definition_id, target_cell)
+	if bool(res.get("ok", false)):
+		var nm := String(IndustryManager.def_of(definition_id).get("name", definition_id))
+		GameManager.notify("已建成%s，用 %d ALF" % [nm, int(res.get("price", 0))])
+		cancel(false)
+	else:
+		GameManager.notify(String(res.get("detail", "没建成")))
 	if active:
 		_update_preview()
 	return res

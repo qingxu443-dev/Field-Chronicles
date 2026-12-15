@@ -115,7 +115,12 @@ func _test_total_save_roundtrip() -> void:
 	WaterNetwork.command_device(valve_id, "set_valve_open", {"open": false})
 	WaterNetwork.rebuild_dirty_components()
 	var tank_saved := WaterNetwork.tank_stored(tank_id)
-	var inst_count := BuildingManager.instances.size()
+	# 只数水设施：地块界桩（land_post）是地籍附属物，读档时 LandService 会自动补回，
+	# 不该被算进"水网设施不重复建造"的守恒里。
+	var inst_count := 0
+	for inst in BuildingManager.instances:
+		if String(inst.definition_id) != "land_post":
+			inst_count += 1
 	_check("测试前有设施实例", inst_count >= 14, str(inst_count))
 	_check("关阀后泵与水箱隔断",
 		FacilityNetwork.network_id("water", pump_id) != FacilityNetwork.network_id("water", tank_id))
@@ -128,7 +133,7 @@ func _test_total_save_roundtrip() -> void:
 	FacilityBuildService.clear_history()
 	var loaded := SaveManager.load_game(SLOT)
 	_check("总存档读取成功", bool(loaded.get("ok", false)), str(loaded))
-	_check("设施实例恢复数量", BuildingManager.instances.size() == inst_count,
+	_check("设施实例恢复数量", _water_instances() == inst_count,
 		"%d / %d" % [BuildingManager.instances.size(), inst_count])
 	_check("泵 active 恢复", WaterNetwork.pump_active(pump_id))
 	_check("水箱储量恢复", WaterNetwork.tank_stored(tank_id) == tank_saved,
@@ -147,7 +152,7 @@ func _test_total_save_roundtrip() -> void:
 	_check("读档后可继续结算", not led.is_empty())
 	_check("读档后结算守恒", int(led.get("conservation_delta_mwu", 999)) == 0,
 		str(led.get("conservation_delta_mwu", 999)))
-	_check("读档后不重复建造", BuildingManager.instances.size() == inst_count,
+	_check("读档后不重复建造", _water_instances() == inst_count,
 		"%d / %d" % [BuildingManager.instances.size(), inst_count])
 	_check("读档后水箱不为负", WaterNetwork.tank_stored(tank_id) >= 0)
 	# 读档会重新加载操作历史；这里只验证状态存在，下一步用同一 op id 重放。
@@ -181,3 +186,11 @@ func _test_build_operation_idempotent_after_load() -> void:
 		"%d / %d" % [BuildingManager.instances.size(), count_after_load])
 	_check("重放不重复扣材料", InventoryManager.count_in("warehouse", "stone") == stone_after_load,
 		"%d / %d" % [InventoryManager.count_in("warehouse", "stone"), stone_after_load])
+
+
+func _water_instances() -> int:
+	var n := 0
+	for inst in BuildingManager.instances:
+		if String(inst.definition_id) != "land_post":
+			n += 1
+	return n

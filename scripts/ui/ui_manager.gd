@@ -14,6 +14,7 @@ var date_label: Label
 var clock_label: Label
 var weather_label: Label
 var money_label: Label
+var energy_label: Label
 var speed_button: Button
 var toolbar: HBoxContainer
 var prompt_label: Label
@@ -206,6 +207,9 @@ func _build_top_bar() -> void:
 	h.add_child(clock_label)
 	weather_label = _hud_label("晴 18°C", 18)
 	h.add_child(weather_label)
+	# 精力：干活扣、吃饭补、睡觉回满。放在顶栏里，玩家不用开面板就能看见。
+	energy_label = _hud_label("精力 100/100", 18)
+	h.add_child(energy_label)
 
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -431,6 +435,9 @@ func update_hud() -> void:
 	clock_label.text = TimeManager.get_clock_string()
 	weather_label.text = WeatherManager.get_display_summary()
 	money_label.text = EconomyManager.format_money()
+	if energy_label != null:
+		energy_label.text = VitalityManager.status_text()
+		energy_label.modulate = Color(1.0, 0.62, 0.55) if VitalityManager.is_low() else Color.WHITE
 	# 暂停档位要显眼：手机端手指一滑就点成「暂停」，整局时间原地不动，
 	# 玩家只会觉得"这游戏卡死在早上六点"。这里把按钮改成一句能读懂的提示。
 	var time_paused := TimeManager.speed_index == 0

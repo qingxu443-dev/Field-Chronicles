@@ -59,11 +59,11 @@ func _test_geometry() -> void:
 	var cases := [
 		["res://art/terrain_spring.png", 8 * T, 4 * T],
 		["res://art/soil.png", 6 * T, 3 * T],
-		["res://art/crops.png", 9 * T, 6 * T],
+		["res://art/crops.png", 26 * T, 6 * T],
 		["res://art/objects.png", 6 * OBJ, 4 * OBJ],
 		["res://art/player.png", 4 * T, 4 * T],
 		["res://art/icons.png", 6 * T, T],
-		["res://art/item_icons.png", 8 * T, 12 * T],
+		["res://art/item_icons.png", 8 * T, 18 * T],
 		["res://art/interior.png", 12 * T, 9 * T],
 	]
 	for c in cases:
@@ -94,7 +94,7 @@ func _test_no_empty_cells() -> void:
 	var checks := [
 		["res://art/terrain_spring.png", T, 8, 4],
 		["res://art/soil.png", T, 6, 3],
-		["res://art/crops.png", T, 9, 6],
+		["res://art/crops.png", T, 26, 6],
 		["res://art/objects.png", OBJ, 6, 4],
 		["res://art/icons.png", T, 6, 1],
 	]

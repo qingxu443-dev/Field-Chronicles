@@ -112,7 +112,7 @@ func _total_counts() -> Dictionary:
 func _test_defs() -> void:
 	print("[C1] 容器定义与容量")
 	var ids: Array = InventoryManager.container_ids()
-	_check("容器数量 14（10 个存档容器 + 四台设备各自的取货口）", ids.size() == 14, str(ids))
+	_check("容器数量 17（10 个存档容器 + 七台设备各自的取货口）", ids.size() == 17, str(ids))
 	_check("包含 bag / warehouse / fridge / grain_bin / counter / shop_stock / house_storage / workshop_stock",
 		ids.has("bag") and ids.has("warehouse") and ids.has("fridge")
 		and ids.has("grain_bin") and ids.has("counter") and ids.has("shop_stock")
@@ -319,7 +319,7 @@ func _test_serialize_roundtrip() -> void:
 	InventoryManager.reserve("bag", "crop_corn", 1)
 	var snap := InventoryManager.serialize_containers()
 	var inv := InventoryManager.serialize()
-	_check("数据块包含全部容器", snap.size() == 14, str(snap.keys()))
+	_check("数据块包含全部容器", snap.size() == 17, str(snap.keys()))
 	_check("数据块包含物品数量", int(snap.get("bag", {}).get("items", {}).get("crop_corn", 0)) == 3)
 	_check("数据块包含来源元信息",
 		String(snap.get("bag", {}).get("meta", {}).get("crop_corn", {}).get("source", "")) == "harvest")
