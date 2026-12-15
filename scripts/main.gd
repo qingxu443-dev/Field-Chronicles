@@ -204,6 +204,10 @@ func _ready() -> void:
 				["demo:region:hills", "first_region"], ["demo:order:2", "order_special"]]:
 			ReputationManager.award_rule(String(e[0]), String(e[1]), "演示")
 		ReputationManager.claim(1)
+		# 今天的日常经验池用掉一部分，档案页能看出"种养也在涨经验"
+		ReputationManager.award_daily("crop_harvest", 8)
+		ReputationManager.award_daily("animal_product", 3)
+		ReputationManager.award_daily("trade", 4)
 		FarmStatisticsService.record("crop_planted", 92)
 		FarmStatisticsService.record("crop_harvest", 68)
 		FarmStatisticsService.record("animal_product", 24)
@@ -348,7 +352,9 @@ func _ready() -> void:
 		PlayerProfileStore.unlock_cosmetic("cos_artisan")
 		EquipmentManager.equip("wool_hat")
 		EquipmentManager.equip("cloth_shirt")
-		if _has_arg("--festival"):
+		if _has_arg("--plain"):
+			RoomStateManager.set_outfit(0)     # 只解锁不穿，用来拍"还没换"的对照图
+		elif _has_arg("--festival"):
 			PlayerProfileStore.unlock_cosmetic("cos_festival")
 			RoomStateManager.set_outfit(4)
 		else:
@@ -477,7 +483,7 @@ func _ready() -> void:
 		print("[ui-report] history=", DailyReportManager.get_history().size(), " status=", DailyReportManager.processing_status())
 		hud.call("open_panel", "daily_report")
 		_ui_report_ready = true
-	if _has_arg("--shot") and (_has_arg("--farm-animals") or _has_arg("--land-demo") or _has_arg("--ui-land") or _has_arg("--ui-facility") or _has_arg("--ui-livestock") or _has_arg("--ui-slaughter") or _has_arg("--slaughter-demo") or _has_arg("--tannery-demo") or _has_arg("--loom-demo") or _has_arg("--ui-loom") or _has_arg("--shear-demo") or _has_arg("--ui-animals") or _has_arg("--ui-soil") or _has_arg("--soil-demo") or _has_arg("--ui-pond") or _has_arg("--pond-demo") or _has_arg("--upgrade-demo") or _has_arg("--iron-demo") or _has_arg("--recommend-demo") or _has_arg("--ui-wardrobe") or _has_arg("--wardrobe-demo") or _has_arg("--festival") or _has_arg("--ui-profile") or _has_arg("--profile-demo") or _has_arg("--profile-rep") or _has_arg("--profile-stats") or _has_arg("--profile-history") or _has_arg("--profile-collect")):
+	if _has_arg("--shot") and (_has_arg("--farm-animals") or _has_arg("--land-demo") or _has_arg("--ui-land") or _has_arg("--ui-facility") or _has_arg("--ui-livestock") or _has_arg("--ui-slaughter") or _has_arg("--slaughter-demo") or _has_arg("--tannery-demo") or _has_arg("--loom-demo") or _has_arg("--ui-loom") or _has_arg("--shear-demo") or _has_arg("--ui-animals") or _has_arg("--ui-soil") or _has_arg("--soil-demo") or _has_arg("--ui-pond") or _has_arg("--pond-demo") or _has_arg("--upgrade-demo") or _has_arg("--iron-demo") or _has_arg("--recommend-demo") or _has_arg("--ui-wardrobe") or _has_arg("--wardrobe-demo") or _has_arg("--festival") or _has_arg("--plain") or _has_arg("--ui-profile") or _has_arg("--profile-demo") or _has_arg("--profile-rep") or _has_arg("--profile-stats") or _has_arg("--profile-history") or _has_arg("--profile-collect")):
 		_capture_and_quit()
 
 
