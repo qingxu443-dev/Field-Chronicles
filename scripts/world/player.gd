@@ -133,6 +133,8 @@ func _physics_process(delta: float) -> void:
 		_last_region_cell = cell_now
 		RegionManager.note_position(global_position)
 	_update_prompt()
+	if _decorate_active():
+		GameManager.interior.call("update_decorate_cursor")
 
 
 func _tick_footstep(delta: float, moving: bool) -> void:
@@ -182,6 +184,20 @@ func _facing_offset() -> Vector2i:
 func _on_action(action: String) -> void:
 	if _facility_placement_active() and action in ["use_tool", "interact"]:
 		return
+	# 装修模式优先吃掉动作：站在格子旁按 A 就是"摆在这"，R 转向，Esc 退出
+	if _decorate_active():
+		match action:
+			"interact", "use_tool":
+				_decorate_confirm()
+				return
+			"rotate_facility":
+				var rr: Dictionary = GameManager.interior.call("rotate_decorate")
+				GameManager.notify(String(rr.get("message", "")))
+				return
+			"pause_game":
+				GameManager.interior.call("exit_decorate")
+				GameManager.notify("退出装修模式")
+				return
 	match action:
 		"use_tool":
 			_use_tool()
@@ -192,6 +208,19 @@ func _on_action(action: String) -> void:
 func _on_action_released(action: String) -> void:
 	if action == "interact" and _pump_hold_id != "":
 		_stop_pump_hold()
+
+
+func _decorate_active() -> bool:
+	if not GameManager.is_inside() or GameManager.interior == null:
+		return false
+	return bool(GameManager.interior.get("decorate_mode"))
+
+
+func _decorate_confirm() -> void:
+	var res: Dictionary = GameManager.interior.call("decorate_confirm")
+	GameManager.notify(String(res.get("message", "摆不下")))
+	if GameManager.hud != null and GameManager.hud.has_method("refresh_all"):
+		GameManager.hud.call("refresh_all")
 
 
 func _facility_placement_active() -> bool:
@@ -753,6 +782,13 @@ func _update_prompt() -> void:
 		return
 	_tick_orchard_sign()
 	if GameManager.is_inside() and GameManager.interior != null:
+		if _decorate_active():
+			var item_id := String(GameManager.interior.get("decorate_item"))
+			var rot := int(GameManager.interior.get("decorate_rot"))
+			var sz := RoomStateManager.furniture_size(item_id, rot)
+			GameManager.hud.call("set_prompt", "装修 %s（%d×%d）· A 摆这格 · R 转向 · Esc 退出" % [
+				InventoryManager.item_name(item_id), sz.x, sz.y])
+			return
 		var room_target: Dictionary = GameManager.interior.call("get_nearest_interactable", global_position)
 		GameManager.hud.call("set_prompt", String(room_target.get("prompt", "")) if not room_target.is_empty() else "")
 		return

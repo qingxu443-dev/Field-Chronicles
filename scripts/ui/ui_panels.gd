@@ -1108,7 +1108,7 @@ func _bag_detail(item_id: String) -> Control:
 		meal_btn.pressed.connect(_on_family_meal.bind(item_id))
 		acts.add_child(meal_btn)
 	if String(def.get("type", "")) == "furniture" and GameManager.is_inside() and GameManager.interior != null:
-		var put_btn := _btn("摆到房间")
+		var put_btn := _btn("进屋装修摆放")
 		put_btn.pressed.connect(_on_place_furniture.bind(item_id))
 		acts.add_child(put_btn)
 	# 种子：只改快捷引用，不复制、不移动背包数量
@@ -4174,15 +4174,77 @@ func _build_furniture() -> void:
 	var room := String(GameManager.interior.get("building_id"))
 	title.text = "屋内家具 · %s" % room
 	var list: Array = RoomStateManager.furniture_in(room)
-	body.add_child(_hint("摆放：背包里点家具 →「摆到房间」，系统会放到脚边最近的空格。这里可以收起重新摆。共 %d 件。" % list.size()))
+	var decorating := bool(GameManager.interior.get("decorate_mode"))
+
+	# 装修模式开着的时候，面板直接变成"操作台"：说明当前拿着什么、往哪转、怎么退出
+	if decorating:
+		var cur := String(GameManager.interior.get("decorate_item"))
+		var rot := int(GameManager.interior.get("decorate_rot"))
+		var sz := RoomStateManager.furniture_size(cur, rot)
+		body.add_child(_hint("装修中：%s（%d×%d）。走一步就是换格子，按 A 落地，按 R 转向。" % [
+			InventoryManager.item_name(cur), sz.x, sz.y]))
+		var row0 := HBoxContainer.new()
+		var rotb := _btn("转向")
+		rotb.pressed.connect(func() -> void:
+			var rr: Dictionary = GameManager.interior.call("rotate_decorate")
+			GameManager.notify(String(rr.get("message", "")))
+			_rebuild())
+		row0.add_child(rotb)
+		var stopb := _btn("退出装修")
+		stopb.pressed.connect(func() -> void:
+			GameManager.interior.call("exit_decorate")
+			GameManager.notify("退出装修模式")
+			_rebuild())
+		row0.add_child(stopb)
+		var putb := _btn("就摆这格")
+		putb.pressed.connect(func() -> void:
+			var res: Dictionary = GameManager.interior.call("decorate_confirm")
+			GameManager.notify(String(res.get("message", "")))
+			_rebuild())
+		row0.add_child(putb)
+		body.add_child(row0)
+		body.add_child(HSeparator.new())
+
+	body.add_child(_hint("按格子装修：下面挑一件（背包里得有），进屋走动选位置，A 放置、R 转向、Esc 退出。已摆 %d 件。" % list.size()))
+
+	# 背包里的家具 = 可摆清单；没有的显示"缺货"，别让人点了没反应
+	var own: Array = []
+	for entry in InventoryManager.list_bag():
+		var did := String((entry["def"] as Dictionary).get("id", ""))
+		if RoomStateManager.is_furniture(did):
+			own.append({"id": did, "count": int(entry.get("count", 0))})
 	var sc := _make_scroll()
-	if list.is_empty():
-		sc.add_child(_hint("这间屋子还没摆家具。"))
+	if own.is_empty():
+		sc.add_child(_hint("背包里没有可摆的家具。家具店和工坊能买到木凳、桌床这些。"))
+	for e in own:
+		var fid := String(e["id"])
+		var cnt := int(e["count"])
+		var row := HBoxContainer.new()
+		var icon := TextureRect.new()
+		icon.texture = host.call("icon_for_item", fid)
+		icon.custom_minimum_size = Vector2(34, 34)
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		row.add_child(icon)
+		var sz := RoomStateManager.furniture_size(fid, 0)
+		var nl := _label("%s ×%d（%d×%d）" % [InventoryManager.item_name(fid), cnt, sz.x, sz.y])
+		nl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(nl)
+		var go := _btn("装修")
+		go.pressed.connect(func() -> void:
+			var r: Dictionary = GameManager.interior.call("enter_decorate", fid)
+			GameManager.notify(String(r.get("message", "")))
+			close())   # 关面板才能走动选格子
+		row.add_child(go)
+		sc.add_child(row)
+
+	body.add_child(_hint("已经摆好的（点「搬走」收回背包，点名字选中重新装修）："))
 	for raw in list:
 		var f: Dictionary = raw
 		var item_id := String(f.get("item", ""))
 		var cell_arr: Array = f.get("cell", [0, 0])
 		var cell := Vector2i(int(cell_arr[0]), int(cell_arr[1]))
+		var frot := int(f.get("rot", 0))
 		var row := HBoxContainer.new()
 		var icon := TextureRect.new()
 		icon.texture = host.call("icon_for_item", item_id)
@@ -4190,10 +4252,11 @@ func _build_furniture() -> void:
 		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		row.add_child(icon)
-		var nl := _label("%s · (%d,%d)" % [InventoryManager.item_name(item_id), cell.x, cell.y])
+		var nl := _label("%s · (%d,%d)%s" % [InventoryManager.item_name(item_id), cell.x, cell.y,
+			" 竖放" if frot % 2 == 1 else ""])
 		nl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(nl)
-		var back := _btn("收起")
+		var back := _btn("搬走")
 		back.pressed.connect(func() -> void:
 			var r := RoomStateManager.remove_furniture(room, cell)
 			GameManager.notify(String(r.get("message", "")))
@@ -5334,14 +5397,16 @@ func _on_family_meal(item_id: String) -> void:
 	_rebuild()
 
 
+## 背包里的「进屋装修摆放」：不再自动塞到脚边，直接进格子装修模式，
+## 让玩家自己选位置和朝向（自动摆放只在无解时才用 place_near_player 兜底）
 func _on_place_furniture(item_id: String) -> void:
 	if GameManager.interior == null:
 		GameManager.notify("得先进屋才能摆家具")
 		return
-	var room := String(GameManager.interior.get("building_id"))
-	var r := RoomStateManager.place_near_player(room, item_id)
+	var r: Dictionary = GameManager.interior.call("enter_decorate", item_id)
 	GameManager.notify(String(r.get("message", "")))
-	_rebuild()
+	if bool(r.get("ok", false)):
+		close()
 
 
 func _on_save_slot(slot: int) -> void:

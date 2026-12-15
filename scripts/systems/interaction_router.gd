@@ -899,7 +899,9 @@ func check_all_rooms() -> Dictionary:
 
 
 ## 家具占位：不能放在门口两格、不能和已有家具同格、不能出界
-func can_place_furniture(room_id: String, cell: Vector2i) -> Dictionary:
+## item_id 为空时按 1×1 判（老调用点/老测试仍然成立）；
+## 给了 item_id 就按这件家具的占地逐个格子查，宽件不会压到人。
+func can_place_furniture(room_id: String, cell: Vector2i, item_id: String = "", rotation: int = 0) -> Dictionary:
 	ensure_loaded()
 	var room: Dictionary = InteriorEnvironment.layout_room(room_id)
 	if room.is_empty():
@@ -916,4 +918,19 @@ func can_place_furniture(room_id: String, cell: Vector2i) -> Dictionary:
 		var pc: Array = item.get("cell", [0, 0])
 		if Vector2i(int(pc[0]), int(pc[1])) == cell:
 			return {"ok": false, "reason": "这一格已经有 %s" % String(item.get("name", ""))}
+	# 宽件：把每一格都过一遍，别出现"床的一头插进墙里也能摆"的漏洞
+	if item_id != "":
+		var fs := RoomStateManager.furniture_size(item_id, rotation)
+		for dy in range(fs.y):
+			for dx in range(fs.x):
+				var target := cell + Vector2i(dx, dy)
+				if target.x < 0 or target.y < 0 or target.x >= int(sz[0]) or target.y >= int(sz[1]):
+					return {"ok": false, "reason": "家具超出房间"}
+				if target == door or target == door + Vector2i(1, 0):
+					return {"ok": false, "reason": "门口两格要留出来"}
+				var hit := RoomStateManager.cell_blocked(room_id, target)
+				if bool(hit.get("blocked", false)):
+					if String(hit.get("by", "")) == "furniture":
+						return {"ok": false, "reason": "这里已经摆了一件家具"}
+					return {"ok": false, "reason": "这一格已经有 %s" % String(hit.get("item", ""))}
 	return {"ok": true, "reason": ""}

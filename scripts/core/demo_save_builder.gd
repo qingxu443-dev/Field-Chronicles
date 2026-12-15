@@ -205,7 +205,22 @@ func build(slot: int = SLOT_DEFAULT) -> Dictionary:
 			stock_ok += 1
 		else:
 			unplaced.append(iid)
-	_log("仓库补货 %d 类%s" % [stock_ok, "" if unplaced.is_empty() else "（放不下 %d 类）" % unplaced.size()])
+	_log("仓库补货 %d 类%s" % [stock_ok, "" if unplaced.is_empty() else "（放不下 %d 类：%s）" % [unplaced.size(), ",".join(unplaced)]])
+
+	# 8a. 家具直接背着走：仓库是按物品类型计格的，110 类货已经塞满，
+	#     家具再挤进去只会被"放不下"吞掉，演示档就变成"有装修按钮但手里没东西"。
+	#     背包 24 格里放 10 件常用的，进屋点暂停菜单 → 屋内家具布局 → 装修 就能立刻用上。
+	var bag_furniture := {
+		"furniture_sofa": 1, "furniture_table": 1, "furniture_stool": 2,
+		"furniture_lamp": 1, "furniture_rug_red": 1, "furniture_plant": 2,
+		"furniture_bookshelf": 1, "furniture_painting": 1, "furniture_bed_blue": 1,
+		"furniture_piano": 1,
+	}
+	var bag_ok := 0
+	for item in bag_furniture.keys():
+		if InventoryManager.add_to("bag", String(item), int(bag_furniture[item])) > 0:
+			bag_ok += 1
+	_log("家具随身 %d 件（背包）" % bag_ok)
 
 	# 8b. 果园：东岸 B 预置一排已经结果的果树/灌木。
 	# 演示档已经买下全部地块，但果园空着的话玩家进去只能看到一块空田，

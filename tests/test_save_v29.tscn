@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://tests/test_save_v29.gd" id="1_v29"]
+
+[node name="TestSaveV29" type="Node"]
+script = ExtResource("1_v29")

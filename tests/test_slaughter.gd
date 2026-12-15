@@ -166,7 +166,7 @@ func _test_warehouse_gate() -> void:
 	_fresh()
 	var ids := _add_sheep(1)
 	SlaughterService.enqueue(String(ids[0]))
-	# 仓库 60 格按物品类型计，塞满后新物品放不进去
+	# 仓库 100 格按物品类型计，塞满后新物品放不进去
 	var c = InventoryManager.get_container("warehouse")
 	var cap := int(c.slots)
 	for iid in InventoryManager.item_defs.keys():

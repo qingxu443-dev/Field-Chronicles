@@ -58,9 +58,28 @@ const OUTFITS := [
 ]
 
 ## 可摆放的家具：物品 ID -> 室内图集里的贴图名
+## 家具目录。size 是占地格数 [宽, 高]：宽件（床/沙发/桌子）占两格，
+## 摆的时候要么转成横的要么转成竖的，屋里才摆得下。
+## sprite 一律指向 art/interior.png 的图集键，宽件用 `#wide` 那张两格宽的图。
 const FURNITURE := {
-	"furniture_stool": {"sprite": "chair_wood", "name": "木凳"},
-	"furniture_lamp": {"sprite": "nightstand_lamp", "name": "落地灯"},
+	"furniture_stool": {"sprite": "chair_wood", "name": "木凳", "size": [1, 1], "price": 60},
+	"furniture_lamp": {"sprite": "nightstand_lamp", "name": "落地灯", "size": [1, 1], "price": 140},
+	"furniture_table": {"sprite": "table_wood#wide", "name": "木桌", "size": [2, 1], "price": 220},
+	"furniture_dining": {"sprite": "dining_table_set#wide", "name": "餐桌", "size": [2, 1], "price": 380},
+	"furniture_bed": {"sprite": "bed_red#wide", "name": "木床", "size": [2, 1], "price": 460},
+	"furniture_bed_blue": {"sprite": "bed_blue#wide", "name": "蓝布床", "size": [2, 1], "price": 520},
+	"furniture_sofa": {"sprite": "sofa_red#wide", "name": "红布沙发", "size": [2, 1], "price": 420},
+	"furniture_sofa_blue": {"sprite": "sofa_blue#wide", "name": "蓝布沙发", "size": [2, 1], "price": 420},
+	"furniture_rug_red": {"sprite": "rug_red#wide", "name": "红地毯", "size": [2, 1], "price": 160},
+	"furniture_rug_blue": {"sprite": "rug_blue#wide", "name": "蓝地毯", "size": [2, 1], "price": 160},
+	"furniture_bookshelf": {"sprite": "bookshelf", "name": "书架", "size": [1, 1], "price": 300},
+	"furniture_wardrobe": {"sprite": "wardrobe", "name": "衣柜", "size": [1, 1], "price": 340},
+	"furniture_dresser": {"sprite": "dresser", "name": "梳妆台", "size": [1, 1], "price": 260},
+	"furniture_fireplace": {"sprite": "fireplace", "name": "小壁炉", "size": [1, 1], "price": 480},
+	"furniture_painting": {"sprite": "painting_landscape", "name": "风景画", "size": [1, 1], "price": 180},
+	"furniture_clock": {"sprite": "wall_clock", "name": "挂钟", "size": [1, 1], "price": 200},
+	"furniture_plant": {"sprite": "potted_plant", "name": "盆栽", "size": [1, 1], "price": 90},
+	"furniture_piano": {"sprite": "piano#wide", "name": "立式钢琴", "size": [2, 1], "price": 1600},
 }
 
 const ACTION_PREFIX := "furniture:"
@@ -227,6 +246,29 @@ func furniture_def(item_id: String) -> Dictionary:
 	return (FURNITURE.get(item_id, {}) as Dictionary).duplicate(true)
 
 
+## 家具的占地格数（考虑当前朝向）
+func furniture_size(item_id: String, rotation: int = 0) -> Vector2i:
+	var sz: Array = (FURNITURE.get(item_id, {}) as Dictionary).get("size", [1, 1])
+	var w := int(sz[0])
+	var h := int(sz[1]) if sz.size() > 1 else 1
+	if rotation % 2 == 1:
+		return Vector2i(h, w)
+	return Vector2i(w, h)
+
+
+## 一件已摆家具实际占用的所有格子（存档里只存左上角 + 朝向）
+func occupied_cells(entry: Dictionary) -> Array:
+	var item_id := String(entry.get("item", ""))
+	var c: Array = entry.get("cell", [0, 0])
+	var origin := Vector2i(int(c[0]), int(c[1]))
+	var sz := furniture_size(item_id, int(entry.get("rot", 0)))
+	var out: Array = []
+	for y in range(sz.y):
+		for x in range(sz.x):
+			out.append(origin + Vector2i(x, y))
+	return out
+
+
 func furniture_sprites() -> Array:
 	var out: Array = []
 	for k in FURNITURE.keys():
@@ -238,12 +280,66 @@ func furniture_in(room_id: String) -> Array:
 	return (ensure_room(room_id).get("furniture", []) as Array).duplicate(true)
 
 
+## 按格子查家具：宽件占几格就几格都命中，点边角也能搬走它，
+## 否则玩家会以为"这块地毯明明铺在这儿却点不动"。
 func furniture_at(room_id: String, cell: Vector2i) -> Dictionary:
 	for f in furniture_in(room_id):
-		var c: Array = f.get("cell", [0, 0])
-		if Vector2i(int(c[0]), int(c[1])) == cell:
+		if occupied_cells(f).has(cell):
 			return f
 	return {}
+
+
+## 这两格上有没有别的东西（家具或房间固有道具）
+func cell_blocked(room_id: String, cell: Vector2i, ignore_origin: Vector2i = Vector2i(-9, -9)) -> Dictionary:
+	for f in furniture_in(room_id):
+		var c: Array = f.get("cell", [0, 0])
+		if Vector2i(int(c[0]), int(c[1])) == ignore_origin:
+			continue
+		if occupied_cells(f).has(cell):
+			return {"blocked": true, "by": "furniture", "item": String(f.get("item", ""))}
+	var room: Dictionary = InteriorEnvironment.layout_room(room_id)
+	for p in room.get("props", []):
+		var pc: Array = (p as Dictionary).get("cell", [0, 0])
+		if Vector2i(int(pc[0]), int(pc[1])) == cell:
+			return {"blocked": true, "by": "prop", "item": String((p as Dictionary).get("name", ""))}
+	return {"blocked": false}
+
+
+## 旋转已摆的家具：横躺的床转成竖的。转不开就原样不动并说明原因。
+func rotate_furniture(room_id: String, cell: Vector2i) -> Dictionary:
+	var f := furniture_at(room_id, cell)
+	if f.is_empty():
+		return {"ok": false, "message": "这一格没有家具"}
+	var item_id := String(f.get("item", ""))
+	var sz := furniture_size(item_id, 0)
+	if sz.x == sz.y:
+		return {"ok": false, "message": "%s是方方正正的，转不转都一样" % InventoryManager.item_name(item_id)}
+	var new_rot := (int(f.get("rot", 0)) + 1) % 2
+	var origin: Array = f.get("cell", [0, 0])
+	var origin_v := Vector2i(int(origin[0]), int(origin[1]))
+	var new_size := furniture_size(item_id, new_rot)
+	var room: Dictionary = InteriorEnvironment.layout_room(room_id)
+	var rs: Array = room.get("size", [20, 11])
+	for y in range(new_size.y):
+		for x in range(new_size.x):
+			var target := origin_v + Vector2i(x, y)
+			if target.x < 0 or target.y < 0 or target.x >= int(rs[0]) or target.y >= int(rs[1]):
+				return {"ok": false, "message": "转过来就顶到墙了"}
+			if cell_blocked(room_id, target, origin_v).get("blocked", false):
+				return {"ok": false, "message": "转过来会压到别的东西"}
+	var list: Array = ensure_room(room_id).get("furniture", [])
+	for i in list.size():
+		var e: Dictionary = list[i]
+		if Vector2i(int((e.get("cell", [0, 0]) as Array)[0]), int((e.get("cell", [0, 0]) as Array)[1])) == origin_v:
+			e["rot"] = new_rot
+			list[i] = e
+			ensure_room(room_id)["furniture"] = list
+			room_state_changed.emit(room_id)
+			return {"ok": true, "message": "%s转过来了" % InventoryManager.item_name(item_id), "rot": new_rot}
+	return {"ok": false, "message": "没找到这件家具"}
+
+
+## 这两格上有没有别的东西（家具或房间固有道具）
 
 
 func action_id_for(room_id: String, cell: Vector2i) -> String:
@@ -268,22 +364,21 @@ func parse_furniture_action(action_id: String) -> Dictionary:
 	return {"room": String(parts[0]), "cell": Vector2i(int(coord[0]), int(coord[1]))}
 
 
-## 摆放：门口两格 / 已有家具 / 越界 / 重叠都拒绝；成功后扣背包、写房间状态
-func place_furniture(room_id: String, cell: Vector2i, item_id: String) -> Dictionary:
+## 摆放：门口两格 / 已有家具 / 越界 / 重叠都拒绝；成功后扣背包、写房间状态。
+## cell 是家具占地左上角，rot=1 时横向/纵向对调（宽件转成竖的）。
+func place_furniture(room_id: String, cell: Vector2i, item_id: String, rotation: int = 0) -> Dictionary:
 	if not is_furniture(item_id):
 		return {"ok": false, "message": "这个不能摆"}
 	if InventoryManager.get_count(item_id) < 1:
 		return {"ok": false, "message": "背包里没有%s" % InventoryManager.item_name(item_id)}
-	var chk := InteractionRouter.can_place_furniture(room_id, cell)
+	var chk := InteractionRouter.can_place_furniture(room_id, cell, item_id, rotation)
 	if not bool(chk.get("ok", false)):
 		return {"ok": false, "message": String(chk.get("reason", "这里摆不下"))}
-	if not furniture_at(room_id, cell).is_empty():
-		return {"ok": false, "message": "这里已经摆了一件家具"}
 	var removed := InventoryManager.remove_item(item_id, 1)
 	if removed <= 0:
 		return {"ok": false, "message": "背包里没有%s" % InventoryManager.item_name(item_id)}
 	var st := ensure_room(room_id)
-	(st["furniture"] as Array).append({"item": item_id, "cell": [cell.x, cell.y]})
+	(st["furniture"] as Array).append({"item": item_id, "cell": [cell.x, cell.y], "rot": rotation % 2})
 	room_state_changed.emit(room_id)
 	return {"ok": true, "message": "把%s摆好了" % String(furniture_def(item_id).get("name", item_id)), "cell": cell}
 
@@ -319,8 +414,8 @@ func remove_furniture(room_id: String, cell: Vector2i) -> Dictionary:
 	var list: Array = st.get("furniture", [])
 	for i in list.size():
 		var f: Dictionary = list[i]
-		var c: Array = f.get("cell", [0, 0])
-		if Vector2i(int(c[0]), int(c[1])) != cell:
+		# 覆盖命中：床占两格，点右边那一格也该能搬走
+		if not occupied_cells(f as Dictionary).has(cell):
 			continue
 		var item_id := String(f.get("item", ""))
 		if InventoryManager.add_item(item_id, 1) <= 0:
@@ -348,7 +443,8 @@ func serialize() -> Dictionary:
 		for f in st.get("furniture", []):
 			var item: Dictionary = f
 			var c: Array = item.get("cell", [0, 0])
-			fs.append({"item": String(item.get("item", "")), "cell": [int(c[0]), int(c[1])]})
+			fs.append({"item": String(item.get("item", "")), "cell": [int(c[0]), int(c[1])],
+				"rot": int(item.get("rot", 0)) % 2})
 		out[String(room_id)] = {"fireplace": bool(st.get("fireplace", false)), "furniture": fs}
 	return {"outfit": current_outfit_id(), "outfit_index": outfit_index, "rooms": out}
 
@@ -357,7 +453,7 @@ func deserialize(data: Dictionary) -> void:
 	rooms.clear()
 	var idx := int(data.get("outfit_index", -1))
 	if idx < 0:
-		idx = _index_of_outfit(String(data.get("outfit", "work_clothes")))
+		idx = _index_of_outfit(str(data.get("outfit", "work_clothes")))
 	outfit_index = clampi(idx, 0, OUTFITS.size() - 1)
 	# 存档里的套装可能已经不可用（换设备、档案被重置），退回初始工装而不是穿一身空气
 	if not outfit_unlocked(outfit_index):
@@ -371,7 +467,9 @@ func deserialize(data: Dictionary) -> void:
 			if not is_furniture(String(item.get("item", ""))):
 				continue
 			var c: Array = item.get("cell", [0, 0])
-			fs.append({"item": String(item.get("item", "")), "cell": [int(c[0]), int(c[1])]})
+			# v27 老档没有 rot：默认 0（横放），旧档读进来不会变成竖着的怪东西
+			fs.append({"item": String(item.get("item", "")), "cell": [int(c[0]), int(c[1])],
+				"rot": int(item.get("rot", 0)) % 2})
 		rooms[String(room_id)] = {"fireplace": bool(raw.get("fireplace", false)), "furniture": fs}
 	outfit_changed.emit(current_outfit_id())
 

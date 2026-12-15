@@ -19,7 +19,7 @@ signal saved(slot: int)
 signal deleted(slot: int)
 signal loaded(slot: int)
 
-const SAVE_VERSION := 28
+const SAVE_VERSION := 29
 ## 支持从哪些旧版本迁移（低于此版本一律当 v1 处理）
 const MIN_MIGRATABLE_VERSION := 1
 const SAVE_DIR := "user://saves"
@@ -369,6 +369,8 @@ func _migrate_step(data: Dictionary, from_version: int) -> Dictionary:
 			out = _migrate_26_to_27(out)
 		27:
 			out = _migrate_27_to_28(out)
+		28:
+			out = _migrate_28_to_29(out)
 	return out
 
 
@@ -390,6 +392,89 @@ func _migrate_27_to_28(data: Dictionary) -> Dictionary:
 	if not out.has("family_meal_history") or typeof(out.get("family_meal_history")) != TYPE_ARRAY:
 		out["family_meal_history"] = []
 	out["version"] = 28
+	return out
+
+
+## 存档里的数字字段可能是字符串（手改档、早期版本写坏）：只认数字，其他一律给默认值
+func _safe_int(v: Variant, fallback: int = 0) -> int:
+	match typeof(v):
+		TYPE_INT, TYPE_FLOAT:
+			return int(v)
+		TYPE_STRING, TYPE_STRING_NAME:
+			var t := String(v).strip_edges()
+			return int(t) if t.is_valid_int() else fallback
+	return fallback
+
+
+## v28 → v29：装修模式与精力定型。
+## 1) 补 vitality 块（v1.10.0 起写，但 v28 号段里有些档没有，读档一律按满精力给，不吃亏）
+## 2) 家具补 rot（v27 老档只有 cell；默认横放 0，不然读进来会变成"竖着的床"）
+## 3) 土壤 harvest_round 归一到 [0, 上限]，旧档没有 hr 字段时按 0（第一轮）
+## 4) 任务状态归一：未知 state 落回 AVAILABLE，非法时间戳落回 -1；已从数据里删掉的旧任务 id
+##    不静默丢弃，原样保留（进度还在，只是不再触发对话），避免"读档掉任务"
+## 5) industry 块缺失时补空账本
+func _migrate_28_to_29(data: Dictionary) -> Dictionary:
+	var out: Dictionary = data.duplicate(true)
+	if typeof(out.get("vitality", null)) != TYPE_DICTIONARY:
+		out["vitality"] = {"energy": 100.0, "max_bonus": 0, "ate_today": {}, "last_reset_day": -1}
+	if typeof(out.get("industry", null)) != TYPE_DICTIONARY:
+		out["industry"] = {"version": 1, "sites": {}}
+	# 家具：补 rot，cell 必须是两个整数（老档里出现过 "4,5" 字符串，读出来会是 (4,0)）
+	var rs: Variant = out.get("room_state", {})
+	if typeof(rs) == TYPE_DICTIONARY:
+		var rooms: Variant = (rs as Dictionary).get("rooms", {})
+		if typeof(rooms) == TYPE_DICTIONARY:
+			for rid in (rooms as Dictionary).keys():
+				var st: Variant = (rooms as Dictionary)[rid]
+				if typeof(st) != TYPE_DICTIONARY:
+					continue
+				var fs: Variant = (st as Dictionary).get("furniture", [])
+				if typeof(fs) != TYPE_ARRAY:
+					(st as Dictionary)["furniture"] = []
+					continue
+				var fixed: Array = []
+				for raw in (fs as Array):
+					if typeof(raw) != TYPE_DICTIONARY:
+						continue
+					var e: Dictionary = (raw as Dictionary).duplicate(true)
+					e["rot"] = int(e.get("rot", 0)) % 2
+					var c: Variant = e.get("cell", [0, 0])
+					if typeof(c) == TYPE_ARRAY and (c as Array).size() >= 2:
+						e["cell"] = [int((c as Array)[0]), int((c as Array)[1])]
+					else:
+						continue   # 坐标坏掉的家具直接丢，别在屋里留一个点不到的幽灵
+					fixed.append(e)
+				(st as Dictionary)["furniture"] = fixed
+	# 土壤轮次：soil.cells 是数组，每项 {c:[x,y], hr:n}
+	var soil: Variant = out.get("soil", {})
+	if typeof(soil) == TYPE_DICTIONARY:
+		var cells: Variant = (soil as Dictionary).get("cells", [])
+		if typeof(cells) == TYPE_ARRAY:
+			for cell in (cells as Array):
+				if typeof(cell) != TYPE_DICTIONARY:
+					continue
+				var hr := int((cell as Dictionary).get("hr", 0))
+				(cell as Dictionary)["hr"] = clampi(hr, 0, 99)
+	# 任务状态
+	var npcs: Variant = out.get("npcs", {})
+	if typeof(npcs) == TYPE_DICTIONARY:
+		var qs: Variant = (npcs as Dictionary).get("quests", {})
+		if typeof(qs) == TYPE_DICTIONARY:
+			var valid := ["AVAILABLE", "ACCEPTED", "IN_PROGRESS", "COMPLETED", "EXPIRED", "CANCELLED"]
+			for qid in (qs as Dictionary).keys():
+				var q: Variant = (qs as Dictionary)[qid]
+				if typeof(q) != TYPE_DICTIONARY:
+					(qs as Dictionary)[qid] = {"state": "AVAILABLE", "accepted_at": -1,
+						"completed_at": -1, "baseline": {}}
+					continue
+				var st_s := str((q as Dictionary).get("state", "AVAILABLE"))
+				if not valid.has(st_s):
+					(q as Dictionary)["state"] = "AVAILABLE"
+				(q as Dictionary)["accepted_at"] = _safe_int((q as Dictionary).get("accepted_at", -1), -1)
+				(q as Dictionary)["completed_at"] = _safe_int((q as Dictionary).get("completed_at", -1), -1)
+				if typeof((q as Dictionary).get("baseline", null)) != TYPE_DICTIONARY:
+					(q as Dictionary)["baseline"] = {}
+	out["version"] = 29
 	return out
 
 

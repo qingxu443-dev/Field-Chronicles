@@ -1066,6 +1066,182 @@
       "sellable": false,
       "tradeable": true,
       "enabled": true
+    },
+    "furniture_table": {
+      "name": "木桌",
+      "category": "furniture",
+      "source": "items.json",
+      "base_buy": 220,
+      "base_sell": 0,
+      "buyable": true,
+      "sellable": false,
+      "tradeable": true,
+      "enabled": true
+    },
+    "furniture_dining": {
+      "name": "餐桌",
+      "category": "furniture",
+      "source": "items.json",
+      "base_buy": 380,
+      "base_sell": 0,
+      "buyable": true,
+      "sellable": false,
+      "tradeable": true,
+      "enabled": true
+    },
+    "furniture_bed": {
+      "name": "木床",
+      "category": "furniture",
+      "source": "items.json",
+      "base_buy": 460,
+      "base_sell": 0,
+      "buyable": true,
+      "sellable": false,
+      "tradeable": true,
+      "enabled": true
+    },
+    "furniture_bed_blue": {
+      "name": "蓝布床",
+      "category": "furniture",
+      "source": "items.json",
+      "base_buy": 520,
+      "base_sell": 0,
+      "buyable": true,
+      "sellable": false,
+      "tradeable": true,
+      "enabled": true
+    },
+    "furniture_sofa": {
+      "name": "红布沙发",
+      "category": "furniture",
+      "source": "items.json",
+      "base_buy": 420,
+      "base_sell": 0,
+      "buyable": true,
+      "sellable": false,
+      "tradeable": true,
+      "enabled": true
+    },
+    "furniture_sofa_blue": {
+      "name": "蓝布沙发",
+      "category": "furniture",
+      "source": "items.json",
+      "base_buy": 420,
+      "base_sell": 0,
+      "buyable": true,
+      "sellable": false,
+      "tradeable": true,
+      "enabled": true
+    },
+    "furniture_rug_red": {
+      "name": "红地毯",
+      "category": "furniture",
+      "source": "items.json",
+      "base_buy": 160,
+      "base_sell": 0,
+      "buyable": true,
+      "sellable": false,
+      "tradeable": true,
+      "enabled": true
+    },
+    "furniture_rug_blue": {
+      "name": "蓝地毯",
+      "category": "furniture",
+      "source": "items.json",
+      "base_buy": 160,
+      "base_sell": 0,
+      "buyable": true,
+      "sellable": false,
+      "tradeable": true,
+      "enabled": true
+    },
+    "furniture_bookshelf": {
+      "name": "书架",
+      "category": "furniture",
+      "source": "items.json",
+      "base_buy": 300,
+      "base_sell": 0,
+      "buyable": true,
+      "sellable": false,
+      "tradeable": true,
+      "enabled": true
+    },
+    "furniture_wardrobe": {
+      "name": "衣柜",
+      "category": "furniture",
+      "source": "items.json",
+      "base_buy": 340,
+      "base_sell": 0,
+      "buyable": true,
+      "sellable": false,
+      "tradeable": true,
+      "enabled": true
+    },
+    "furniture_dresser": {
+      "name": "梳妆台",
+      "category": "furniture",
+      "source": "items.json",
+      "base_buy": 260,
+      "base_sell": 0,
+      "buyable": true,
+      "sellable": false,
+      "tradeable": true,
+      "enabled": true
+    },
+    "furniture_fireplace": {
+      "name": "小壁炉",
+      "category": "furniture",
+      "source": "items.json",
+      "base_buy": 480,
+      "base_sell": 0,
+      "buyable": true,
+      "sellable": false,
+      "tradeable": true,
+      "enabled": true
+    },
+    "furniture_painting": {
+      "name": "风景画",
+      "category": "furniture",
+      "source": "items.json",
+      "base_buy": 180,
+      "base_sell": 0,
+      "buyable": true,
+      "sellable": false,
+      "tradeable": true,
+      "enabled": true
+    },
+    "furniture_clock": {
+      "name": "挂钟",
+      "category": "furniture",
+      "source": "items.json",
+      "base_buy": 200,
+      "base_sell": 0,
+      "buyable": true,
+      "sellable": false,
+      "tradeable": true,
+      "enabled": true
+    },
+    "furniture_plant": {
+      "name": "盆栽",
+      "category": "furniture",
+      "source": "items.json",
+      "base_buy": 90,
+      "base_sell": 0,
+      "buyable": true,
+      "sellable": false,
+      "tradeable": true,
+      "enabled": true
+    },
+    "furniture_piano": {
+      "name": "立式钢琴",
+      "category": "furniture",
+      "source": "items.json",
+      "base_buy": 1600,
+      "base_sell": 0,
+      "buyable": true,
+      "sellable": false,
+      "tradeable": true,
+      "enabled": true
     }
   }
 }

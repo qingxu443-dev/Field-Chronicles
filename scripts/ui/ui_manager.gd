@@ -959,6 +959,36 @@ func icon_for_item(item_id: String) -> Texture2D:
 	var d := InventoryManager.get_def(item_id)
 	if String(d.get("type", "")) == "tool":
 		return tool_icon(ToolStateService.tool_id_for_item(item_id))
+	# 家具直接用室内图集的真图当缩略图：18 件家具没必要再画 18 张 32×32 小图，
+	# 而且这样"背包里看到的"和"摆进屋里看到的"是同一张图
+	if String(d.get("type", "")) == "furniture":
+		var fi := furniture_icon(item_id)
+		if fi != null:
+			return fi
 	if d.has("art"):
 		return crop_icon(int(d["art"]))
 	return null
+
+
+## 家具缩略图：按 sprite 键从 art/interior.png 切一块（宽件是 64×32，交给 TextureRect 等比缩放）
+var _interior_rects: Dictionary = {}
+var _interior_ready := false
+
+func furniture_icon(item_id: String) -> Texture2D:
+	if not _interior_ready:
+		_interior_ready = true
+		var raw: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://art/interior.json"))
+		if typeof(raw) == TYPE_DICTIONARY:
+			for k in (raw as Dictionary).keys():
+				if String(k).begins_with("_"):
+					continue
+				var p: Array = (raw as Dictionary)[k]
+				var w := 64 if String(k).ends_with("#wide") else 32
+				_interior_rects[String(k)] = Rect2(int(p[0]), int(p[1]), w, 32)
+	var sprite := String(RoomStateManager.furniture_def(item_id).get("sprite", ""))
+	if sprite == "" or not _interior_rects.has(sprite):
+		return null
+	var at := AtlasTexture.new()
+	at.atlas = load("res://art/interior.png")
+	at.region = _interior_rects[sprite]
+	return at

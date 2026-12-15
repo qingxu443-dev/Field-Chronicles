@@ -123,7 +123,7 @@ func _test_defs() -> void:
 	var bag_def: Dictionary = InventoryManager.container_def("bag")
 	_check("背包 24 槽且与旧常量一致", int(bag_def.get("slots", 0)) == 24
 		and int(bag_def.get("slots", 0)) == InventoryManager.BAG_SLOTS, str(bag_def))
-	_check("仓库 60 槽", int(InventoryManager.container_def("warehouse").get("slots", 0)) == 60)
+	_check("仓库 100 槽", int(InventoryManager.container_def("warehouse").get("slots", 0)) == 100)
 	_check("背包/仓库/冰箱/粮桶已开放，商店侧仍未开放", InventoryManager.is_container_open("bag")
 		and InventoryManager.is_container_open("fridge") and InventoryManager.is_container_open("grain_bin")
 		and not InventoryManager.is_container_open("shop_stock"))

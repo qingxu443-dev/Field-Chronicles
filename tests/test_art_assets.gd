@@ -201,13 +201,21 @@ func _test_item_icons() -> void:
 			var cid := String(c.get("id", ""))
 			need.append("crop_" + cid)
 			need.append("seed_" + cid)
+	# 家具不画 32×32 小图：缩略图直接切 art/interior.png 的真图（UI 里 icon_for_item 走这条路），
+	# 所以"家具在 interior.json 里有 sprite"就算覆盖
+	var furn_man: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://art/interior.json"))
 	var miss: Array = []
 	for id in need:
 		if id == "":
 			continue
-		if not man.has(id):
-			miss.append(id)
-	_check("物品缩略图覆盖 %d 个物品 id" % need.size(), miss.is_empty(), "缺: %s" % str(miss))
+		if man.has(id):
+			continue
+		if id.begins_with("furniture_") and typeof(furn_man) == TYPE_DICTIONARY:
+			var sp := String(RoomStateManager.furniture_def(id).get("sprite", ""))
+			if sp != "" and (furn_man as Dictionary).has(sp):
+				continue
+		miss.append(id)
+	_check("物品缩略图覆盖 %d 个物品 id（家具走室内图集）" % need.size(), miss.is_empty(), "缺: %s" % str(miss))
 
 
 ## 马铃薯 / 生菜过去借用胡萝卜 / 草莓的株型只做色偏，田里看起来是同一株。

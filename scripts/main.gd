@@ -630,6 +630,9 @@ func _on_action(action: String) -> void:
 		"pause_game":
 			if _placement_active():
 				facility_placement.call("cancel")
+			elif _interior_decorate_active():
+				# 装修模式下 Esc 只退装修，不弹暂停菜单（player 那边已经处理了退出）
+				pass
 			elif panels.visible:
 				panels.call("close")
 			else:
@@ -692,6 +695,13 @@ func _on_action(action: String) -> void:
 				facility_placement.call("rotate_preview", 1)
 			elif panels.visible:
 				panels.call("close")
+
+
+## 室内装修模式：Esc / R 的语义要跟设施放置区分开
+func _interior_decorate_active() -> bool:
+	if not GameManager.is_inside() or GameManager.interior == null:
+		return false
+	return bool(GameManager.interior.get("decorate_mode"))
 
 
 func _placement_active() -> bool:

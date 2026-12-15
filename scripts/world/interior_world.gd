@@ -123,6 +123,7 @@ func build(id: String) -> bool:
 
 
 func clear() -> void:
+	exit_decorate()
 	for c in get_children():
 		remove_child(c)
 		c.queue_free()
@@ -420,9 +421,9 @@ func _build_exit_zone(w: float, h: float) -> void:
 	_exit_zone = area
 
 
-func _add_rect_body(rect: Rect2) -> void:
+func _add_rect_body(rect: Rect2) -> Node2D:
 	if rect.size.x <= 0.5 or rect.size.y <= 0.5:
-		return
+		return null
 	var b := StaticBody2D.new()
 	b.position = rect.position + rect.size * 0.5
 	b.collision_layer = 1
@@ -433,6 +434,7 @@ func _add_rect_body(rect: Rect2) -> void:
 	cs.shape = shape
 	b.add_child(cs)
 	add_child(b)
+	return b
 
 
 # ---------------------------------------------------------------- 房间状态（D6）
@@ -558,8 +560,11 @@ func refresh_furniture() -> void:
 		var cell_arr: Array = item.get("cell", [0, 0])
 		var cell := Vector2i(int(cell_arr[0]), int(cell_arr[1]))
 		var item_id := String(item.get("item", ""))
+		var rot := int(item.get("rot", 0))
+		var sz := RoomStateManager.furniture_size(item_id, rot)
 		var sprite_name := String(RoomStateManager.furniture_def(item_id).get("sprite", ""))
-		var pos := Vector2(cell.x * T + T * 0.5, cell.y * T + T * 0.5)
+		# 宽件按占地中心摆：床占两格，图是 64×32 的整张，居中到两格接缝上才对得齐
+		var pos := Vector2((cell.x + sz.x * 0.5) * T, (cell.y + sz.y * 0.5) * T)
 		var spr := _spawn_sprite_in(entities, sprite_name, pos)
 		if spr == null:
 			# 存档里可能有当前版本已不认识的家具（旧档/删掉的物件）：
@@ -567,8 +572,13 @@ func refresh_furniture() -> void:
 			spr = _spawn_sprite_in(entities, "box_wood", pos)
 			push_warning("[interior] 家具 %s 没有贴图 %s，用木箱占位" % [item_id, sprite_name])
 		if spr != null:
+			# 竖放：贴图整体转 90°，人看到的是"床靠墙立着"，撞体积也跟着变
+			if rot % 2 == 1 and sz.x != sz.y:
+				spr.rotation = PI * 0.5
 			_furniture_nodes.append(spr)
-			var body := _add_circle_body(pos + Vector2(0, 6), 10.0)
+			# 占格碰撞：宽件用一块矩形挡住，玩家才穿不过去
+			var half := Vector2(sz.x * T * 0.5, sz.y * T * 0.5)
+			var body := _add_rect_body(Rect2(pos - half * 0.84, half * 1.68))
 			if body != null:
 				_furniture_nodes.append(body)
 		_interactables.append({
@@ -733,6 +743,137 @@ func activate(action: String, text: String = "", facility_id: String = "") -> bo
 
 
 ## D5 统一入口：本场景只把交互点交上去，条件校验与业务分发都在 InteractionRouter
+# ---------------- 装修模式（KX-1b）----------------
+## 手机上没法拖拽，所以做成"格子光标"：玩家站哪格，预览就落在哪格，
+## 交互键放置、R 旋转、Esc 退出。规则判定全部交给 RoomStateManager，
+## 这里只负责预览上色和喂参数，避免两套校验各说各话。
+
+var decorate_mode: bool = false
+var decorate_item: String = ""
+var decorate_rot: int = 0
+var decorate_cursor: Vector2i = Vector2i.ZERO
+var _decorate_layer: Node2D = null
+var _decorate_cells: Array = []   # 预览方块（每个占格一个 ColorRect）
+var _decorate_ghost: Sprite2D = null
+var _decorate_ok: bool = false
+
+
+func enter_decorate(item_id: String) -> Dictionary:
+	if item_id == "" or not RoomStateManager.is_furniture(item_id):
+		return {"ok": false, "message": "这件东西不能摆进屋里"}
+	decorate_mode = true
+	decorate_item = item_id
+	decorate_rot = 0
+	_build_decorate_layer()
+	update_decorate_cursor()
+	return {"ok": true, "message": "装修模式：走动选位置，A 放置，R 旋转"}
+
+
+func exit_decorate() -> void:
+	decorate_mode = false
+	decorate_item = ""
+	decorate_rot = 0
+	if _decorate_layer != null and is_instance_valid(_decorate_layer):
+		_decorate_layer.queue_free()
+	_decorate_layer = null
+	_decorate_cells.clear()
+	_decorate_ghost = null
+
+
+func rotate_decorate() -> Dictionary:
+	if not decorate_mode:
+		return {"ok": false, "message": "现在不在装修模式"}
+	var sz := RoomStateManager.furniture_size(decorate_item, decorate_rot)
+	var flipped := RoomStateManager.furniture_size(decorate_item, (decorate_rot + 1) % 2)
+	if sz == flipped:
+		return {"ok": false, "message": "这件是方的，转不转都一样"}
+	decorate_rot = (decorate_rot + 1) % 2
+	update_decorate_cursor()
+	return {"ok": true, "message": "转好了（%d×%d）" % [flipped.x, flipped.y]}
+
+
+## 玩家每帧报告位置，预览跟着走；越界/门口/挤占由校验层决定颜色
+func update_decorate_cursor() -> void:
+	if not decorate_mode or _decorate_layer == null:
+		return
+	var p: Node2D = GameManager.player
+	var cell := Vector2i.ZERO
+	if p != null and is_instance_valid(p):
+		var local := to_local(p.global_position) if p.is_inside_tree() else p.position
+		cell = Vector2i(int(floor(local.x / T)), int(floor(local.y / T)))
+	elif not _interactables.is_empty():
+		cell = _interactables[0].get("cell", Vector2i.ZERO)
+	decorate_cursor = cell
+	var sz := RoomStateManager.furniture_size(decorate_item, decorate_rot)
+	var chk := InteractionRouter.can_place_furniture(building_id, cell, decorate_item, decorate_rot)
+	_decorate_ok = bool(chk.get("ok", false))
+	_sync_decorate_visual(cell, sz)
+	for i in range(_decorate_cells.size()):
+		var r: ColorRect = _decorate_cells[i]
+		r.color = Color(0.35, 0.85, 0.45, 0.45) if _decorate_ok else Color(0.9, 0.3, 0.3, 0.45)
+	if _decorate_ghost != null and is_instance_valid(_decorate_ghost):
+		_decorate_ghost.modulate = Color(1, 1, 1, 0.65) if _decorate_ok else Color(1, 0.5, 0.5, 0.4)
+
+
+func _build_decorate_layer() -> void:
+	if _decorate_layer != null and is_instance_valid(_decorate_layer):
+		_decorate_layer.queue_free()
+	_decorate_cells.clear()
+	_decorate_ghost = null
+	_decorate_layer = Node2D.new()
+	_decorate_layer.name = "DecoratePreview"
+	_decorate_layer.z_index = 200
+	add_child(_decorate_layer)
+	var sz := RoomStateManager.furniture_size(decorate_item, decorate_rot)
+	for dy in range(sz.y):
+		for dx in range(sz.x):
+			var r := ColorRect.new()
+			r.size = Vector2(T, T)
+			r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			_decorate_layer.add_child(r)
+			_decorate_cells.append(r)
+	var sprite_name := String(RoomStateManager.furniture_def(decorate_item).get("sprite", ""))
+	if _rects.has(sprite_name):
+		var g := Sprite2D.new()
+		g.texture = _atlas
+		g.region_enabled = true
+		g.region_rect = _region(sprite_name)
+		g.modulate = Color(1, 1, 1, 0.65)
+		if decorate_rot % 2 == 1 and sz.x != sz.y:
+			g.rotation = PI * 0.5
+		_decorate_layer.add_child(g)
+		_decorate_ghost = g
+
+
+func _sync_decorate_visual(cell: Vector2i, sz: Vector2i) -> void:
+	var i := 0
+	for dy in range(sz.y):
+		for dx in range(sz.x):
+			if i >= _decorate_cells.size():
+				break
+			var r: ColorRect = _decorate_cells[i]
+			r.position = Vector2((cell.x + dx) * T, (cell.y + dy) * T)
+			i += 1
+	if _decorate_ghost != null and is_instance_valid(_decorate_ghost):
+		_decorate_ghost.position = Vector2((cell.x + sz.x * 0.5) * T, (cell.y + sz.y * 0.5) * T)
+
+
+## 落子：成功就留在装修模式继续摆，失败把原因原样抛给 HUD
+func decorate_confirm() -> Dictionary:
+	if not decorate_mode:
+		return {"ok": false, "message": "现在不在装修模式"}
+	var res := RoomStateManager.place_furniture(building_id, decorate_cursor, decorate_item, decorate_rot)
+	if bool(res.get("ok", false)):
+		var left := InventoryManager.get_count(decorate_item)
+		refresh_furniture()
+		update_decorate_cursor()
+		if left <= 0:
+			exit_decorate()
+			return {"ok": true, "message": "%s 摆好了，背包里这件用完了，已退出装修" % String(res.get("message", ""))}
+		return {"ok": true, "message": "%s（还剩 %d 件，接着摆）" % [String(res.get("message", "")), left]}
+	return res
+
+
 func activate_target(target: Dictionary) -> Dictionary:
 	return InteractionRouter.request_by(target, {
 		"room": building_id,

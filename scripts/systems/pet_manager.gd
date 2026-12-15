@@ -286,8 +286,9 @@ func _free_cells(room: String) -> Array:
 		var c: Array = item.get("cell", [0, 0])
 		blocked[Vector2i(int(c[0]), int(c[1]))] = true
 	for fr in RoomStateManager.furniture_in(room):
-		var fc: Array = (fr as Dictionary).get("cell", [0, 0])
-		blocked[Vector2i(int(fc[0]), int(fc[1]))] = true
+		# 宽件（床/沙发/桌）占两格：整件占地都要算挡住，猫不能站在床中间
+		for c in RoomStateManager.occupied_cells(fr as Dictionary):
+			blocked[c] = true
 	for y in range(2, h - 1):
 		for x in range(1, w - 1):
 			var cell := Vector2i(x, y)
