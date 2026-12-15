@@ -3439,6 +3439,9 @@ func _facility_build_row(def_id: String) -> Control:
 	info.add_child(_label(String(def.get("name", def_id)), 17))
 	var cost: Dictionary = def.get("build_cost", def.get("cost", {}))
 	info.add_child(_hint("材料：" + _cost_text(cost)))
+	var size: Array = def.get("size", [])
+	if size.size() == 2:
+		info.add_child(_hint("占地 %d×%d 格，四周要留空地" % [int(size[0]), int(size[1])]))
 	var b := _btn("建造")
 	b.custom_minimum_size = Vector2(82, 36)
 	var build_id := def_id

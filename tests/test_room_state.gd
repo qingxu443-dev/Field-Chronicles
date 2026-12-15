@@ -85,6 +85,10 @@ func _test_defaults() -> void:
 # ---------------------------------------------------------------- R2
 func _test_outfits() -> void:
 	print("[R2] 衣柜换装")
+	# 外观解锁记在账号档案里，跨套件共享：test_wardrobe 会解锁工匠/庆典两套，
+	# 跑完再跑这里就会变成五套循环。先清回"只解锁基础三套"，测试不依赖执行顺序。
+	PlayerProfileStore.data["cosmetics"] = []
+	PlayerProfileStore.dirty = true
 	outfit_signals.clear()
 	var first := RoomStateManager.cycle_outfit()
 	_check("换到过冬厚外套", RoomStateManager.current_outfit_id() == "winter_coat",

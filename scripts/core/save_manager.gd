@@ -19,7 +19,7 @@ signal saved(slot: int)
 signal deleted(slot: int)
 signal loaded(slot: int)
 
-const SAVE_VERSION := 26
+const SAVE_VERSION := 27
 ## 支持从哪些旧版本迁移（低于此版本一律当 v1 处理）
 const MIN_MIGRATABLE_VERSION := 1
 const SAVE_DIR := "user://saves"
@@ -360,6 +360,8 @@ func _migrate_step(data: Dictionary, from_version: int) -> Dictionary:
 			out = _migrate_24_to_25(out)
 		25:
 			out = _migrate_25_to_26(out)
+		26:
+			out = _migrate_26_to_27(out)
 	return out
 
 
@@ -383,6 +385,86 @@ func _migrate_25_to_26(data: Dictionary) -> Dictionary:
 	if not out.has("play_session") or typeof(out.get("play_session")) != TYPE_DICTIONARY:
 		out["play_session"] = {"version": 1, "has_record": false}
 	out["version"] = 26
+	return out
+
+
+## v26 → v27：补回默认建筑（农舍 / 仓库 / 种子商店）。
+## v1.3.2 的演示存档生成器先 force_place 了畜舍，spawn_all 里"只有空档才铺默认建筑"
+## 的判断因此没命中，整档没有这三栋：进不了屋、开不了仓库、买不了种子。
+## 这里只补缺的那几栋，玩家已有的建筑一律不动；坐标取 buildings.json 的 default_cell，
+## 与开新档落位完全一致。
+func _migrate_26_to_27(data: Dictionary) -> Dictionary:
+	var out: Dictionary = data.duplicate(true)
+	var raw_buildings: Variant = out.get("buildings", {})
+	var buildings: Dictionary = raw_buildings if raw_buildings is Dictionary else {}
+	var raw_instances: Variant = buildings.get("instances", null)
+	var inst_list: Array = raw_instances if raw_instances is Array else []
+	var raw_placements: Variant = buildings.get("placements", null)
+	var p_list: Array = raw_placements if raw_placements is Array else []
+	var have: Dictionary = {}
+	for raw in inst_list:
+		if typeof(raw) == TYPE_DICTIONARY:
+			have[String((raw as Dictionary).get("definition_id", ""))] = true
+	for raw in p_list:
+		if typeof(raw) == TYPE_DICTIONARY:
+			have[String((raw as Dictionary).get("id", ""))] = true
+	var seq := int(buildings.get("next_instance_seq", 1))
+	for raw_seed in default_building_seeds():
+		var seed: Dictionary = raw_seed
+		var def_id := String(seed.get("id", ""))
+		if def_id == "" or have.has(def_id):
+			continue
+		var cell: Array = seed.get("cell", [0, 0])
+		var iid := "bldg_%s" % def_id
+		var inst := {
+			"instance_id": iid,
+			"definition_id": def_id,
+			"definition_version": 1,
+			"cell": [int(cell[0]), int(cell[1])],
+			"orientation": 0,
+			"state": "active",
+			"configuration": {},
+			"created_world_minutes": 0,
+			"last_changed_world_minutes": 0,
+		}
+		inst_list.append(inst)
+		# placements 是兼容投影（旧工具读它），漏了会让旧代码以为房子不存在
+		var legacy: Dictionary = inst.duplicate(true)
+		legacy["id"] = def_id
+		p_list.append(legacy)
+		have[def_id] = true
+		seq = maxi(seq + 1, 1)
+	buildings["instances"] = inst_list
+	buildings["placements"] = p_list
+	buildings["next_instance_seq"] = seq
+	out["buildings"] = buildings
+	out["version"] = 27
+	return out
+
+
+## 默认建筑种子（id + 落位）：直接读 data/buildings.json 的 default_cell，
+## 免得迁移里再写一份坐标、以后改布局两边不一致。
+static func default_building_seeds() -> Array:
+	var out: Array = []
+	if not FileAccess.file_exists("res://data/buildings.json"):
+		return out
+	var f := FileAccess.open("res://data/buildings.json", FileAccess.READ)
+	if f == null:
+		return out
+	var text := f.get_as_text()
+	f.close()
+	var parsed: Variant = JSON.parse_string(text)
+	if not (parsed is Array):
+		return out
+	for raw in parsed:
+		if typeof(raw) != TYPE_DICTIONARY:
+			continue
+		var d: Dictionary = raw
+		if not bool(d.get("default_enabled", true)):
+			continue
+		if not d.has("default_cell"):
+			continue
+		out.append({"id": String(d.get("id", "")), "cell": d.get("default_cell", [0, 0])})
 	return out
 
 
@@ -1014,6 +1096,16 @@ func load_game(slot: int) -> Dictionary:
 	if not decoded.get("ok", false):
 		return _res(false, String(decoded.get("code", CODE_JSON_INVALID)), String(decoded.get("message", "读取失败")))
 	var det: Dictionary = decoded.get("details", {})
+	# 迁移前先看原始档里有没有农舍：v26 及更早的演示档可能三栋默认建筑全缺，
+	# 迁移会补上，但玩家打开游戏会突然多出房子，得说一句。
+	# decode_save_text 内部已经迁移过，所以这里要看磁盘上的原始 JSON，不是 det.data。
+	var raw_text := String(read.get("details", {}).get("text", ""))
+	var raw_data_for_note: Dictionary = {}
+	if raw_text.begins_with("{"):
+		var parsed_raw: Variant = JSON.parse_string(raw_text)
+		if parsed_raw is Dictionary:
+			raw_data_for_note = parsed_raw
+	var had_house := _raw_has_building(raw_data_for_note, "house")
 	var applied := apply_save_data(det.get("data", {}))
 	if not applied.get("ok", false):
 		return _res(false, String(applied.get("code", CODE_DATA_INVALID)),
@@ -1029,11 +1121,31 @@ func load_game(slot: int) -> Dictionary:
 			note = "（已从 v%d 迁移到 v%d）" % [old_version, SAVE_VERSION]
 		else:
 			note = "（v%d 存档已按 v%d 读入，但迁移写回失败：%s）" % [old_version, SAVE_VERSION, String(w.get("message", ""))]
+	if not raw_data_for_note.is_empty() and not had_house \
+			and _raw_has_building({"buildings": BuildingManager.serialize()}, "house"):
+		note += "（已补回农舍 / 仓库 / 种子商店）"
 	GameManager.notify("已读取存档 %s%s" % [_slot_name(slot), note])
 	# 兼容旧调用方：迁移来源既在 details 里，也挂在顶层
 	var result := _res(true, CODE_OK, "读取成功%s" % note, {"migrated_from": migrated_from, "slot": slot})
 	result["migrated_from"] = migrated_from
 	return result
+
+
+## 存档数据里有没有某栋建筑（只看 buildings.instances 与兼容投影 placements）
+func _raw_has_building(data: Dictionary, def_id: String) -> bool:
+	var raw_buildings: Variant = data.get("buildings", {})
+	if raw_buildings is not Dictionary:
+		return false
+	var b: Dictionary = raw_buildings
+	for raw in (b.get("instances", []) as Array):
+		if typeof(raw) == TYPE_DICTIONARY and String((raw as Dictionary).get("definition_id", "")) == def_id:
+			return true
+	for raw in (b.get("placements", []) as Array):
+		if typeof(raw) == TYPE_DICTIONARY:
+			var d: Dictionary = raw
+			if String(d.get("id", d.get("definition_id", ""))) == def_id:
+				return true
+	return false
 
 
 ## 读取槽位摘要（不改变当前状态；展示用不触发迁移写回）

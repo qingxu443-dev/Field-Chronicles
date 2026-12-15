@@ -171,7 +171,9 @@ func _test_voucher_flow() -> void:
 	_check("没畜舍时 receive 被拒", not bool(bad.get("ok", false)))
 	_check("凭证仍在待交付", PlayerProfileStore.pending_vouchers().size() == 1)
 
-	# 建鸡舍后可交付
+	# 建鸡舍后可交付（v1.3.4 起畜舍进正常造价体系，先把材料放进仓库）
+	InventoryManager.add_to_warehouse("timber", 8)
+	InventoryManager.add_to_warehouse("stone", 4)
 	var built := FacilityBuildService.build(CHICKEN_HOUSE, Vector2i(2, 2), 0, {"silent_stats": true})
 	_check("鸡舍建成", bool(built.get("ok", false)), str(built.get("message", "")))
 	var ok := AnimalManager.receive("chicken", "", "voucher:test2")
@@ -262,12 +264,12 @@ func _test_duration_roundtrip() -> void:
 func _test_save_migration() -> void:
 	var old := {"version": 25, "calendar": {}, "economy": {"money": 100}}
 	var out := SaveManager.migrate(old)
-	_check("老档迁到 v26", int(out.get("version", 0)) == 26, str(out.get("version", 0)))
+	_check("老档迁到最新 v%d" % SaveManager.SAVE_VERSION, int(out.get("version", 0)) == SaveManager.SAVE_VERSION, str(out.get("version", 0)))
 	_check("迁移补统计块", typeof(out.get("statistics")) == TYPE_DICTIONARY)
 	_check("迁移补历程块", typeof(out.get("milestones")) == TYPE_DICTIONARY)
 	_check("迁移补时长块", typeof(out.get("play_session")) == TYPE_DICTIONARY)
 	var again := SaveManager.migrate(out)
-	_check("迁移幂等", int(again.get("version", 0)) == 26)
+	_check("迁移幂等", int(again.get("version", 0)) == SaveManager.SAVE_VERSION)
 	# 统计块往返
 	_fresh()
 	FarmStatisticsService.record("crop_harvest", 7)

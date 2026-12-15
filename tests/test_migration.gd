@@ -17,6 +17,7 @@ func _ready() -> void:
 	_test_migration_is_pure()
 	_test_v1_load_migrates_and_persists()
 	_test_repeat_migration_same_result()
+	_test_v26_backfills_default_buildings()
 	_test_reject_too_new()
 	_test_reject_missing_key()
 	_test_reject_corrupt_keeps_bytes()
@@ -166,6 +167,62 @@ func _test_v1_load_migrates_and_persists() -> void:
 
 
 # ---------------------------------------------------------------- 3. 重复迁移一致
+## v26 → v27：v1.3.2 的演示档丢了农舍/仓库/商店，迁移必须补回来，且不能动玩家自建的。
+func _test_v26_backfills_default_buildings() -> void:
+	print("[M9] v26 → v27 补回默认建筑")
+	var src := {"version": 26, "buildings": {"instances": [], "placements": [], "next_instance_seq": 1}}
+	var snapshot := JSON.stringify(src)
+	var out := SaveManager.migrate(src)
+	var b: Dictionary = out.get("buildings", {})
+	var ids := {}
+	for raw in (b.get("instances", []) as Array):
+		ids[String((raw as Dictionary).get("definition_id", ""))] = true
+	_check("补回农舍 / 仓库 / 种子商店", ids.has("house") and ids.has("warehouse") and ids.has("shop"), str(ids.keys()))
+	_check("迁移不修改入参", JSON.stringify(src) == snapshot)
+	var seeds := SaveManager.default_building_seeds()
+	_check("默认建筑种子读到三栋及以上", seeds.size() >= 3, "%d" % seeds.size())
+	var cell_ok := true
+	for raw_seed in seeds:
+		var seed: Dictionary = raw_seed
+		var got: Array = []
+		var want: Array = seed.get("cell", [])
+		for inst in (b.get("instances", []) as Array):
+			if String((inst as Dictionary).get("definition_id", "")) == String(seed.get("id", "")):
+				got = (inst as Dictionary).get("cell", [])
+		# JSON 里数字是 float，迁移写回的是 int，比坐标值而不是比数组类型
+		if got.size() != 2 or want.size() != 2 or int(got[0]) != int(want[0]) or int(got[1]) != int(want[1]):
+			cell_ok = false
+	_check("落位与 buildings.json 的 default_cell 一致", cell_ok)
+	var p_ids := {}
+	for raw in (b.get("placements", []) as Array):
+		p_ids[String((raw as Dictionary).get("id", ""))] = true
+	_check("兼容投影 placements 同步补上", p_ids.has("house") and p_ids.has("shop"))
+	var again := SaveManager.migrate(out)
+	_check("重复迁移结果一致（幂等）", JSON.stringify(again) == JSON.stringify(out))
+
+	# 旧演示档里已经有畜舍：补默认建筑不能把它们清掉
+	var src2 := {"version": 26, "buildings": {"instances": [
+		{"instance_id": "x1", "definition_id": "cow_barn", "cell": [15, 26], "orientation": 0, "state": "active"}],
+		"placements": [{"id": "cow_barn", "definition_id": "cow_barn", "cell": [15, 26]}], "next_instance_seq": 2}}
+	var b2: Dictionary = SaveManager.migrate(src2).get("buildings", {})
+	var ids2 := {}
+	for raw in (b2.get("instances", []) as Array):
+		ids2[String((raw as Dictionary).get("definition_id", ""))] = true
+	_check("玩家已有畜舍保留", ids2.has("cow_barn"))
+	_check("补完是 1 畜舍 + 3 默认建筑", (b2.get("instances", []) as Array).size() == 4,
+		"%d" % (b2.get("instances", []) as Array).size())
+
+	# 三栋都在的档不该被重复补
+	var src3 := {"version": 26, "buildings": {"instances": [
+		{"instance_id": "h", "definition_id": "house", "cell": [3, 4], "orientation": 0, "state": "active"},
+		{"instance_id": "w", "definition_id": "warehouse", "cell": [29, 6], "orientation": 0, "state": "active"},
+		{"instance_id": "s", "definition_id": "shop", "cell": [6, 26], "orientation": 0, "state": "active"}],
+		"placements": [], "next_instance_seq": 4}}
+	var b3: Dictionary = SaveManager.migrate(src3).get("buildings", {})
+	_check("已有默认建筑不重复补", (b3.get("instances", []) as Array).size() == 3,
+		"%d" % (b3.get("instances", []) as Array).size())
+
+
 func _test_repeat_migration_same_result() -> void:
 	print("[M3] 重复迁移结果一致（幂等）")
 	var v1 := _make_v1_on_disk()
