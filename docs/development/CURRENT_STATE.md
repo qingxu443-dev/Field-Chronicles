@@ -1,0 +1,97 @@
+# 当前事实基线（审计 / 交接先读这页）
+
+> 这页是唯一权威的"当前游戏有什么"台账。任何审计、交接、新对话要判断某个功能在不在，先读这里，再决定要不要相信别处看到的结论。
+> 最后核对：2026-12-15 09:20（dev @ 3d512fd，v1.3.0）
+> Notion 同步页：https://app.notion.com/p/43793483bfdf81e4b883cd544b0d72b6
+
+## 一、基线（唯一权威）
+
+| 项 | 值 |
+| --- | --- |
+| 开发分支 | `dev`（**不是** `feat/market-order-partial`） |
+| HEAD | `3d512fd` |
+| 版本 | 1.3.0 / code 130 |
+| 存档版本 | `SAVE_VERSION = 26`（`scripts/core/save_manager.gd`） |
+| 测试 | 65 套 / 4323 条断言 / 0 失败 |
+| APK | `build/android/FieldChronicles-1.3.0.apk`，87.9 MB，code 130 |
+| CI | Linux + Windows 双 job，最近一次代码提交全绿 |
+
+### 审计前置规则（三条，缺一条结论就作废）
+
+1. 先 `git fetch && git rev-parse origin/dev`，把 commit 记下来，**写进报告开头**。
+2. 凡是基于旧 commit / 旧分支的判断，必须标注「基准：commit」，否则不能当作当前状态。
+3. 分支 `feat/market-order-partial` 已冻结在 `be595b4`（12-14 23:00，存档 v23），**它不是当前开发分支**，落后 dev 12 个提交。
+
+## 二、已装系统（能玩到的）
+
+| 系统 | 玩家入口 | 关键实现 | 对应套件 |
+| --- | --- | --- | --- |
+| P0 时间/昼夜/睡眠 | 顶栏 `1x` 速度档 | `scripts/core/time_manager.gd` | — |
+| P1 数据契约与存档 | 自动 | `save_manager.gd`（v26）、`data/*.json` 41 张表 | 存档安全 / 迁移 / 容器 |
+| P2 市场与订单 | `探索 (M)` → 市场 | `market_manager.gd`、`data/market.json` | 商业与订单 / 批量交易 / 长期合同 |
+| P3 加工·保鲜·厨房 | 设施面板 / 农舍厨房 | `production_manager.gd`、`kitchen_manager.gd` | 加工生产 / 厨房扩展 / 生产链 |
+| P4 土壤·肥料·轮作 | 土地 `(L)` → 土壤 | `soil_manager.gd`、`compost_service.gd` | 土壤养分 / 土壤 pH / 施肥闭环 |
+| P4b 育种与谱系 | 牲畜面板 → 育种 | `data/breeding.json` | 畜群与配种 |
+| P5 世界·区域·NPC·宠物 | `探索 (M)` | `region_manager.gd`、`npc_manager.gd`、`pet_manager.gd` | NPC / 宠物 / 交互 |
+| P6 表现层 | 全局 | 动物漫游、工坊升级、建造、音频 | 音频系统（936）/ 工坊升级 / 施工 |
+| P7 鱼塘与水产 | 世界里两座鱼塘 | `scripts/world/pond_manager.gd`（638 行）、`data/fish.json` | 水产（51） |
+| D23 农场档案与声望 | 顶栏 `档案 (P)` | `player_profile_store.gd`、`reputation_manager.gd` | 档案（79） |
+| D22/D24 套装与衣柜 | 农舍衣柜 | `room_state_manager.gd`、`art/player_artisan.png`、`player_festival.png` | 衣柜（36） |
+| 日常经验四池 + 经济守门 | 档案页可见进度 | `data/reputation.json` → `daily_xp.pools`、`tools/sim_economy.py --check` | 数值基线（45） |
+
+## 三、明确未完成（别当作已有）
+
+- **Android 真机验收：没做。** 目前只有 debug APK，跑过的是 headless 回归 + xvfb 截图，没在真机上点过。
+- **P6 地形与建筑正式美术：没做。** 当前地形/建筑是程序化生成的占位图（`tools/art_generation/`），排期在 P6 后半段。
+- **512×512 区块流式加载：没做**（路线图里的远期项）。
+- **套装不是可组合图层**：两套是整张 128×128 贴图，不能拆帽子/上衣混搭。
+
+## 四、常见误判对照
+
+| 审计里的说法 | 仓库实际 |
+| --- | --- |
+| `player_profile_store.gd` 未找到 | 313 行，存在于 dev |
+| `reputation_manager.gd` 未找到 | 517 行，存在于 dev |
+| `data/reputation.json` 未找到 | 363 行，含十级阈值 + 四池日常经验 |
+| `tools/sim_economy.py` 未找到 | 339 行，带 `--check` 守门 |
+| `scripts/systems/fish_manager.gd` 未找到 | **没有这个文件**：鱼塘与水产全在 `scripts/world/pond_manager.gd`（638 行） |
+| `data/ponds.json` 未找到 | **没有这个文件**：鱼塘实例是玩家挖出来的，存在存档里 |
+| 存档仍是 v23 | dev 是 26 |
+| RoomStateManager 只有三套染色外观 | dev 是 5 条（3 基础 + 工匠 + 庆典） |
+| 两套套装只是换了配色 | 那是 v1.2.0；v1.3.0 已重画 16 帧真轮廓（帽形/身宽/下摆都不同） |
+| D22/D23/P7 需要"先找回并整合" | 都在 dev 上，且已进 1.2.0 / 1.3.0 的 APK |
+
+## 五、自己动手验一遍
+
+验证功能是否真的进了仓库：
+
+```bash
+git fetch origin && git rev-parse origin/dev
+for f in scripts/core/player_profile_store.gd scripts/world/pond_manager.gd data/fish.json; do
+  git cat-file -e origin/dev:$f && echo "OK $f"
+done
+```
+
+验证功能是否真的进了安装包：
+
+```bash
+unzip -l build/android/FieldChronicles-1.3.0.apk | grep -E "(player_profile_store|reputation_manager|pond_manager|reputation.json|fish.json)"
+```
+
+期望看到 5 行（.gdc 编译字节码 + 两张 json），例如 `assets/scripts/systems/reputation_manager.gdc` 14 KB。
+
+## 六、版本历史
+
+| 版本 | commit | 日期 | 关键内容 |
+| --- | --- | --- | --- |
+| 1.0.0 | `9612dc9` | 12-15 02:29 | P7 鱼塘与水产闭环，存档 v25 |
+| 1.1.0 | `4f8041d` | 12-15 07:00 | D23 农场档案与账号级声望 |
+| 1.2.0 | `7b7ccf6` | 12-15 08:04 | D22 两套声望套装 + 卡片衣柜 + 日常经验池 + 经济模拟 |
+| 1.3.0 | `d6a2493` | 12-15 09:08 | D24 套装 16 帧真轮廓 + 日常经验四池 + 经济守门进 CI |
+
+## 七、维护约定
+
+- **每次发版**在这里追加一行版本历史，并把"最后核对"的时间 / commit 改掉。
+- **每次合并**后立刻更新 HEAD（这页过期比没有更危险）。
+- 只写能在仓库里用命令验证的事实，不写"计划中""应该""大概"。
+- 这份 md 与 Notion 页保持同一份内容，两处同步更新。
