@@ -848,6 +848,28 @@
       "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
       "license_ref": "project-generated",
       "status": "approved"
+    },
+    {
+      "asset_id": "art.animal.pig",
+      "path": "res://art/animal_pig.png",
+      "kind": "texture",
+      "source_package": "ARTGEN farm_animals_art 1.0.0",
+      "author": "ARTGEN",
+      "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
+      "license_ref": "project-generated",
+      "status": "approved",
+      "note": "猪；程序化像素图，2026-12-15 补登记入清单，SHA-256 c90f69f1b2b7151d9ed89d8bf0de58457ead39ca792e01702b16cd61dc28180a。"
+    },
+    {
+      "asset_id": "art.animal.sheep",
+      "path": "res://art/animal_sheep.png",
+      "kind": "texture",
+      "source_package": "ARTGEN farm_animals_art 1.0.0",
+      "author": "ARTGEN",
+      "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
+      "license_ref": "project-generated",
+      "status": "approved",
+      "note": "绵羊；2026-12-15 补体积渐变、修眼睛、加接地影（tools/art_generation/recolor_sheep.py），SHA-256 bf5f08e2668ad09f9eb8001c933e6bee5314c5d496900366da448006273dccdb。"
     }
   ],
   "packages": [
