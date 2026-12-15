@@ -83,6 +83,8 @@ func _cook(n: int) -> bool:
 	if tasks.is_empty():
 		return false
 	TimeManager.advance_minutes(int((tasks[0] as Dictionary).get("minutes_total", 0)))
+	# v1.7：成品先进设备取货口，这里领取到背包后再按原口径统计
+	KitchenManager.collect_from("stove")
 	return InventoryManager.get_count(FOOD) >= n
 
 

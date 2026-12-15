@@ -112,11 +112,13 @@ func _total_counts() -> Dictionary:
 func _test_defs() -> void:
 	print("[C1] 容器定义与容量")
 	var ids: Array = InventoryManager.container_ids()
-	_check("容器数量 10（D12 储藏箱/工坊材料架 + D20 东厢整理柜 + D22 地窖）", ids.size() == 10, str(ids))
+	_check("容器数量 12（10 个存档容器 + 料理台/炉灶两个取货口）", ids.size() == 12, str(ids))
 	_check("包含 bag / warehouse / fridge / grain_bin / counter / shop_stock / house_storage / workshop_stock",
 		ids.has("bag") and ids.has("warehouse") and ids.has("fridge")
 		and ids.has("grain_bin") and ids.has("counter") and ids.has("shop_stock")
 		and ids.has("house_storage") and ids.has("workshop_stock") and ids.has("house_cabinet") and ids.has("house_cellar"), str(ids))
+	_check("包含两个维护取货口",
+		ids.has("kitchen_counter_out") and ids.has("kitchen_stove_out"), str(ids))
 	var bag_def: Dictionary = InventoryManager.container_def("bag")
 	_check("背包 24 槽且与旧常量一致", int(bag_def.get("slots", 0)) == 24
 		and int(bag_def.get("slots", 0)) == InventoryManager.BAG_SLOTS, str(bag_def))
@@ -316,7 +318,7 @@ func _test_serialize_roundtrip() -> void:
 	InventoryManager.reserve("bag", "crop_corn", 1)
 	var snap := InventoryManager.serialize_containers()
 	var inv := InventoryManager.serialize()
-	_check("数据块包含全部容器", snap.size() == 10, str(snap.keys()))
+	_check("数据块包含全部容器", snap.size() == 12, str(snap.keys()))
 	_check("数据块包含物品数量", int(snap.get("bag", {}).get("items", {}).get("crop_corn", 0)) == 3)
 	_check("数据块包含来源元信息",
 		String(snap.get("bag", {}).get("meta", {}).get("crop_corn", {}).get("source", "")) == "harvest")

@@ -111,6 +111,26 @@
       "open": true,
       "fresh_factor": 0.35,
       "requires_construction": "house_cellar"
+    },
+    {
+      "id": "kitchen_counter_out",
+      "name": "料理台取货口",
+      "slots": 8,
+      "allow": [
+        "food"
+      ],
+      "open": false,
+      "fresh_factor": 1.0
+    },
+    {
+      "id": "kitchen_stove_out",
+      "name": "炉灶取货口",
+      "slots": 8,
+      "allow": [
+        "food"
+      ],
+      "open": false,
+      "fresh_factor": 1.0
     }
   ]
 }

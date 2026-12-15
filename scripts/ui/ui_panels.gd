@@ -3002,7 +3002,10 @@ func _pet_act(r: Dictionary) -> void:
 
 func _build_kitchen() -> void:
 	var fac := KitchenManager.facility
-	title.text = "厨房 · %s" % KitchenManager.facility_name(fac)
+	var fname := KitchenManager.facility_name(fac)
+	title.text = "厨房 · %s" % fname
+
+	# ---- 顶栏：份数 + 本设备工位状态
 	var top := HBoxContainer.new()
 	top.add_theme_constant_override("separation", 10)
 	body.add_child(top)
@@ -3018,29 +3021,80 @@ func _build_kitchen() -> void:
 	top.add_child(opt)
 	var status := _label("")
 	status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var running := KitchenManager.task_list()
-	var slot_text := "%d 个灶位" % KitchenManager.slots()
-	if running.is_empty():
-		status.text = "%s · 灶上现在空着" % slot_text
+	var busy := KitchenManager.busy_count(fac)
+	var cap := KitchenManager.slots_of(fac)
+	var slot_text := "%d/%d 工位" % [busy, cap]
+	if busy == 0:
+		status.text = "%s · 这台空着" % slot_text
 		status.add_theme_color_override("font_color", Color("#7a6a55"))
 	else:
-		var parts: Array = []
-		for t in running:
-			var rd := KitchenManager.get_recipe(String((t as Dictionary).get("recipe_id", "")))
-			parts.append("%s x%d（%d 分）" % [String(rd.get("name", "")),
-				int((t as Dictionary).get("batches", 1)), int((t as Dictionary).get("minutes_left", 0))])
-		status.text = "%s · 正在做 %s" % [slot_text, "、".join(parts)]
+		status.text = "%s · 正在烧" % slot_text
 		status.add_theme_color_override("font_color", Color("#8a5a1e"))
 	top.add_child(status)
-	if KitchenManager.slots() < 2:
-		var ext := _hint("厨房扩展能多砌一个灶台，两样菜同时上灶（在「扩建与工坊」里接单）。")
-		body.add_child(ext)
-	if KitchenManager.pending_count() > 0:
-		var cb := _btn("收取台面成品 x%d" % KitchenManager.pending_count())
+
+	# ---- 本设备取货口：成品先落在这里，玩家主动领取
+	var outn := KitchenManager.out_count(fac)
+	var out_row := HBoxContainer.new()
+	out_row.add_theme_constant_override("separation", 10)
+	var out_lbl := _label("%s取货口：%s" % [fname, "空着" if outn <= 0 else "有 %d 份成品" % outn], 16)
+	out_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	out_row.add_child(out_lbl)
+	if outn > 0:
+		var cb := _btn("全部收取")
 		cb.pressed.connect(func() -> void:
+			KitchenManager.collect_from(fac)
+			_rebuild())
+		out_row.add_child(cb)
+	body.add_child(out_row)
+
+	# ---- 本设备正在烧的活：可以倒掉，但退不回材料
+	var q := KitchenManager.queue_of(fac)
+	if not q.is_empty():
+		body.add_child(_section("%s上的活" % fname))
+		for raw in q:
+			var t: Dictionary = raw
+			var rd := KitchenManager.get_recipe(String(t.get("recipe_id", "")))
+			var rowl := HBoxContainer.new()
+			rowl.add_theme_constant_override("separation", 8)
+			var nm := _label("%s x%d" % [String(rd.get("name", "")), int(t.get("batches", 1))], 16)
+			nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			rowl.add_child(nm)
+			rowl.add_child(_label("还剩 %d 分" % int(t.get("minutes_left", 0)), 14))
+			var ab := _btn("倒掉")
+			ab.pressed.connect(func() -> void:
+				KitchenManager.abandon(String(t.get("recipe_id", "")), fac)
+				_rebuild())
+			rowl.add_child(ab)
+			body.add_child(rowl)
+
+	# ---- 另一台设备：只读，不提供任何远程操作入口
+	var bits: Array = []
+	for fid in ["counter", "stove"]:
+		if fid == fac:
+			continue
+		var ob := KitchenManager.busy_count(fid)
+		var oc := KitchenManager.out_count(fid)
+		if ob <= 0 and oc <= 0:
+			continue
+		var seg := "%s：" % KitchenManager.facility_name(fid)
+		if ob > 0:
+			seg += "%d 道在烧" % ob
+		if oc > 0:
+			seg += (" · " if ob > 0 else "") + "取货口 %d 份" % oc
+		bits.append(seg)
+	if not bits.is_empty():
+		body.add_child(_hint("另一台设备（只看，不能远程动手）：" + "　".join(PackedStringArray(bits))))
+
+	# ---- 取货口与背包都满时的台面暂存
+	if KitchenManager.pending_count() > 0:
+		var pb := _btn("收取台面暂存 x%d" % KitchenManager.pending_count())
+		pb.pressed.connect(func() -> void:
 			KitchenManager.collect_pending()
 			_rebuild())
-		top.add_child(cb)
+		body.add_child(pb)
+
+	if KitchenManager.slots_of("stove") < 2:
+		body.add_child(_hint("厨房扩展能多砌一个灶台，两样菜同时上灶（在「扩建与工坊」里接单）。"))
 
 	var v := _make_scroll()
 	v.add_child(_section("这里能做的菜"))
@@ -3058,7 +3112,7 @@ func _build_kitchen() -> void:
 		v.add_child(_food_row(String(e["id"]), int(e["count"])))
 	if foods == 0:
 		v.add_child(_hint("还没有做好的料理。"))
-	v.add_child(_hint("能做什么由设施决定：料理台只做凉拌与鲜果，炉灶做要动火的热菜。一次最多 5 份，份数与耗时同比例增加，同时只能做一锅。成品会随游戏时间变陈，坏了只能丢。"))
+	v.add_child(_hint("能做什么由设施决定：料理台只做凉拌与鲜果，炉灶做要动火的热菜。一次最多 5 份，份数与耗时同比例增加。做好的菜先进这台设备的取货口，走过来点「全部收取」才进背包；把在烧的那锅倒掉不退材料。成品会随游戏时间变陈，坏了只能丢。"))
 
 
 func _recipe_row(d: Dictionary) -> HBoxContainer:

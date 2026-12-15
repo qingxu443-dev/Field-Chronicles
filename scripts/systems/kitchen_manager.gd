@@ -10,6 +10,12 @@ const RECIPES_PATH := "res://data/recipes.json"
 const MAX_BATCH := 5
 const BASE_SLOTS := 1
 const FACILITY_NAMES := {"counter": "料理台", "stove": "炉灶"}
+## 每台设备自己的取货口容器：成品先落在这里，玩家走到设备旁主动领取。
+## 不用影子 Dictionary 存成品，直接复用统一容器服务，批次/保鲜/存档才能对得上。
+const OUT_CONTAINER := {
+	"counter": "kitchen_counter_out",
+	"stove": "kitchen_stove_out",
+}
 const STATE_NAMES := {
 	"fresh": "新鲜",
 	"aging": "放了大半天",
@@ -143,21 +149,74 @@ func minutes_for(recipe_id: String, batches: int) -> int:
 
 
 func is_busy() -> bool:
-	return tasks.size() >= slots()
+	return busy_count(facility) >= slots_of(facility)
 
 
-## 灶位总数：基础 1 个，厨房扩展后 +1（D21）。这里只做产能，不改房间平面。
-func slots() -> int:
+## 某台设备自己的工位数。扩建给每台设备各加一个工位，
+## 这样既保留「扩建后两样菜同时上灶」的既有手感，也不让料理台被炉灶挤掉产能。
+func slots_of(facility_id: String) -> int:
 	return BASE_SLOTS + slots_bonus
+
+
+## 兼容旧接口与旧存档语义：slots() 一直指「灶位」，扩建 +1 也加在炉灶上
+func slots() -> int:
+	return slots_of("stove")
+
+
+## 该设备上正在烧的活有几道
+func busy_count(facility_id: String) -> int:
+	var n := 0
+	for t in tasks:
+		if task_facility(t) == facility_id:
+			n += 1
+	return n
+
+
+func free_slots_of(facility_id: String) -> int:
+	return maxi(0, slots_of(facility_id) - busy_count(facility_id))
+
+
+func free_slots() -> int:
+	return free_slots_of("stove")
+
+
+## 一条任务属于哪台设备。旧档任务没有 facility 字段，按菜谱归属补全，不回写存档
+func task_facility(t: Dictionary) -> String:
+	var f := String(t.get("facility", ""))
+	if FACILITY_NAMES.has(f):
+		return f
+	var rid := String(t.get("recipe_id", ""))
+	return String(get_recipe(rid).get("facility", "counter"))
+
+
+## 某台设备上正在烧的活（UI 用，按加入顺序）
+func queue_of(facility_id: String) -> Array:
+	var out: Array = []
+	for t in tasks:
+		if task_facility(t) == facility_id:
+			out.append(t)
+	return out
+
+
+## 取货口容器 id
+func out_container(facility_id: String) -> String:
+	return String(OUT_CONTAINER.get(facility_id, "kitchen_counter_out"))
+
+
+## 取货口里各类成品的数量合计（给面板显示红点用）
+func out_count(facility_id: String) -> int:
+	var cid := out_container(facility_id)
+	var c = InventoryManager.get_container(cid)
+	if c == null:
+		return 0
+	var n := 0
+	for item_id in (c.data as Dictionary).keys():
+		n += int((c.data as Dictionary)[item_id])
+	return n
 
 
 func task_list() -> Array:
 	return tasks.duplicate(true)
-
-
-## 还有几个空灶位
-func free_slots() -> int:
-	return maxi(0, slots() - tasks.size())
 
 
 ## 厨房扩展生效：只加灶位，不清正在做的菜
@@ -202,22 +261,32 @@ func _refresh_unlocks(announce: bool) -> void:
 
 
 # ---------------------------------------------------------------- 制作
-func can_craft(recipe_id: String, batches: int = 1) -> Dictionary:
+func can_craft(recipe_id: String, batches: int = 1, facility_id: String = "") -> Dictionary:
 	var d := get_recipe(recipe_id)
 	if d.is_empty():
 		return {"ok": false, "reason": "没有这道菜"}
 	if not is_unlocked(recipe_id):
 		return {"ok": false, "reason": "还没学会这道菜"}
-	if String(d.get("facility", "")) != facility:
+	# 不传设施时按菜谱自动归属：炉灶菜进炉灶队列，不会占料理台的工位
+	var target := facility_id
+	if target == "" or not FACILITY_NAMES.has(target):
+		target = String(d.get("facility", "counter"))
+	if String(d.get("facility", "")) != target:
 		return {"ok": false, "reason": "%s要在%s做" % [
 			String(d.get("name", recipe_id)), facility_name(String(d.get("facility", "")))]}
 	if batches < 1 or batches > MAX_BATCH:
 		return {"ok": false, "reason": "一次最多做 %d 份" % MAX_BATCH}
-	if is_busy():
-		return {"ok": false, "reason": "厨房里还有一锅没出锅"}
+	if busy_count(target) >= slots_of(target):
+		if slots_of(target) <= 1:
+			return {"ok": false, "reason": "%s上还有一锅没出锅" % facility_name(target)}
+		return {"ok": false, "reason": "%s的 %d 个工位都占着" % [facility_name(target), slots_of(target)]}
+	# 成品不再直接塞背包，而是落到该设备的取货口；取货口满了就不让开锅，避免做好无处放
 	var out_item := String(d.get("item", ""))
-	if InventoryManager.get_count(out_item) <= 0 and InventoryManager.bag.size() >= InventoryManager.BAG_SLOTS:
-		return {"ok": false, "reason": "背包已经满了，先腾出一格"}
+	var c = InventoryManager.get_container(out_container(target))
+	if c != null:
+		var itype := String(InventoryManager.get_def(out_item).get("type", "food"))
+		if not c.can_accept(out_item, itype, batches):
+			return {"ok": false, "reason": "%s取货口满了，先去收一下" % facility_name(target)}
 	var nd := needs(recipe_id, batches)
 	for item in nd.keys():
 		var lack := int(nd[item]) - InventoryManager.get_count(String(item))
@@ -226,16 +295,17 @@ func can_craft(recipe_id: String, batches: int = 1) -> Dictionary:
 	return {"ok": true, "reason": ""}
 
 
-## 原子制作：校验 → 扣料 → 占住一个灶位；任一步失败都不改动物品
-func craft(recipe_id: String, batches: int = 1) -> Dictionary:
-	var chk := can_craft(recipe_id, batches)
+## 原子制作：校验 → 扣料 → 占住该设备的一个工位；任一步失败都不改动物品
+## facility_id 留空时按菜谱归属自动分派，UI 只显示当前设备的菜，所以不会串设备
+func craft(recipe_id: String, batches: int = 1, facility_id: String = "") -> Dictionary:
+	var chk := can_craft(recipe_id, batches, facility_id)
 	if not bool(chk.get("ok", false)):
 		GameManager.notify(String(chk.get("reason", "做不了")))
 		return {"ok": false, "message": String(chk.get("reason", "做不了"))}
-	if free_slots() <= 0:
-		var full := "灶位都占着，%d 个灶台同时只能做 %d 道" % [slots(), slots()]
-		GameManager.notify(full)
-		return {"ok": false, "message": full}
+	var d := get_recipe(recipe_id)
+	var target := facility_id
+	if target == "" or not FACILITY_NAMES.has(target):
+		target = String(d.get("facility", "counter"))
 	var nd := needs(recipe_id, batches)
 	for item in nd.keys():
 		InventoryManager.remove_item(String(item), int(nd[item]))
@@ -245,11 +315,12 @@ func craft(recipe_id: String, batches: int = 1) -> Dictionary:
 		"batches": batches,
 		"minutes_left": mins,
 		"minutes_total": mins,
+		"facility": target,
 	})
 	task_changed.emit()
-	var d := get_recipe(recipe_id)
 	AudioManager.play_sfx("sfx.kitchen.cook")
-	GameManager.notify("开始做%s x%d，大约 %d 分钟" % [String(d.get("name", recipe_id)), batches, mins])
+	GameManager.notify("在%s上开始做%s x%d，大约 %d 分钟" % [
+		facility_name(target), String(d.get("name", recipe_id)), batches, mins])
 	return {"ok": true, "message": "已开始制作"}
 
 
@@ -281,11 +352,14 @@ func _finish_task(t: Dictionary) -> void:
 		task_changed.emit()
 		return
 	var item := String(d.get("item", ""))
-	# D4：一份产出就是一个批次，带上真实世界分钟与来源，保鲜按批次各算各的
-	var added := InventoryManager.add_batch_to("bag", item, batches, abs_minutes(), "cook")
+	# 成品先落到该设备自己的取货口，玩家走到设备旁再领取；取货口也满时才进台面暂存，绝不丢
+	var target := task_facility(t)
+	var cid := out_container(target)
+	var added := InventoryManager.add_batch_to(cid, item, batches, abs_minutes(), "cook")
 	if added < batches:
 		pending[item] = int(pending.get(item, 0)) + (batches - added)
-		GameManager.notify("%s做好了，但背包放不下，先放在台面上（打开厨房可收取）" % String(d.get("name", item)))
+		GameManager.notify("%s做好了，但%s取货口放不下，先搁在台面上" % [
+			String(d.get("name", item)), facility_name(target)])
 	if not made_at.has(item):
 		made_at[item] = abs_minutes()
 	var c: Dictionary = codex.get(recipe_id, {"first_day": TimeManager.day_index, "success": 0, "servings": 0})
@@ -295,7 +369,46 @@ func _finish_task(t: Dictionary) -> void:
 	ProfileProgress.cook_done(recipe_id, batches)
 	task_changed.emit()
 	if added >= batches:
-		GameManager.notify("%s出锅了 x%d" % [String(d.get("name", item)), batches])
+		GameManager.notify("%s出锅了 x%d，放在%s取货口" % [
+			String(d.get("name", item)), batches, facility_name(target)])
+
+
+## 玩家走到设备旁，把该设备取货口的成品批量领进背包。背包满就只领能装下的部分。
+## 返回实际领取数量。
+func collect_from(facility_id: String) -> int:
+	var cid := out_container(facility_id)
+	var moved := 0
+	var c = InventoryManager.get_container(cid)
+	if c == null:
+		return 0
+	for item_id in (c.data as Dictionary).keys().duplicate():
+		var n := int((c.data as Dictionary).get(item_id, 0))
+		if n <= 0:
+			continue
+		var added := InventoryManager.transfer(cid, "bag", String(item_id), n)
+		if added > 0:
+			moved += added
+	if moved > 0:
+		GameManager.notify("从%s取货口收起了成品 x%d" % [facility_name(facility_id), moved])
+	task_changed.emit()
+	return moved
+
+
+## 放弃一锅：运行中的活不返还已投入的材料，只把工位空出来。
+## 已完成的活已经不在队列里，所以这里只处理在烧的任务。
+func abandon(recipe_id: String, facility_id: String = "") -> Dictionary:
+	for i in range(tasks.size()):
+		var t: Dictionary = tasks[i]
+		if String(t.get("recipe_id", "")) != recipe_id:
+			continue
+		if facility_id != "" and task_facility(t) != facility_id:
+			continue
+		tasks.remove_at(i)
+		task_changed.emit()
+		var nm := String(get_recipe(recipe_id).get("name", recipe_id))
+		GameManager.notify("把%s这锅倒掉了，材料不会退回来" % nm)
+		return {"ok": true, "message": "已倒掉"}
+	return {"ok": false, "message": "没找到这锅"}
 
 
 ## 背包满了暂存在台面上的成品，回到厨房时领取

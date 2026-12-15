@@ -133,12 +133,21 @@ func build(slot: int = SLOT_DEFAULT) -> Dictionary:
 	_log("声望 %d → %d 经验，%d 级「%s」" % [xp_before, ReputationManager.total_xp(),
 		ReputationManager.current_level(), ReputationManager.title_of(ReputationManager.current_level())])
 
-	# 8. 仓库补货，开局不用先攒钱买种子
+	# 7b. 厨房：演示档预置"已扩建"状态，让玩家一进游戏就能验双工位
+	# 12 000 金 + 260 件材料在正常档里要攒很久，演示档没理由让玩家先干等工期。
+	KitchenManager.apply_kitchen_extension(1)
+	_log("厨房已扩建：料理台 %d 工位 / 炉灶 %d 工位" % [KitchenManager.slots_of("counter"), KitchenManager.slots_of("stove")])
+
+	# 8. 仓库补货，开局不用先攒钱买种子；同时压一批厨房原料与燃料进去，
+	#    进游戏就能开锅，不用先去田里收一轮
 	var stock := {
 		"seed_wheat": 40, "seed_corn": 30, "seed_potato": 30, "seed_carrot": 30,
 		"seed_tomato": 20, "seed_strawberry": 20, "seed_pumpkin": 15, "seed_lettuce": 30,
 		"feed_grain": 300, "feed_mix": 200, "fish_feed": 300, "compost": 80,
-		"timber": 200, "stone": 120, "iron_ingot": 40,
+		"timber": 200, "stone": 120, "plank": 100, "iron_ingot": 40,
+		"firewood": 80,
+		"crop_tomato": 20, "crop_carrot": 20, "crop_potato": 20,
+		"crop_lettuce": 20, "crop_corn": 20, "crop_strawberry": 20,
 	}
 	var stock_ok := 0
 	for item in stock.keys():

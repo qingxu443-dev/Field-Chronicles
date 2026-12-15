@@ -131,24 +131,28 @@
       "id": "house_kitchen_extension",
       "name": "厨房扩展",
       "category": "house",
-      "desc": "把东厢的小厨房改成 L 形：多砌一个灶台，两样菜能同时上灶。成本与工期为待平衡参数。",
-      "cost": 1200,
+      "desc": "把东厢的小厨房改造成大型厨房：料理台与炉灶各多一个工位，两样菜能同时上灶。这是全局最贵的住宅改造，价格按《厨房系统开发冻结包》第 20 章定为 12000 金。",
+      "cost": 12000,
       "materials": [
         {
           "item": "timber",
-          "need": 12
+          "need": 100
         },
         {
           "item": "stone",
-          "need": 8
+          "need": 80
+        },
+        {
+          "item": "plank",
+          "need": 80
         }
       ],
       "difficulty": "D2",
-      "base_days": 1.5,
-      "workload": 2,
-      "material_tier": 2,
+      "base_days": 2.0,
+      "workload": 6,
+      "material_tier": 3,
       "min_days": 2,
-      "max_days": 3,
+      "max_days": 4,
       "requires": [
         "house_east_wing"
       ],

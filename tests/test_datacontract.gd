@@ -175,7 +175,7 @@ func _test_container_contract() -> void:
 		if not data.has("_note"):
 			pass
 	_check("容器 id 无重复", ids.size() == _unique(ids).size(), str(ids))
-	_check("10 个容器 slots 合法", ids.size() == 10 and problems.is_empty(), str(problems))
+	_check("12 个容器 slots 合法", ids.size() == 12 and problems.is_empty(), str(problems))
 	# 存档里出现的容器 id 必须是已定义容器
 	var undeclared: Array = []
 	for cid in InventoryManager.container_ids():

@@ -506,7 +506,8 @@ func _test_kitchen() -> void:
 	_check("时间没到不出锅", KitchenManager.is_busy())
 	_check("出锅前背包里没有料理", InventoryManager.get_count("food_roasted_corn") == 0)
 	TimeManager.advance_minutes(2)
-	_check("到点出锅进背包", InventoryManager.get_count("food_roasted_corn") == 2,
+	KitchenManager.collect_from("stove")
+	_check("到点出锅并领取后进背包", InventoryManager.get_count("food_roasted_corn") == 2,
 		"实际 %d" % InventoryManager.get_count("food_roasted_corn"))
 	_check("料理图鉴记下成功次数", int(KitchenManager.codex.get("recipe_roasted_corn", {}).get("success", 0)) == 1)
 	_check("料理作为物品可被识别", String(InventoryManager.get_def("food_roasted_corn").get("type", "")) == "food")
@@ -519,7 +520,9 @@ func _test_kitchen() -> void:
 
 	KitchenManager.set_facility("counter")
 	InventoryManager.add_item("crop_corn", 2)
-	_check("炉灶菜不能在料理台做", not bool(KitchenManager.craft("recipe_roasted_corn", 1).get("ok", true)))
+	var corn_before := InventoryManager.get_count("crop_corn")
+	_check("炉灶菜指定在料理台上做被拒", not bool(KitchenManager.craft("recipe_roasted_corn", 1, "counter").get("ok", true)))
+	_check("被拒不扣料", InventoryManager.get_count("crop_corn") == corn_before, str(InventoryManager.get_count("crop_corn")))
 	InventoryManager.add_item("crop_lettuce", 4)
 	_check("料理台能拌沙拉", bool(KitchenManager.craft("recipe_lettuce_salad", 1).get("ok", false)))
 	_check("超过 5 份被拒绝", not bool(KitchenManager.can_craft("recipe_lettuce_salad", 6).get("ok", true)))

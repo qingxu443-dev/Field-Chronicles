@@ -71,15 +71,15 @@ func _test_config() -> void:
 	_check("效果类型是 kitchen_extension", String(p.get("effect", {}).get("type", "")) == "kitchen_extension")
 	_check("效果只加 1 个灶位", int(p.get("effect", {}).get("slots", 0)) == 1)
 	_check("依赖东厢扩建", (p.get("requires", []) as Array).has("house_east_wing"))
-	_check("成本 1200", int(p.get("cost", 0)) == 1200, str(p.get("cost", 0)))
+	_check("成本按冻结包定为 12000", int(p.get("cost", 0)) == 12000, str(p.get("cost", 0)))
 	var mats: Array = p.get("materials", [])
-	var ok := mats.size() == 2
+	var want := {"timber": 100, "stone": 80, "plank": 80}
+	var got := {}
 	for m in mats:
-		if not ["timber", "stone"].has(String((m as Dictionary).get("item", ""))):
-			ok = false
-	_check("材料是木料 + 石料", ok, str(mats))
-	_check("工期落在 1–3 天区间", ConstructionManager.duration_minutes("house_kitchen_extension") >= 1440
-		and ConstructionManager.duration_minutes("house_kitchen_extension") <= 3 * 1440,
+		got[String((m as Dictionary).get("item", ""))] = int((m as Dictionary).get("need", 0))
+	_check("材料是木料 100 + 石料 80 + 板条 80", got == want, str(got))
+	_check("工期落在 2–4 天区间", ConstructionManager.duration_minutes("house_kitchen_extension") >= 2 * 1440
+		and ConstructionManager.duration_minutes("house_kitchen_extension") <= 4 * 1440,
 		str(ConstructionManager.duration_minutes("house_kitchen_extension")))
 
 
@@ -98,7 +98,13 @@ func _test_single_slot() -> void:
 	_check("被拒不扣料", InventoryManager.get_count("crop_lettuce") == before, str(InventoryManager.get_count("crop_lettuce")))
 	TimeManager.advance_minutes(5)
 	_check("5 分钟后出锅", KitchenManager.task_list().is_empty())
-	_check("成品进背包", InventoryManager.count_in("bag", "food_lettuce_salad") == 1)
+	# v1.7：成品不再直接塞背包，先进该设备自己的取货口，玩家主动领取
+	_check("成品先进料理台取货口", InventoryManager.count_in("kitchen_counter_out", "food_lettuce_salad") == 1,
+		str(InventoryManager.count_in("kitchen_counter_out", "food_lettuce_salad")))
+	_check("没领取前背包里没有料理", InventoryManager.count_in("bag", "food_lettuce_salad") == 0)
+	_check("取货口能报出数量", KitchenManager.out_count("counter") == 1, str(KitchenManager.out_count("counter")))
+	_check("收取后进背包", KitchenManager.collect_from("counter") == 1)
+	_check("收取后取货口空了", KitchenManager.out_count("counter") == 0)
 	_check("出锅后灶位空出来", KitchenManager.free_slots() == 1)
 
 
@@ -117,13 +123,16 @@ func _test_extension_slots() -> void:
 	var c := KitchenManager.craft(SALAD, 1)
 	_check("第三道仍被拒", not bool(c.get("ok", true)))
 	TimeManager.advance_minutes(4)
-	_check("4 分钟时都还没好", InventoryManager.count_in("bag", "food_lettuce_salad") == 0)
+	_check("4 分钟时都还没好", KitchenManager.out_count("counter") == 0)
 	TimeManager.advance_minutes(1)
-	_check("5 分钟的 1 份先出锅", InventoryManager.count_in("bag", "food_lettuce_salad") == 1,
-		str(InventoryManager.count_in("bag", "food_lettuce_salad")))
+	_check("5 分钟的 1 份先出锅", KitchenManager.out_count("counter") == 1,
+		str(KitchenManager.out_count("counter")))
 	_check("2 份的还在灶上", KitchenManager.task_list().size() == 1)
 	TimeManager.advance_minutes(5)
-	_check("第二道也出锅", InventoryManager.count_in("bag", "food_lettuce_salad") == 3,
+	_check("第二道也出锅", KitchenManager.out_count("counter") == 3,
+		str(KitchenManager.out_count("counter")))
+	KitchenManager.collect_from("counter")
+	_check("领完之后背包拿到 3 份", InventoryManager.count_in("bag", "food_lettuce_salad") == 3,
 		str(InventoryManager.count_in("bag", "food_lettuce_salad")))
 	_check("两口锅都空了", KitchenManager.task_list().is_empty())
 	_check("重复扩展不会无限加灶", _cap_test())
@@ -138,8 +147,10 @@ func _cap_test() -> bool:
 # ---------------------------------------------------------------- K4 走施工
 func _test_construction() -> void:
 	print("[K4] 厨房扩展走施工订单")
-	InventoryManager.add_item("timber", 40)
-	InventoryManager.add_item("stone", 20)
+	EconomyManager.money = 30000
+	InventoryManager.add_item("timber", 120)
+	InventoryManager.add_item("stone", 100)
+	InventoryManager.add_item("plank", 100)
 	InteriorEnvironment.apply_expansion(1)
 	ConstructionManager.reconcile()
 	_check("东厢建好后厨房扩展可接", ConstructionManager.status_of("house_kitchen_extension") == "available",
@@ -149,11 +160,12 @@ func _test_construction() -> void:
 	var oid := String(o.get("order_id", ""))
 	ConstructionManager.deliver(oid, "timber")
 	ConstructionManager.deliver(oid, "stone")
+	ConstructionManager.deliver(oid, "plank")
 	_check("材料齐", ConstructionManager.materials_ready(oid))
 	var money0 := int(EconomyManager.money)
 	var s := ConstructionManager.start(oid)
 	_check("开工成功", bool(s.get("ok", false)), String(s.get("message", "")))
-	_check("开工扣 1200", int(EconomyManager.money) == money0 - 1200, "%d→%d" % [money0, int(EconomyManager.money)])
+	_check("开工扣 12000", int(EconomyManager.money) == money0 - 12000, "%d→%d" % [money0, int(EconomyManager.money)])
 	_check("施工中还是 1 个灶位", KitchenManager.slots() == 1)
 	var mins := ConstructionManager.duration_minutes("house_kitchen_extension")
 	TimeManager.advance_minutes(mins - 1)
@@ -216,7 +228,9 @@ func _legacy_finishes() -> bool:
 func _test_ui() -> void:
 	print("[K6] 厨房面板文案")
 	var src := FileAccess.get_file_as_string("res://scripts/ui/ui_panels.gd")
-	_check("面板显示灶位数", src.contains("%d 个灶位"))
-	_check("面板列出多道活", src.contains("KitchenManager.task_list()"))
-	_check("未扩展时提示接单入口", src.contains("厨房扩展能多砌一个灶台"))
+	_check("面板显示本设备工位数", src.contains("%d/%d 工位"))
+	_check("面板按设施列活", src.contains("KitchenManager.queue_of("))
+	_check("面板提供取货口收取入口", src.contains("KitchenManager.collect_from("))
+	_check("面板提供倒掉在烧的锅", src.contains('_btn("倒掉")'))
+	_check("另一台设备只读不提供远程操作", src.contains("另一台设备（只看，不能远程动手）"))
 	_check("面板不再直接读旧 task 字段", not src.contains("KitchenManager.task\n"))
