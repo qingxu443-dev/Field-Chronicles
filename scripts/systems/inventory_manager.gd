@@ -21,6 +21,27 @@ const BAG_SLOTS := 24
 const BAG_SLOTS_MAX := 48
 const BAG_EXPAND_STEP := 6
 const UNKNOWN := "UNKNOWN"
+## 品质五档（v2.0 冻结值）。旧档只有 common/fine/prime，映射为 普通/精致/卓越；
+## good 与 perfect 留给育种、熟练度和互动窗口，本版不改变任何现有产出分布。
+const QUALITY_ORDER := ["UNKNOWN", "common", "good", "fine", "prime", "perfect"]
+const QUALITY_NAMES := {
+	"UNKNOWN": "未定",
+	"common": "普通",
+	"good": "优良",
+	"fine": "精致",
+	"prime": "卓越",
+	"perfect": "完美",
+}
+## 旧档里出现过中文别名，读档时不改写，只在显示层兼容
+const QUALITY_ALIASES := {
+	"优": "prime",
+	"良": "fine",
+	"普通": "common",
+	"优良": "good",
+	"精致": "fine",
+	"卓越": "prime",
+	"完美": "perfect",
+}
 const LEGACY_SOURCE := "legacy_untracked"
 ## 预留超时（世界分钟）：D3 遗留修复，令牌到期自动释放，避免预留把背包永久锁死
 const RESERVE_TTL_MINUTES := 720
@@ -698,11 +719,43 @@ func untracked_in(cid: String, item_id: String) -> int:
 
 
 ## 品质对保鲜的加成：优品组织更紧实，耐放一点
+## 五档扩展后保持 prime=1.35 / fine=1.15 不变，避免旧档与既有经济发生漂移
 func quality_shelf_factor(quality: String) -> float:
-	match quality:
-		"prime", "优": return 1.35
-		"fine", "良": return 1.15
+	match _canon_quality(quality):
+		"perfect": return 1.45
+		"prime": return 1.35
+		"fine": return 1.15
+		"good": return 1.08
 		_: return 1.0
+
+
+## 把旧档的中文别名折叠回规范 id，未知值统一归为 UNKNOWN
+func _canon_quality(quality: String) -> String:
+	var q := String(quality)
+	if QUALITY_NAMES.has(q):
+		return q
+	return String(QUALITY_ALIASES.get(q, UNKNOWN))
+
+
+## 品质排序用（越大越好）；未知值排最前，保证 min/max 比较稳定
+func quality_rank(quality: String) -> int:
+	return QUALITY_ORDER.find(_canon_quality(quality))
+
+
+## 给 UI 用的中文品质名。UNKNOWN 显示“未定”，不伪造档位
+func quality_display(quality: String) -> String:
+	return String(QUALITY_NAMES.get(_canon_quality(quality), "未定"))
+
+
+## 档位数量（含 UNKNOWN）。外部不要直接读 QUALITY_ORDER 常量，走这两个方法更稳
+func quality_tier_count() -> int:
+	return QUALITY_ORDER.size()
+
+
+func quality_id_at(index: int) -> String:
+	if index < 0 or index >= QUALITY_ORDER.size():
+		return UNKNOWN
+	return String(QUALITY_ORDER[index])
 
 
 ## 单个批次的保质分钟数（基础保质 × 品种耐储 × 品质）
@@ -748,12 +801,11 @@ func quality_in(cid: String, item_id: String) -> String:
 	var c = get_container(cid)
 	if c == null:
 		return UNKNOWN
-	var rank := {"UNKNOWN": 0, "common": 1, "fine": 2, "prime": 3}
 	var best := 0
 	for s in c.batch_slices(item_id):
-		best = maxi(best, int(rank.get(String(s.get("quality", UNKNOWN)), 0)))
-	for k in rank.keys():
-		if int(rank[k]) == best:
+		best = maxi(best, quality_rank(String(s.get("quality", UNKNOWN))))
+	for k in QUALITY_ORDER:
+		if quality_rank(k) == best:
 			return String(k)
 	return UNKNOWN
 

@@ -1,7 +1,7 @@
 # 当前事实基线（审计 / 交接先读这页）
 
 > 这页是唯一权威的"当前游戏有什么"台账。任何审计、交接、新对话要判断某个功能在不在，先读这里，再决定要不要相信别处看到的结论。
-> 最后核对：2026-12-15 21:40（dev，v1.5.0）
+> 最后核对：2026-12-15 23:20（dev，v1.6.0）
 > Notion 同步页：https://app.notion.com/p/43793483bfdf81e4b883cd544b0d72b6
 
 ## 一、基线（唯一权威）
@@ -10,10 +10,10 @@
 | --- | --- |
 | 开发分支 | `dev`（**不是** `feat/market-order-partial`） |
 | HEAD | 本次发布提交（见第六节版本历史 1.3.1 行） |
-| 版本 | 1.5.0 / code 150 |
-| 存档版本 | `SAVE_VERSION = 27`（`scripts/core/save_manager.gd`） |
-| 测试 | 81 套 / 5180 条断言 / 0 失败 |
-| APK | `build/android/FieldChronicles-1.5.0.apk`，code 150 |
+| 版本 | 1.6.0 / code 160 |
+| 存档版本 | `SAVE_VERSION = 28`（`scripts/core/save_manager.gd`） |
+| 测试 | 82 套 / 5265 条断言 / 0 失败 |
+| APK | 上一包 `build/android/FieldChronicles-1.5.0.apk`；1.6.0 为纯数据地基，未出包 |
 | CI | Linux + Windows 双 job，最近一次代码提交全绿 |
 
 ### 审计前置规则（三条，缺一条结论就作废）
@@ -97,6 +97,7 @@ unzip -l build/android/FieldChronicles-1.3.0.apk | grep -E "(player_profile_stor
 | 1.3.4 | 见本节 | 12-15 15:40 | 畜舍进入正常造价体系（木料/石料/木板）并显示占地尺寸；存档 v26→v27 迁移给旧档补回农舍/仓库/种子商店 |
 
 | 1.5.0 | 见本节 | 12-15 21:40 | 主线第二章（经营）：第 11–16 件（加工 3 批 → 图鉴 8 种作物 → 买下第二块地 → 合同累计交付 10 份 → 完成 1 项研究 → 声望 Lv.10）；新增 4 类目标判定（parcel_owned / contract_deliver / research_done / codex_crop）；土地价格按回本周期重定 220/260/180/240 → 3600/4800/2800/6000，面板显示还差多少 |
+| 1.6.0 | 见本节 | 12-15 23:20 | 厨房大型扩展 KX-0 数据地基：注册 9 个新物品（柴火/砂糖/黄油/奶油/可可粉/橄榄油/醋/蜂蜜/黑胡椒）；品质 3→5 档（新增 good 优良 / perfect 完美，prime/fine 保质系数保持 1.35/1.15 不漂移，旧档「优/良」中文别名兼容）；新增 `DataSchema` 数据契约校验器与 `test_data_foundation` 85 条断言；存档 v27→v28 补 kitchen_expansion / kitchen_facilities / production_jobs / orchard_plants / kitchen_skill / family_meal_history 六块（不补造历史、不改旧 kitchen 块） |
 
 ## 七、维护约定
 

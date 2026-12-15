@@ -201,23 +201,20 @@ func enqueue(instance_id: String, recipe_id: String, batches: int = 1, tx_id: St
 				InventoryManager.item_name(iid), need, have])
 		need_total.append({"item": iid, "need": need})
 	# 品质继承：取最差输入品质作为基准；耐储取输入批次的最高倍率
+	# v28 起品质改为五档，排序统一走 InventoryManager，避免本地硬编码表漏档
 	var in_quality := "common"
 	var in_keeping := 1.0
-	var rank := {"UNKNOWN": 0, "common": 1, "fine": 2, "prime": 3}
-	var low := 9
+	var low := 99
 	for n in need_total:
 		var inq := InventoryManager.quality_in(STORAGE_CONTAINER, String(n["item"]))
-		var qr := int(rank.get(inq, 0))
+		var qr := InventoryManager.quality_rank(inq)
 		if qr > 0:
 			low = mini(low, qr)
 		in_keeping = maxf(in_keeping, InventoryManager.keeping_in(STORAGE_CONTAINER, String(n["item"])))
-	if low <= 0 or low >= 9:
+	if low <= 0 or low >= 99:
 		in_quality = "common"
 	else:
-		for k in rank.keys():
-			if int(rank[k]) == maxi(low, 1):
-				in_quality = String(k)
-				break
+		in_quality = InventoryManager.quality_id_at(low)
 	if energy_cost > 0:
 		EconomyManager.spend(energy_cost, "加工电费")
 	for n in need_total:

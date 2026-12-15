@@ -5172,10 +5172,13 @@ func _build_mill() -> void:
 		for raw in buf:
 			var b: Dictionary = raw
 			var br := HBoxContainer.new()
-			var qn := {"prime": "优", "fine": "良", "common": "常"}
 			var suffix := ""
 			if not bool(b.get("byproduct", false)):
-				suffix = " · " + String(qn.get(String(b.get("quality", "common")), ""))
+				var qid := String(b.get("quality", "common"))
+				if qid == "common":
+					suffix = ""
+				else:
+					suffix = " · " + InventoryManager.quality_display(qid)
 			var bn := _label("%s x%d%s" % [InventoryManager.item_name(String(b.get("item", ""))), int(b.get("n", 0)), suffix])
 			bn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			br.add_child(bn)

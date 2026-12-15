@@ -633,6 +633,86 @@
       "price": 300,
       "type": "food",
       "desc": "奶白的一锅鱼汤，冬天最合适。"
+    },
+    {
+      "id": "firewood",
+      "name": "柴火",
+      "icon": 5,
+      "price": 4,
+      "type": "fuel",
+      "desc": "劈好的干柴，炉灶和烤炉都靠它烧。烧完就得添。"
+    },
+    {
+      "id": "sugar",
+      "name": "砂糖",
+      "icon": 5,
+      "price": 12,
+      "shelf_hours": 720,
+      "type": "ingredient",
+      "desc": "细白砂糖，烘焙和煮果酱的底子。"
+    },
+    {
+      "id": "butter",
+      "name": "黄油",
+      "icon": 5,
+      "price": 44,
+      "shelf_hours": 168,
+      "type": "food",
+      "desc": "乳品作坊打出的黄油，煎烤和甜点都用得上。"
+    },
+    {
+      "id": "cream",
+      "name": "奶油",
+      "icon": 5,
+      "price": 32,
+      "shelf_hours": 48,
+      "type": "food",
+      "desc": "撇出来的稠奶油，放不久，趁新鲜用。"
+    },
+    {
+      "id": "cocoa_powder",
+      "name": "可可粉",
+      "icon": 5,
+      "price": 20,
+      "shelf_hours": 720,
+      "type": "ingredient",
+      "desc": "磨细的可可粉，热可可和可可蛋糕的主料。"
+    },
+    {
+      "id": "olive_oil",
+      "name": "橄榄油",
+      "icon": 5,
+      "price": 28,
+      "shelf_hours": 720,
+      "type": "ingredient",
+      "desc": "压榨的橄榄油，拌冷菜和煎烤都行。"
+    },
+    {
+      "id": "vinegar",
+      "name": "醋",
+      "icon": 5,
+      "price": 16,
+      "shelf_hours": 720,
+      "type": "ingredient",
+      "desc": "粮食酿的醋，腌渍与调味用。"
+    },
+    {
+      "id": "honey",
+      "name": "蜂蜜",
+      "icon": 5,
+      "price": 26,
+      "shelf_hours": 720,
+      "type": "ingredient",
+      "desc": "自家蜂箱取的蜜，甜点和热饮都爱用。"
+    },
+    {
+      "id": "black_pepper",
+      "name": "黑胡椒",
+      "icon": 5,
+      "price": 18,
+      "shelf_hours": 720,
+      "type": "ingredient",
+      "desc": "现磨的黑胡椒，热菜的收尾调味。"
     }
   ],
   "furniture": [

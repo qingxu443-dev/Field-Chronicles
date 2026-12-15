@@ -19,7 +19,7 @@ signal saved(slot: int)
 signal deleted(slot: int)
 signal loaded(slot: int)
 
-const SAVE_VERSION := 27
+const SAVE_VERSION := 28
 ## 支持从哪些旧版本迁移（低于此版本一律当 v1 处理）
 const MIN_MIGRATABLE_VERSION := 1
 const SAVE_DIR := "user://saves"
@@ -362,6 +362,29 @@ func _migrate_step(data: Dictionary, from_version: int) -> Dictionary:
 			out = _migrate_25_to_26(out)
 		26:
 			out = _migrate_26_to_27(out)
+		27:
+			out = _migrate_27_to_28(out)
+	return out
+
+
+## v27 → v28：补厨房大型扩展的六个存档块（厨房扩建 / 设施实例 / 生产任务 / 果园植株 / 烹饪熟练度 / 家庭用餐史）。
+## 老档一律从「厨房没扩建、没有设施实例、没有果园」开始，不补造历史，也不改写旧的 kitchen 块
+## （旧的 counter/stove 单槽任务继续由 KitchenManager 读，读档时不迁移位置）。
+func _migrate_27_to_28(data: Dictionary) -> Dictionary:
+	var out: Dictionary = data.duplicate(true)
+	if not out.has("kitchen_expansion") or typeof(out.get("kitchen_expansion")) != TYPE_DICTIONARY:
+		out["kitchen_expansion"] = {"version": 1, "level": 0, "size": [12, 8], "purchased_day": 0}
+	if not out.has("kitchen_facilities") or typeof(out.get("kitchen_facilities")) != TYPE_DICTIONARY:
+		out["kitchen_facilities"] = {"version": 1, "instances": []}
+	if not out.has("production_jobs") or typeof(out.get("production_jobs")) != TYPE_DICTIONARY:
+		out["production_jobs"] = {"version": 1, "jobs": []}
+	if not out.has("orchard_plants") or typeof(out.get("orchard_plants")) != TYPE_DICTIONARY:
+		out["orchard_plants"] = {"version": 1, "plants": {}}
+	if not out.has("kitchen_skill") or typeof(out.get("kitchen_skill")) != TYPE_DICTIONARY:
+		out["kitchen_skill"] = {"version": 1, "level": 1, "exp": 0, "recipes": {}}
+	if not out.has("family_meal_history") or typeof(out.get("family_meal_history")) != TYPE_ARRAY:
+		out["family_meal_history"] = []
+	out["version"] = 28
 	return out
 
 

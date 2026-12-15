@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://tests/test_data_foundation.gd" id="1"]
+
+[node name="DataFoundation" type="Node"]
+script = ExtResource("1")
