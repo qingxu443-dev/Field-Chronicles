@@ -74,6 +74,8 @@ func _now() -> int:
 ## 做 n 份烤玉米并推进到出锅
 func _cook(n: int) -> bool:
 	InventoryManager.add_item("crop_corn", n * 2)
+	# V1.8 起炉灶要烧柴：本套测的是批次切片，不是燃料，先把柴备足
+	InventoryManager.add_item("firewood", 20)
 	KitchenManager.note_harvest("corn", 1)
 	var r := KitchenManager.craft(RECIPE, n)
 	if not bool(r.get("ok", false)):

@@ -65,7 +65,7 @@ static func _check_recipes(recipe_list: Array, item_ids: Dictionary, crop_ids: D
 
 		var facility := String(r.get("facility", ""))
 		if not _is_known_facility(facility):
-			errors.append("recipes[%s]: facility=%s 不是已实现设施（当前只支持 counter / stove）" % [rid, facility])
+			errors.append("recipes[%s]: facility=%s 不在 kitchen_facilities.json 里" % [rid, facility])
 
 		if int(r.get("minutes", 0)) <= 0:
 			errors.append("recipes[%s]: minutes 必须为正整数" % rid)
@@ -88,9 +88,22 @@ static func _is_food_id(id: String) -> bool:
 	return id.begins_with("food_") and id.length() > 5
 
 
-## 当前仓库真的只有料理台与炉灶两个设施；新增设备时必须同步这里，避免配方静默失效
+## 设施以 data/kitchen_facilities.json 为唯一来源：加设备只改数据，不用再来这里补一行，
+## 否则迟早出现"数据里有、校验器不认"或反过来的静默失效。
 static func _is_known_facility(f: String) -> bool:
-	return f == "counter" or f == "stove"
+	if f == "":
+		return false
+	var path := "res://data/kitchen_facilities.json"
+	if not FileAccess.file_exists(path):
+		return f == "counter" or f == "stove"
+	var txt := FileAccess.get_file_as_string(path)
+	var data: Variant = JSON.parse_string(txt)
+	if typeof(data) != TYPE_DICTIONARY:
+		return f == "counter" or f == "stove"
+	for raw in data.get("facilities", []):
+		if String((raw as Dictionary).get("id", "")) == f:
+			return true
+	return false
 
 
 static func _is_known_item(id: String, item_ids: Dictionary, crop_ids: Dictionary) -> bool:

@@ -3002,8 +3002,49 @@ func _pet_act(r: Dictionary) -> void:
 
 func _build_kitchen() -> void:
 	var fac := KitchenManager.facility
+	if not KitchenManager.is_built(fac):
+		fac = "counter"
+		KitchenManager.set_facility(fac)
 	var fname := KitchenManager.facility_name(fac)
 	title.text = "厨房 · %s" % fname
+
+	# ---- 设备切换：四台设备都在同一间厨房里，站进来就能挨个用
+	var bar := HBoxContainer.new()
+	bar.add_theme_constant_override("separation", 8)
+	body.add_child(bar)
+	for raw in KitchenManager.built_facilities():
+		var fd: Dictionary = raw
+		var fid := String(fd.get("id", ""))
+		var b := _btn(KitchenManager.facility_name(fid))
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		if fid == fac:
+			b.add_theme_color_override("font_color", Color("#7a4a12"))
+		b.pressed.connect(func() -> void:
+			KitchenManager.set_facility(fid)
+			_rebuild())
+		bar.add_child(b)
+	var locked: Array = []
+	for raw in KitchenManager.facilities:
+		var fd2: Dictionary = raw
+		if not KitchenManager.is_built(String(fd2.get("id", ""))):
+			locked.append(KitchenManager.facility_name(String(fd2.get("id", ""))))
+	if not locked.is_empty():
+		body.add_child(_hint("还没装：%s —— 把厨房扩建完才装得上" % "、".join(PackedStringArray(locked))))
+
+	# ---- 燃料：明火设备要烧柴，先让玩家看到还剩多少
+	if KitchenManager.needs_fuel(fac):
+		var fi := KitchenManager.fuel_item(fac)
+		var have := KitchenManager.fuel_stock(fac)
+		var parts: Array = []
+		for cid in ["bag", "warehouse", "house_storage"]:
+			var n := InventoryManager.count_in(cid, fi)
+			if n > 0:
+				var c = InventoryManager.get_container(cid)
+				parts.append("%s %d" % [String(c.display_name) if c != null else cid, n])
+		var fuel_line := "柴火 %d 根%s" % [have, "" if parts.is_empty() else "（%s）" % "、".join(PackedStringArray(parts))]
+		if have <= 0:
+			fuel_line += " · 没柴烧，先去砍点枯枝或买一捆"
+		body.add_child(_hint(fuel_line))
 
 	# ---- 顶栏：份数 + 本设备工位状态
 	var top := HBoxContainer.new()
@@ -3067,9 +3108,10 @@ func _build_kitchen() -> void:
 			rowl.add_child(ab)
 			body.add_child(rowl)
 
-	# ---- 另一台设备：只读，不提供任何远程操作入口
+	# ---- 其它设备简报：同一间厨房里，点上面的设备名就能切过去动手
 	var bits: Array = []
-	for fid in ["counter", "stove"]:
+	for raw in KitchenManager.built_facilities():
+		var fid := String((raw as Dictionary).get("id", ""))
 		if fid == fac:
 			continue
 		var ob := KitchenManager.busy_count(fid)
@@ -3083,7 +3125,7 @@ func _build_kitchen() -> void:
 			seg += (" · " if ob > 0 else "") + "取货口 %d 份" % oc
 		bits.append(seg)
 	if not bits.is_empty():
-		body.add_child(_hint("另一台设备（只看，不能远程动手）：" + "　".join(PackedStringArray(bits))))
+		body.add_child(_hint("别的设备上：" + "　".join(PackedStringArray(bits))))
 
 	# ---- 取货口与背包都满时的台面暂存
 	if KitchenManager.pending_count() > 0:
@@ -3112,7 +3154,7 @@ func _build_kitchen() -> void:
 		v.add_child(_food_row(String(e["id"]), int(e["count"])))
 	if foods == 0:
 		v.add_child(_hint("还没有做好的料理。"))
-	v.add_child(_hint("能做什么由设施决定：料理台只做凉拌与鲜果，炉灶做要动火的热菜。一次最多 5 份，份数与耗时同比例增加。做好的菜先进这台设备的取货口，走过来点「全部收取」才进背包；把在烧的那锅倒掉不退材料。成品会随游戏时间变陈，坏了只能丢。"))
+	v.add_child(_hint("能做什么由设施决定：料理台不动火，炉灶煎炒，烤炉烤制，汤锅慢熬。明火设备每开一锅都要烧柴，柴放在背包、仓库或屋里柜子里都算数。一次最多 5 份，份数与耗时同比例增加。做好的菜先进这台设备的取货口，点「全部收取」才进背包；把在烧的那锅倒掉不退材料也不退柴。成品会随游戏时间变陈，坏了只能丢。"))
 
 
 func _recipe_row(d: Dictionary) -> HBoxContainer:
@@ -3143,7 +3185,12 @@ func _recipe_row(d: Dictionary) -> HBoxContainer:
 			InventoryManager.item_name(iid),
 			InventoryManager.get_count(iid),
 			int(i.get("count", 0)) * kitchen_batch])
-	info.add_child(_label("原料 " + " · ".join(PackedStringArray(parts)) + "　%d 分钟/份" % int(d.get("minutes", 0)), 14))
+	var mins_n := int(d.get("minutes", 0))
+	var fuel_n := KitchenManager.fuel_cost(String(d.get("facility", "")), mins_n * kitchen_batch)
+	var time_txt := "%d 分钟/份" % mins_n
+	if fuel_n > 0:
+		time_txt += " · 烧 %d 根柴" % fuel_n
+	info.add_child(_label("原料 " + " · ".join(PackedStringArray(parts)) + "　" + time_txt, 14))
 	if not KitchenManager.is_unlocked(rid):
 		var crops: Array = []
 		for c in d.get("harvest", []):

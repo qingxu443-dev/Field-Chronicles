@@ -131,6 +131,26 @@
       ],
       "open": false,
       "fresh_factor": 1.0
+    },
+    {
+      "id": "kitchen_oven_out",
+      "name": "烤炉取货口",
+      "slots": 8,
+      "allow": [
+        "food"
+      ],
+      "open": false,
+      "fresh_factor": 1.0
+    },
+    {
+      "id": "kitchen_kettle_out",
+      "name": "汤锅取货口",
+      "slots": 8,
+      "allow": [
+        "food"
+      ],
+      "open": false,
+      "fresh_factor": 1.0
     }
   ]
 }

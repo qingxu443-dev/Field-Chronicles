@@ -148,6 +148,8 @@ func build(slot: int = SLOT_DEFAULT) -> Dictionary:
 		"firewood": 80,
 		"crop_tomato": 20, "crop_carrot": 20, "crop_potato": 20,
 		"crop_lettuce": 20, "crop_corn": 20, "crop_strawberry": 20,
+		"crop_wheat": 20, "crop_pumpkin": 12,
+		"butter": 20, "cream": 20, "honey": 20, "sugar": 20,
 	}
 	var stock_ok := 0
 	for item in stock.keys():

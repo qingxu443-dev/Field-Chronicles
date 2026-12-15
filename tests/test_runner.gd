@@ -468,7 +468,7 @@ func _test_kitchen() -> void:
 		uniq[rid] = true
 		if String(d.get("item", "")) == String(rid):
 			same_id = String(rid)
-		if not ["counter", "stove"].has(String(d.get("facility", ""))):
+		if KitchenManager.facility_def(String(d.get("facility", ""))).is_empty():
 			facility_ok = false
 		for i in d.get("inputs", []):
 			var iid := String(i.get("item", ""))
@@ -478,7 +478,7 @@ func _test_kitchen() -> void:
 	_check("食谱 id 唯一", uniq.size() == ids.size(), "%d/%d" % [uniq.size(), ids.size()])
 	_check("recipe_id 与 item_id 分离", same_id == "", same_id)
 	_check("原料都是已注册物品", inputs_ok)
-	_check("设施只有料理台与炉灶", facility_ok)
+	_check("配方的设施都在设施表里", facility_ok)
 	_check("料理台与炉灶都有菜可做",
 		KitchenManager.recipes_at("counter").size() >= 3 and KitchenManager.recipes_at("stove").size() >= 3,
 		"%d/%d" % [KitchenManager.recipes_at("counter").size(), KitchenManager.recipes_at("stove").size()])
@@ -494,6 +494,7 @@ func _test_kitchen() -> void:
 	_check("缺料时给出原因", not bool(KitchenManager.can_craft("recipe_roasted_corn", 1).get("ok", true)))
 
 	InventoryManager.add_item("crop_corn", 10)
+	InventoryManager.add_item("firewood", 10)
 	var before := InventoryManager.get_count("crop_corn")
 	var made := KitchenManager.craft("recipe_roasted_corn", 2)
 	_check("有料时开始制作", bool(made.get("ok", false)))

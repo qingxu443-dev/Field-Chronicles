@@ -266,7 +266,8 @@ func _test_conditions() -> void:
 	_check("仓库里不能睡", not wh.activate("sleep"))
 	_check("仓库睡觉不推进时间", int(TimeManager.world_minutes_total) == 6 * 60, str(TimeManager.world_minutes_total))
 
-	var bad_fac := InteractionRouter.validate("house_kitchen_stove", {"facility": "oven"})
+	# oven 从 v1.8 起是真设施，这里换一个确实不存在的名字来验拒绝
+	var bad_fac := InteractionRouter.validate("house_kitchen_stove", {"facility": "sink"})
 	_check("未知厨房设施校验失败", not bool(bad_fac.get("ok", true)))
 	var good_fac := InteractionRouter.validate("house_kitchen_stove", {"facility": "stove"})
 	_check("炉灶设施校验通过", bool(good_fac.get("ok", false)))

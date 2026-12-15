@@ -310,6 +310,164 @@
       "price": 300,
       "desc": "鱼片冷水下锅，小火熬到奶白，撒一把盐。",
       "quality_inherit": true
+    },
+    {
+      "id": "recipe_baked_potato",
+      "item": "food_baked_potato",
+      "name": "黄油烤土豆",
+      "facility": "oven",
+      "minutes": 20,
+      "inputs": [
+        {
+          "item": "crop_potato",
+          "count": 2
+        },
+        {
+          "item": "butter",
+          "count": 1
+        }
+      ],
+      "unlock": "harvest",
+      "harvest": [
+        "potato"
+      ],
+      "shelf_hours": 24,
+      "price": 42,
+      "desc": "土豆对半剖开，塞一块黄油进炉膛，皮焦了芯是粉的。",
+      "quality_inherit": true
+    },
+    {
+      "id": "recipe_honey_pumpkin",
+      "item": "food_honey_pumpkin",
+      "name": "蜂蜜烤南瓜",
+      "facility": "oven",
+      "minutes": 35,
+      "inputs": [
+        {
+          "item": "crop_pumpkin",
+          "count": 1
+        },
+        {
+          "item": "honey",
+          "count": 1
+        }
+      ],
+      "unlock": "harvest",
+      "harvest": [
+        "pumpkin"
+      ],
+      "shelf_hours": 24,
+      "price": 48,
+      "desc": "南瓜切厚片刷蜂蜜，烤到边缘起糖色。",
+      "quality_inherit": true
+    },
+    {
+      "id": "recipe_cheese_bread",
+      "item": "food_cheese_bread",
+      "name": "奶油奶酪面包",
+      "facility": "oven",
+      "minutes": 30,
+      "inputs": [
+        {
+          "item": "crop_wheat",
+          "count": 2
+        },
+        {
+          "item": "butter",
+          "count": 1
+        },
+        {
+          "item": "cream",
+          "count": 1
+        }
+      ],
+      "unlock": "harvest",
+      "harvest": [
+        "wheat"
+      ],
+      "shelf_hours": 36,
+      "price": 62,
+      "desc": "面团揉进奶油，出炉前铺一层奶酪回炉上色。",
+      "quality_inherit": true
+    },
+    {
+      "id": "recipe_tomato_soup",
+      "item": "food_tomato_soup",
+      "name": "番茄浓汤",
+      "facility": "kettle",
+      "minutes": 18,
+      "inputs": [
+        {
+          "item": "crop_tomato",
+          "count": 2
+        },
+        {
+          "item": "butter",
+          "count": 1
+        }
+      ],
+      "unlock": "harvest",
+      "harvest": [
+        "tomato"
+      ],
+      "shelf_hours": 18,
+      "price": 46,
+      "desc": "番茄先炒出红油再下水，熬到勺子能挂住。",
+      "quality_inherit": true
+    },
+    {
+      "id": "recipe_berry_jam",
+      "item": "food_berry_jam",
+      "name": "草莓糖渍",
+      "facility": "kettle",
+      "minutes": 22,
+      "inputs": [
+        {
+          "item": "crop_strawberry",
+          "count": 3
+        },
+        {
+          "item": "sugar",
+          "count": 1
+        }
+      ],
+      "unlock": "harvest",
+      "harvest": [
+        "strawberry"
+      ],
+      "shelf_hours": 168,
+      "price": 44,
+      "desc": "草莓和砂糖一层层铺进铜锅，熬到冒大泡就装罐。",
+      "quality_inherit": true
+    },
+    {
+      "id": "recipe_corn_cream_soup",
+      "item": "food_corn_cream_soup",
+      "name": "甜玉米奶油汤",
+      "facility": "kettle",
+      "minutes": 25,
+      "inputs": [
+        {
+          "item": "crop_corn",
+          "count": 2
+        },
+        {
+          "item": "cream",
+          "count": 1
+        },
+        {
+          "item": "honey",
+          "count": 1
+        }
+      ],
+      "unlock": "harvest",
+      "harvest": [
+        "corn"
+      ],
+      "shelf_hours": 18,
+      "price": 66,
+      "desc": "玉米粒打碎过筛，加奶油小火吊着，起锅前点蜂蜜。",
+      "quality_inherit": true
     }
   ]
 }

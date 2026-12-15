@@ -232,5 +232,6 @@ func _test_ui() -> void:
 	_check("面板按设施列活", src.contains("KitchenManager.queue_of("))
 	_check("面板提供取货口收取入口", src.contains("KitchenManager.collect_from("))
 	_check("面板提供倒掉在烧的锅", src.contains('_btn("倒掉")'))
-	_check("另一台设备只读不提供远程操作", src.contains("另一台设备（只看，不能远程动手）"))
+	_check("面板可切换设备", src.contains("KitchenManager.built_facilities()"))
+	_check("面板列出未装设备", src.contains("还没装："))
 	_check("面板不再直接读旧 task 字段", not src.contains("KitchenManager.task\n"))

@@ -7,15 +7,22 @@ signal task_changed
 signal recipe_unlocked(recipe_id: String)
 
 const RECIPES_PATH := "res://data/recipes.json"
+const FACILITIES_PATH := "res://data/kitchen_facilities.json"
 const MAX_BATCH := 5
 const BASE_SLOTS := 1
-const FACILITY_NAMES := {"counter": "料理台", "stove": "炉灶"}
+## 兜底表：数据文件缺失时也能跑，不至于整个厨房打不开。
+## 真正的名称/燃料/取货口一律以 data/kitchen_facilities.json 为准。
+const FACILITY_NAMES := {"counter": "料理台", "stove": "炉灶", "oven": "烤炉", "kettle": "汤锅"}
 ## 每台设备自己的取货口容器：成品先落在这里，玩家走到设备旁主动领取。
 ## 不用影子 Dictionary 存成品，直接复用统一容器服务，批次/保鲜/存档才能对得上。
 const OUT_CONTAINER := {
 	"counter": "kitchen_counter_out",
 	"stove": "kitchen_stove_out",
+	"oven": "kitchen_oven_out",
+	"kettle": "kitchen_kettle_out",
 }
+## 柴火可能放在哪：做饭时按这个顺序找，背包优先，其次仓库和屋里柜子
+const FUEL_HOMES := ["bag", "warehouse", "house_storage"]
 const STATE_NAMES := {
 	"fresh": "新鲜",
 	"aging": "放了大半天",
@@ -34,10 +41,13 @@ var pending: Dictionary = {}    # item_id -> 台面上待领取的成品（背�
 var made_at: Dictionary = {}    # item_id -> 制作完成的绝对游戏分钟
 var facility: String = "counter"
 
+var facilities: Array = []      # 设施定义，来自 data/kitchen_facilities.json
 var _by_id: Dictionary = {}
+var _fac_by_id: Dictionary = {}
 
 
 func _ready() -> void:
+	_load_facilities()
 	_load_recipes()
 	_register_item_defs()
 	_unlock_initial()
@@ -46,6 +56,52 @@ func _ready() -> void:
 
 
 # ---------------------------------------------------------------- 数据装载
+func _load_facilities() -> void:
+	facilities.clear()
+	_fac_by_id.clear()
+	var f := FileAccess.open(FACILITIES_PATH, FileAccess.READ)
+	if f == null:
+		push_error("[kitchen] 设施文件缺失：%s" % FACILITIES_PATH)
+		_fallback_facilities()
+		return
+	var data: Variant = JSON.parse_string(f.get_as_text())
+	if typeof(data) != TYPE_DICTIONARY:
+		push_error("[kitchen] 设施文件解析失败")
+		_fallback_facilities()
+		return
+	for raw in data.get("facilities", []):
+		var d: Dictionary = raw
+		var id := String(d.get("id", ""))
+		if id == "" or _fac_by_id.has(id):
+			continue
+		if String(d.get("out_container", "")) == "":
+			push_error("[kitchen] 设施没有取货口：%s" % id)
+			continue
+		facilities.append(d)
+		_fac_by_id[id] = d
+	if facilities.is_empty():
+		_fallback_facilities()
+
+
+## 数据缺席时的最小可用设施集：料理台 + 炉灶，行为与 v1.7 一致
+func _fallback_facilities() -> void:
+	facilities.clear()
+	_fac_by_id.clear()
+	for id in ["counter", "stove"]:
+		var d := {
+			"id": id,
+			"name": String(FACILITY_NAMES.get(id, id)),
+			"needs_fuel": id == "stove",
+			"fuel_item": "firewood" if id == "stove" else "",
+			"fuel_minutes_per_unit": 30 if id == "stove" else 0,
+			"out_container": String(OUT_CONTAINER.get(id, "kitchen_counter_out")),
+			"requires_expansion": false,
+			"desc": "",
+		}
+		facilities.append(d)
+		_fac_by_id[id] = d
+
+
 func _load_recipes() -> void:
 	recipes.clear()
 	_by_id.clear()
@@ -62,8 +118,8 @@ func _load_recipes() -> void:
 		var id := String(d.get("id", ""))
 		if id == "" or _by_id.has(id):
 			continue
-		if not FACILITY_NAMES.has(String(d.get("facility", ""))):
-			push_error("[kitchen] 未知设施：%s" % String(d.get("facility", "")))
+		if not _fac_by_id.has(String(d.get("facility", ""))):
+			push_error("[kitchen] 未知设施：%s（%s）" % [String(d.get("facility", "")), id])
 			continue
 		if (d.get("inputs", []) as Array).is_empty():
 			push_error("[kitchen] 食谱没有原料：%s" % id)
@@ -112,7 +168,89 @@ func recipes_at(facility_id: String) -> Array:
 
 
 func facility_name(facility_id: String) -> String:
+	var d: Dictionary = _fac_by_id.get(facility_id, {})
+	if not d.is_empty():
+		return String(d.get("name", facility_id))
 	return String(FACILITY_NAMES.get(facility_id, facility_id))
+
+
+func facility_def(facility_id: String) -> Dictionary:
+	return _fac_by_id.get(facility_id, {})
+
+
+func facility_ids() -> Array:
+	var out: Array = []
+	for d in facilities:
+		out.append(String(d.get("id", "")))
+	return out
+
+
+## 这台设备现在装得上吗：扩建过的厨房才有烤炉和汤锅。
+## 没装上的设备不列菜谱、不接受开锅，避免"面板上点什么都被拒"的空壳感。
+func is_built(facility_id: String) -> bool:
+	var d: Dictionary = _fac_by_id.get(facility_id, {})
+	if d.is_empty():
+		return false
+	if not bool(d.get("requires_expansion", false)):
+		return true
+	return slots_bonus > 0
+
+
+## 已装上的设备（UI 按这个顺序列，扩建前的两块老设备永远在前面）
+func built_facilities() -> Array:
+	var out: Array = []
+	for d in facilities:
+		if is_built(String(d.get("id", ""))):
+			out.append(d)
+	return out
+
+
+func needs_fuel(facility_id: String) -> bool:
+	return bool((_fac_by_id.get(facility_id, {}) as Dictionary).get("needs_fuel", false))
+
+
+func fuel_item(facility_id: String) -> String:
+	return String((_fac_by_id.get(facility_id, {}) as Dictionary).get("fuel_item", ""))
+
+
+## 这次制作要烧几根柴：按每 N 分钟 1 根向上取整，明火设备才要
+func fuel_cost(facility_id: String, minutes: int) -> int:
+	var d: Dictionary = _fac_by_id.get(facility_id, {})
+	if not bool(d.get("needs_fuel", false)):
+		return 0
+	var per := int(d.get("fuel_minutes_per_unit", 0))
+	if per <= 0:
+		return 0
+	return maxi(1, int(ceil(float(maxi(minutes, 1)) / float(per))))
+
+
+## 柴火存量：背包 + 仓库 + 屋里柜子，玩家不用先搬运也能开火
+func fuel_stock(facility_id: String) -> int:
+	var item := fuel_item(facility_id)
+	if item == "":
+		return 0
+	var n := 0
+	for cid in FUEL_HOMES:
+		n += InventoryManager.count_in(String(cid), item)
+	return n
+
+
+## 扣柴：按 FUEL_HOMES 顺序，从哪只箱子里拿都算数
+func _spend_fuel(facility_id: String, n: int) -> int:
+	var item := fuel_item(facility_id)
+	if item == "" or n <= 0:
+		return 0
+	var left := n
+	for cid in FUEL_HOMES:
+		if left <= 0:
+			break
+		var have := InventoryManager.count_in(String(cid), item)
+		if have <= 0:
+			continue
+		var take := mini(have, left)
+		InventoryManager.remove_from(String(cid), item, take)
+		left -= take
+	return n - left
 
 
 func is_unlocked(recipe_id: String) -> bool:
@@ -132,7 +270,7 @@ func grant_recipe(recipe_id: String, source: String = "研究") -> Dictionary:
 
 
 func set_facility(facility_id: String) -> void:
-	facility = facility_id if FACILITY_NAMES.has(facility_id) else "counter"
+	facility = facility_id if _fac_by_id.has(facility_id) else "counter"
 
 
 ## 本次制作需要的原料总量（已乘批量）
@@ -183,7 +321,7 @@ func free_slots() -> int:
 ## 一条任务属于哪台设备。旧档任务没有 facility 字段，按菜谱归属补全，不回写存档
 func task_facility(t: Dictionary) -> String:
 	var f := String(t.get("facility", ""))
-	if FACILITY_NAMES.has(f):
+	if _fac_by_id.has(f):
 		return f
 	var rid := String(t.get("recipe_id", ""))
 	return String(get_recipe(rid).get("facility", "counter"))
@@ -200,6 +338,11 @@ func queue_of(facility_id: String) -> Array:
 
 ## 取货口容器 id
 func out_container(facility_id: String) -> String:
+	var d: Dictionary = _fac_by_id.get(facility_id, {})
+	if not d.is_empty():
+		var cid := String(d.get("out_container", ""))
+		if cid != "":
+			return cid
 	return String(OUT_CONTAINER.get(facility_id, "kitchen_counter_out"))
 
 
@@ -269,8 +412,10 @@ func can_craft(recipe_id: String, batches: int = 1, facility_id: String = "") ->
 		return {"ok": false, "reason": "还没学会这道菜"}
 	# 不传设施时按菜谱自动归属：炉灶菜进炉灶队列，不会占料理台的工位
 	var target := facility_id
-	if target == "" or not FACILITY_NAMES.has(target):
+	if target == "" or not _fac_by_id.has(target):
 		target = String(d.get("facility", "counter"))
+	if not is_built(target):
+		return {"ok": false, "reason": "%s还没装，先把厨房扩建好" % facility_name(target)}
 	if String(d.get("facility", "")) != target:
 		return {"ok": false, "reason": "%s要在%s做" % [
 			String(d.get("name", recipe_id)), facility_name(String(d.get("facility", "")))]}
@@ -292,7 +437,14 @@ func can_craft(recipe_id: String, batches: int = 1, facility_id: String = "") ->
 		var lack := int(nd[item]) - InventoryManager.get_count(String(item))
 		if lack > 0:
 			return {"ok": false, "reason": "材料不够：%s 还差 %d" % [InventoryManager.item_name(String(item)), lack]}
-	return {"ok": true, "reason": ""}
+	# 明火设备要烧柴：柴不够就不开锅，别让玩家做完才发现没火
+	var fuel := fuel_cost(target, minutes_for(recipe_id, batches))
+	if fuel > 0:
+		var have := fuel_stock(target)
+		if have < fuel:
+			return {"ok": false, "reason": "%s要烧 %d 根柴，手上只有 %d 根" % [
+				facility_name(target), fuel, have]}
+	return {"ok": true, "reason": "", "fuel": fuel}
 
 
 ## 原子制作：校验 → 扣料 → 占住该设备的一个工位；任一步失败都不改动物品
@@ -304,23 +456,28 @@ func craft(recipe_id: String, batches: int = 1, facility_id: String = "") -> Dic
 		return {"ok": false, "message": String(chk.get("reason", "做不了"))}
 	var d := get_recipe(recipe_id)
 	var target := facility_id
-	if target == "" or not FACILITY_NAMES.has(target):
+	if target == "" or not _fac_by_id.has(target):
 		target = String(d.get("facility", "counter"))
 	var nd := needs(recipe_id, batches)
 	for item in nd.keys():
 		InventoryManager.remove_item(String(item), int(nd[item]))
 	var mins := minutes_for(recipe_id, batches)
+	var fuel := fuel_cost(target, mins)
+	if fuel > 0:
+		_spend_fuel(target, fuel)
 	tasks.append({
 		"recipe_id": recipe_id,
 		"batches": batches,
 		"minutes_left": mins,
 		"minutes_total": mins,
 		"facility": target,
+		"fuel": fuel,
 	})
 	task_changed.emit()
 	AudioManager.play_sfx("sfx.kitchen.cook")
-	GameManager.notify("在%s上开始做%s x%d，大约 %d 分钟" % [
-		facility_name(target), String(d.get("name", recipe_id)), batches, mins])
+	var fuel_msg := "" if fuel <= 0 else "，烧 %d 根柴" % fuel
+	GameManager.notify("在%s上开始做%s x%d，大约 %d 分钟%s" % [
+		facility_name(target), String(d.get("name", recipe_id)), batches, mins, fuel_msg])
 	return {"ok": true, "message": "已开始制作"}
 
 

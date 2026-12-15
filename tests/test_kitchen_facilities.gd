@@ -65,6 +65,9 @@ func _fresh() -> void:
 func _stock() -> void:
 	InventoryManager.add_item("crop_lettuce", 40)
 	InventoryManager.add_item("crop_corn", 40)
+	# V1.8 起明火设备要烧柴：这一套测的是队列与取货口，先把柴备足，
+	# 燃料规则本身在 test_kitchen_fuel 里单独验
+	InventoryManager.add_item("firewood", 40)
 	KitchenManager.note_harvest("corn", 1)
 
 
