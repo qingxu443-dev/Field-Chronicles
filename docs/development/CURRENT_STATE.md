@@ -1,7 +1,7 @@
 # 当前事实基线（审计 / 交接先读这页）
 
 > 这页是唯一权威的"当前游戏有什么"台账。任何审计、交接、新对话要判断某个功能在不在，先读这里，再决定要不要相信别处看到的结论。
-> 最后核对：2026-12-16 07:40（dev，v1.9.1）
+> 最后核对：2026-12-16 08:50（dev，v1.9.2）
 > Notion 同步页：https://app.notion.com/p/43793483bfdf81e4b883cd544b0d72b6
 
 ## 一、基线（唯一权威）
@@ -10,10 +10,10 @@
 | --- | --- |
 | 开发分支 | `dev`（**不是** `feat/market-order-partial`） |
 | HEAD | 本次发布提交（见第六节版本历史 1.3.1 行） |
-| 版本 | 1.9.1 / code 191 |
+| 版本 | 1.9.2 / code 192 |
 | 存档版本 | `SAVE_VERSION = 28`（`scripts/core/save_manager.gd`） |
-| 测试 | 87 套 / 5472 条断言 / 0 失败 |
-| APK | `build/android/FieldChronicles-1.9.1.apk`（code 191） |
+| 测试 | 87 套 / 5475 条断言 / 0 失败 |
+| APK | `build/android/FieldChronicles-1.9.2.apk`（code 192） |
 | CI | Linux + Windows 双 job，最近一次代码提交全绿 |
 
 ### 审计前置规则（三条，缺一条结论就作废）
@@ -100,6 +100,7 @@ unzip -l build/android/FieldChronicles-1.3.0.apk | grep -E "(player_profile_stor
 
 | 1.5.0 | 见本节 | 12-15 21:40 | 主线第二章（经营）：第 11–16 件（加工 3 批 → 图鉴 8 种作物 → 买下第二块地 → 合同累计交付 10 份 → 完成 1 项研究 → 声望 Lv.10）；新增 4 类目标判定（parcel_owned / contract_deliver / research_done / codex_crop）；土地价格按回本周期重定 220/260/180/240 → 3600/4800/2800/6000，面板显示还差多少 |
 | 1.8.0 | 见本节 | 12-16 04:10 | 厨房四台设备 + 燃料：新增 `data/kitchen_facilities.json`（料理台/炉灶/烤炉/汤锅，含 fuel_minutes_per_unit 与各自取货口），`KitchenManager` 改为数据驱动设施（`facility_def`/`facility_ids`/`is_built`/`built_facilities`/`needs_fuel`/`fuel_cost`/`fuel_stock`），烤炉与汤锅需扩建后才装得上（`requires_expansion`）；明火设备开锅按 30/40/20 分钟一根柴扣 `firewood`（背包/仓库/屋里柜子都算数），没柴不开锅、被拒不掉料不扣柴、倒掉不退柴；新增 `kitchen_oven_out` / `kitchen_kettle_out` 两个取货口（容器 12→14）；6 道新菜（黄油烤土豆/蜂蜜烤南瓜/奶油奶酪面包/番茄浓汤/草莓糖渍/甜玉米奶油汤），配方 14→20；`DataSchema` 设施校验改为读设施表；厨房面板加设备切换、燃料条与未装提示；演示档补新菜原料；新增 `test_kitchen_fuel` 51 条断言 |
+| 1.9.2 | 见本节 | 12-16 08:50 | 老档补告示牌：`LandService.ensure_orchard_signs()` 在 `SaveManager.deserialize` 恢复完建筑之后调用，给 1.9.1 之前就买下、土地上还没有牌子的果园补一块（只补缺的、已有不动、超上限不补）；`test_orchard_sign` 补 3 条断言到 25 条 |
 | 1.9.1 | 见本节 | 12-16 07:40 | 果园引导牌 + 时间停表修复：新增建筑 `orchard_sign`（果园告示牌，1×1，interact=open_orchard，`art/building_orchard_sign.png`），买下"果园"用途地块时在地头外侧自动竖一块（不占可栽格、重复买不叠牌、农田地块不立牌）；玩家走到牌子 46px 内自动弹出果园面板，离开 96px 后复位可再次触发，另支持按 E 打开；修复演示档"时间锁死在早上六点"三处成因——安卓实体返回键以前无响应导致面板关不掉、`ui_open_count` 长期 > 0 时间永久冻结，只发焦点事件的机型收不到 RESUMED 导致 `suspended` 永久为真，HUD 速度按钮点成「暂停」无醒目提示；现补 `NOTIFICATION_WM_GO_BACK_REQUEST` 关面板、`NOTIFICATION_APPLICATION_FOCUS_IN` 解除挂起、主循环对"计数>0 但面板不可见"的泄漏自动归零、暂停档按钮显示「▶ 继续」并变色；新增 `test_orchard_sign` 22 条断言 |
 | 1.9.0 | 见本节 | 12-16 06:20 | 果园系统：新增 `data/orchard.json` 7 种植物（苹果树/梨树/樱桃树/李树 4 果树 + 树莓丛/黑加仑/蓝莓丛 3 灌木，含 grow_days / regrow_days / yield / season / 苗价 / 果价）；新增 autoload `OrchardManager`（地块须已拥有且用途为 orchard 才能栽，一格一株，采完不清株只重置计时、同一株可反复采、老树累计采 3 次后 +1 产出，支持单株采与整块地一次采完，未知植物 id 读档丢弃）；`objects.png` 按 young/fruit/resting 三态缩放调色渲染；`items.json` +14（7 果实 + 7 苗）、`item_icons.json` 108→122、种子商店上架 7 种苗、经济目录 82→96；存档挂 orchard 块（v28 内，不升档版）；果园面板按地块分组、可逐类栽苗/整块采收；玩家站在果园地块按 E 直接进面板；演示档预置 7 株已结果 + 各苗木与果实；新增 `test_orchard` 41 条断言 |
 | 1.7.1 | 见本节 | 12-16 02:35 | 土地补丁：东岸 B 地块改为果园用途（capacity 0，desc 改写），新增东岸 C 地块 [54,41,22,14] 7200 金的农田用途；`SoilManager.add_farmland()` 支持买地即开垦（不再只有单个 farm_rect），`is_farmland()` 改为按真实土壤格判定，`_soil_type_at()` 按地块自身左右位置分砂/壤/黏；`LandService._open_farmland()` 在 crop_field 地块买下时当场铺土；`farm_world` 连接 `farm_built → refresh_all_visuals` 让新田立刻显形；新增 `test_farmland_parcels` 36 条断言 |

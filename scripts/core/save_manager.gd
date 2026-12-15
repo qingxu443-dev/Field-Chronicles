@@ -1063,6 +1063,8 @@ func apply_save_data(data: Dictionary) -> Dictionary:
 	InventoryManager.apply_legacy_made_at(KitchenManager.made_at)
 	EconomyManager.deserialize(data.get("economy", {}))
 	BuildingManager.deserialize(data.get("buildings", {}))
+	# 老档（1.9.1 之前买的果园）没有告示牌：地块已恢复，这里补一次
+	LandService.ensure_orchard_signs()
 	# P8：水网必须在设施实例恢复后重建；设备状态读取自独立 water 块。
 	WaterNetwork.deserialize(data.get("water", {}))
 	# 建设操作幂等窗口必须在 BuildingManager.clear_all 触发的 clear_history 之后恢复。

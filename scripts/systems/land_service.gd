@@ -245,6 +245,29 @@ func _raise_orchard_sign(p: Dictionary) -> void:
 	BuildingManager.force_place("orchard_sign", cell)
 
 
+## 老存档补牌：1.9.1 之前买下的果园地块没有告示牌，
+## 读档时补一次，免得老玩家看着一片空白草地不知道该按什么。
+## 只补缺的，已有牌子不动；超过上限也不补，避免异常档把牌子刷满地图。
+func ensure_orchard_signs() -> int:
+	var added := 0
+	for raw in parcels.values():
+		var p: Dictionary = raw
+		if String(p.get("use", "")) != "orchard" or not bool(p.get("owned", false)):
+			continue
+		var before := 0
+		for inst in BuildingManager.instances:
+			if String(inst.definition_id) == "orchard_sign":
+				before += 1
+		_raise_orchard_sign(p)
+		var after := 0
+		for inst in BuildingManager.instances:
+			if String(inst.definition_id) == "orchard_sign":
+				after += 1
+		if after > before:
+			added += 1
+	return added
+
+
 ## 用途变更：P1 先保留接口；有建筑/动物时拒绝，避免静默抹资产。
 func set_use(parcel_id: String, use_id: String, request_id: String = "") -> Dictionary:
 	var key := "set_use:%s:%s" % [parcel_id, use_id]

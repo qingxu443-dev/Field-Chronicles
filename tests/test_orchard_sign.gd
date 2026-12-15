@@ -18,6 +18,7 @@ func _ready() -> void:
 	await _test_sign_def()
 	await _test_sign_on_purchase()
 	await _test_sign_opens_panel()
+	await _test_legacy_backfill()
 	await _test_time_not_stuck()
 	_finish()
 
@@ -122,6 +123,20 @@ func _test_sign_opens_panel() -> void:
 	_check("再走回来会再次弹出", bool(panels.get("visible")))
 	panels.call("close")
 	await get_tree().process_frame
+
+
+# ---------------------------------------------------------------- 老档补牌
+func _test_legacy_backfill() -> void:
+	# 模拟"1.9.1 之前就买下果园、地块上没有牌子"的老档
+	for inst in _sign_instances():
+		BuildingManager.remove_facility(inst.instance_id)
+	_check("模拟老档：果园没有告示牌", _sign_instances().is_empty())
+	var added: int = LandService.ensure_orchard_signs()
+	_check("读档时给老档补上告示牌", added == 1 and _sign_instances().size() == 1,
+		"added=%d signs=%d" % [added, _sign_instances().size()])
+	var again: int = LandService.ensure_orchard_signs()
+	_check("已有牌子不会重复补", again == 0 and _sign_instances().size() == 1,
+		"again=%d signs=%d" % [again, _sign_instances().size()])
 
 
 # ---------------------------------------------------------------- 时间不该停
