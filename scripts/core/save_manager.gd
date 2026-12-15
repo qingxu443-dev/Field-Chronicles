@@ -140,6 +140,7 @@ func _collect(daily_report_override: Dictionary = {}) -> Dictionary:
 		"economy": EconomyManager.serialize(),
 		"inventory": InventoryManager.serialize(),
 		"kitchen": KitchenManager.serialize(),
+		"orchard": OrchardManager.serialize(),
 		"breeding": BreedingManager.serialize(),
 		# P1：土地产权 / Parcel 用途 / Estate / 交易流水（旧档缺省时全部未购买）
 		"land": LandService.serialize(),
@@ -1002,7 +1003,7 @@ func validate_save_data(data: Dictionary) -> Dictionary:
 			return _res(false, CODE_DATA_INVALID, "资金字段类型错误")
 		if float(eco["money"]) < 0.0 or float(eco["money"]) > 1000000000.0:
 			return _res(false, CODE_DATA_INVALID, "资金数值越界")
-	for optional in ["containers", "room_state", "equipment", "weather", "kitchen", "batches", "npcs", "journal", "codex", "research", "pets", "market", "environment", "construction", "crafting", "workshop", "production", "world_objects", "tool_states", "hotbar", "water", "facility_operations", "daily_reports", "breeding", "animals", "regions", "forage", "livestock_trade", "slaughter", "aquaculture", "statistics", "milestones", "play_session"]:
+	for optional in ["containers", "room_state", "equipment", "weather", "kitchen", "orchard", "batches", "npcs", "journal", "codex", "research", "pets", "market", "environment", "construction", "crafting", "workshop", "production", "world_objects", "tool_states", "hotbar", "water", "facility_operations", "daily_reports", "breeding", "animals", "regions", "forage", "livestock_trade", "slaughter", "aquaculture", "statistics", "milestones", "play_session"]:
 		if data.has(optional) and typeof(data[optional]) != TYPE_DICTIONARY:
 			return _res(false, CODE_DATA_INVALID, "存档数据块类型错误：%s" % optional, {"key": optional})
 	return _res(true, CODE_OK, "")
@@ -1057,6 +1058,7 @@ func apply_save_data(data: Dictionary) -> Dictionary:
 	InventoryManager.deserialize(data.get("inventory", {}))
 	InventoryManager.deserialize_containers(data.get("containers", {}))
 	KitchenManager.deserialize(data.get("kitchen", {}))
+	OrchardManager.deserialize(data.get("orchard", {}))
 	# D4：老档只有 kitchen.made_at（没有批次信息），迁移时补一条 legacy 批次，created 沿用旧记录、不伪造历史
 	InventoryManager.apply_legacy_made_at(KitchenManager.made_at)
 	EconomyManager.deserialize(data.get("economy", {}))
@@ -1265,6 +1267,7 @@ func start_new_game() -> void:
 	EconomyManager.reset()
 	InventoryManager.deserialize({"bag": {}, "warehouse": {}})
 	KitchenManager.reset_new_game()
+	OrchardManager.reset_new_game()
 	SoilManager.build_farm(WorldManager.FARM_RECT)
 	WeatherManager.roll_for_today()
 	# D6：新游戏清空房间状态（炉子熄着、没摆家具、穿工装）

@@ -1,0 +1,96 @@
+{
+  "_note": "果园植物定义。果树与灌木都只种在用途为 orchard 的已购地块上，一株占一格。首次结果要 grow_days 天，采完按 regrow_days 天再结果。yield 是每次采收的果子数。",
+  "plants": [
+    {
+      "id": "apple",
+      "name": "苹果树",
+      "kind": "tree",
+      "variant": 1,
+      "grow_days": 20,
+      "regrow_days": 10,
+      "yield": 2,
+      "season": [0, 1, 2],
+      "sapling_price": 260,
+      "sell_price": 40,
+      "desc": "最皮实的一种果树，头两年慢，挂果以后年年有。"
+    },
+    {
+      "id": "pear",
+      "name": "梨树",
+      "kind": "tree",
+      "variant": 1,
+      "grow_days": 22,
+      "regrow_days": 12,
+      "yield": 2,
+      "season": [0, 1, 2],
+      "sapling_price": 240,
+      "sell_price": 36,
+      "desc": "枝条往上收，果子结在高处，摘的时候要搬梯子。"
+    },
+    {
+      "id": "cherry",
+      "name": "樱桃树",
+      "kind": "tree",
+      "variant": 1,
+      "grow_days": 18,
+      "regrow_days": 8,
+      "yield": 3,
+      "season": [0, 1],
+      "sapling_price": 300,
+      "sell_price": 30,
+      "desc": "结果快、下果密，但只认春末夏初那阵子。"
+    },
+    {
+      "id": "plum",
+      "name": "李树",
+      "kind": "tree",
+      "variant": 1,
+      "grow_days": 24,
+      "regrow_days": 12,
+      "yield": 3,
+      "season": [1, 2],
+      "sapling_price": 260,
+      "sell_price": 32,
+      "desc": "长得最慢，秋天那批李子最甜。"
+    },
+    {
+      "id": "raspberry",
+      "name": "树莓丛",
+      "kind": "bush",
+      "variant": 8,
+      "grow_days": 10,
+      "regrow_days": 4,
+      "yield": 3,
+      "season": [0, 1, 2],
+      "sapling_price": 90,
+      "sell_price": 22,
+      "desc": "当年就能收，隔几天又红一批，适合刚买下果园时先排一圈。"
+    },
+    {
+      "id": "blackcurrant",
+      "name": "黑加仑",
+      "kind": "bush",
+      "variant": 10,
+      "grow_days": 12,
+      "regrow_days": 5,
+      "yield": 3,
+      "season": [0, 1, 2],
+      "sapling_price": 110,
+      "sell_price": 26,
+      "desc": "果子小而酸，做糖渍和果酱最出味。"
+    },
+    {
+      "id": "blueberry",
+      "name": "蓝莓丛",
+      "kind": "bush",
+      "variant": 8,
+      "grow_days": 14,
+      "regrow_days": 6,
+      "yield": 4,
+      "season": [0, 1, 2],
+      "sapling_price": 130,
+      "sell_price": 24,
+      "desc": "一次结得最多，但挑土，砂壤地里长得最好。"
+    }
+  ]
+}

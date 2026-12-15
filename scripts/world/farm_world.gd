@@ -81,6 +81,7 @@ const SEASON_TERRAIN := [
 	"res://art/terrain_winter.png",
 ]
 var _soil_tex: Texture2D = preload("res://art/soil.png")
+var _orchard_nodes: Dictionary = {}   # "x,y" -> Sprite2D，果园里的果树/灌木
 var _crops_tex: Texture2D = preload("res://art/crops.png")
 var _objs_tex: Texture2D = preload("res://art/objects.png")
 
@@ -105,6 +106,10 @@ func _ready() -> void:
 	SoilManager.cell_changed.connect(_on_cell_changed)
 	# 买下新的农田地块时土壤格是成片加进来的，逐格信号不够用，要整体重绘一次
 	SoilManager.farm_built.connect(refresh_all_visuals)
+	# 果园：种下/采完/清株都只影响一格，按格增量刷新，不整屏重绘
+	OrchardManager.orchard_changed.connect(_on_orchard_changed)
+	TimeManager.day_started.connect(func(_d: int) -> void: sync_orchard())
+	sync_orchard()
 	CropManager.crop_stage_changed.connect(_on_crop_stage_changed)
 	TimeManager.season_started.connect(_on_season_started)
 	light = CanvasModulate.new()
@@ -692,6 +697,70 @@ func _add_object(cell: Vector2i, kind: int, rng: RandomNumberGenerator) -> void:
 		body.collision_layer = 0
 	entities.add_child(body)
 	_object_nodes.append({"cell": cell, "kind": kind, "node": body})
+
+
+# ---------------------------------------------------------------- 果园
+## 把 OrchardManager 里的植株画到地图上。
+## 果树与灌木都用 objects.png 的现成贴图（1 苹果树 / 8·10 灌木），
+## 用缩放和色调区分"小苗 / 结果 / 歇枝"，不额外要美术资源也能一眼看出状态。
+func sync_orchard() -> void:
+	var live: Dictionary = {}
+	for k in OrchardManager.plants.keys():
+		var key := String(k)
+		live[key] = true
+		var cell := _cell_of_key(key)
+		var node: Sprite2D = _orchard_nodes.get(key, null)
+		if node == null:
+			node = Sprite2D.new()
+			node.texture = _objs_tex
+			node.region_enabled = true
+			entities.add_child(node)
+			_orchard_nodes[key] = node
+		var stage := OrchardManager.stage_of(cell)
+		var d := OrchardManager.plant_def(String(OrchardManager.plant_at(cell).get("id", "")))
+		node.region_rect = obj_region(int(d.get("variant", 1)))
+		node.position = WorldManager.cell_bottom_center(cell) + Vector2(0, -OBJ_CELL * 0.5)
+		match stage:
+			"young":
+				node.scale = Vector2(0.66, 0.66)
+				node.modulate = Color(0.74, 0.9, 0.68)
+			"fruit":
+				node.scale = Vector2.ONE
+				node.modulate = Color(1.0, 1.0, 1.0)
+			"resting":
+				node.scale = Vector2.ONE
+				node.modulate = Color(0.88, 0.9, 0.84)
+			_:
+				node.scale = Vector2.ONE
+				node.modulate = Color.WHITE
+	# 清掉已经不存在的株
+	for key in _orchard_nodes.keys().duplicate():
+		if live.has(String(key)):
+			continue
+		var n = _orchard_nodes[key]
+		if n != null and is_instance_valid(n):
+			n.queue_free()
+		_orchard_nodes.erase(key)
+
+
+func _on_orchard_changed(_key: String) -> void:
+	sync_orchard()
+
+
+func _cell_of_key(key: String) -> Vector2i:
+	var parts := key.split(",")
+	if parts.size() != 2:
+		return Vector2i(-1, -1)
+	return Vector2i(int(parts[0]), int(parts[1]))
+
+
+## 这格现在站着什么物件（-1 = 空的）。果园种树前要问这一句，
+## 否则会把苹果树种进老橡树树冠底下。
+func object_kind_at(cell: Vector2i) -> int:
+	for e in _object_nodes:
+		if (e as Dictionary).get("cell", Vector2i(-1, -1)) == cell:
+			return int((e as Dictionary).get("kind", -1))
+	return -1
 
 
 ## objects.png 是 6×4 的 64px 大格：树/道具占两格宽，才不会像灌木

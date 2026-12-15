@@ -430,5 +430,61 @@
   "black_pepper": [
     0,
     352
+  ],
+  "fruit_apple": [
+    96,
+    0
+  ],
+  "fruit_pear": [
+    96,
+    32
+  ],
+  "fruit_cherry": [
+    96,
+    0
+  ],
+  "fruit_plum": [
+    96,
+    0
+  ],
+  "fruit_raspberry": [
+    128,
+    0
+  ],
+  "fruit_blackcurrant": [
+    128,
+    192
+  ],
+  "fruit_blueberry": [
+    128,
+    192
+  ],
+  "sapling_apple": [
+    192,
+    0
+  ],
+  "sapling_pear": [
+    192,
+    0
+  ],
+  "sapling_cherry": [
+    192,
+    0
+  ],
+  "sapling_plum": [
+    192,
+    0
+  ],
+  "sapling_raspberry": [
+    192,
+    0
+  ],
+  "sapling_blackcurrant": [
+    192,
+    0
+  ],
+  "sapling_blueberry": [
+    192,
+    0
   ]
 }

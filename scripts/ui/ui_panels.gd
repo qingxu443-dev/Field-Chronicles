@@ -282,6 +282,7 @@ func _build() -> void:
 		"research": _build_research()
 		"pet": _build_pet()
 		"kitchen": _build_kitchen()
+		"orchard": _build_orchard()
 		"pause": _build_pause()
 		"settings": _build_settings()
 		"save": _build_save()
@@ -1420,7 +1421,13 @@ func _build_land() -> void:
 			r.position.x, r.position.y, r.size.x, r.size.y, LandService.use_name(String(p.get("use", "other")))]))
 		cv.add_child(_hint(String(p.get("desc", ""))))
 		if owned:
-			cv.add_child(_hint("产权已登记；设施面板里可以在这块地上建圈舍。"))
+			if String(p.get("use", "")) == "orchard":
+				var ob := _btn("果园管理 · 已栽 %d 株" % OrchardManager.count_in_parcel(String(p.get("id", ""))))
+				ob.pressed.connect(func(): open("orchard"))
+				cv.add_child(ob)
+				cv.add_child(_hint("果树和灌木都种在这里；首次结果按天走，采完过几天再结一批。"))
+			else:
+				cv.add_child(_hint("产权已登记；设施面板里可以在这块地上建圈舍。"))
 			v.add_child(card)
 			continue
 		var region := String(p.get("region", "farm"))
@@ -3155,6 +3162,153 @@ func _build_kitchen() -> void:
 	if foods == 0:
 		v.add_child(_hint("还没有做好的料理。"))
 	v.add_child(_hint("能做什么由设施决定：料理台不动火，炉灶煎炒，烤炉烤制，汤锅慢熬。明火设备每开一锅都要烧柴，柴放在背包、仓库或屋里柜子里都算数。一次最多 5 份，份数与耗时同比例增加。做好的菜先进这台设备的取货口，点「全部收取」才进背包；把在烧的那锅倒掉不退材料也不退柴。成品会随游戏时间变陈，坏了只能丢。"))
+
+
+# ---------------------------------------------------------------- 果园
+func _build_orchard() -> void:
+	title.text = "果园"
+	var plots: Array = []
+	for raw in LandService.ordered_parcels():
+		var p: Dictionary = raw
+		if String(p.get("use", "")) == "orchard" and bool(p.get("owned", false)):
+			plots.append(p)
+	if plots.is_empty():
+		body.add_child(_hint("还没有果园地块。东岸 B 地块的用途是果园，把它买下来才能栽果树。"))
+		body.add_child(_hint("果园不需要盖房子，也不收建物钱：买地之后直接在这里栽苗，清掉树石就行。"))
+		return
+
+	var v := _make_scroll()
+	for raw in plots:
+		var p: Dictionary = raw
+		var pid := String(p.get("id", ""))
+		var rect: Rect2i = p.get("rect", Rect2i())
+		var total := rect.size.x * rect.size.y
+		var planted := OrchardManager.count_in_parcel(pid)
+		v.add_child(_section("%s · %d×%d · 已栽 %d/%d 格" % [
+			String(p.get("name", "")), rect.size.x, rect.size.y, planted, total]))
+
+		# ---- 全部采收
+		var ready_n := 0
+		for k in OrchardManager.plants.keys():
+			var c := _orchard_cell_of(String(k))
+			if rect.has_point(c) and OrchardManager.is_ready(c):
+				ready_n += 1
+		if ready_n > 0:
+			var hb := _btn("全部采收（%d 株可采）" % ready_n)
+			hb.pressed.connect(func() -> void:
+				var r := OrchardManager.harvest_all(pid)
+				if bool(r.get("ok", false)):
+					var parts: Array = []
+					for it in (r.get("gained", {}) as Dictionary).keys():
+						parts.append("%s ×%d" % [InventoryManager.item_name(String(it)),
+							int((r.get("gained", {}) as Dictionary)[it])])
+					GameManager.notify("采下 " + "、".join(PackedStringArray(parts)))
+				else:
+					GameManager.notify("这会儿没有能采的果子")
+				_rebuild())
+			v.add_child(hb)
+
+		# ---- 栽苗：自动找这块地最靠前的空格，不用玩家逐格点
+		v.add_child(_section("栽一株"))
+		for plid in OrchardManager.plant_ids():
+			v.add_child(_orchard_seedling_row(pid, rect, String(plid)))
+		v.add_child(_hint("点「栽」会自动把苗排到这块地最靠前的空格，一株占一格。先清掉树石，不然那格种不下。"))
+
+		# ---- 已栽植株
+		var rows: Array = []
+		for k in OrchardManager.plants.keys():
+			var c2 := _orchard_cell_of(String(k))
+			if rect.has_point(c2):
+				rows.append(c2)
+		if rows.is_empty():
+			v.add_child(_hint("这块地还空着。"))
+		else:
+			v.add_child(_section("地里的树"))
+			rows.sort_custom(func(a: Vector2i, b: Vector2i) -> bool:
+				return a.y < b.y if a.y != b.y else a.x < b.x)
+			for c3 in rows:
+				v.add_child(_orchard_tree_row(c3))
+
+
+func _orchard_cell_of(key: String) -> Vector2i:
+	var parts := key.split(",")
+	if parts.size() != 2:
+		return Vector2i(-1, -1)
+	return Vector2i(int(parts[0]), int(parts[1]))
+
+
+func _orchard_first_free(rect: Rect2i) -> Vector2i:
+	for y in range(rect.position.y, rect.end.y):
+		for x in range(rect.position.x, rect.end.x):
+			var c := Vector2i(x, y)
+			if OrchardManager.has_plant(c):
+				continue
+			if OrchardManager.is_blocked(c):
+				continue
+			return c
+	return Vector2i(-1, -1)
+
+
+func _orchard_seedling_row(pid: String, rect: Rect2i, plid: String) -> HBoxContainer:
+	var d := OrchardManager.plant_def(plid)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	var sap := OrchardManager.sapling_item(plid)
+	var have := InventoryManager.count_in("bag", sap) + InventoryManager.count_in("warehouse", sap)
+	var info := VBoxContainer.new()
+	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(info)
+	info.add_child(_label("%s（%s）· 苗 %d 金 · 持有 %d" % [
+		String(d.get("name", plid)), "果树" if String(d.get("kind", "")) == "tree" else "灌木",
+		int(d.get("sapling_price", 0)), have], 16))
+	info.add_child(_hint("%d 天首次结果 · 之后每 %d 天结一次 · 每次 %d 个 · 卖 %d 金" % [
+		int(d.get("grow_days", 0)), int(d.get("regrow_days", 0)),
+		int(d.get("yield", 0)), int(d.get("sell_price", 0))]))
+	var b := _btn("栽")
+	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	b.disabled = have <= 0
+	if have <= 0:
+		b.tooltip_text = "没有苗，去种子商店买"
+	b.pressed.connect(func() -> void:
+		var cell := _orchard_first_free(rect)
+		if cell == Vector2i(-1, -1):
+			GameManager.notify("这块地已经排满了")
+			return
+		var r := OrchardManager.plant(cell, plid)
+		GameManager.notify(String(r.get("message", "")))
+		_rebuild())
+	row.add_child(b)
+	return row
+
+
+func _orchard_tree_row(cell: Vector2i) -> HBoxContainer:
+	var p := OrchardManager.plant_at(cell)
+	var d := OrchardManager.plant_def(String(p.get("id", "")))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	var stage := OrchardManager.stage_of(cell)
+	var stage_txt := "小苗 %.0f%%" % (OrchardManager.growth(cell) * 100.0)
+	if stage == "fruit":
+		stage_txt = "结果了"
+	elif stage == "resting":
+		stage_txt = "歇枝 · %d 天后" % OrchardManager.days_to_ready(cell)
+	var nm := _label("%d,%d %s · %s" % [cell.x, cell.y, String(d.get("name", "")), stage_txt], 15)
+	nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(nm)
+	if stage == "fruit":
+		var hb := _btn("采")
+		hb.pressed.connect(func() -> void:
+			var r := OrchardManager.harvest(cell)
+			GameManager.notify(String(r.get("message", "")))
+			_rebuild())
+		row.add_child(hb)
+	var rb := _btn("清掉")
+	rb.pressed.connect(func() -> void:
+		OrchardManager.remove(cell)
+		GameManager.notify("清掉了这一株（苗钱不退）")
+		_rebuild())
+	row.add_child(rb)
+	return row
 
 
 func _recipe_row(d: Dictionary) -> HBoxContainer:

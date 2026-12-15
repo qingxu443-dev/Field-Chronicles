@@ -912,6 +912,160 @@
       "tradeable": true,
       "enabled": true,
       "source": "items.json"
+    },
+    "fruit_apple": {
+      "name": "苹果",
+      "category": "produce",
+      "source": "orchard.json",
+      "base_buy": 0,
+      "base_sell": 40,
+      "buyable": false,
+      "sellable": true,
+      "tradeable": true,
+      "enabled": true
+    },
+    "sapling_apple": {
+      "name": "苹果苗",
+      "category": "seed",
+      "source": "orchard.json",
+      "base_buy": 260,
+      "base_sell": 0,
+      "buyable": true,
+      "sellable": false,
+      "tradeable": true,
+      "enabled": true
+    },
+    "fruit_pear": {
+      "name": "梨",
+      "category": "produce",
+      "source": "orchard.json",
+      "base_buy": 0,
+      "base_sell": 36,
+      "buyable": false,
+      "sellable": true,
+      "tradeable": true,
+      "enabled": true
+    },
+    "sapling_pear": {
+      "name": "梨苗",
+      "category": "seed",
+      "source": "orchard.json",
+      "base_buy": 240,
+      "base_sell": 0,
+      "buyable": true,
+      "sellable": false,
+      "tradeable": true,
+      "enabled": true
+    },
+    "fruit_cherry": {
+      "name": "樱桃",
+      "category": "produce",
+      "source": "orchard.json",
+      "base_buy": 0,
+      "base_sell": 30,
+      "buyable": false,
+      "sellable": true,
+      "tradeable": true,
+      "enabled": true
+    },
+    "sapling_cherry": {
+      "name": "樱桃苗",
+      "category": "seed",
+      "source": "orchard.json",
+      "base_buy": 300,
+      "base_sell": 0,
+      "buyable": true,
+      "sellable": false,
+      "tradeable": true,
+      "enabled": true
+    },
+    "fruit_plum": {
+      "name": "李子",
+      "category": "produce",
+      "source": "orchard.json",
+      "base_buy": 0,
+      "base_sell": 32,
+      "buyable": false,
+      "sellable": true,
+      "tradeable": true,
+      "enabled": true
+    },
+    "sapling_plum": {
+      "name": "李子苗",
+      "category": "seed",
+      "source": "orchard.json",
+      "base_buy": 260,
+      "base_sell": 0,
+      "buyable": true,
+      "sellable": false,
+      "tradeable": true,
+      "enabled": true
+    },
+    "fruit_raspberry": {
+      "name": "树莓",
+      "category": "produce",
+      "source": "orchard.json",
+      "base_buy": 0,
+      "base_sell": 22,
+      "buyable": false,
+      "sellable": true,
+      "tradeable": true,
+      "enabled": true
+    },
+    "sapling_raspberry": {
+      "name": "树莓苗",
+      "category": "seed",
+      "source": "orchard.json",
+      "base_buy": 90,
+      "base_sell": 0,
+      "buyable": true,
+      "sellable": false,
+      "tradeable": true,
+      "enabled": true
+    },
+    "fruit_blackcurrant": {
+      "name": "黑加仑",
+      "category": "produce",
+      "source": "orchard.json",
+      "base_buy": 0,
+      "base_sell": 26,
+      "buyable": false,
+      "sellable": true,
+      "tradeable": true,
+      "enabled": true
+    },
+    "sapling_blackcurrant": {
+      "name": "黑加仑苗",
+      "category": "seed",
+      "source": "orchard.json",
+      "base_buy": 110,
+      "base_sell": 0,
+      "buyable": true,
+      "sellable": false,
+      "tradeable": true,
+      "enabled": true
+    },
+    "fruit_blueberry": {
+      "name": "蓝莓",
+      "category": "produce",
+      "source": "orchard.json",
+      "base_buy": 0,
+      "base_sell": 24,
+      "buyable": false,
+      "sellable": true,
+      "tradeable": true,
+      "enabled": true
+    },
+    "sapling_blueberry": {
+      "name": "蓝莓苗",
+      "category": "seed",
+      "source": "orchard.json",
+      "base_buy": 130,
+      "base_sell": 0,
+      "buyable": true,
+      "sellable": false,
+      "tradeable": true,
+      "enabled": true
     }
   }
 }

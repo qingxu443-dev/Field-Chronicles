@@ -619,6 +619,16 @@ func _interact() -> void:
 			obj = {}
 		else:
 			target = {}
+	# 站在自家果园地块上按 E 直接进果园面板：只在"土地总览"里翻进去太深，
+	# 玩家走到田里第一反应是按 E，什么也不弹就是半残。
+	if obj.is_empty() and target.is_empty():
+		var gcell := Vector2i(
+			int(floor(global_position.x / float(WorldManager.TILE))),
+			int(floor(global_position.y / float(WorldManager.TILE))))
+		if OrchardManager.parcel_allows_orchard(gcell):
+			GameManager.hud.call("open_panel", "orchard")
+			GameManager.notify("走进果园了，可以栽树、采收")
+			return
 	if not obj.is_empty():
 		if bool(obj.get("harvestable", false)):
 			var r: Dictionary = GameManager.world.call("harvest_object", obj)

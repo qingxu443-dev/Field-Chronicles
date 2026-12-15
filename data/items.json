@@ -713,6 +713,125 @@
       "shelf_hours": 720,
       "type": "ingredient",
       "desc": "现磨的黑胡椒，热菜的收尾调味。"
+    },
+    {
+      "id": "fruit_apple",
+      "name": "苹果",
+      "icon": 5,
+      "type": "produce",
+      "price": 40,
+      "shelf_hours": 96,
+      "desc": "果园里摘的苹果。卖得掉，也能下锅做糖渍和果酱。"
+    },
+    {
+      "id": "sapling_apple",
+      "name": "苹果苗",
+      "icon": 7,
+      "type": "special",
+      "price": 260,
+      "desc": "一株苹果的苗，种在果园地块上，浇水后按天慢慢长。"
+    },
+    {
+      "id": "fruit_pear",
+      "name": "梨",
+      "icon": 5,
+      "type": "produce",
+      "price": 36,
+      "shelf_hours": 96,
+      "desc": "果园里摘的梨。卖得掉，也能下锅做糖渍和果酱。"
+    },
+    {
+      "id": "sapling_pear",
+      "name": "梨苗",
+      "icon": 7,
+      "type": "special",
+      "price": 240,
+      "desc": "一株梨的苗，种在果园地块上，浇水后按天慢慢长。"
+    },
+    {
+      "id": "fruit_cherry",
+      "name": "樱桃",
+      "icon": 5,
+      "type": "produce",
+      "price": 30,
+      "shelf_hours": 96,
+      "desc": "果园里摘的樱桃。卖得掉，也能下锅做糖渍和果酱。"
+    },
+    {
+      "id": "sapling_cherry",
+      "name": "樱桃苗",
+      "icon": 7,
+      "type": "special",
+      "price": 300,
+      "desc": "一株樱桃的苗，种在果园地块上，浇水后按天慢慢长。"
+    },
+    {
+      "id": "fruit_plum",
+      "name": "李子",
+      "icon": 5,
+      "type": "produce",
+      "price": 32,
+      "shelf_hours": 96,
+      "desc": "果园里摘的李子。卖得掉，也能下锅做糖渍和果酱。"
+    },
+    {
+      "id": "sapling_plum",
+      "name": "李子苗",
+      "icon": 7,
+      "type": "special",
+      "price": 260,
+      "desc": "一株李子的苗，种在果园地块上，浇水后按天慢慢长。"
+    },
+    {
+      "id": "fruit_raspberry",
+      "name": "树莓",
+      "icon": 5,
+      "type": "produce",
+      "price": 22,
+      "shelf_hours": 96,
+      "desc": "果园里摘的树莓。卖得掉，也能下锅做糖渍和果酱。"
+    },
+    {
+      "id": "sapling_raspberry",
+      "name": "树莓苗",
+      "icon": 7,
+      "type": "special",
+      "price": 90,
+      "desc": "一株树莓的苗，种在果园地块上，浇水后按天慢慢长。"
+    },
+    {
+      "id": "fruit_blackcurrant",
+      "name": "黑加仑",
+      "icon": 5,
+      "type": "produce",
+      "price": 26,
+      "shelf_hours": 96,
+      "desc": "果园里摘的黑加仑。卖得掉，也能下锅做糖渍和果酱。"
+    },
+    {
+      "id": "sapling_blackcurrant",
+      "name": "黑加仑苗",
+      "icon": 7,
+      "type": "special",
+      "price": 110,
+      "desc": "一株黑加仑的苗，种在果园地块上，浇水后按天慢慢长。"
+    },
+    {
+      "id": "fruit_blueberry",
+      "name": "蓝莓",
+      "icon": 5,
+      "type": "produce",
+      "price": 24,
+      "shelf_hours": 96,
+      "desc": "果园里摘的蓝莓。卖得掉，也能下锅做糖渍和果酱。"
+    },
+    {
+      "id": "sapling_blueberry",
+      "name": "蓝莓苗",
+      "icon": 7,
+      "type": "special",
+      "price": 130,
+      "desc": "一株蓝莓的苗，种在果园地块上，浇水后按天慢慢长。"
     }
   ],
   "furniture": [

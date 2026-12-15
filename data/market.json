@@ -120,6 +120,41 @@
         "item": "fish_fry_crucian",
         "max": 20,
         "restock": 12
+      },
+      {
+        "item": "sapling_raspberry",
+        "max": 10,
+        "restock": 5
+      },
+      {
+        "item": "sapling_blackcurrant",
+        "max": 8,
+        "restock": 4
+      },
+      {
+        "item": "sapling_blueberry",
+        "max": 8,
+        "restock": 4
+      },
+      {
+        "item": "sapling_apple",
+        "max": 6,
+        "restock": 3
+      },
+      {
+        "item": "sapling_pear",
+        "max": 6,
+        "restock": 3
+      },
+      {
+        "item": "sapling_cherry",
+        "max": 6,
+        "restock": 3
+      },
+      {
+        "item": "sapling_plum",
+        "max": 6,
+        "restock": 3
       }
     ],
     "kind": "seller"

@@ -150,6 +150,12 @@ func build(slot: int = SLOT_DEFAULT) -> Dictionary:
 		"crop_lettuce": 20, "crop_corn": 20, "crop_strawberry": 20,
 		"crop_wheat": 20, "crop_pumpkin": 12,
 		"butter": 20, "cream": 20, "honey": 20, "sugar": 20,
+		# 果树苗与果子：演示档里东岸果园应该是"能马上栽、能马上采"的状态，
+		# 不然玩家花钱买下果园还得先跑一趟种子店，等于白送一块空地看着。
+		"sapling_apple": 6, "sapling_pear": 4, "sapling_cherry": 3, "sapling_plum": 3,
+		"sapling_raspberry": 6, "sapling_blackcurrant": 4, "sapling_blueberry": 4,
+		"fruit_apple": 12, "fruit_pear": 10, "fruit_cherry": 10, "fruit_plum": 8,
+		"fruit_raspberry": 12, "fruit_blackcurrant": 10, "fruit_blueberry": 10,
 	}
 	var stock_ok := 0
 	for item in stock.keys():
@@ -158,6 +164,30 @@ func build(slot: int = SLOT_DEFAULT) -> Dictionary:
 		InventoryManager.add_to("warehouse", String(item), int(stock[item]))
 		stock_ok += 1
 	_log("仓库补货 %d 类" % stock_ok)
+
+	# 8b. 果园：东岸 B 预置一排已经结果的果树/灌木。
+	# 演示档已经买下全部地块，但果园空着的话玩家进去只能看到一块空田，
+	# 不知道这系统长什么样——这里直接写成"长好了"的状态。
+	var orchard_plot: Dictionary = LandService.parcel("parcel_east_b")
+	var orchard_rect: Rect2i = orchard_plot.get("rect", Rect2i())
+	var kinds := ["apple", "pear", "cherry", "plum", "raspberry", "blackcurrant", "blueberry"]
+	var seeded := 0
+	if orchard_rect.size.x > 0:
+		for i in kinds.size():
+			var pid := String(kinds[i])
+			var pd: Dictionary = OrchardManager.plant_def(pid)
+			if pd.is_empty():
+				continue
+			var cell := Vector2i(orchard_rect.position.x + 1 + i * 3, orchard_rect.position.y + 2)
+			var grown := int(pd.get("grow_days", 10)) + 1
+			OrchardManager.plants["%d,%d" % [cell.x, cell.y]] = {
+				"id": pid,
+				"day": TimeManager.day_index - grown,
+				"last": TimeManager.day_index - grown,
+				"harvests": 0,
+			}
+			seeded += 1
+	_log("果园预置 %d 株已结果" % seeded)
 
 	EconomyManager.money = MONEY
 
