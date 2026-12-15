@@ -18,9 +18,11 @@ func _ready() -> void:
 	_test_reward_total()
 	_test_daily_pool_config()
 	_test_daily_cap_enforced()
+	_test_daily_pools_independent()
 	_test_daily_reset_next_day()
 	_test_daily_unknown_rule()
 	_test_daily_keeps_levels_consistent()
+	_test_simulation_guard()
 	print("-------------------------------------")
 	for l in lines:
 		print(l)
@@ -40,6 +42,24 @@ func _check(name: String, cond: bool, extra: String = "") -> void:
 func _reset_all() -> void:
 	PlayerProfileStore.reset_profile()
 	TimeManager.day_index = 0
+
+
+## 经济模拟守门：真的把 tools/sim_economy.py 跑一遍，超区间就让套件失败。
+## 没有 python3 的机器（Windows runner 有时没有）跳过并标注，不误报。
+func _test_simulation_guard() -> void:
+	var script := ProjectSettings.globalize_path("res://tools/sim_economy.py")
+	if not FileAccess.file_exists(script):
+		_check("能找到经济模拟脚本", false, script)
+		return
+	var out: Array = []
+	var code := OS.execute("python3", [script, "--check"], out, true)
+	var text := "\n".join(PackedStringArray(out))
+	if code == -1 or code == 127:
+		lines.append("  [SKIP] 本机没有 python3，经济模拟守门跳过（CI 的 Linux job 会跑）")
+		passed += 1
+		return
+	_check("经济模拟在守门区间内（python3 tools/sim_economy.py --check）", code == 0,
+		"exit=%d\n%s" % [code, text.substr(0, 800)])
 
 
 func _test_thresholds() -> void:
@@ -71,10 +91,24 @@ func _test_reward_total() -> void:
 func _test_daily_pool_config() -> void:
 	var daily: Dictionary = ReputationManager.config.get("daily_xp", {})
 	_check("配置里有日常经验池", not daily.is_empty())
-	_check("每日上限 60", int(daily.get("cap_per_day", 0)) == 60, str(daily.get("cap_per_day", 0)))
-	var rules: Dictionary = daily.get("rules", {})
-	for key in ["crop_harvest", "animal_product", "fish_catch", "production_batch", "cook_batch", "trade"]:
-		_check("日常池覆盖 %s" % key, rules.has(key) and int(rules[key]) > 0)
+	_check("总上限 60", int(daily.get("cap_per_day", 0)) == 60, str(daily.get("cap_per_day", 0)))
+	var pools: Dictionary = daily.get("pools", {})
+	_check("分成四个小池", pools.size() == 4, str(pools.size()))
+	var expect := {"planting": 15, "animal": 15, "craft": 15, "trade": 15}
+	for pid in expect.keys():
+		_check("小池 %s 上限 %d" % [pid, expect[pid]],
+			pools.has(pid) and int((pools[pid] as Dictionary).get("cap", 0)) == expect[pid])
+	_check("四个小池合计等于总上限",
+		ReputationManager.daily_pool_cap("planting") + ReputationManager.daily_pool_cap("animal")
+		+ ReputationManager.daily_pool_cap("craft") + ReputationManager.daily_pool_cap("trade")
+		== ReputationManager.daily_total_cap())
+	for rule in ["crop_harvest", "animal_product", "fish_catch", "production_batch", "cook_batch", "trade"]:
+		_check("规则 %s 归入某个池" % rule, ReputationManager.daily_pool_of(rule) != "",
+			ReputationManager.daily_pool_of(rule))
+	_check("收割归种植", ReputationManager.daily_pool_of("crop_harvest") == "planting")
+	_check("畜产归畜牧", ReputationManager.daily_pool_of("animal_product") == "animal")
+	_check("料理归加工", ReputationManager.daily_pool_of("cook_batch") == "craft")
+	_check("成交归交易", ReputationManager.daily_pool_of("trade") == "trade")
 
 
 func _test_daily_cap_enforced() -> void:
@@ -83,10 +117,38 @@ func _test_daily_cap_enforced() -> void:
 	var total := 0
 	for i in 200:
 		total += ReputationManager.award_daily("crop_harvest", 1)
-	_check("连刷 200 次收割只拿到 60 点", total == 60, str(total))
-	_check("日常池耗尽后剩余为 0", ReputationManager.daily_xp_left() == 0)
-	var xp := ReputationManager.total_xp()
-	_check("经验确实进了 total_xp", xp == 60, str(xp))
+	_check("只刷收割最多拿到种植池的 15 点", total == 15, str(total))
+	_check("种植池耗尽但总池还有余量", ReputationManager.daily_xp_left() == 45,
+		str(ReputationManager.daily_xp_left()))
+	_check("经验确实进了 total_xp", ReputationManager.total_xp() == 15, str(ReputationManager.total_xp()))
+
+
+func _test_daily_pools_independent() -> void:
+	_reset_all()
+	TimeManager.day_index = 0
+	for i in 200:
+		ReputationManager.award_daily("crop_harvest", 1)
+	# 种植池满了，其它池照常
+	var animal := 0
+	for i in 200:
+		animal += ReputationManager.award_daily("animal_product", 1)
+	_check("畜牧池没被种植池拖累", animal == 15, str(animal))
+	var craft := 0
+	for i in 200:
+		craft += ReputationManager.award_daily("production_batch", 1)
+	_check("加工池独立", craft == 15, str(craft))
+	var trade := 0
+	for i in 200:
+		trade += ReputationManager.award_daily("trade", 1)
+	_check("交易池独立", trade == 15, str(trade))
+	_check("四个池都满后总池归零", ReputationManager.daily_xp_left() == 0)
+	_check("总经验 60", ReputationManager.total_xp() == 60, str(ReputationManager.total_xp()))
+	var view := ReputationManager.daily_pools_view()
+	_check("视图返回四个池", view.size() == 4, str(view.size()))
+	var names: Array = []
+	for raw in view:
+		names.append(String((raw as Dictionary).get("name", "")))
+	_check("视图带中文名", names.has("种植") and names.has("交易"), str(names))
 
 
 func _test_daily_reset_next_day() -> void:
@@ -94,9 +156,12 @@ func _test_daily_reset_next_day() -> void:
 	TimeManager.day_index = 0
 	for i in 200:
 		ReputationManager.award_daily("trade", 1)
-	_check("第一天用满", ReputationManager.daily_xp_left() == 0)
+	_check("第一天交易池用满", ReputationManager.daily_xp_left() == 45,
+		str(ReputationManager.daily_xp_left()))
 	TimeManager.day_index = 1
-	_check("跨天后池子补满", ReputationManager.daily_xp_left() == 60)
+	_check("跨天后总池补满", ReputationManager.daily_xp_left() == 60)
+	_check("跨天后各池已用量归零",
+		ReputationManager.daily_pools_view().all(func(p): return int((p as Dictionary).get("used", 0)) == 0))
 	var gain := ReputationManager.award_daily("trade", 1)
 	_check("第二天能继续拿经验", gain == 1, str(gain))
 
@@ -107,18 +172,19 @@ func _test_daily_unknown_rule() -> void:
 	_check("未知规则返回 0", ReputationManager.award_daily("no_such_rule", 1) == 0)
 	_check("数量为 0 返回 0", ReputationManager.award_daily("trade", 0) == 0)
 	_check("未知规则不消耗池子", ReputationManager.daily_xp_left() == 60)
+	_check("未知规则查不到池", ReputationManager.daily_pool_of("no_such_rule") == "")
 
 
 func _test_daily_keeps_levels_consistent() -> void:
 	_reset_all()
 	TimeManager.day_index = 0
 	# 日常经验把经验推过 Lv.2 阈值，必须同样触发等级同步与奖励记录
-	# 每天只有 60 点池子，所以要跨两天才能过 Lv.2 阈值
-	var guard := 0
-	while ReputationManager.total_xp() < 100 and guard < 90:
-		TimeManager.day_index = guard / 30
-		ReputationManager.award_daily("animal_product", 1)
-		guard += 1
+	# 四个池合计每天 60 点，所以要跨两天才能过 Lv.2 的 100 阈值
+	for day in 2:
+		TimeManager.day_index = day
+		for i in 40:
+			for rule in ["crop_harvest", "animal_product", "production_batch", "trade"]:
+				ReputationManager.award_daily(rule, 1)
 	_check("日常经验能把等级推到 Lv.2", ReputationManager.current_level() >= 2,
 		str(ReputationManager.current_level()))
 	_check("等级提升后有对应奖励记录", ReputationManager.record_status(2) != "")

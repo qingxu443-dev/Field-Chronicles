@@ -231,8 +231,71 @@ def simulate(persona: Persona, horizon_days: int = 400) -> dict:
     }
 
 
+# ---------------------------------------------------------------- 守门区间
+# 这些区间是"设计意图"的数值化，CI 跑 --check 时不通过就红灯。
+# 调大改小都要先想清楚为什么，别为了让 CI 绿而放宽。
+LIMITS = {
+    "lv5_min_days": 3,
+    "lv5_max_days": 40,
+    "lv10_min_days": 20,
+    "lv10_max_days": 220,
+    "hours_min": 40.0,
+    "hours_max": 130.0,
+    "hours_spread_max": 40.0,   # 三种玩法满级时长不能差太多，否则曲线对玩法强度过敏
+    "reward_share_min": 25.0,   # 奖励占同期收入，太低没感觉
+    "reward_share_max": 90.0,   # 太高会通胀
+    "order_share_max": 0.75,    # 经验不能又退化成"只靠订单"
+}
+
+
+def check(results: list) -> int:
+    """按 LIMITS 判定，返回失败条数（0 表示全部通过）。"""
+    fails = []
+    for r in results:
+        key = r["persona"]
+        d5 = r["reached"].get(5, -1)
+        d10 = r["reached"].get(MAX_LEVEL, -1)
+        if d5 < 0:
+            fails.append(f"{key}: 没有到 Lv.5")
+        elif not (LIMITS["lv5_min_days"] <= d5 <= LIMITS["lv5_max_days"]):
+            fails.append(f"{key}: Lv.5 用了 {d5} 天，超出 {LIMITS['lv5_min_days']}–{LIMITS['lv5_max_days']}")
+        if d10 < 0:
+            fails.append(f"{key}: 400 天内没到 Lv.10")
+        elif not (LIMITS["lv10_min_days"] <= d10 <= LIMITS["lv10_max_days"]):
+            fails.append(f"{key}: Lv.10 用了 {d10} 天，超出 {LIMITS['lv10_min_days']}–{LIMITS['lv10_max_days']}")
+        hours = r["hours_to_lv10"]
+        if hours is None or not (LIMITS["hours_min"] <= hours <= LIMITS["hours_max"]):
+            fails.append(f"{key}: 满级现实时长 {hours} 小时，超出 {LIMITS['hours_min']}–{LIMITS['hours_max']}")
+        share = r["reward_share_of_income"] or 0
+        if not (LIMITS["reward_share_min"] <= share <= LIMITS["reward_share_max"]):
+            fails.append(f"{key}: 奖励占收入 {share}%，超出 {LIMITS['reward_share_min']}–{LIMITS['reward_share_max']}")
+        total_xp = sum(r["xp_by_source"].values()) or 1
+        order_share = r["xp_by_source"].get("order", 0) / total_xp
+        if order_share > LIMITS["order_share_max"]:
+            fails.append(f"{key}: 订单经验占比 {order_share:.0%} 超过 {LIMITS['order_share_max']:.0%}，日常玩法又变成摆设了")
+    hours_list = [r["hours_to_lv10"] for r in results if r["hours_to_lv10"]]
+    if hours_list:
+        spread = max(hours_list) - min(hours_list)
+        if spread > LIMITS["hours_spread_max"]:
+            fails.append(f"三种玩法满级时长相差 {spread:.1f} 小时，超过 {LIMITS['hours_spread_max']}（曲线对强度过敏）")
+    print("=" * 78)
+    if fails:
+        print(f"经济模拟守门：{len(fails)} 项不通过")
+        for f in fails:
+            print("  ✗ " + f)
+    else:
+        print("经济模拟守门：全部通过")
+        for r in results:
+            print(f"  ✓ {r['persona']:<9} Lv.5@{r['reached'].get(5)}d  Lv.10@{r['reached'].get(MAX_LEVEL)}d  "
+                  f"{r['hours_to_lv10']}h  奖励占比 {r['reward_share_of_income']}%")
+    print("=" * 78)
+    return len(fails)
+
+
 def main() -> None:
     results = [simulate(p) for p in PERSONAS]
+    if "--check" in sys.argv:
+        raise SystemExit(0 if check(results) == 0 else 1)
     if "--json" in sys.argv:
         print(json.dumps(results, ensure_ascii=False, indent=2))
         return

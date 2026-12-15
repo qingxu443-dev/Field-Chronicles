@@ -130,6 +130,9 @@ func flush_if_dirty() -> void:
 
 func reset_profile() -> void:
 	data = _blank()
+	# 档案清零时日常经验池也要归零，否则新档会继承上一局已用掉的额度
+	if ReputationManager != null and ReputationManager.has_method("reset_daily"):
+		ReputationManager.call("reset_daily")
 	save_now()
 
 # ---------------------------------------------------------------- 基本字段

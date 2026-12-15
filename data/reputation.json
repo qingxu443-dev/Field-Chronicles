@@ -325,15 +325,39 @@
     }
   ],
   "daily_xp": {
-    "note": "日常经验池：种、养、加工、成交都有一点经验，但全池共享每日上限，防止刷同一件事升级。",
+    "note": "日常经验池：按种植/畜牧/加工/交易分四个小池，各 15 点、合计 60，跨天补满。分池是为了避免只刷一种玩法吃满全天额度。",
     "cap_per_day": 60,
-    "rules": {
-      "crop_harvest": 1,
-      "animal_product": 2,
-      "fish_catch": 2,
-      "production_batch": 2,
-      "cook_batch": 2,
-      "trade": 1
+    "pools": {
+      "planting": {
+        "name": "种植",
+        "cap": 15,
+        "rules": {
+          "crop_harvest": 1
+        }
+      },
+      "animal": {
+        "name": "畜牧",
+        "cap": 15,
+        "rules": {
+          "animal_product": 2,
+          "fish_catch": 2
+        }
+      },
+      "craft": {
+        "name": "加工",
+        "cap": 15,
+        "rules": {
+          "production_batch": 2,
+          "cook_batch": 2
+        }
+      },
+      "trade": {
+        "name": "交易",
+        "cap": 15,
+        "rules": {
+          "trade": 1
+        }
+      }
     }
   }
 }

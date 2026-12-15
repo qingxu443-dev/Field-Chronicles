@@ -19,9 +19,10 @@ var config: Dictionary = {}
 var levels: Array = []
 var max_level := 10
 var config_errors: Array = []
-## 日常经验池：全池共享每日上限（date_xp），跨天自动补满
+## 日常经验池：种植/畜牧/加工/交易四个小池，各自有上限，合计不超过总上限；跨天补满
 var _daily_day: int = -1
-var _daily_left: int = 0
+var _daily_used: Dictionary = {}   # pool_id -> 今天已用
+var _daily_total_used: int = 0
 var _daily_save_ms: int = 0
 const DAILY_SAVE_INTERVAL_MS := 15000
 
@@ -173,23 +174,22 @@ func award_daily(rule: String, count: int = 1) -> int:
 	if count <= 0:
 		return 0
 	var daily: Dictionary = config.get("daily_xp", {})
-	var rules: Dictionary = daily.get("rules", {})
-	if not rules.has(rule):
+	var per := daily_rule_xp(rule)
+	if per <= 0:
 		return 0
-	var per := int(rules.get(rule, 0))
-	var cap := int(daily.get("cap_per_day", 0))
-	if per <= 0 or cap <= 0:
+	_rollover_daily()
+	var pool_id := daily_pool_of(rule)
+	var pool_cap := daily_pool_cap(pool_id)
+	var total_cap := daily_total_cap()
+	if pool_cap <= 0 or total_cap <= 0:
 		return 0
-	var day := int(TimeManager.day_index)
-	if _daily_day != day:
-		_daily_day = day
-		_daily_left = cap
-	if _daily_left <= 0:
-		return 0
-	var gain := mini(per * count, _daily_left)
+	var pool_left := pool_cap - int(_daily_used.get(pool_id, 0))
+	var total_left := total_cap - _daily_total_used
+	var gain := mini(per * count, mini(pool_left, total_left))
 	if gain <= 0:
 		return 0
-	_daily_left -= gain
+	_daily_used[pool_id] = int(_daily_used.get(pool_id, 0)) + gain
+	_daily_total_used += gain
 	var before := current_level()
 	PlayerProfileStore.add_xp(gain, "daily_%s" % rule)
 	var gained := sync_level()
@@ -205,15 +205,90 @@ func award_daily(rule: String, count: int = 1) -> int:
 	return gain
 
 
-## 今天的日常经验还剩多少（面板展示用）
+## 某条日常规则给多少经验（不在任何池里返回 0）
+func daily_rule_xp(rule: String) -> int:
+	var pools: Dictionary = (config.get("daily_xp", {}) as Dictionary).get("pools", {})
+	for pid in pools.keys():
+		var rules: Dictionary = (pools[pid] as Dictionary).get("rules", {})
+		if rules.has(rule):
+			return int(rules[rule])
+	return 0
+
+
+## 某条日常规则属于哪个池
+func daily_pool_of(rule: String) -> String:
+	var pools: Dictionary = (config.get("daily_xp", {}) as Dictionary).get("pools", {})
+	for pid in pools.keys():
+		var rules: Dictionary = (pools[pid] as Dictionary).get("rules", {})
+		if rules.has(rule):
+			return String(pid)
+	return ""
+
+
+func daily_pool_cap(pool_id: String) -> int:
+	var pools: Dictionary = (config.get("daily_xp", {}) as Dictionary).get("pools", {})
+	if not pools.has(pool_id):
+		return 0
+	return int((pools[pool_id] as Dictionary).get("cap", 0))
+
+
+func daily_total_cap() -> int:
+	var daily: Dictionary = config.get("daily_xp", {})
+	var cap := int(daily.get("cap_per_day", 0))
+	if cap > 0:
+		return cap
+	var pools: Dictionary = daily.get("pools", {})
+	var sum := 0
+	for pid in pools.keys():
+		sum += int((pools[pid] as Dictionary).get("cap", 0))
+	return sum
+
+
+func _rollover_daily() -> void:
+	var day := int(TimeManager.day_index)
+	if _daily_day != day:
+		_daily_day = day
+		_daily_used = {}
+		_daily_total_used = 0
+
+
+## 清空今日日常经验池：新档 / 重置档案时调用，避免沿用上一局的已用额度
+func reset_daily() -> void:
+	_daily_day = -1
+	_daily_used = {}
+	_daily_total_used = 0
+	_daily_save_ms = 0
+
+
+## 今天的日常经验还剩多少（总数，面板展示用）
 func daily_xp_left() -> int:
-	var cap := int((config.get("daily_xp", {}) as Dictionary).get("cap_per_day", 0))
+	var cap := daily_total_cap()
 	if _daily_day != int(TimeManager.day_index):
 		return cap
-	return maxi(0, _daily_left)
+	return maxi(0, cap - _daily_total_used)
 
 
-## 按等级同步奖励记录。返回本次新解锁的等级列表（逐级，不跳级）。
+## 四个小池的今日进度：[{id, name, used, cap, left}]
+func daily_pools_view() -> Array:
+	var daily: Dictionary = config.get("daily_xp", {})
+	var pools: Dictionary = daily.get("pools", {})
+	var out: Array = []
+	var fresh := _daily_day != int(TimeManager.day_index)
+	for pid in pools.keys():
+		var p: Dictionary = pools[pid]
+		var cap := int(p.get("cap", 0))
+		var used := 0 if fresh else int(_daily_used.get(pid, 0))
+		out.append({
+			"id": String(pid),
+			"name": String(p.get("name", pid)),
+			"used": mini(used, cap),
+			"cap": cap,
+			"left": maxi(0, cap - used),
+		})
+	return out
+
+
+## 按等级同步奖励记录。返回本次新解锁的等级列表（逐级，不跳级）。## 按等级同步奖励记录。返回本次新解锁的等级列表（逐级，不跳级）。
 func sync_level() -> Array:
 	var lv := current_level()
 	var stored := PlayerProfileStore.stored_level()

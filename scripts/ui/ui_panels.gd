@@ -5233,12 +5233,14 @@ func _profile_page_rep(v: VBoxContainer) -> void:
 		v.add_child(_hint("累计 %d 经验 · 本级 %d，距离下一级还差 %d" % [
 			int(prog.get("xp", 0)), int(prog.get("into_level", 0)),
 			maxi(0, int(prog.get("next_xp", 0)) - int(prog.get("xp", 0)))]))
-	var daily := ReputationManager.config.get("daily_xp", {}) as Dictionary
-	var cap := int(daily.get("cap_per_day", 0))
-	if cap > 0:
-		var left := ReputationManager.daily_xp_left()
-		v.add_child(_hint("今日日常经验 %d / %d（收割、收畜产、起鱼、加工、料理、成交都算；刷满就不再加，第二天恢复）"
-			% [cap - left, cap]))
+	var pools := ReputationManager.daily_pools_view()
+	if not pools.is_empty():
+		var segs: Array = []
+		for raw in pools:
+			var p: Dictionary = raw
+			segs.append("%s %d/%d" % [String(p.get("name", "")), int(p.get("used", 0)), int(p.get("cap", 0))])
+		v.add_child(_hint("今日日常经验：%s（每项各有上限，合计 %d；刷满就不再加，第二天恢复）"
+			% [" · ".join(PackedStringArray(segs)), ReputationManager.daily_total_cap()]))
 	if not ReputationManager.config_errors.is_empty():
 		v.add_child(_hint("奖励配置有 %d 处需要修：%s" % [ReputationManager.config_errors.size(),
 			"；".join(ReputationManager.config_errors.slice(0, 3))]))

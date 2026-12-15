@@ -1,139 +1,296 @@
 #!/usr/bin/env python3
-"""生成声望套装的两张玩家贴图（纯外观）。
+"""生成两套声望套装的行走贴图（16 帧真轮廓版）。
 
-来源图 art/player.png（128×128，4 方向 × 4 帧，每帧 32×32）。
-做法：按调色板把服装色映射到套装配色，再按帧内人物 bbox 加一点点结构细节
-（工匠：亚麻围裙 + 暖棕腰带；庆典：古铜腰带 + 胸前铜扣），保持与手绘原图同一套像素。
+与 v1.2.0 的"从 player.png 重映射调色板"不同，这里是从零按像素坐标绘制，
+所以两套装的剪影（帽形、身宽、下摆、手臂位置）和工装明显不同，远看即可分辨。
 
-用法：python3 tools/art_generation/gen_reputation_outfits.py
+贴图规格必须与 art/player.png 对齐，否则 player.gd 的 hframes/vframes 与
+FRAME_SEQ = [0, 1, 0, 3] 会错位：
+  128×128，4×4 帧，每帧 32×32，帧序 = 方向 0..3 各 4 帧
+  方向 0 正面 / 1 侧面（脸朝左，运行时靠 flip_h 出朝右）/ 2 侧面（脸朝右）/ 3 背面
+  角色脚底在 y=29，头顶不低于 y=0
+
+用法：python3 tools/art_generation/gen_reputation_outfits.py [--preview 输出前缀]
 """
-from __future__ import annotations
 
-from pathlib import Path
+import os
+import sys
 
 from PIL import Image
 
-ROOT = Path(__file__).resolve().parents[2]
-SRC = ROOT / "art" / "player.png"
-FRAME = 32
+SIZE = 128
+CELL = 32
 COLS = 4
+ROWS = 4
 
-# 原始服装主色 -> (工匠配色, 庆典配色)
-MAP = {
-    (112, 144, 96): ((116, 126, 78), (44, 74, 52)),      # 主衣服
-    (126, 158, 108): ((136, 146, 96), (60, 96, 70)),     # 衣服高光
-    (92, 64, 44): ((140, 92, 54), (78, 58, 40)),         # 帽子/裤子
-    (84, 62, 44): ((128, 84, 50), (70, 52, 36)),
-    (58, 42, 30): ((92, 62, 36), (58, 42, 30)),
-    (66, 44, 30): ((104, 68, 42), (66, 44, 30)),
-    (232, 200, 106): ((228, 216, 186), (62, 48, 36)),    # 草帽/头发（庆典换成深毡帽）
-    (246, 224, 142): ((238, 230, 204), (88, 68, 50)),
-    (188, 156, 68): ((194, 178, 148), (48, 38, 28)),
-    # 原图胸口那条浅色（围裙/内衬）：工匠保留成亚麻，庆典并进外套深绿，避免看着像口袋
-    (238, 226, 194): ((238, 226, 194), (52, 86, 60)),
+# 与 art/player.png 一致的肤色，避免两套服装之间"换了个人"
+SKIN = (240, 200, 160)
+SKIN_DARK = (214, 168, 128)
+EYE = (58, 44, 34)
+
+PALETTES = {
+    # 乡间工匠：宽檐草帽 + 米白围裙，身体外廓 x8..23（比工装宽 2px），下摆到 y25
+    "artisan": {
+        "hat": (216, 192, 142),
+        "hat_dark": (176, 150, 100),
+        "hat_band": (150, 110, 72),
+        "hair": (112, 86, 56),
+        "cloth": (122, 138, 96),
+        "cloth_dark": (94, 110, 74),
+        "apron": (236, 228, 206),
+        "apron_dark": (202, 192, 166),
+        "belt": (138, 100, 66),
+        "button": (188, 156, 108),
+        "pants": (94, 74, 54),
+        "shoe": (62, 46, 34),
+    },
+    # 庄园庆典：高礼帽 + 立领深绿外套 + 金纽扣，肩窄 14px、下摆外扩成 A 字
+    "festival": {
+        "hat": (52, 46, 42),
+        "hat_dark": (30, 28, 26),
+        "hat_band": (198, 164, 96),
+        "hair": (70, 54, 40),
+        "cloth": (40, 74, 50),
+        "cloth_dark": (26, 52, 36),
+        "apron": (242, 236, 214),  # 复用为衬衫 / 立领的奶油白
+        "apron_dark": (216, 208, 184),
+        "belt": (58, 44, 32),
+        "button": (206, 170, 96),
+        "pants": (50, 42, 36),
+        "shoe": (26, 22, 19),
+    },
 }
 
-APRON = (226, 216, 190)
-APRON_DARK = (206, 196, 170)
-BELT = (110, 74, 44)
-GOLD = (176, 141, 74)
-GOLD_DARK = (146, 114, 60)
 
-
-def frame_boxes(img: Image.Image) -> list[tuple[int, int, int, int]]:
-    out = []
-    w, h = img.size
-    for row in range(h // FRAME):
-        for col in range(w // FRAME):
-            x0, y0 = col * FRAME, row * FRAME
-            out.append((x0, y0, x0 + FRAME, y0 + FRAME))
-    return out
-
-
-def bbox_of(px, box):
-    x0, y0, x1, y1 = box
-    minx, miny, maxx, maxy = 999, 999, -1, -1
-    for y in range(y0, y1):
-        for x in range(x0, x1):
-            if px[x, y][3] > 0:
-                minx = min(minx, x); maxx = max(maxx, x)
-                miny = min(miny, y); maxy = max(maxy, y)
-    if maxx < 0:
-        return None
-    return minx, miny, maxx, maxy
-
-
-def build(target: int, kind: str) -> Image.Image:
-    img = Image.open(SRC).convert("RGBA")
-    px = img.load()
-    for box in frame_boxes(img):
-        bb = bbox_of(px, box)
-        if bb is None:
+def rect(px, x0, y0, x1, y1, color):
+    """闭区间填充，越界自动裁掉。"""
+    for y in range(y0, y1 + 1):
+        if not 0 <= y < CELL:
             continue
-        # 1) 调色板映射
-        for y in range(box[1], box[3]):
-            for x in range(box[0], box[2]):
-                r, g, b, a = px[x, y]
-                if a == 0:
-                    continue
-                pair = MAP.get((r, g, b))
-                if pair is None:
-                    continue
-                c = pair[target]
-                px[x, y] = (c[0], c[1], c[2], a)
-        minx, miny, maxx, maxy = bb
-        w = maxx - minx + 1
-        h = maxy - miny + 1
-        if kind == "artisan":
-            # 2) 亚麻围裙：躯干中段（不含两侧手臂）
-            top = miny + int(h * 0.52)
-            bot = miny + int(h * 0.78)
-            left = minx + int(w * 0.28)
-            right = maxx - int(w * 0.28)
-            for y in range(top, bot + 1):
-                for x in range(left, right + 1):
-                    if px[x, y][3] == 0:
-                        continue
-                    r, g, b, a = px[x, y]
-                    # 只染"衣服"色，别把皮肤和帽子也盖了
-                    if (r, g, b) in ((116, 126, 78), (136, 146, 96)):
-                        c = APRON_DARK if (y == top or y == bot) else APRON
-                        px[x, y] = (c[0], c[1], c[2], a)
-            # 3) 腰带
-            by = miny + int(h * 0.50)
-            for x in range(minx + int(w * 0.18), maxx - int(w * 0.18) + 1):
-                if px[x, by][3] > 0:
-                    px[x, by] = (BELT[0], BELT[1], BELT[2], 255)
+        for x in range(x0, x1 + 1):
+            if 0 <= x < CELL:
+                px[x, y] = color
+
+
+def legs(px, P, walk):
+    """腿 + 鞋。沿用原图 player.png 的摆腿法：帧 0/2 站立、帧 1 外张、帧 3 并拢。"""
+    pants, shoe = P["pants"], P["shoe"]
+    if walk == 3:
+        rect(px, 14, 25, 17, 28, pants)
+        rect(px, 14, 29, 17, 29, shoe)
+        return
+    off = 1 if walk == 1 else 0
+    for lx in (12 - off, 17 + off):
+        rect(px, lx, 25, lx + 2, 28, pants)
+        rect(px, lx, 29, lx + 2, 29, shoe)
+
+
+def head_front(px, P):
+    rect(px, 11, 7, 20, 8, SKIN)
+    rect(px, 10, 9, 21, 12, SKIN)
+    rect(px, 11, 13, 20, 13, SKIN_DARK)
+    rect(px, 12, 10, 13, 11, EYE)
+    rect(px, 17, 10, 18, 11, EYE)
+
+
+def head_back(px, P):
+    back = tuple(min(255, c + 18) for c in P["hair"])
+    rect(px, 11, 7, 20, 8, back)
+    rect(px, 10, 9, 21, 13, back)
+
+
+def head_side(px, P, face_right):
+    """侧面：脸 + 后脑头发，鼻子突出 2px。"""
+    hair = P["hair"]
+    if face_right:
+        rect(px, 10, 7, 20, 13, hair)     # 先铺后脑
+        rect(px, 16, 7, 20, 8, SKIN)
+        rect(px, 15, 9, 20, 12, SKIN)
+        rect(px, 17, 13, 20, 13, SKIN_DARK)
+        rect(px, 21, 10, 21, 11, SKIN)    # 鼻子
+        rect(px, 18, 10, 19, 11, EYE)
+    else:
+        rect(px, 10, 7, 20, 13, hair)
+        rect(px, 10, 7, 14, 8, SKIN)
+        rect(px, 10, 9, 15, 12, SKIN)
+        rect(px, 10, 13, 13, 13, SKIN_DARK)
+        rect(px, 9, 10, 9, 11, SKIN)      # 鼻子
+        rect(px, 11, 10, 12, 11, EYE)
+
+
+def hat_front(px, P, variant):
+    if variant == "artisan":
+        # 圆顶宽檐草帽：帽顶 4 行，帽檐 20px（工装 16px）
+        rect(px, 12, 1, 19, 1, P["hat"])
+        rect(px, 11, 2, 20, 2, P["hat"])
+        rect(px, 10, 3, 21, 4, P["hat"])
+        rect(px, 6, 5, 25, 5, P["hat"])
+        rect(px, 6, 6, 25, 6, P["hat_dark"])
+        rect(px, 11, 5, 20, 5, P["hat_band"])
+    else:
+        # 高礼帽：桶形到 y4，金帽带，16px 帽檐
+        rect(px, 11, 0, 20, 0, P["hat"])
+        rect(px, 10, 1, 21, 3, P["hat"])
+        rect(px, 10, 4, 21, 4, P["hat_band"])
+        rect(px, 8, 5, 23, 5, P["hat"])
+        rect(px, 8, 6, 23, 6, P["hat_dark"])
+
+
+def hat_side(px, P, variant):
+    if variant == "artisan":
+        rect(px, 12, 1, 19, 1, P["hat"])
+        rect(px, 11, 2, 20, 2, P["hat"])
+        rect(px, 10, 3, 21, 4, P["hat"])
+        rect(px, 5, 5, 25, 5, P["hat"])   # 侧面帽檐前后更长
+        rect(px, 5, 6, 25, 6, P["hat_dark"])
+        rect(px, 11, 5, 20, 5, P["hat_band"])
+    else:
+        rect(px, 11, 0, 20, 0, P["hat"])
+        rect(px, 10, 1, 21, 3, P["hat"])
+        rect(px, 10, 4, 21, 4, P["hat_band"])
+        rect(px, 8, 5, 23, 5, P["hat"])
+        rect(px, 8, 6, 23, 6, P["hat_dark"])
+
+
+def body_front(px, P, variant, walk):
+    cloth, cloth_dark = P["cloth"], P["cloth_dark"]
+    if variant == "artisan":
+        rect(px, 8, 14, 23, 16, cloth)
+        rect(px, 10, 17, 21, 24, P["apron"])
+        rect(px, 8, 17, 9, 24, cloth)
+        rect(px, 22, 17, 23, 24, cloth)
+        rect(px, 8, 22, 9, 22, cloth_dark)           # 袖口
+        rect(px, 22, 22, 23, 22, cloth_dark)
+        rect(px, 10, 17, 21, 17, P["belt"])          # 腰带
+        rect(px, 13, 20, 18, 21, P["apron_dark"])    # 围裙口袋
+        rect(px, 10, 24, 21, 24, P["apron_dark"])    # 下摆描边
+        rect(px, 8, 23, 9, 24, SKIN)                 # 手
+        rect(px, 22, 23, 23, 24, SKIN)
+    else:
+        rect(px, 10, 13, 21, 13, P["apron"])         # 立领
+        rect(px, 9, 14, 22, 23, cloth)
+        rect(px, 13, 14, 18, 14, P["apron"])         # 衬衫 V 领（阶梯收窄）
+        rect(px, 14, 15, 17, 15, P["apron"])
+        rect(px, 15, 16, 16, 16, P["apron"])
+        rect(px, 15, 18, 16, 19, P["button"])        # 上纽扣
+        rect(px, 15, 21, 16, 22, P["button"])        # 下纽扣
+        rect(px, 9, 23, 10, 23, SKIN)                # 手
+        rect(px, 21, 23, 22, 23, SKIN)
+        rect(px, 8, 24, 23, 24, cloth)               # 下摆外扩
+        rect(px, 8, 24, 9, 24, cloth_dark)           # 只翻边，不画横杠
+        rect(px, 22, 24, 23, 24, cloth_dark)
+
+
+def body_side(px, P, variant, walk, face_right):
+    cloth, cloth_dark = P["cloth"], P["cloth_dark"]
+    if variant == "artisan":
+        rect(px, 11, 14, 20, 16, cloth)
+        rect(px, 10, 17, 21, 24, P["apron"])
+        rect(px, 10, 17, 21, 17, P["belt"])
+        rect(px, 10, 24, 21, 24, P["apron_dark"])
+        if face_right:
+            rect(px, 20, 18, 21, 21, cloth)
+            rect(px, 20, 22, 21, 23, SKIN)
+            rect(px, 10, 18, 11, 23, cloth_dark)
         else:
-            # 2) 古铜腰带
-            by = miny + int(h * 0.56)
-            for x in range(minx + int(w * 0.18), maxx - int(w * 0.18) + 1):
-                if px[x, by][3] > 0:
-                    px[x, by] = (GOLD_DARK[0], GOLD_DARK[1], GOLD_DARK[2], 255)
-            # 2.5) 奶油白衬衫领：胸口上沿一条
-            cy0 = by - 2
-            for x in range(minx + int(w * 0.24), maxx - int(w * 0.24) + 1):
-                if px[x, cy0][3] > 0:
-                    r0, g0, b0, a0 = px[x, cy0]
-                    if (r0, g0, b0) in ((44, 74, 52), (60, 96, 70)):
-                        px[x, cy0] = (242, 234, 214, a0)
-            # 3) 胸前铜扣：中线上一颗 2×2
-            cx = (minx + maxx) // 2
-            cy = miny + int(h * 0.46)
-            for dx in (0, 1):
-                for dy in (0, 1):
-                    x, y = cx + dx - 1, cy + dy
-                    if 0 <= x < img.size[0] and 0 <= y < img.size[1] and px[x, y][3] > 0:
-                        px[x, y] = (GOLD[0], GOLD[1], GOLD[2], 255)
+            rect(px, 10, 18, 11, 21, cloth)
+            rect(px, 10, 22, 11, 23, SKIN)
+            rect(px, 20, 18, 21, 23, cloth_dark)
+    else:
+        rect(px, 11, 13, 20, 13, P["apron"])         # 立领侧影
+        rect(px, 11, 14, 20, 23, cloth)
+        rect(px, 9, 24, 22, 24, cloth)               # 下摆外扩
+        rect(px, 9, 24, 10, 24, cloth_dark)
+        if face_right:
+            rect(px, 20, 17, 21, 21, cloth_dark)
+            rect(px, 20, 22, 21, 23, SKIN)
+            rect(px, 16, 18, 17, 18, P["button"])
+            rect(px, 16, 21, 17, 21, P["button"])
+        else:
+            rect(px, 10, 17, 11, 21, cloth_dark)
+            rect(px, 10, 22, 11, 23, SKIN)
+            rect(px, 14, 18, 15, 18, P["button"])
+            rect(px, 14, 21, 15, 21, P["button"])
+
+
+def body_back(px, P, variant, walk):
+    cloth, cloth_dark = P["cloth"], P["cloth_dark"]
+    if variant == "artisan":
+        rect(px, 8, 14, 23, 16, cloth)
+        rect(px, 10, 17, 21, 24, P["apron"])         # 围裙背面
+        rect(px, 8, 17, 9, 24, cloth)
+        rect(px, 22, 17, 23, 24, cloth)
+        rect(px, 10, 18, 21, 18, P["belt"])          # 背后束带
+        rect(px, 15, 19, 16, 21, P["belt"])          # 打结
+        rect(px, 8, 23, 9, 24, SKIN)
+        rect(px, 22, 23, 23, 24, SKIN)
+    else:
+        rect(px, 9, 13, 22, 13, P["apron"])          # 立领后缘
+        rect(px, 9, 14, 22, 23, cloth)
+        rect(px, 15, 15, 16, 22, cloth_dark)         # 开衩
+        rect(px, 9, 23, 10, 23, SKIN)
+        rect(px, 21, 23, 22, 23, SKIN)
+        rect(px, 8, 24, 23, 24, cloth)
+        rect(px, 8, 24, 9, 24, cloth_dark)
+        rect(px, 22, 24, 23, 24, cloth_dark)
+
+
+def draw_frame(variant, direction, walk):
+    P = PALETTES[variant]
+    img = Image.new("RGBA", (CELL, CELL), (0, 0, 0, 0))
+    px = img.load()
+    if direction == 0:
+        hat_front(px, P, variant)
+        head_front(px, P)
+        body_front(px, P, variant, walk)
+        legs(px, P, walk)
+    elif direction == 3:
+        hat_front(px, P, variant)
+        head_back(px, P)
+        body_back(px, P, variant, walk)
+        legs(px, P, walk)
+    else:
+        face_right = direction == 2
+        hat_side(px, P, variant)
+        head_side(px, P, face_right)
+        body_side(px, P, variant, walk, face_right)
+        legs(px, P, walk)
     return img
 
 
-def main() -> None:
-    if not SRC.exists():
-        raise SystemExit(f"缺少源贴图 {SRC}")
-    build(0, "artisan").save(ROOT / "art" / "player_artisan.png")
-    build(1, "festival").save(ROOT / "art" / "player_festival.png")
-    print("已生成 art/player_artisan.png、art/player_festival.png")
+def build_sheet(variant):
+    sheet = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
+    walks = [0, 1, 0, 3]  # 与 player.gd 的 FRAME_SEQ 一致
+    for direction in range(ROWS):
+        for i, walk in enumerate(walks):
+            sheet.paste(draw_frame(variant, direction, walk), (i * CELL, direction * CELL))
+    return sheet
+
+
+def preview(prefix):
+    """8× 放大的对比图：工装 / 工匠 / 庆典，每列 4 行 = 4 方向。"""
+    base = Image.open(os.path.join(os.path.dirname(__file__), "..", "..", "art", "player.png")).convert("RGBA")
+    sheets = [("work", base)]
+    for v in ("artisan", "festival"):
+        sheets.append((v, build_sheet(v)))
+    gap = 8
+    w = len(sheets) * SIZE + (len(sheets) - 1) * gap
+    canvas = Image.new("RGBA", (w, SIZE), (250, 246, 238, 255))
+    for i, (_, img) in enumerate(sheets):
+        canvas.paste(img, (i * (SIZE + gap), 0), img)
+    canvas.resize((w * 2, SIZE * 2), Image.NEAREST).save(prefix + "_sheet.png")
+    print("预览已写入", prefix + "_sheet.png")
+
+
+def main():
+    root = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+    for variant in ("artisan", "festival"):
+        out = os.path.join(root, "art", "player_%s.png" % variant)
+        build_sheet(variant).save(out)
+        print("写入", out)
+    if "--preview" in sys.argv:
+        idx = sys.argv.index("--preview")
+        preview(sys.argv[idx + 1] if len(sys.argv) > idx + 1 else "/tmp/outfits")
 
 
 if __name__ == "__main__":
