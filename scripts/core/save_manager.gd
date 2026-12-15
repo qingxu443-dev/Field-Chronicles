@@ -19,7 +19,7 @@ signal saved(slot: int)
 signal deleted(slot: int)
 signal loaded(slot: int)
 
-const SAVE_VERSION := 29
+const SAVE_VERSION := 30
 ## 支持从哪些旧版本迁移（低于此版本一律当 v1 处理）
 const MIN_MIGRATABLE_VERSION := 1
 const SAVE_DIR := "user://saves"
@@ -131,6 +131,13 @@ func _collect(daily_report_override: Dictionary = {}) -> Dictionary:
 		# 在室内存档时记录进屋前的室外位置，读档后回到门口而不是室内的坐标
 		var pos: Vector2 = GameManager.exterior_pos if GameManager.is_inside() else GameManager.player.position
 		player_pos = {"x": pos.x, "y": pos.y}
+	# Alderbrook v30：多地图身份。地图卸载不能丢「我在哪张图」，只存在 player 坐标里不够。
+	var world_location := {
+		"map_id": MapRouter.current_map if MapRouter != null else "central_farm",
+		"x": float(player_pos["x"]),
+		"y": float(player_pos["y"]),
+		"last_entry_id": MapRouter.current_entry if MapRouter != null else "farm_spawn",
+	}
 	return {
 		"version": SAVE_VERSION,
 		"saved_at": Time.get_datetime_string_from_system(false, true),
@@ -201,6 +208,7 @@ func _collect(daily_report_override: Dictionary = {}) -> Dictionary:
 		"containers": InventoryManager.serialize_containers(),
 		"batches": {},
 		"player": player_pos,
+		"world_location": world_location,
 		"touch_mode": GameManager.touch_mode,
 	}
 
@@ -371,6 +379,8 @@ func _migrate_step(data: Dictionary, from_version: int) -> Dictionary:
 			out = _migrate_27_to_28(out)
 		28:
 			out = _migrate_28_to_29(out)
+		29:
+			out = _migrate_29_to_30(out)
 	return out
 
 
@@ -413,6 +423,34 @@ func _safe_int(v: Variant, fallback: int = 0) -> int:
 ## 4) 任务状态归一：未知 state 落回 AVAILABLE，非法时间戳落回 -1；已从数据里删掉的旧任务 id
 ##    不静默丢弃，原样保留（进度还在，只是不再触发对话），避免"读档掉任务"
 ## 5) industry 块缺失时补空账本
+## v29 → v30：补 world_location（多地图身份）。老档一律回中央农场，
+## 旧坐标在农场有效范围内就保留，越界（或坏数据）落到安全出生点。
+## 幂等：已有 world_location 的老档只补版本号，不改坐标。
+func _migrate_29_to_30(data: Dictionary) -> Dictionary:
+	var out: Dictionary = data.duplicate(true)
+	var wl: Variant = out.get("world_location", null)
+	if typeof(wl) != TYPE_DICTIONARY:
+		var p: Variant = out.get("player", {})
+		var px := 0.0
+		var py := 0.0
+		if typeof(p) == TYPE_DICTIONARY:
+			px = float((p as Dictionary).get("x", 0.0))
+			py = float((p as Dictionary).get("y", 0.0))
+		var cell := Vector2i(int(floor(px / 32.0)), int(floor(py / 32.0)))
+		if cell.x < 0 or cell.y < 0 or cell.x >= 80 or cell.y >= 60:
+			var sp := WorldManager.SPAWN_CELL
+			px = float(sp.x * 32 + 16)
+			py = float(sp.y * 32 + 16)
+		out["world_location"] = {
+			"map_id": "central_farm",
+			"x": px,
+			"y": py,
+			"last_entry_id": "farm_spawn",
+		}
+	out["version"] = 30
+	return out
+
+
 func _migrate_28_to_29(data: Dictionary) -> Dictionary:
 	var out: Dictionary = data.duplicate(true)
 	if typeof(out.get("vitality", null)) != TYPE_DICTIONARY:
@@ -1201,6 +1239,21 @@ func apply_save_data(data: Dictionary) -> Dictionary:
 	var p: Dictionary = data.get("player", {})
 	if GameManager.player != null:
 		GameManager.player.position = Vector2(float(p.get("x", 0.0)), float(p.get("y", 0.0)))
+	# 多地图：地图身份与坐标分开存。读档后由 Main 按 pending_world_location 重建场景，
+	# 这里只做「数据落位」，不在这里切图（避免读档过程中弹 UI / 改摄像机）
+	var wl: Variant = data.get("world_location", {})
+	if typeof(wl) == TYPE_DICTIONARY and not (wl as Dictionary).is_empty():
+		var map_id := String((wl as Dictionary).get("map_id", "central_farm"))
+		if not MapRegistry.has_map(map_id):
+			map_id = "central_farm"
+		var wx := float((wl as Dictionary).get("x", p.get("x", 0.0)))
+		var wy := float((wl as Dictionary).get("y", p.get("y", 0.0)))
+		GameManager.pending_world_location = {
+			"map_id": map_id, "x": wx, "y": wy,
+			"entry_id": String((wl as Dictionary).get("last_entry_id", "")),
+		}
+		if GameManager.player != null:
+			GameManager.player.position = Vector2(wx, wy)
 	if GameManager.world != null:
 		GameManager.world.call_deferred("refresh_all_visuals")
 	return _res(true, CODE_OK, "")

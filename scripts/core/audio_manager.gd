@@ -383,21 +383,36 @@ func farm_profile() -> String:
 	return "farm_night" if night else "farm_day"
 
 
+## 村镇的白昼/夜晚环境音（Alderbrook 首期只有室外，没有独立室内 profile）
+func village_profile() -> String:
+	var hour := int(float(TimeManager.total_minutes) / 60.0) % 24
+	var night := hour >= 20 or hour < 6
+	return "village_night" if night else "village_day"
+
+
+## 当前所在地图对应的场景音；切图、跨日、换季、天气变化都走这一个入口，
+## 避免「在村镇过夜却还放着农场白天环境音」这种错位。
+func active_profile() -> String:
+	if MapRouter.current_map == "alderbrook_town":
+		return village_profile()
+	return farm_profile()
+
+
 func _on_day_started(_day_index: int) -> void:
 	if GameManager.is_inside():
 		return
-	set_ambience(farm_profile())
+	set_ambience(active_profile())
 
 
 func _on_season_started(_season: int) -> void:
 	if GameManager.is_inside():
 		return
-	set_ambience(farm_profile())
+	set_ambience(active_profile())
 
 
 func _on_weather_changed() -> void:
 	if GameManager.is_inside():
 		return
-	var p := current_profile if current_profile != "" else farm_profile()
+	var p := current_profile if current_profile != "" else active_profile()
 	current_profile = ""  # 允许同 profile 重新计算天气叠加层
 	set_ambience(p)

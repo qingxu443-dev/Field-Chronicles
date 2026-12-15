@@ -109,12 +109,20 @@ func _test_compost_full_warehouse() -> void:
 	_fresh()
 	InventoryManager.add_to_warehouse("manure", 3)
 	# 把仓库塞满，让堆肥没有格子可放
+	# add_to 是「全有或全无」：一次塞 99 个，容量不够会直接返回 0，
+	# 仓库根本没被填满（这是旧断言一直红的原因）。改成逐个塞到真的塞不进为止。
+	# 仓库按「格 × 99」计容量，先整叠塞，塞不动了再逐个补齐最后几格
 	var filled := 0
-	for i in range(60):
-		var added := InventoryManager.add_to("warehouse", "stone", 99)
-		filled += added
-		if added <= 0:
+	for i in range(400):
+		var got := InventoryManager.add_to("warehouse", "stone", 99)
+		if got <= 0:
 			break
+		filled += got
+	for i in range(200):
+		if InventoryManager.add_to("warehouse", "stone", 1) <= 0:
+			break
+		filled += 1
+	_check("仓库确实被填满", not InventoryManager.can_add_to("warehouse", "stone", 1), str(filled))
 	var r := CompostService.run_once(_bin())
 	_check("仓库满时不沤", int(r.get("batches_last_tick", 0)) == 0, str(r))
 	_check("厩肥没被扣掉", InventoryManager.count_in("warehouse", "manure") == 3,

@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Alderbrook 七份规格 → 开发流水线（v1.12.0 实装对照）</title>
+<style>
+  :root{
+    --ink:#1A1B1C; --sub:#6B7280; --line:#E4E3DD; --bg:#F4F3EE; --card:#FFFFFF;
+    --green:#4E8C5A; --greenBg:#E8F3EA; --amber:#B4762B; --amberBg:#FBF0DE;
+    --blue:#3F6E8C; --blueBg:#E6F0F5; --grey:#8A8A82; --greyBg:#EFEEE8;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;padding:16px;background:var(--bg);color:var(--ink);
+       font-family:'PingFang SC','Roboto','Segoe UI',Arial,sans-serif;font-size:14px;line-height:1.6;}
+  .wrap{max-width:900px;margin:0 auto;}
+  h1{font-size:20px;margin:0 0 4px;}
+  .lede{color:var(--sub);font-size:13px;margin:0 0 18px;}
+  h2{font-size:16px;margin:26px 0 6px;padding-left:9px;border-left:3px solid var(--green);}
+  .cap{color:var(--sub);font-size:12px;margin:0 0 10px;}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin:10px 0;}
+  .flow{display:flex;flex-direction:column;gap:0;}
+  .node{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#fff;}
+  .node .t{font-weight:600;font-size:14px;}
+  .node .d{color:var(--sub);font-size:12px;margin-top:2px;}
+  .arrow{align-self:center;color:#B9B7AE;font-size:13px;line-height:1;padding:4px 0;}
+  .row{display:flex;flex-wrap:wrap;gap:10px;}
+  .row > .node{flex:1 1 210px;min-width:0;}
+  .tag{display:inline-block;font-size:11px;padding:1px 7px;border-radius:99px;margin-left:6px;vertical-align:1px;}
+  .ok{background:var(--greenBg);color:var(--green);}
+  .wip{background:var(--amberBg);color:var(--amber);}
+  .todo{background:var(--greyBg);color:var(--grey);}
+  .skip{background:var(--blueBg);color:var(--blue);}
+  table{width:100%;border-collapse:collapse;font-size:12.5px;}
+  th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top;}
+  th{color:var(--sub);font-weight:600;font-size:12px;}
+  code{background:#F1F0EA;padding:1px 4px;border-radius:4px;font-size:12px;}
+  .lane{border-left:2px dashed #D8D6CC;padding-left:12px;margin-left:6px;}
+  .kpi{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 0;}
+  .kpi div{flex:1 1 96px;min-width:0;background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 10px;}
+  .kpi b{display:block;font-size:18px;}
+  .kpi span{color:var(--sub);font-size:11.5px;}
+  .note{font-size:12px;color:var(--sub);margin-top:8px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>Alderbrook：七份规格 → 开发流水线</h1>
+<p class="lede">把《世界地图与区域扩建总规划 1.0》和 01～06 六份子规格，拆成一条可验收的阶段流水线，并标出 v1.12.0 的真实实装位置。<br>
+节点与数字全部来自本仓库代码与 <code>data/*.json</code>，不是文档复述。</p>
+
+<div class="kpi">
+  <div><b>7</b><span>份规格</span></div>
+  <div><b>2</b><span>张室外地图</span></div>
+  <div><b>14</b><span>村镇实体</span></div>
+  <div><b>3</b><span>村镇常驻 NPC</span></div>
+  <div><b>26</b><span>验收矩阵条目</span></div>
+  <div><b>93</b><span>测试套 / 0 失败</span></div>
+</div>
+
+<h2>一、规格怎么落到代码：七份文档 → 四个系统边界</h2>
+<p class="cap">每份文档只在一个边界里说话，跨边界的部分统一由 05 的契约承接——这样 01～04 改内容不会互相打破。</p>
+
+<div class="card flow">
+  <div class="row">
+    <div class="node"><div class="t">总规划<span class="tag ok">已实装</span></div>
+      <div class="d">定地图身份、尺寸、入口/出口、分区。产出 <code>data/maps.json</code>：central_farm 80×60、alderbrook_town 64×48。</div></div>
+    <div class="node"><div class="t">05 接口契约<span class="tag ok">已实装</span></div>
+      <div class="d">定 MapDefinition / WorldLocation / 错误码 / 切换事务。是其余五份的公共底座。</div></div>
+  </div>
+  <div class="arrow">▼</div>
+  <div class="row">
+    <div class="node"><div class="t">01 NPC 与社会结构</div><div class="d">3 名村镇 NPC + 室外日程 → <code>npcs.json</code> 的 town_schedule</div></div>
+    <div class="node"><div class="t">02 建筑与交互</div><div class="d">8 个规格场所 → 14 个实体（含附属体/街道家具）</div></div>
+    <div class="node"><div class="t">03 商业与经济</div><div class="d">只定落点，价格权威仍是《07》与 MarketManager</div></div>
+    <div class="node"><div class="t">04 公告与事件</div><div class="d">公告栏只做入口，接单走市场面板二次确认</div></div>
+  </div>
+  <div class="arrow">▼</div>
+  <div class="node" style="background:var(--greenBg);border-color:#C9DFCE;">
+    <div class="t">06 开发任务、测试矩阵与平台验收</div>
+    <div class="d">把上面四份的产出收成 A0～A7 阶段门 + 26 条矩阵 + PC/Android 双端走查。</div>
+  </div>
+</div>
+
+<h2>二、A0～A7 流水线：每一关的放行条件</h2>
+<p class="cap">绿色=已通过并有测试证据；蓝色=受环境限制、按 06 §5 口径登记为待真机；灰=未开始。没有“半绿”。</p>
+
+<div class="card">
+  <div class="lane flow">
+    <div class="node"><div class="t">A0 基线核对<span class="tag ok">通过</span></div>
+      <div class="d">锁定 80×60 农场、v29 存档、92 套测试全绿，作为改动前基线。</div></div>
+    <div class="arrow">▼</div>
+    <div class="node"><div class="t">A1 32px 美术样板<span class="tag ok">通过（走复用路线）</span></div>
+      <div class="d">素材包只拿到清单与授权文本、拿不到 PNG 本体，因此不改画风：复用现有 32px 原生图集，建筑 1:1 像素映射，不做缩放。</div></div>
+    <div class="arrow">▼</div>
+    <div class="node"><div class="t">A2 多地图基建<span class="tag ok">通过</span></div>
+      <div class="d">MapRegistry + MapRouter + WorldManager 多图感知 + 存档 v30。切换是事务式的：校验→锁输入→记来源→卸载表现→加载→校验出生点→恢复相机/UI→解锁，失败回滚。</div></div>
+    <div class="arrow">▼</div>
+    <div class="node"><div class="t">A3 村镇 blockout<span class="tag ok">通过</span></div>
+      <div class="d">64×48 独立场景：主街横贯、市场广场居中、工匠街西南、商业街东、住宅街与会堂北；四面硬边界，玩家走不出地图。</div></div>
+    <div class="arrow">▼</div>
+    <div class="node"><div class="t">A4 NPC 与公共交互<span class="tag ok">通过</span></div>
+      <div class="d">门外 1.6 格内取最近交互点；一个柜台只触发一个动作（对话与交易不同格）；未开放的门明确提示“未开放”，不放假按钮。</div></div>
+    <div class="arrow">▼</div>
+    <div class="node"><div class="t">A5 首个商业闭环<span class="tag ok">通过</span></div>
+      <div class="d">Bennett 杂货铺复用既有 shop 室内与同一套库存/资金：买→卖→订单接取→交付→幂等发奖，全程只有一套价格。</div></div>
+    <div class="arrow">▼</div>
+    <div class="node"><div class="t">A6 公告最小内容<span class="tag ok">通过</span></div>
+      <div class="d">公告栏 4 类卡片：村镇通知（真实营业/时钟/天气）、公开订单、集市预告（7 天一循环，纯时间驱动）、服务台指引。</div></div>
+    <div class="arrow">▼</div>
+    <div class="node" style="background:var(--blueBg);border-color:#C9DCE6;"><div class="t">A7 性能回归与双平台验收<span class="tag skip">PC 通过 / Android 待真机</span></div>
+      <div class="d">93 套自动化 0 失败；连续 30 次往返切图无节点增长、NPC 反复刷新子节点数恒定。<br>
+      本机无 Android 设备且软件渲染截图会卡死，真机走查按 06 §5 写明“待 Android 真机验收”，不伪造通过。</div></div>
+  </div>
+</div>
+
+<h2>三、切图事务：9 步与 7 个错误码</h2>
+<p class="cap">这是 05 契约的核心。任何一步不成立都必须回滚到来源地图，不允许“半切过去”。</p>
+
+<div class="card flow">
+  <div class="row">
+    <div class="node"><div class="t">① 目标地图存在？</div><div class="d">否则 <code>MAP_NOT_FOUND</code></div></div>
+    <div class="node"><div class="t">② 地图已开放？</div><div class="d">否则 <code>MAP_LOCKED</code></div></div>
+    <div class="node"><div class="t">③ 入口存在？</div><div class="d">否则 <code>ENTRY_NOT_FOUND</code></div></div>
+  </div>
+  <div class="arrow">▼</div>
+  <div class="row">
+    <div class="node"><div class="t">④ 锁输入 / 记来源</div><div class="d">重入直接拒：<code>TRANSITION_ALREADY_RUNNING</code></div></div>
+    <div class="node"><div class="t">⑤ 卸载表现节点</div><div class="d">只 hide + 停 process，节点驻留复用，切回不重建</div></div>
+    <div class="node"><div class="t">⑥ 加载并激活目标</div><div class="d">失败 <code>SCENE_LOAD_FAILED</code></div></div>
+  </div>
+  <div class="arrow">▼</div>
+  <div class="row">
+    <div class="node"><div class="t">⑦ 校验出生点</div><div class="d">入口格→四邻→默认入口→3×3 逐个回退，全不行 <code>SPAWN_BLOCKED</code></div></div>
+    <div class="node"><div class="t">⑧ 恢复相机/UI/音频</div><div class="d">按地图尺寸重设边界；环境音走 active_profile()</div></div>
+    <div class="node"><div class="t">⑨ 解锁 + 抑制出口</div><div class="d">1.2 秒内不再触发出口，避免站门口来回弹</div></div>
+  </div>
+  <div class="note">存档写 <code>world_location{map_id,x,y,entry_id}</code>；坐标越界时 <code>SAVE_LOCATION_INVALID</code> → 回到该图安全出生点。v29→v30 迁移幂等。</div>
+</div>
+
+<h2>四、委托状态机与“公告栏不是权威”</h2>
+<p class="cap">04 文档最容易做错的一点：公告栏若直接改状态，就会出现第二套业务真相。</p>
+
+<div class="card">
+  <div class="flow" style="gap:0;">
+    <div class="node" style="text-align:center;"><div class="t">AVAILABLE</div><div class="d">公告栏/订单板可见，只读</div></div>
+    <div class="arrow">▼ 在市场服务台二次确认</div>
+    <div class="node" style="text-align:center;background:var(--blueBg);"><div class="t">ACCEPTED / IN_PROGRESS</div><div class="d">接单成功；状态由 MarketManager 唯一持有</div></div>
+    <div class="arrow">▼ 交付（幂等：同一 tx 只结算一次）</div>
+    <div class="row">
+      <div class="node" style="text-align:center;background:var(--greenBg);"><div class="t">COMPLETED</div><div class="d">发奖且只发一次</div></div>
+      <div class="node" style="text-align:center;background:var(--amberBg);"><div class="t">EXPIRED</div><div class="d">过期不可再接；不锁核心功能</div></div>
+      <div class="node" style="text-align:center;background:var(--greyBg);"><div class="t">CANCELLED</div><div class="d">玩家主动放弃</div></div>
+    </div>
+  </div>
+</div>
+
+<h2>五、26 条矩阵条目落在哪</h2>
+<p class="cap">自动化覆盖 24 条；2 条只有真机能验，已按 SKIP 显式登记，不计入通过数。</p>
+
+<div class="card">
+<table>
+  <tr><th>组</th><th>条目</th><th>验法</th><th>结果</th></tr>
+  <tr><td>MAP</td><td>001～007 注册表/尺寸/入口/出口/回退/失败回滚/重入</td><td>MapRegistry + MapRouter 真实调用</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>SAVE</td><td>001～003 v29→v30 / 坏坐标兜底 / 幂等</td><td>SaveManager 迁移链</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>NPC</td><td>001～003 日程在场/锚点/对话不换人</td><td>NpcManager.town_*</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>INT</td><td>001～002 单点单动作 / 进出室内</td><td>TownWorld.get_nearest_interactable</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>MKT</td><td>001～004 买卖/失败不扣款/幂等/缺货预算</td><td>MarketManager 真实结算</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>EVT</td><td>001～003 过期不可接/只发一次奖/时间驱动预告</td><td>orders_view + day_index</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>REG</td><td>001～002 农场回归 / 切图不动土壤建筑作物</td><td>切图前后计数比对</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>PERF</td><td>001 切图与刷新不涨节点</td><td>20 次刷新子节点数恒定</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>PERF</td><td>002 Android 首次加载</td><td>需真机</td><td><span class="tag skip">待真机</span></td></tr>
+  <tr><td>走查</td><td>PC / Android 九步全流程</td><td>PC 已记录；Android 需真机</td><td><span class="tag skip">部分待真机</span></td></tr>
+</table>
+<div class="note">合计断言 132 条（<code>tests/test_alderbrook.gd</code>），全仓 93 套测试 0 失败。</div>
+</div>
+
+<h2>六、这一版刻意没做的事（避免假数据）</h2>
+<div class="card">
+  <table>
+    <tr><th>项</th><th>为什么不做</th><th>后果</th></tr>
+    <tr><td>Bennett 独立商户账户</td><td>依赖《07》M2 商户系统，首期做两套账就是假数据</td><td>复用现有 shop 库存与资金，只有一个价格源</td></tr>
+    <tr><td>给 3 名新 NPC 画立绘</td><td>无美术资源；临时用现有 3 张村民立绘染色</td><td>代码与说明里都标注为临时外观</td></tr>
+    <tr><td>改许禾的显示名</td><td>01 文档列为“待决事项，不得擅改”</td><td>保持“许禾”不变</td></tr>
+    <tr><td>Thomas Cooper 进村镇</td><td>文档只把 Bennett 指为村镇商户，Cooper 是农场工匠</td><td>两者 ID 严格分开，不合并</td></tr>
+    <tr><td>集市日的经济加成</td><td>会造出第二套价格规则</td><td>只做时间预告，不加成</td></tr>
+  </table>
+</div>
+
+<p class="note">口径：本页所有数字取自 v1.12.0（code 1120）仓库与测试输出，随版本变化以代码为准；本页为结构示意，不是美术稿。</p>
+</div>
+</body>
+</html>

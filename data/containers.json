@@ -94,8 +94,7 @@
         "special",
         "produce",
         "food",
-        "seed",
-        "furniture"
+        "seed"
       ],
       "open": true,
       "fresh_factor": 1.0

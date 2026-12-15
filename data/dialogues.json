@@ -904,5 +904,125 @@
         "label": "我记着。"
       }
     ]
+  },
+  {
+    "id": "eleanor_first_visit",
+    "npc": "eleanor_whitaker",
+    "priority": 100,
+    "repeat": "once",
+    "lines": [
+      "埃莉诺：「头一回来奥德布鲁克吧？广场这头是公告栏，那头是行情牌。」",
+      "埃莉诺：「要买卖就进 Bennett 杂货铺，老板托马斯在门口守着呢。」"
+    ],
+    "choices": [
+      {
+        "label": "记住了。",
+        "effects": [
+          {
+            "type": "flag",
+            "flag": "met_eleanor"
+          },
+          {
+            "type": "relationship",
+            "amount": 5
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "eleanor_notice",
+    "npc": "eleanor_whitaker",
+    "priority": 10,
+    "repeat": "always",
+    "cooldown": 240,
+    "lines": [
+      "埃莉诺：「公告栏上的事都能查，接单要去服务台二次确认，别看见就点。」"
+    ],
+    "choices": [
+      {
+        "label": "明白。"
+      }
+    ]
+  },
+  {
+    "id": "miles_hint",
+    "npc": "miles_harper",
+    "priority": 100,
+    "repeat": "once",
+    "lines": [
+      "迈尔斯：「行情牌上只写今天真实成交的价，我这儿不编数。」",
+      "迈尔斯：「没成交的日子就空着——空着也比假数强。」"
+    ],
+    "choices": [
+      {
+        "label": "有道理。",
+        "effects": [
+          {
+            "type": "flag",
+            "flag": "met_miles"
+          },
+          {
+            "type": "relationship",
+            "amount": 4
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "miles_always",
+    "npc": "miles_harper",
+    "priority": 10,
+    "repeat": "always",
+    "cooldown": 240,
+    "lines": [
+      "迈尔斯：「想看哪样东西的价？行情牌上按品类分着。」"
+    ],
+    "choices": [
+      {
+        "label": "我自己看。"
+      }
+    ]
+  },
+  {
+    "id": "bennett_welcome",
+    "npc": "thomas_bennett",
+    "priority": 100,
+    "repeat": "once",
+    "lines": [
+      "托马斯·班尼特：「Bennett 杂货铺，日用品和常见农产品都收。」",
+      "托马斯·班尼特：「货架上的数是真的，钱货两清，概不赊账。」"
+    ],
+    "choices": [
+      {
+        "label": "进去看看。",
+        "effects": [
+          {
+            "type": "flag",
+            "flag": "met_bennett"
+          },
+          {
+            "type": "relationship",
+            "amount": 4
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "bennett_always",
+    "npc": "thomas_bennett",
+    "priority": 10,
+    "repeat": "always",
+    "cooldown": 240,
+    "lines": [
+      "托马斯·班尼特：「买卖进店里说，门口风大。」"
+    ],
+    "choices": [
+      {
+        "label": "好。"
+      }
+    ]
   }
 ]

@@ -598,6 +598,17 @@ func _first_seed_in_bag() -> String:
 	return ""
 
 
+## 室外交互目标：农场用 BuildingManager 的玩家资产；村镇用 TownWorld 自己的世界资产。
+## 统一成一个入口，避免 player 里出现「if 在村镇...」的分叉判断散落各处。
+func _world_target(pos: Vector2) -> Dictionary:
+	var w: Node = GameManager.world
+	if w != null and is_instance_valid(w) and w.has_method("get_nearest_interactable"):
+		var t: Dictionary = w.call("get_nearest_interactable", pos)
+		if not t.is_empty():
+			return t
+	return BuildingManager.get_nearest_interactable(pos)
+
+
 func _interact() -> void:
 	if not GameManager.can_player_act():
 		return
@@ -648,7 +659,7 @@ func _interact() -> void:
 	var obj: Dictionary = {}
 	if GameManager.world != null and GameManager.world.has_method("nearest_object"):
 		obj = GameManager.world.call("nearest_object", global_position)
-	var target := BuildingManager.get_nearest_interactable(global_position)
+	var target := _world_target(global_position)
 	if not obj.is_empty() and not target.is_empty():
 		var bd: float = float(target.get("distance", 9999.0))
 		var od: float = float(obj.get("distance", 9999.0))
@@ -721,6 +732,35 @@ func _interact() -> void:
 			TimeManager.sleep_until_morning()
 			VitalityManager.sleep_reset()
 			GameManager.notify("一觉睡到第二天早上 6:00")
+		# ---------------- 村镇（Alderbrook）室外目标 ----------------
+		"town_enter_shop":
+			GameManager.request_enter("shop")
+		"town_enter_workshop":
+			GameManager.request_enter("workshop")
+		"town_notice_board":
+			GameManager.hud.call("open_panel", "town_board")
+		"town_market_board":
+			GameManager.hud.call("open_panel", "town_market")
+		"town_service_desk":
+			GameManager.hud.call("open_panel", "town_market")
+		"town_notice_hall":
+			GameManager.hud.call("open_panel", "town_board")
+		"town_entry_sign":
+			GameManager.notify("路牌：往西回中央农场；东边的路还没修通")
+		"town_road_closed":
+			GameManager.notify("东边通往河桥的路还在修，先走西边回农场")
+		"town_house_door":
+			GameManager.notify("屋里没人应门。首期居民住宅只做外观，不假装能进")
+		"town_locked":
+			GameManager.notify("这门现在打不开（首期未开放）")
+		"town_npc":
+			var tnid := String(target.get("npc", ""))
+			var tk := NpcManager.talk_outdoor(tnid)
+			if not bool(tk.get("ok", false)):
+				GameManager.notify(String(tk.get("message", "对方没空理你")))
+				return
+			GameManager.hud.call("open_panel", "dialogue")
+			GameManager.notify(String(tk.get("message", "")))
 
 
 ## 野外采集点：由 ForageWorld 管理
@@ -820,7 +860,7 @@ func _update_prompt() -> void:
 		if not obj.is_empty() and bool(obj.get("harvestable", false)):
 			GameManager.hud.call("set_prompt", String(obj.get("prompt", "")))
 			return
-	var target := BuildingManager.get_nearest_interactable(global_position)
+	var target := _world_target(global_position)
 	if not target.is_empty() and String(target.get("interact", "")) == "toggle_valve":
 		var open := WaterNetwork.valve_open(String(target.get("instance_id", "")))
 		GameManager.hud.call("set_prompt", "水阀已开（按 E 关闭）" if open else "水阀已关（按 E 打开）")

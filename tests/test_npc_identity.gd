@@ -77,7 +77,13 @@ func _test_identity() -> void:
 	_check("新增店员许禾", NpcManager.has_npc(CLERK))
 	_check("许禾显示名", NpcManager.display_name(CLERK) == "许禾", NpcManager.display_name(CLERK))
 	_check("许禾立绘键", NpcManager.sprite_of(CLERK) == "npc_shop_clerk_xuhe", NpcManager.sprite_of(CLERK))
-	_check("身份不重复", NpcManager.npc_ids().size() == 4, str(NpcManager.npc_ids()))
+	var ids_now := NpcManager.npc_ids()
+	var uniq: Array = []
+	for one in ids_now:
+		if not uniq.has(one):
+			uniq.append(one)
+	_check("身份不重复", uniq.size() == ids_now.size(), str(ids_now))
+	_check("名册含农场 4 人 + 村镇 3 人", ids_now.size() == 7, str(ids_now))
 
 
 func _test_parent_family() -> void:
@@ -131,11 +137,11 @@ func _test_new_game_idempotent() -> void:
 	var first := NpcManager.serialize().duplicate(true)
 	NpcManager.reset_new_game()
 	var second := NpcManager.serialize()
-	_check("重复重置不翻倍", int(second.get("npcs", {}).size()) == 4, str(second.get("npcs", {}).keys()))
+	_check("重复重置不翻倍", int(second.get("npcs", {}).size()) == NpcManager.npc_ids().size(), str(second.get("npcs", {}).keys()))
 	_check("重复重置后父母仍 70", NpcManager.relationship_score("dad") == 70 and NpcManager.relationship_score("mom") == 70)
 	_check("重复重置后许禾仍 10", NpcManager.relationship_score(CLERK) == 10)
 	_check("状态版本为 2", int(second.get("version", 0)) == 2, str(second.get("version", 0)))
-	_check("重置前快照也是 4 人", int(first.get("npcs", {}).size()) == 4)
+	_check("重置前快照也是全名册", int(first.get("npcs", {}).size()) == NpcManager.npc_ids().size())
 
 
 func _test_old_save_keep_parent() -> void:

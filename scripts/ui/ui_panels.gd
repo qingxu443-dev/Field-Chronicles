@@ -298,6 +298,8 @@ func _build() -> void:
 		"soil": _build_soil()
 		"pond": _build_pond()
 		"profile": _build_profile()
+		"town_board": _build_town_board()
+		"town_market": _build_town_market()
 		"furniture": _build_furniture()
 		"quests": _build_quests()
 	_restore_scroll()
@@ -6220,3 +6222,101 @@ func _profile_page_history(v: VBoxContainer) -> void:
 		if detail != "":
 			box.add_child(_hint(detail))
 		v.add_child(box)
+
+
+# ================================================================ 村镇（Alderbrook）
+## 公告栏：只读信息入口。公告数据全部来自真实系统（订单状态机 / 营业状态 / 世界时间），
+## 没有可接订单时显示明确空状态，不生成假订单、假奖励。
+func _build_town_board() -> void:
+	title.text = "奥德布鲁克 · 公告栏"
+	body.add_child(_hint("公告栏只负责「看」。接单、签约都要在市场服务台二次确认——"
+		+ "这里是入口，不是业务状态的权威存储。"))
+	var st := MarketManager.shop_status("")
+	var open_text := "营业中" if bool(st.get("open", false)) else String(st.get("reason", "闭店"))
+	var notice := "今日商店：%s　·　%s　·　%s" % [open_text, TimeManager.get_clock_string(),
+		WeatherManager.get_display_summary()]
+	body.add_child(_section("村镇通知"))
+	body.add_child(_hint(notice))
+
+	var view := MarketManager.orders_view()
+	var avail: Array = view.get("available", [])
+	body.add_child(_section("已开放的市场订单（%d 条）" % avail.size()))
+	if avail.is_empty():
+		body.add_child(_hint("今天没有新的公开订单。公告栏不会凭空生成任务——"
+			+ "农场的日常委托仍按原路径在 NPC 对话里接。"))
+	else:
+		var v := _make_scroll()
+		for i in range(mini(avail.size(), 8)):
+			var o: Dictionary = avail[i]
+			var row := _btn_wide("%s · 需 %s×%d · 报酬 %d 金 · 剩 %d 天" % [
+				String(o.get("title", "委托")), String(o.get("item_name", "")),
+				int(o.get("need", 1)), int(o.get("reward", 0)), int(o.get("days_left", 0))],
+				func(): open("market"))
+			v.add_child(row)
+	# 第三类卡片：时间驱动的活动预告。只读 TimeManager 的日期，不伪造经济收益，
+	# 让玩家知道「什么时候该来广场」，而不是给一个假按钮。
+	body.add_child(_section("广场活动预告"))
+	body.add_child(_hint(_fair_preview()))
+	body.add_child(_section("服务台"))
+	body.add_child(_hint("广场东侧的木质服务台是村镇业务的唯一确认点："
+		+ "订单接取、行情核对、村镇消息都在那里二次确认。"))
+	body.add_child(_btn_wide("打开市场面板（接单/交付）", func(): open("market")))
+	body.add_child(_btn_wide("看行情牌", func(): open("town_market")))
+
+
+## 集市预告：每 7 天一次，完全由 TimeManager.day_index 推出来（A6「时间驱动活动预告」）
+func _fair_preview() -> String:
+	var day := int(TimeManager.day_index)
+	var period := 7
+	var left := period - (day % period)
+	if left >= period:
+		left = 0
+	if left == 0:
+		return "今天就是集市日：广场摊位集中开张，买卖价格波动比平日大。"
+	return "下一次集市日还有 %d 天（每 7 天一次，广场摊位集中开张）。" % left
+
+
+## 行情牌：只读 MarketManager/EconomyManager 算出来的真实参考价。
+## 拿不到报价就写「暂无行情」，绝不编一个数字糊弄玩家。
+func _build_town_market() -> void:
+	title.text = "奥德布鲁克 · 行情牌"
+	body.add_child(_hint("牌上只写系统当前算得出的成交参考价；没有数据的品类就空着。"
+		+ "价格会随库存与供需变化，最终以柜台确认为准。"))
+	var items := MarketManager.shop_items()
+	var rows: Array = []
+	for it in items:
+		# shop_items() 返回的是物品 id 字符串数组，不是字典
+		var iid := String(it)
+		if iid == "":
+			continue
+		var q: Dictionary = MarketManager.quote(iid, 1, "sell")
+		var unit := int(q.get("unit", 0))
+		var stock := MarketManager.stock_of(iid)
+		if unit <= 0:
+			continue
+		rows.append({"id": iid, "name": InventoryManager.item_name(iid), "unit": unit, "stock": stock})
+	body.add_child(_section("今日参考价（%d 个品类）" % rows.size()))
+	if rows.is_empty():
+		body.add_child(_hint("暂无行情：今天还没有可报价的品类。"))
+	else:
+		var v := _make_scroll()
+		for r in rows:
+			var d: Dictionary = r
+			var row := HBoxContainer.new()
+			var nm := _label(String(d["name"]), 16)
+			nm.custom_minimum_size = Vector2(220, 0)
+			row.add_child(nm)
+			var pr := _label("%d 金" % int(d["unit"]), 16)
+			pr.custom_minimum_size = Vector2(120, 0)
+			row.add_child(pr)
+			var sk := _label("店内 %d" % int(d["stock"]), 14)
+			sk.add_theme_color_override("font_color", Color("#7a6a55"))
+			row.add_child(sk)
+			v.add_child(row)
+	var st := MarketManager.shop_status("")
+	body.add_child(_section("营业状态"))
+	body.add_child(_hint("商店：%s　·　下次开门约 %s 分钟后" % [
+		"营业中" if bool(st.get("open", false)) else String(st.get("reason", "闭店")),
+		str(maxi(0, int(st.get("next_open_minutes", 0))))]))
+	body.add_child(_btn_wide("进 Bennett 杂货铺（买卖）", func(): open("shop")))
+	body.add_child(_btn_wide("看公告栏", func(): open("town_board")))

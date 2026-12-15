@@ -2,6 +2,7 @@ extends Node2D
 ## Main —— 组装世界、玩家与界面；新游戏 / 读档；全局按键路由；调试截图
 
 const FARM_WORLD := preload("res://scripts/world/farm_world.gd")
+const TOWN_WORLD := preload("res://scripts/world/town_world.gd")
 const PLAYER := preload("res://scripts/world/player.gd")
 const UI := preload("res://scripts/ui/ui_manager.gd")
 const INTERIOR := preload("res://scripts/world/interior_world.gd")
@@ -14,9 +15,12 @@ var player: CharacterBody2D
 var hud: CanvasLayer
 var interior: Node2D = null
 var facility_placement: Node2D = null
+var town_world: Node2D = null
 var _late_remind_minute: int = -1
 var _ui_report_ready := false
 var _ui_market_ready := false
+var _exit_check_accum := 0.0
+var _suppress_exit_until := 0.0
 
 
 func _ready() -> void:
@@ -42,6 +46,9 @@ func _ready() -> void:
 		GameManager.touch_mode = true
 		if hud != null:
 			hud.call("set_touch_mode", true)
+	# 多地图集成冒烟：农场东侧出口 → 村镇主街 → 进杂货铺 → 出店 → 走回农场
+	if _has_arg("--map-smoke"):
+		_run_map_smoke()
 	if OS.get_cmdline_user_args().has("--demo") or OS.get_cmdline_args().has("--demo"):
 		_setup_demo()
 	if _has_arg("--farm-animals"):
@@ -487,10 +494,58 @@ func _ready() -> void:
 		_capture_and_quit()
 
 
+## 多地图集成冒烟（headless 可跑）：验证真实主场景下的出口触发、进店、出店、回程。
+func _run_map_smoke() -> void:
+	print("[smoke] start map=", MapRouter.current_map)
+	var ok_all := true
+	player.position = WorldManager.cell_to_world(Vector2i(54, 24))
+	_suppress_exit_until = 0.0
+	await get_tree().create_timer(0.5).timeout
+	print("[smoke] after east step map=", MapRouter.current_map,
+		" cell=", WorldManager.world_to_cell(player.position))
+	if MapRouter.current_map != "alderbrook_town":
+		ok_all = false
+	player.position = WorldManager.cell_to_world(Vector2i(30, 24))
+	await get_tree().create_timer(0.2).timeout
+	player.position = WorldManager.cell_to_world(Vector2i(47, 20))
+	_suppress_exit_until = 0.0
+	await get_tree().create_timer(0.2).timeout
+	var tgt := {}
+	if town_world != null and is_instance_valid(town_world):
+		tgt = town_world.call("get_nearest_interactable", WorldManager.cell_to_world(Vector2i(47, 20)))
+	print("[smoke] nearest target=", String(tgt.get("interact", "")), " id=", String(tgt.get("id", "")))
+	print("[smoke] map still=", MapRouter.current_map)
+	# 直接走门（等价于在门口按 E）
+	player.position = WorldManager.cell_to_world(Vector2i(47, 19))
+	_enter_building("shop")
+	await get_tree().create_timer(0.3).timeout
+	print("[smoke] inside=", GameManager.inside_building, " wall_visible=", world.visible)
+	if GameManager.inside_building != "shop":
+		ok_all = false
+	_leave_building()
+	await get_tree().create_timer(0.3).timeout
+	print("[smoke] back outside map=", MapRouter.current_map,
+		" cell=", WorldManager.world_to_cell(player.position))
+	# 回农场
+	player.position = WorldManager.cell_to_world(Vector2i(0, 24))
+	_suppress_exit_until = 0.0
+	await get_tree().create_timer(0.6).timeout
+	print("[smoke] back farm map=", MapRouter.current_map,
+		" cell=", WorldManager.world_to_cell(player.position))
+	if MapRouter.current_map != "central_farm":
+		ok_all = false
+	print("[smoke] RESULT ", "OK" if ok_all else "FAIL")
+	get_tree().quit(0 if ok_all else 1)
+
+
 func _build_world() -> void:
+	MapRegistry.ensure_loaded()
+	MapRouter.handler = Callable(self, "_travel_impl")
 	world = FARM_WORLD.new()
 	world.name = "FarmWorld"
 	add_child(world)
+	WorldManager.set_active_map("central_farm")
+	MapRouter.set_current("central_farm", "farm_spawn")
 
 	player = PLAYER.new()
 	player.name = "Player"
@@ -520,6 +575,158 @@ func _build_ui() -> void:
 	add_child(hud)
 
 
+# ---------------------------------------------------------------- 多地图（Alderbrook A2/A3）
+## MapRouter 的切换实现：构建/激活目标地图、安置玩家、刷新表现。
+## 返回 {ok, code, message}。失败时不提交，玩家留在来源地图原位置。
+##
+## 地图节点采用「构建一次、驻留复用」：首期只有农场与村镇两张室外地图，
+## 来回切换不重建 TileMap/建筑/装饰节点（避免反复重建造成节点增长与卡顿），
+## 切走的地图整体隐藏并停掉 _process；逻辑状态本来就不在节点里，不受影响。
+
+func _ensure_map(map_id: String) -> Node2D:
+	if map_id == "central_farm":
+		return world
+	if map_id == "alderbrook_town":
+		if town_world == null or not is_instance_valid(town_world):
+			town_world = TOWN_WORLD.new()
+			town_world.name = "TownWorld"
+			add_child(town_world)
+			# 村镇构建完成后把 GameManager.world 指回当前活动地图，
+			# 否则 TownWorld._ready 里的赋值会盖掉农场引用
+			GameManager.world = world
+		return town_world
+	return null
+
+
+func _activate_map(map_id: String) -> void:
+	var farm_active := map_id == "central_farm"
+	if world != null and is_instance_valid(world):
+		world.visible = farm_active
+		world.set_process(farm_active)
+	# animal_world / forage_world 是纯逻辑 Node，没有 visible；只有 CanvasItem 才谈隐藏
+	for extra in [animal_world, forage_world]:
+		if extra != null and is_instance_valid(extra):
+			if extra is CanvasItem:
+				(extra as CanvasItem).visible = farm_active
+			extra.set_process(farm_active)
+	if facility_placement != null and is_instance_valid(facility_placement):
+		facility_placement.set_process(farm_active)
+	if town_world != null and is_instance_valid(town_world):
+		var town_active := map_id == "alderbrook_town"
+		town_world.visible = town_active
+		town_world.set_process(town_active)
+	WorldManager.set_active_map(map_id)
+	var target: Node2D = world if farm_active else town_world
+	GameManager.world = target
+	WorldManager.farm_world = target
+
+
+## 落点安全判定：目标格不能被建筑/水面占据
+func _spawn_blocked(map_id: String, cell: Vector2i) -> bool:
+	if not WorldManager.is_inside_map(cell):
+		return true
+	if map_id == "alderbrook_town":
+		if town_world == null or not is_instance_valid(town_world):
+			return false
+		return not bool(town_world.call("is_walkable", cell))
+	for fp in BuildingManager.all_footprints():
+		var r: Rect2i = fp if fp is Rect2i else Rect2i()
+		if r.has_area() and r.has_point(cell):
+			return true
+	if BuildingManager.is_water_cell(cell):
+		return true
+	return false
+
+
+## 依次尝试：入口格 → 四邻 → 同图默认入口 → 入口附近 3×3（顺序由 MapRegistry 统一给出）
+func _resolve_spawn(map_id: String, entry_cell: Vector2i, entry_id: String) -> Vector2i:
+	var candidates := MapRegistry.fallback_cells(map_id, entry_cell, entry_id)
+	for c in candidates:
+		var cc: Vector2i = c
+		if not _spawn_blocked(map_id, cc):
+			return cc
+	return Vector2i(-1, -1)
+
+
+func _travel_impl(to_map: String, entry_id: String) -> Dictionary:
+	if GameManager.is_inside():
+		return {"ok": false, "code": "SPAWN_BLOCKED", "message": "先从屋里出来再赶路"}
+	var from_map := MapRouter.current_map
+	var entry := MapRegistry.entry_cell(to_map, entry_id)
+	if entry.x < 0:
+		return {"ok": false, "code": "ENTRY_NOT_FOUND", "message": "这个入口还没修好"}
+	var target := _ensure_map(to_map)
+	if target == null:
+		return {"ok": false, "code": "SCENE_LOAD_FAILED", "message": "地图没能打开"}
+	var old_pos := player.position
+	var spawn := _resolve_spawn(to_map, entry, entry_id)
+	if spawn.x < 0:
+		return {"ok": false, "code": "SPAWN_BLOCKED", "message": "入口被挡住了"}
+	# 玩家换父节点（保留位置/朝向/工具状态）
+	var parent := player.get_parent()
+	if parent != null and parent != target.entities:
+		parent.remove_child(player)
+		target.entities.add_child(player)
+	player.position = WorldManager.cell_to_world(spawn)
+	_activate_map(to_map)
+	_apply_camera(false)
+	if to_map == "alderbrook_town" and town_world != null:
+		town_world.call("refresh_npcs")
+	AudioManager.set_ambience(AudioManager.active_profile(), 1.2)
+	AudioManager.play_music("music.farm" if to_map == "central_farm" else "music.village", 1.2)
+	GameManager.notify("到了%s" % MapRegistry.display_name(to_map))
+	# 切换后短时间内不再触发出口，避免站在触发格上来回弹
+	_suppress_exit_until = float(Time.get_ticks_msec()) / 1000.0 + 1.2
+	MapRouter._log("场景已激活：%s（落点 %s）" % [to_map, str(spawn)])
+	return {"ok": true, "code": "OK", "message": ""}
+
+
+## 出口检测：踩到 maps.json 里声明的触发格就请求切图。
+## 统一在 Main 做，农场与村镇共用一套规则，FarmWorld 不因多地图改造被侵入。
+func _check_map_transitions() -> void:
+	var now := float(Time.get_ticks_msec()) / 1000.0
+	if now < _suppress_exit_until:
+		return
+	if GameManager.is_inside() or MapRouter.busy:
+		return
+	if player == null or not is_instance_valid(player):
+		return
+	var cell := WorldManager.world_to_cell(player.position)
+	var ex := MapRouter.exit_at_cell(MapRouter.current_map, cell)
+	if ex.is_empty():
+		return
+	var r := MapRouter.request(String(ex.get("to_map", "")), String(ex.get("to_entry", "")))
+	if not bool(r.get("ok", false)):
+		_suppress_exit_until = now + 1.0
+		GameManager.notify(String(r.get("message", "这条路现在走不通")))
+
+
+## 读档后按存档里的地图身份恢复所在位置
+func _apply_pending_world_location() -> void:
+	var loc: Dictionary = GameManager.pending_world_location
+	if loc.is_empty():
+		return
+	GameManager.pending_world_location = {}
+	var map_id := String(loc.get("map_id", "central_farm"))
+	var entry_id := String(loc.get("entry_id", ""))
+	if map_id == MapRouter.current_map:
+		return
+	var target := _ensure_map(map_id)
+	if target == null:
+		return
+	var parent := player.get_parent()
+	if parent != null and parent != target.entities:
+		parent.remove_child(player)
+		target.entities.add_child(player)
+	player.position = Vector2(float(loc.get("x", 0.0)), float(loc.get("y", 0.0)))
+	_activate_map(map_id)
+	MapRouter.set_current(map_id, entry_id)
+	_apply_camera(false)
+	if map_id == "alderbrook_town" and town_world != null:
+		town_world.call("refresh_npcs")
+	AudioManager.set_ambience(AudioManager.active_profile(), 1.2)
+
+
 var animal_world: Node = null
 var forage_world: Node = null
 var _demo_drill_id: String = ""
@@ -547,6 +754,8 @@ func _bootstrap() -> void:
 				String(cur.get("npc_name", "父亲")),
 				String(NpcManager.ROOM_NAMES.get(NpcManager.current_room(String(cur.get("npc", ""))), "家里"))])
 	world.call("refresh_all_visuals")
+	# 多地图存档：读档时如果玩家存档在村镇，按 world_location 重建所在场景
+	_apply_pending_world_location()
 	# 调试机位：工具耐久 / 水壶水量 / 种子快捷栏（D18 验收用）
 	if _has_arg("--tools-demo"):
 		for cid in ["wheat", "carrot", "tomato"]:
@@ -779,6 +988,15 @@ func _panels_ref() -> Control:
 
 ## 作息限制：23:00 之后还在外面浪，每小时提醒一次回家睡觉
 func _process(_delta: float) -> void:
+	# 出口触发与地图边界夹取：0.15s 一次足够，不占用物理帧
+	_exit_check_accum += _delta
+	if _exit_check_accum >= 0.15:
+		_exit_check_accum = 0.0
+		_check_map_transitions()
+		if player != null and is_instance_valid(player) and not GameManager.is_inside():
+			var clamped := WorldManager.clamp_position(player.position)
+			if clamped != player.position:
+				player.position = clamped
 	# 面板计数安全阀：任何一条路径漏掉「关面板减计数」，ui_open_count 就会一直 > 0，
 	# 时间被永久冻结，玩家看到的就是"一天停在六点不动"。
 	# 计数只由面板维护，所以"计数 > 0 但面板不可见"必然是泄漏，直接归零自愈。
@@ -1127,7 +1345,10 @@ func _enter_building(building_id: String) -> void:
 		parent.remove_child(player)
 	interior.entities.add_child(player)
 	player.position = interior.call("spawn_position")
-	world.visible = false
+	# 只隐藏「当前所在地图」，村镇进屋不能把农场当可视底图
+	var cur: Node2D = GameManager.world
+	if cur != null and is_instance_valid(cur):
+		cur.visible = false
 	GameManager.inside_building = building_id
 	GameManager.interior = interior
 	AudioManager.play_sfx("sfx.world.door_open")
@@ -1146,20 +1367,28 @@ func _leave_building() -> void:
 	var parent := player.get_parent()
 	if parent != null:
 		parent.remove_child(player)
-	world.entities.add_child(player)
+	# 回到「当前地图」的 entities，而不是固定回农场：
+	# 在村镇店里出门必须回到村镇门口，不能凭空传送回农场
+	var cur: Node2D = GameManager.world
+	if cur != null and is_instance_valid(cur):
+		cur.entities.add_child(player)
+	else:
+		world.entities.add_child(player)
 	player.position = GameManager.exterior_pos
-	world.visible = true
+	if cur != null and is_instance_valid(cur):
+		cur.visible = true
 	GameManager.inside_building = ""
 	GameManager.interior = null
 	if interior != null and is_instance_valid(interior):
 		interior.call("clear")
 	AudioManager.play_sfx("sfx.world.door_close")
-	AudioManager.play_music("music.farm", 1.2)
-	AudioManager.set_ambience(AudioManager.farm_profile(), 1.2)
+	var at_town := MapRouter.current_map == "alderbrook_town"
+	AudioManager.play_music("music.village" if at_town else "music.farm", 1.2)
+	AudioManager.set_ambience(AudioManager.active_profile(), 1.2)
 	_apply_camera(false)
 	if hud != null:
 		hud.call("set_hotbar_visible", true)
-	GameManager.notify("回到农场")
+	GameManager.notify("回到%s" % MapRegistry.display_name(MapRouter.current_map))
 
 
 ## D11：室内扩建后房间变大，相机边界要跟着重设

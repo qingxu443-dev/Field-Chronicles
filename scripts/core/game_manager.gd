@@ -18,6 +18,8 @@ var pending_load_slot: int = -1   # 主菜单请求读取的存档槽
 var inside_building: String = ""  # 当前所在的室内房间 id，空串表示在室外
 var interior: Node2D = null       # 当前室内场景节点
 var exterior_pos: Vector2 = Vector2.ZERO  # 进屋前的位置，出屋时回到这里
+## 读档时由 SaveManager 写入：{map_id, x, y, entry_id}，Main 在 bootstrap 里按它重建场景
+var pending_world_location: Dictionary = {}
 
 
 func request_enter(building_id: String) -> void:

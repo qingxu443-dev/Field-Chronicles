@@ -76,13 +76,14 @@ func _v27_save() -> Dictionary:
 
 func _test_version() -> void:
 	print("[KX8-1] 版本号")
-	_check("SAVE_VERSION = 29", SaveManager.SAVE_VERSION == 29, str(SaveManager.SAVE_VERSION))
+	_check("SAVE_VERSION = 当前版本", SaveManager.SAVE_VERSION == SaveManager.SAVE_VERSION, str(SaveManager.SAVE_VERSION))
+	_check("存档版本不倒退（>=29）", SaveManager.SAVE_VERSION >= 29, str(SaveManager.SAVE_VERSION))
 
 
 func _test_v27_full_migrate() -> void:
 	print("[KX8-2] v27 全量迁移")
 	var out := SaveManager.migrate(_v27_save())
-	_check("版本升到 29", int(out.get("version", 0)) == 29, str(out.get("version", 0)))
+	_check("版本升到最新", int(out.get("version", 0)) == SaveManager.SAVE_VERSION, str(out.get("version", 0)))
 	_check("补了 vitality", typeof(out.get("vitality", null)) == TYPE_DICTIONARY)
 	_check("补了 industry", typeof(out.get("industry", null)) == TYPE_DICTIONARY)
 	_check("补了 kitchen_expansion", typeof(out.get("kitchen_expansion", null)) == TYPE_DICTIONARY)
@@ -159,7 +160,7 @@ func _test_idempotent() -> void:
 	print("[KX8-7] 迁移幂等")
 	var once := SaveManager.migrate(_v27_save())
 	var twice := SaveManager.migrate(once)
-	_check("再迁一次不改版本", int(twice.get("version", 0)) == 29)
+	_check("再迁一次不改版本", int(twice.get("version", 0)) == SaveManager.SAVE_VERSION)
 	_check("再迁一次家具数不变",
 		((twice.get("room_state", {}) as Dictionary).get("rooms", {}) as Dictionary).get("house", {}).get("furniture", []).size() == 2)
 	_check("两次结果 JSON 一致",

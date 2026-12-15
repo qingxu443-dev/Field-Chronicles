@@ -154,10 +154,10 @@ func _fake_v27() -> Dictionary:
 
 
 func _test_migration_v28() -> void:
-	_check("当前存档版本是 29", SaveManager.SAVE_VERSION == 29)
+	_check("当前存档版本是最新（>=29）", SaveManager.SAVE_VERSION >= 29, str(SaveManager.SAVE_VERSION))
 	var old := _fake_v27()
 	var out: Dictionary = SaveManager.migrate(old)
-	_check("迁移后版本为 29", int(out.get("version", 0)) == 29)
+	_check("迁移后版本为最新", int(out.get("version", 0)) == SaveManager.SAVE_VERSION)
 	for k in ["kitchen_expansion", "kitchen_facilities", "production_jobs", "orchard_plants", "kitchen_skill"]:
 		_check("迁移补出 %s" % k, out.has(k) and typeof(out.get(k)) == TYPE_DICTIONARY)
 	_check("迁移补出 family_meal_history", out.has("family_meal_history") and typeof(out["family_meal_history"]) == TYPE_ARRAY)
@@ -179,7 +179,7 @@ func _test_migration_idempotent() -> void:
 	once["kitchen_expansion"]["level"] = 2
 	var twice: Dictionary = SaveManager.migrate(once)
 	_check("二次迁移不覆盖已扩建等级", int(twice["kitchen_expansion"]["level"]) == 2)
-	_check("二次迁移版本仍为 29", int(twice.get("version", 0)) == 29)
+	_check("二次迁移版本仍为最新", int(twice.get("version", 0)) == SaveManager.SAVE_VERSION)
 	# 已经带 v28 块的档再迁一次，块内容不能被重置
 	twice["kitchen_facilities"]["instances"] = [{"id": "f1"}]
 	var third: Dictionary = SaveManager.migrate(twice)

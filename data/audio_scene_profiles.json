@@ -1,5 +1,5 @@
 {
-  "version": 3,
+  "version": 4,
   "menu": {
     "music_track_id": "music.menu",
     "ambience_layers": [],
@@ -49,5 +49,29 @@
     ],
     "fade_in_seconds": 1.2,
     "fade_out_seconds": 1.2
+  },
+  "village_day": {
+    "music_track_id": "music.village",
+    "ambience_layers": [
+      "amb.cafe"
+    ],
+    "weather_overlay": {
+      "rain": "amb.rain",
+      "wind": "amb.wind"
+    },
+    "fade_in_seconds": 1.5,
+    "fade_out_seconds": 1.5
+  },
+  "village_night": {
+    "music_track_id": "music.village",
+    "ambience_layers": [
+      "amb.forest_night"
+    ],
+    "weather_overlay": {
+      "rain": "amb.rain",
+      "wind": "amb.wind"
+    },
+    "fade_in_seconds": 2.0,
+    "fade_out_seconds": 1.5
   }
 }

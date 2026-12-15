@@ -182,5 +182,99 @@
         "activity": "看店"
       }
     ]
+  },
+  "eleanor_whitaker": {
+    "display_name": "埃莉诺·惠特克",
+    "role_type": "market_coordinator",
+    "relationship_type": "acquaintance",
+    "initial_relationship": 8,
+    "initial_flags": [
+      "first_meeting"
+    ],
+    "sprite": "npc_shop_clerk_xuhe",
+    "dialogue_profile": "town_market",
+    "home_room": "alderbrook_town",
+    "map_id": "alderbrook_town",
+    "spots": {},
+    "schedule": [
+      {
+        "from": 0,
+        "to": 1440,
+        "room": "alderbrook_town",
+        "activity": "在广场张罗"
+      }
+    ],
+    "town_schedule": [
+      {
+        "from": 480,
+        "to": 1140,
+        "map": "alderbrook_town",
+        "anchor": "market_service_desk",
+        "activity": "张罗摊位与公告"
+      }
+    ]
+  },
+  "miles_harper": {
+    "display_name": "迈尔斯·哈珀",
+    "role_type": "market_recorder",
+    "relationship_type": "acquaintance",
+    "initial_relationship": 6,
+    "initial_flags": [
+      "first_meeting"
+    ],
+    "sprite": "npc_dad",
+    "dialogue_profile": "town_market",
+    "home_room": "alderbrook_town",
+    "map_id": "alderbrook_town",
+    "spots": {},
+    "schedule": [
+      {
+        "from": 0,
+        "to": 1440,
+        "room": "alderbrook_town",
+        "activity": "记行情"
+      }
+    ],
+    "town_schedule": [
+      {
+        "from": 480,
+        "to": 1140,
+        "map": "alderbrook_town",
+        "anchor": "market_board",
+        "activity": "记录当日行情"
+      }
+    ]
+  },
+  "thomas_bennett": {
+    "display_name": "托马斯·班尼特",
+    "role_type": "vendor_owner",
+    "relationship_type": "acquaintance",
+    "initial_relationship": 5,
+    "initial_flags": [
+      "first_meeting"
+    ],
+    "sprite": "npc_artisan",
+    "dialogue_profile": "town_shop",
+    "home_room": "alderbrook_town",
+    "map_id": "alderbrook_town",
+    "spots": {},
+    "vendor_id": "bennetts_general_store",
+    "schedule": [
+      {
+        "from": 0,
+        "to": 1440,
+        "room": "alderbrook_town",
+        "activity": "看店"
+      }
+    ],
+    "town_schedule": [
+      {
+        "from": 480,
+        "to": 1140,
+        "map": "alderbrook_town",
+        "anchor": "bennetts_general_store",
+        "activity": "守在店门口"
+      }
+    ]
   }
 }

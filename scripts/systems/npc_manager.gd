@@ -145,6 +145,75 @@ func current_room(npc_id: String) -> String:
 	return String(e.get("room", ""))
 
 
+# ---------------------------------------------------------------- 室外（村镇）日程
+## Alderbrook 01 §5：室内沿用 room，室外补 map_id + anchor_id，不复制第二套日程引擎。
+## 时段语义与室内一致（from<=to 单段；from>to 跨零点）。
+func town_schedule_entry(npc_id: String, minute_of_day: int) -> Dictionary:
+	var def: Dictionary = npc_defs.get(npc_id, {})
+	for e in def.get("town_schedule", []):
+		var item: Dictionary = e
+		var f := int(item.get("from", 0))
+		var t := int(item.get("to", 0))
+		if f <= t:
+			if minute_of_day >= f and minute_of_day < t:
+				return item
+		elif minute_of_day >= f or minute_of_day < t:
+			return item
+	return {}
+
+
+## 当前世界时间下，这个人是否在村镇（在村镇地图上就该有可见节点）
+func town_present(npc_id: String) -> bool:
+	if not has_npc(npc_id):
+		return false
+	var e := town_schedule_entry(npc_id, minutes_of_day())
+	if e.is_empty():
+		return false
+	return String(e.get("map", "")) == "alderbrook_town"
+
+
+func town_anchor(npc_id: String) -> String:
+	var e := town_schedule_entry(npc_id, minutes_of_day())
+	return String(e.get("anchor", ""))
+
+
+func town_activity(npc_id: String) -> String:
+	var e := town_schedule_entry(npc_id, minutes_of_day())
+	return String(e.get("activity", "待着"))
+
+
+## 室外对话：不按房间判定在场，改按「当前时段该在村镇」判定；
+## 对话选段、关系、冷却、幂等全部复用既有 talk 逻辑，避免两套规则打架。
+func talk_outdoor(npc_id: String) -> Dictionary:
+	ensure_loaded()
+	if not has_npc(npc_id):
+		return {"ok": false, "code": "NPC_UNKNOWN", "message": "这里没有这个人。"}
+	if not town_present(npc_id):
+		var def: Dictionary = _npc_def(npc_id)
+		var where := String(def.get("home_room", ""))
+		return {"ok": false, "code": "NPC_ABSENT",
+			"message": "%s这会儿不在广场，晚点再来。" % display_name(npc_id)}
+	var d := pick_dialogue(npc_id)
+	if d.is_empty():
+		return {"ok": false, "code": "NO_DIALOGUE",
+			"message": "%s：「这会儿没什么要说的，晚点再来吧。」" % display_name(npc_id)}
+	pending = {
+		"npc_id": npc_id,
+		"dialogue_id": String(d.get("id", "")),
+		"display_name": display_name(npc_id),
+		"lines": d.get("lines", []),
+		"choices": d.get("choices", []),
+		"repeat": String(d.get("repeat", "always")),
+		"activity": town_activity(npc_id),
+	}
+	dialogue_changed.emit(npc_id)
+	var first := ""
+	var lines: Array = d.get("lines", [])
+	if not lines.is_empty():
+		first = String(lines[0])
+	return {"ok": true, "code": "OK", "message": first, "payload": pending.duplicate(true)}
+
+
 func current_activity(npc_id: String) -> String:
 	var e := schedule_entry(npc_id, minutes_of_day())
 	return String(e.get("activity", "待着"))

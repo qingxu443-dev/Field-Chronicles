@@ -431,7 +431,8 @@ func _build_touch() -> void:
 func update_hud() -> void:
 	if date_label == null:
 		return
-	date_label.text = TimeManager.get_date_string()
+	# 多地图：顶栏带上当前地图名，玩家切图后能立刻确认「我在哪」
+	date_label.text = "%s · %s" % [MapRegistry.display_name(MapRouter.current_map), TimeManager.get_date_string()]
 	clock_label.text = TimeManager.get_clock_string()
 	weather_label.text = WeatherManager.get_display_summary()
 	money_label.text = EconomyManager.format_money()

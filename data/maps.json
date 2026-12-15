@@ -1,0 +1,58 @@
+{
+  "version": 1,
+  "maps": {
+    "central_farm": {
+      "name": "中央农场",
+      "builder": "farm",
+      "width": 80,
+      "height": 60,
+      "enabled": true,
+      "default_entry": "farm_spawn",
+      "ambient": "farm",
+      "region_id": "farm",
+      "entries": {
+        "farm_spawn": [5, 9],
+        "farm_east_lane": [52, 24],
+        "farm_from_town": [52, 24]
+      },
+      "exits": {
+        "farm_east_lane_exit": {
+          "to_map": "alderbrook_town",
+          "to_entry": "town_west_lane_entry",
+          "prompt": "往东沿乡间小路去奥德布鲁克",
+          "cells": [
+            [54, 22], [54, 23], [54, 24], [54, 25], [54, 26],
+            [55, 23], [55, 24], [55, 25]
+          ]
+        }
+      }
+    },
+    "alderbrook_town": {
+      "name": "奥德布鲁克",
+      "builder": "town",
+      "width": 64,
+      "height": 48,
+      "enabled": true,
+      "default_entry": "town_west_lane_entry",
+      "ambient": "town",
+      "region_id": "alderbrook",
+      "entries": {
+        "town_west_lane_entry": [4, 24],
+        "town_from_shop": [50, 27],
+        "town_from_workshop": [14, 40],
+        "town_spawn": [4, 24]
+      },
+      "exits": {
+        "town_west_lane_exit": {
+          "to_map": "central_farm",
+          "to_entry": "farm_east_lane",
+          "prompt": "沿乡间小路回农场",
+          "cells": [
+            [0, 22], [0, 23], [0, 24], [0, 25], [0, 26],
+            [1, 22], [1, 23], [1, 24], [1, 25], [1, 26]
+          ]
+        }
+      }
+    }
+  }
+}
