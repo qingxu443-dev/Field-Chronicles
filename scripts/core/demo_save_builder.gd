@@ -1,0 +1,135 @@
+extends RefCounted
+## 演示存档构建器：满资金 / 全区域解锁 / 全地块 / 四类畜舍满员 / 两座鱼塘满鱼 / 十级声望。
+##
+## 为什么放在代码里而不是发一个 .fcsave 文件：
+## 声望存在账号级 user://profile.json，**不随槽位存档走**（见 player_profile_store.gd 的分工说明）。
+## 光发存档文件，玩家导入后声望仍是 1 级；必须同时写 profile 才是"满声望"。
+##
+## 全部走游戏自己的 API 搭建（买地、买畜、买鱼苗都用真实入口），
+## 所以序列化出来的状态一定合法，不会出现缺字段的半残档。
+
+const SLOT_DEFAULT := 1
+const MONEY := 999999
+const TARGET_XP := 6000        # 十级「乡野传奇」需 5400，给到 6000 留余量
+const FISH_PER_POND := 60
+
+var log_lines: Array = []
+
+func _log(t: String) -> void:
+	log_lines.append(t)
+	print("[demo-save] ", t)
+
+
+## 构建并写入槽位；返回 {ok, message, log, slot}
+func build(slot: int = SLOT_DEFAULT) -> Dictionary:
+	log_lines.clear()
+	TimeManager.running = false
+
+	SaveManager.start_new_game()
+	TimeManager.day_index = 12
+	TimeManager.season = 1
+
+	# 1. 资金
+	EconomyManager.money = MONEY
+	_log("资金 %d" % EconomyManager.money)
+
+	# 2. 区域解锁（地块挂在区域下，区域没解锁就买不了）
+	var unlocked := 0
+	for rid in ["forest", "riverbank", "hills"]:
+		var ur: Dictionary = RegionManager.unlock(String(rid), "demo")
+		if bool(ur.get("ok", false)):
+			unlocked += 1
+	_log("解锁区域 %d 个" % unlocked)
+
+	# 3. 全部地块
+	var bought := 0
+	for pid in LandService.parcels.keys():
+		if bool((LandService.parcels[pid] as Dictionary).get("owned", false)):
+			continue
+		if bool(LandService.buy_parcel(String(pid)).get("ok", false)):
+			bought += 1
+	_log("买下地块 %d 块" % bought)
+
+	# 4. 畜舍：鸡牛在老农场（承载 12 正好），羊猪放东岸牧场（承载 36）
+	var spots := {
+		"chicken_coop": Vector2i(9, 27),
+		"cow_barn": Vector2i(15, 27),
+		"sheep_pen": Vector2i(56, 12),
+		"pig_pen": Vector2i(61, 12),
+	}
+	var placed := 0
+	for bid in spots.keys():
+		if BuildingManager.force_place(String(bid), spots[bid]) != "":
+			placed += 1
+	_log("畜舍 %d 栋" % placed)
+
+	# 5. 牲畜买到各圈舍上限
+	EconomyManager.money = MONEY
+	var total_animals := 0
+	for sp in ["chicken", "cow", "sheep", "pig"]:
+		var n := 0
+		for _i in range(16):
+			if not bool(AnimalManager.buy(String(sp)).get("ok", false)):
+				break
+			n += 1
+			EconomyManager.money = MONEY
+		total_animals += n
+		_log("%s ×%d" % [sp, n])
+	_log("牲畜合计 %d 只" % total_animals)
+
+	# 6. 鱼塘：自然塘 + 精养塘，蓄满水后按容量投苗
+	var pond_species := ["carp", "crucian"]
+	var pond_defs := ["pond_natural", "pond_pro"]
+	var pond_spots := [Vector2i(14, 34), Vector2i(20, 34)]
+	var ponds_built := 0
+	var fish_total := 0
+	for i in range(2):
+		var iid: String = BuildingManager.force_place(String(pond_defs[i]), pond_spots[i])
+		if iid == "":
+			_log("鱼塘放置失败 %s" % pond_defs[i])
+			continue
+		ponds_built += 1
+		var sp: String = pond_species[i % pond_species.size()]
+		PondManager.fill_water(iid, 99999.0)
+		PondManager.assign_species(iid, sp)
+		var n_fish: int = mini(FISH_PER_POND, PondManager.capacity(iid))
+		var r2: Dictionary = PondManager.buy_fry(iid, sp, n_fish)
+		if bool(r2.get("ok", false)):
+			fish_total += PondManager.fish_count(iid)
+		else:
+			_log("放苗失败 %s：%s" % [sp, String(r2.get("msg", ""))])
+		EconomyManager.money = MONEY
+	_log("鱼塘 %d 座，鱼 %d 尾" % [ponds_built, fish_total])
+
+	# 7. 声望：一次给足十级经验（写进账号级 profile）
+	var xp_before: int = ReputationManager.total_xp()
+	var need: int = maxi(0, TARGET_XP - xp_before)
+	if need > 0:
+		ReputationManager.award("demo_seed_xp_%d" % int(Time.get_unix_time_from_system()), "demo", need, "演示存档初始声望")
+	_log("声望 %d → %d 经验，%d 级「%s」" % [xp_before, ReputationManager.total_xp(),
+		ReputationManager.current_level(), ReputationManager.title_of(ReputationManager.current_level())])
+
+	# 8. 仓库补货，开局不用先攒钱买种子
+	var stock := {
+		"seed_wheat": 40, "seed_corn": 30, "seed_potato": 30, "seed_carrot": 30,
+		"seed_tomato": 20, "seed_strawberry": 20, "seed_pumpkin": 15, "seed_lettuce": 30,
+		"feed_grain": 300, "feed_mix": 200, "fish_feed": 300, "compost": 80,
+		"timber": 200, "stone": 120, "iron_ingot": 40,
+	}
+	var stock_ok := 0
+	for item in stock.keys():
+		if InventoryManager.get_def(String(item)).is_empty():
+			continue
+		InventoryManager.add_to("warehouse", String(item), int(stock[item]))
+		stock_ok += 1
+	_log("仓库补货 %d 类" % stock_ok)
+
+	EconomyManager.money = MONEY
+
+	# 9. 写档
+	var r3: Dictionary = SaveManager.save_game(slot, true)
+	if not bool(r3.get("ok", false)):
+		_log("存档失败：%s" % String(r3.get("message", "")))
+		return {"ok": false, "message": String(r3.get("message", "存档失败")), "log": log_lines.duplicate(), "slot": slot}
+	_log("已写入槽位 %d" % slot)
+	return {"ok": true, "message": "演示存档已写入槽位 %d" % slot, "log": log_lines.duplicate(), "slot": slot}

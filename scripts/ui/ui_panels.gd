@@ -17,6 +17,7 @@ var settings_tab: String = "音频"   # SET：当前设置分类
 var pending_delete_slot: int = -1    # 存档删除二次确认
 var pending_import: Dictionary = {}  # 导入预览/确认
 var pending_export_slot: int = -1
+var pending_make_demo := false      # 演示存档覆盖确认
 var pending_demolish: String = ""   # 设施拆除二次确认
 var _market_confirm_accept: String = ""  # 市场接单二次确认（订单 id）
 var mill_instance_id: String = ""       # 当前打开的磨坊设施实例
@@ -3729,6 +3730,43 @@ func _build_save() -> void:
 	var imp := _btn_wide("导入存档文件（.fcsave）", func(): import_dialog.popup_centered_ratio(0.7))
 	v.add_child(imp)
 	v.add_child(_hint("导入只写入目标槽位，不会立刻改变当前世界；导入完成后请点该槽位的「读取」。槽位 0 为自动存档，导入需额外确认。"))
+
+	v.add_child(HSeparator.new())
+	if pending_make_demo:
+		v.add_child(_section("确认覆盖槽位 1"))
+		v.add_child(_hint("槽位 1 现有存档会被覆盖（旧档仍可用 .fcsave 备份）。声望会一并写入账号档案。"))
+		var crow := HBoxContainer.new()
+		var dby := _btn("确认生成")
+		dby.pressed.connect(_on_make_demo_save)
+		crow.add_child(dby)
+		var dbn := _btn("取消")
+		dbn.pressed.connect(func():
+			pending_make_demo = false
+			_rebuild())
+		crow.add_child(dbn)
+		v.add_child(crow)
+	else:
+		var demo := _btn_wide("生成演示存档（满声望 · 满资金 · 牛羊鱼齐备）", func():
+			pending_make_demo = true
+			_rebuild())
+		v.add_child(demo)
+		v.add_child(_hint("写入槽位 1，并同时把声望提到 10 级「乡野传奇」、解锁两套外观。生成后点槽位 1 的「读取」即可开局。"))
+
+
+func _on_make_demo_save() -> void:
+	pending_make_demo = false
+	var b: RefCounted = load("res://scripts/core/demo_save_builder.gd").new()
+	var r: Dictionary = b.build(1)
+	if not bool(r.get("ok", false)):
+		GameManager.notify("生成失败：%s" % String(r.get("message", "")))
+		AudioManager.play_ui("ui.error")
+		_rebuild()
+		return
+	# 构建过程会重置内存里的世界，所以生成后立刻切到这份存档，
+	# 避免玩家看到"田没了但存档还在"的中间态。
+	AudioManager.play_ui("ui.confirm")
+	_on_load_slot(1)
+	GameManager.notify("已载入演示存档：满声望 · 满资金 · 牛羊鱼齐备")
 
 
 func _on_export_path_selected(path: String) -> void:
