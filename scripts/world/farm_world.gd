@@ -103,6 +103,8 @@ func _ready() -> void:
 	_debug_map_dump()
 
 	SoilManager.cell_changed.connect(_on_cell_changed)
+	# 买下新的农田地块时土壤格是成片加进来的，逐格信号不够用，要整体重绘一次
+	SoilManager.farm_built.connect(refresh_all_visuals)
 	CropManager.crop_stage_changed.connect(_on_crop_stage_changed)
 	TimeManager.season_started.connect(_on_season_started)
 	light = CanvasModulate.new()

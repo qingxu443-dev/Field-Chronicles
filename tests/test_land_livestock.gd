@@ -37,7 +37,7 @@ func _check(name: String, cond: bool, extra: String = "") -> void:
 func _test_layout() -> void:
 	lines.append("[P1] 地块尺寸与边界")
 	var ps := LandService.ordered_parcels()
-	_check("五块地（老农场+四块新地）", ps.size() == 5, str(ps.size()))
+	_check("六块地（老农场 + 东岸 A/B/C + 南坡 A/B）", ps.size() == 6, str(ps.size()))
 	var ok_size := true
 	for raw in ps:
 		var r: Rect2i = (raw as Dictionary).get("rect", Rect2i())

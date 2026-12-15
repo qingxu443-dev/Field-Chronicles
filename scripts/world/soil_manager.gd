@@ -110,11 +110,31 @@ func _load_defs() -> void:
 func build_farm(rect: Rect2i) -> void:
 	farm_rect = rect
 	cells.clear()
+	_seed_rect(rect)
+	farm_built.emit()
+
+
+## 再开一片农田（买下 use=crop_field 的地块时调用）。
+## 只补这块地里还没有的格子，已经开垦/种着东西的格子一根手指都不碰。
+## 返回新建的格数；0 表示这块地早就有了。
+func add_farmland(rect: Rect2i) -> int:
+	var added := _seed_rect(rect, true)
+	if added > 0:
+		farm_built.emit()
+	return added
+
+
+## 按 rect 建土壤格；only_new 为真时跳过已有格并返回新增数
+func _seed_rect(rect: Rect2i, only_new: bool = false) -> int:
+	var n := 0
 	for y in range(rect.position.y, rect.position.y + rect.size.y):
 		for x in range(rect.position.x, rect.position.x + rect.size.x):
+			var cell := Vector2i(x, y)
+			if cells.has(cell):
+				continue
 			var c := SoilCell.new()
-			c.cell = Vector2i(x, y)
-			c.soil_type = _soil_type_at(c.cell)
+			c.cell = cell
+			c.soil_type = _soil_type_at(cell, rect)
 			c.moisture = 0.32
 			c.fertility = float(defs.get(c.soil_type, {}).get("fertility", 1.0))
 			c.n = float(defs.get(c.soil_type, {}).get("n", 60.0))
@@ -122,13 +142,16 @@ func build_farm(rect: Rect2i) -> void:
 			c.k = float(defs.get(c.soil_type, {}).get("k", 60.0))
 			c.om = float(defs.get(c.soil_type, {}).get("om", OM_BASE))
 			c.ph = float(defs.get(c.soil_type, {}).get("ph", PH_IDEAL))
-			cells[c.cell] = c
-	farm_built.emit()
+			cells[cell] = c
+			n += 1
+	return n
 
 
-func _soil_type_at(cell: Vector2i) -> String:
-	# 左侧砂土、中部壤土、右侧黏土，边界按行轻微起伏，显得自然
-	var rel := float(cell.x - farm_rect.position.x) / float(max(farm_rect.size.x - 1, 1))
+## 土壤类型按「在这块地里的左右位置」算，不跟老农场比：
+## 每块地自己从左到右有砂土 → 壤土 → 黏土的过渡，单独看才合理。
+func _soil_type_at(cell: Vector2i, rect: Rect2i = Rect2i()) -> String:
+	var scope := rect if rect.size.x > 0 else farm_rect
+	var rel := float(cell.x - scope.position.x) / float(max(scope.size.x - 1, 1))
 	var wobble := 0.03 * sin(float(cell.y) * 0.55)
 	if rel < 0.30 + wobble:
 		return "sand"
@@ -149,8 +172,10 @@ func get_soil_def(cell: SoilCell) -> Dictionary:
 	return defs.get(cell.soil_type, {})
 
 
+## 是不是可耕农田：以真实存在土壤格为准，不再只看老农场那一块矩形。
+## 买下东岸 C 这类 crop_field 地块后，新格子进 cells，这里自然就认了。
 func is_farmland(cell: Vector2i) -> bool:
-	return farm_rect.has_point(cell)
+	return cells.has(cell)
 
 
 ## 开垦：生土 -> 田垄

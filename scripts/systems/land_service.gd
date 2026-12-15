@@ -36,8 +36,11 @@ const PARCEL_DEFS := [
 		"use": "pasture", "region": "hills", "estate": "estate_east", "capacity": 36,
 		"desc": "过桥后北面的缓坡，适合做羊舍和牧场。"},
 	{"id": "parcel_east_b", "name": "东岸 B 地块", "rect": [54, 27, 22, 14], "price": 4800,
-		"use": "pasture", "region": "hills", "estate": "estate_east", "capacity": 36,
-		"desc": "东岸南面的林地边缘，清理后可以扩成第二片牧场。"},
+		"use": "orchard", "region": "hills", "estate": "estate_east", "capacity": 0,
+		"desc": "过桥后南面那片缓坡，日照足、土不积水，是东岸最适合栽果树的地。清掉树石后能落 4×4 起排的果园。"},
+	{"id": "parcel_east_c", "name": "东岸 C 地块", "rect": [54, 41, 22, 14], "price": 7200,
+		"use": "crop_field", "region": "hills", "estate": "estate_east", "capacity": 0,
+		"desc": "东岸最南端的一块平整地，离桥最远，但土是整片河滩冲出来的，买下就能开垦成第二片农田。"},
 	{"id": "parcel_south_a", "name": "南坡 A 地块", "rect": [9, 30, 22, 14], "price": 2800,
 		"use": "pasture", "region": "forest", "estate": "estate_south", "capacity": 36,
 		"desc": "农舍南边的开阔坡地，离仓库近，运料方便。"},
@@ -198,10 +201,23 @@ func buy_parcel(parcel_id: String, request_id: String = "") -> Dictionary:
 		return _store(key, request_id, {"ok": false, "reason": "no_money", "price": price})
 	p["owned"] = true
 	_ensure_estate(String(p.get("estate", "")), parcel_id)
+	_open_farmland(p)
 	_record("buy", parcel_id, price)
 	land_changed.emit(parcel_id)
 	estate_changed.emit(String(p.get("estate", "")))
 	return _store(key, request_id, {"ok": true, "parcel": p.duplicate(true), "price": price})
+
+
+## 买下"农田"用途的地块就当场把土翻开成可耕地。
+## 不做这一步，买来的农田在面板上写着"农田"却一锄头都落不下去，
+## 玩家花 7200 买回一块只能看的草地——那就是半残。
+func _open_farmland(p: Dictionary) -> void:
+	if String(p.get("use", "")) != "crop_field":
+		return
+	var rect: Rect2i = p.get("rect", Rect2i())
+	if rect.size.x <= 0 or rect.size.y <= 0:
+		return
+	SoilManager.add_farmland(rect)
 
 
 ## 用途变更：P1 先保留接口；有建筑/动物时拒绝，避免静默抹资产。
