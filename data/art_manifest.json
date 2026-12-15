@@ -6,67 +6,67 @@
       "asset_id": "art.building.house",
       "path": "res://art/building_house.png",
       "kind": "texture",
-      "source_package": "ARTGEN building_atlas 1.0.0",
+      "source_package": "ARTGEN world_art 2.0.0 buildings",
       "author": "ARTGEN",
       "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
       "license_ref": "project-generated",
       "status": "approved",
-      "note": "由 ARTGEN building_atlas 1.0.0 拆分生成并经 2026-12-14 人工确认；seed 20261214，输出 SHA-256 4131b6fe0b1663e4f07dcb20aaa3b92a66f33c406b1a684edaee7b72cd299b3c；旧图备份 docs/development/backups/artgen_20261214_buildings/。"
+      "note": "由 tools/art_generation/gen_buildings.py（P6 B2 建筑 v2）生成并经 2026-12-15 复核；尺寸与占地不变；输出 SHA-256 6bcb41fceb7514a410a9c52da413c49b81e062419fd00278cb77dd6eb0c7cd2c。"
     },
     {
       "asset_id": "art.building.shop",
       "path": "res://art/building_shop.png",
       "kind": "texture",
-      "source_package": "ARTGEN building_atlas 1.0.0",
+      "source_package": "ARTGEN world_art 2.0.0 buildings",
       "author": "ARTGEN",
       "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
       "license_ref": "project-generated",
       "status": "approved",
-      "note": "由 ARTGEN building_atlas 1.0.0 拆分生成并经 2026-12-14 人工确认；seed 20261214，输出 SHA-256 4df94abb65d23cfb71100e4480f909d54542948de5417f180f2934258bf6042a；旧图备份 docs/development/backups/artgen_20261214_buildings/。"
+      "note": "由 tools/art_generation/gen_buildings.py（P6 B2 建筑 v2）生成并经 2026-12-15 复核；尺寸与占地不变；输出 SHA-256 c99c8fb723b410b3d46753000f151b465be3b809aef09ae30b86abd842cbc4dc。"
     },
     {
       "asset_id": "art.building.storage",
       "path": "res://art/building_storage.png",
       "kind": "texture",
-      "source_package": "ARTGEN building_atlas 1.0.0",
+      "source_package": "ARTGEN world_art 2.0.0 buildings",
       "author": "ARTGEN",
       "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
       "license_ref": "project-generated",
       "status": "approved",
-      "note": "由 ARTGEN building_atlas 1.0.0 拆分生成并经 2026-12-14 人工确认；seed 20261214，输出 SHA-256 51089b9c40c882e35cae28c78cbf833e732f10eb10c18f60221b32a312432abf；旧图备份 docs/development/backups/artgen_20261214_buildings/。"
+      "note": "由 tools/art_generation/gen_buildings.py（P6 B2 建筑 v2）生成并经 2026-12-15 复核；尺寸与占地不变；输出 SHA-256 67f1812ae56159821bde353d46419145d6f1778298785b5c7b3363c41d8cb72b。"
     },
     {
       "asset_id": "art.building.warehouse",
       "path": "res://art/building_warehouse.png",
       "kind": "texture",
-      "source_package": "ARTGEN building_atlas 1.0.0",
+      "source_package": "ARTGEN world_art 2.0.0 buildings",
       "author": "ARTGEN",
       "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
       "license_ref": "project-generated",
       "status": "approved",
-      "note": "由 ARTGEN building_atlas 1.0.0 拆分生成并经 2026-12-14 人工确认；seed 20261214，输出 SHA-256 0fc298fbda46423c5dccb5ce1c287bd37dd5a53548a92d86a1fafe457a78a6d8；旧图备份 docs/development/backups/artgen_20261214_buildings/。"
+      "note": "由 tools/art_generation/gen_buildings.py（P6 B2 建筑 v2）生成并经 2026-12-15 复核；尺寸与占地不变；输出 SHA-256 4b8ec216b478fb2e390e277f59540b28be78182e896e8df77416e4aa5884f7b4。"
     },
     {
       "asset_id": "art.building.workroom",
       "path": "res://art/building_workroom.png",
       "kind": "texture",
-      "source_package": "ARTGEN building_atlas 1.0.0",
+      "source_package": "ARTGEN world_art 2.0.0 buildings",
       "author": "ARTGEN",
       "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
       "license_ref": "project-generated",
       "status": "approved",
-      "note": "由 ARTGEN building_atlas 1.0.0 拆分生成并经 2026-12-14 人工确认；seed 20261214，输出 SHA-256 df68f7faaaf31355b9e47ba91c6e6c2cb6bc3d6d532019214449de674d69b243；旧图备份 docs/development/backups/artgen_20261214_buildings/。"
+      "note": "由 tools/art_generation/gen_buildings.py（P6 B2 建筑 v2）生成并经 2026-12-15 复核；尺寸与占地不变；输出 SHA-256 e852dcc1b7d4a22650ef6815f3a3ef39205676473dd01587707ec9ac71206716。"
     },
     {
       "asset_id": "art.building.workshop",
       "path": "res://art/building_workshop.png",
       "kind": "texture",
-      "source_package": "ARTGEN building_atlas 1.0.0",
+      "source_package": "ARTGEN world_art 2.0.0 buildings",
       "author": "ARTGEN",
       "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
       "license_ref": "project-generated",
       "status": "approved",
-      "note": "由 ARTGEN building_atlas 1.0.0 拆分生成并经 2026-12-14 人工确认；seed 20261214，输出 SHA-256 5119ca7921466dde556afceec4d22118bb6e2c80500d94bec70d3747bad24469；旧图备份 docs/development/backups/artgen_20261214_buildings/。"
+      "note": "由 tools/art_generation/gen_buildings.py（P6 B2 建筑 v2）生成并经 2026-12-15 复核；尺寸与占地不变；输出 SHA-256 e127f93c86d83df2f4ee2f0d895cc276e424c53cf1b6f20e0e25f8169c9b00c5。"
     },
     {
       "asset_id": "art.crops",
