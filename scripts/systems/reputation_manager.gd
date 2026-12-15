@@ -19,6 +19,11 @@ var config: Dictionary = {}
 var levels: Array = []
 var max_level := 10
 var config_errors: Array = []
+## 日常经验池：全池共享每日上限（date_xp），跨天自动补满
+var _daily_day: int = -1
+var _daily_left: int = 0
+var _daily_save_ms: int = 0
+const DAILY_SAVE_INTERVAL_MS := 15000
 
 func _ready() -> void:
 	load_config()
@@ -160,6 +165,53 @@ func award(event_id: String, source: String, xp: int, label: String = "") -> Dic
 ## 用配置里的来源键发放（首次收获、首次配方……）。
 func award_rule(event_id: String, source: String, label: String = "") -> Dictionary:
 	return award(event_id, source, xp_rule(source), label)
+
+## 日常经验：收割、畜产、起鱼、加工、料理、成交各给一点，全池共享每日上限。
+## 不写事件账本（那是里程碑级的东西），只累加 total_xp，跨天自动补满。
+## 返回实际获得的经验（0 表示今天这个池子已经用完了）。
+func award_daily(rule: String, count: int = 1) -> int:
+	if count <= 0:
+		return 0
+	var daily: Dictionary = config.get("daily_xp", {})
+	var rules: Dictionary = daily.get("rules", {})
+	if not rules.has(rule):
+		return 0
+	var per := int(rules.get(rule, 0))
+	var cap := int(daily.get("cap_per_day", 0))
+	if per <= 0 or cap <= 0:
+		return 0
+	var day := int(TimeManager.day_index)
+	if _daily_day != day:
+		_daily_day = day
+		_daily_left = cap
+	if _daily_left <= 0:
+		return 0
+	var gain := mini(per * count, _daily_left)
+	if gain <= 0:
+		return 0
+	_daily_left -= gain
+	var before := current_level()
+	PlayerProfileStore.add_xp(gain, "daily_%s" % rule)
+	var gained := sync_level()
+	# 日常经验来得频繁，节流落盘；下一次 award() 的 save_now 会一并写下去
+	var now := Time.get_ticks_msec()
+	if now - _daily_save_ms >= DAILY_SAVE_INTERVAL_MS:
+		_daily_save_ms = now
+		PlayerProfileStore.save_now()
+	if current_level() > before:
+		rewards_changed.emit()
+		for l in gained:
+			level_up.emit(int(l), title_of(int(l)))
+	return gain
+
+
+## 今天的日常经验还剩多少（面板展示用）
+func daily_xp_left() -> int:
+	var cap := int((config.get("daily_xp", {}) as Dictionary).get("cap_per_day", 0))
+	if _daily_day != int(TimeManager.day_index):
+		return cap
+	return maxi(0, _daily_left)
+
 
 ## 按等级同步奖励记录。返回本次新解锁的等级列表（逐级，不跳级）。
 func sync_level() -> Array:

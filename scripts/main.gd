@@ -222,6 +222,11 @@ func _ready() -> void:
 		MilestoneLedger.unlock("demo:first_order", "第一份订单交付", "把 12 份小麦交给了粮商", "market")
 		MilestoneLedger.unlock("demo:first_fish", "第一次起鱼：鲤鱼", "自然塘出的第一批成鱼", "farm")
 		BuildingManager.force_place_facility("chicken_coop", Vector2i(2, 2), 0)
+		if _has_arg("--with-outfits"):
+			# 收藏页要看到"已解锁并穿着"的样子
+			PlayerProfileStore.unlock_cosmetic("cos_artisan")
+			PlayerProfileStore.unlock_cosmetic("cos_festival")
+			RoomStateManager.set_outfit(3)
 		if _has_arg("--ui-profile"):
 			var pg := "overview"
 			if _has_arg("--profile-rep"):
@@ -338,8 +343,20 @@ func _ready() -> void:
 		EquipmentManager.equip("cloth_shirt")
 		for _i in range(37):
 			EquipmentManager.note_success()
+	if _has_arg("--wardrobe-demo"):
+		# 衣柜与两套声望套装演示：解锁到 Lv.5（或加 --festival 到 Lv.10），直接穿上看效果
+		PlayerProfileStore.unlock_cosmetic("cos_artisan")
+		EquipmentManager.equip("wool_hat")
+		EquipmentManager.equip("cloth_shirt")
+		if _has_arg("--festival"):
+			PlayerProfileStore.unlock_cosmetic("cos_festival")
+			RoomStateManager.set_outfit(4)
+		else:
+			RoomStateManager.set_outfit(3)
 	if _has_arg("--ui-wardrobe"):
 		GameManager.hud.call("open_panel", "wardrobe")
+		if _has_arg("--scroll-end"):
+			GameManager.hud.call("scroll_panel_end")
 	if _has_arg("--loom-demo"):
 		# P6c 纺织线验收：建织机，仓库放羊毛/毛线，开面板能看到三条配方
 		EconomyManager.money = 3000
@@ -460,7 +477,7 @@ func _ready() -> void:
 		print("[ui-report] history=", DailyReportManager.get_history().size(), " status=", DailyReportManager.processing_status())
 		hud.call("open_panel", "daily_report")
 		_ui_report_ready = true
-	if _has_arg("--shot") and (_has_arg("--farm-animals") or _has_arg("--land-demo") or _has_arg("--ui-land") or _has_arg("--ui-facility") or _has_arg("--ui-livestock") or _has_arg("--ui-slaughter") or _has_arg("--slaughter-demo") or _has_arg("--tannery-demo") or _has_arg("--loom-demo") or _has_arg("--ui-loom") or _has_arg("--shear-demo") or _has_arg("--ui-animals") or _has_arg("--ui-soil") or _has_arg("--soil-demo") or _has_arg("--ui-pond") or _has_arg("--pond-demo") or _has_arg("--upgrade-demo") or _has_arg("--iron-demo") or _has_arg("--recommend-demo") or _has_arg("--ui-wardrobe") or _has_arg("--wardrobe-demo") or _has_arg("--ui-profile") or _has_arg("--profile-demo") or _has_arg("--profile-rep") or _has_arg("--profile-stats") or _has_arg("--profile-history") or _has_arg("--profile-collect")):
+	if _has_arg("--shot") and (_has_arg("--farm-animals") or _has_arg("--land-demo") or _has_arg("--ui-land") or _has_arg("--ui-facility") or _has_arg("--ui-livestock") or _has_arg("--ui-slaughter") or _has_arg("--slaughter-demo") or _has_arg("--tannery-demo") or _has_arg("--loom-demo") or _has_arg("--ui-loom") or _has_arg("--shear-demo") or _has_arg("--ui-animals") or _has_arg("--ui-soil") or _has_arg("--soil-demo") or _has_arg("--ui-pond") or _has_arg("--pond-demo") or _has_arg("--upgrade-demo") or _has_arg("--iron-demo") or _has_arg("--recommend-demo") or _has_arg("--ui-wardrobe") or _has_arg("--wardrobe-demo") or _has_arg("--festival") or _has_arg("--ui-profile") or _has_arg("--profile-demo") or _has_arg("--profile-rep") or _has_arg("--profile-stats") or _has_arg("--profile-history") or _has_arg("--profile-collect")):
 		_capture_and_quit()
 
 

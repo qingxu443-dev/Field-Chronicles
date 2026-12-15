@@ -263,8 +263,10 @@ func _test_bad_data() -> void:
 	RoomStateManager.deserialize({"outfit": "not_an_outfit", "rooms": {"house": {}}})
 	_check("未知外观回落工装", RoomStateManager.current_outfit_id() == "work_clothes")
 	_check("缺字段房间补默认", not RoomStateManager.is_fireplace_lit("house"))
+	# D22：外观表扩到 5 条（后两条是声望套装，要账号解锁）。越界序号夹到末位后
+	# 若那套没解锁，读档会回退工装——这里验的是"夹住 + 不可用就回落"。
 	RoomStateManager.deserialize({"outfit_index": 99})
-	_check("越界序号被夹住", RoomStateManager.current_outfit_id() == "old_vest",
+	_check("越界序号夹住并回落到可穿的外观", RoomStateManager.current_outfit_id() == "work_clothes",
 		RoomStateManager.current_outfit_id())
 	RoomStateManager.deserialize({"rooms": {"house": {"fireplace": false, "furniture": [{"item": "", "cell": ["x", "y"]}]}}})
 	_check("坏家具条目被丢弃", RoomStateManager.furniture_in("house").is_empty(),

@@ -31,6 +31,30 @@ const OUTFITS := [
 		"tint": Color(1.0, 0.9, 0.82),
 		"desc": "洗得发白，夏天穿最凉快。",
 	},
+	# 两套声望里程碑套装：纯外观，不带任何数值加成，不占背包格子。
+	# 解锁记在账号档案（PlayerProfileStore.cosmetics），换农场也还在。
+	{
+		"id": "artisan_suit",
+		"name": "乡间工匠",
+		"tint": Color(1.0, 1.0, 1.0),
+		"sprite": "res://art/player_artisan.png",
+		"unlock": "cos_artisan",
+		"unlock_text": "账号声望 Lv.5 奖励",
+		"theme": "暖棕 / 亚麻米白 / 低饱和橄榄绿",
+		"parts": ["亚麻布帽", "工匠外套", "亚麻围裙", "工作裤", "耐磨靴"],
+		"desc": "朴素、耐用、补过几针的乡村工作装。",
+	},
+	{
+		"id": "festival_suit",
+		"name": "庄园庆典",
+		"tint": Color(1.0, 1.0, 1.0),
+		"sprite": "res://art/player_festival.png",
+		"unlock": "cos_festival",
+		"unlock_text": "账号声望 Lv.10 奖励",
+		"theme": "深森林绿 / 奶油白 / 古铜金",
+		"parts": ["深色毡帽", "正式外套", "奶油白衬衫", "长裤", "皮靴"],
+		"desc": "去集市、丰收庆典和邻居婚礼才舍得穿的那一套。",
+	},
 ]
 
 ## 可摆放的家具：物品 ID -> 室内图集里的贴图名
@@ -58,10 +82,32 @@ func reset_new_game() -> void:
 
 
 # ---------------------------------------------------------------- 外观
+func outfit_at(index: int) -> Dictionary:
+	if index < 0 or index >= OUTFITS.size():
+		return {}
+	return (OUTFITS[index] as Dictionary).duplicate(true)
+
+
+## 这套外观现在能不能穿：没有 unlock 字段的是初始外观；有的话要账号档案里已解锁。
+func outfit_unlocked(index: int) -> bool:
+	var o := outfit_at(index)
+	if o.is_empty():
+		return false
+	var key := String(o.get("unlock", ""))
+	if key == "":
+		return true
+	return PlayerProfileStore.has_cosmetic(key)
+
+
 func current_outfit() -> Dictionary:
 	if outfit_index < 0 or outfit_index >= OUTFITS.size():
 		outfit_index = 0
 	return (OUTFITS[outfit_index] as Dictionary).duplicate(true)
+
+
+## 当前外观对应的玩家贴图；空字符串代表用默认 art/player.png。
+func outfit_sprite() -> String:
+	return String(current_outfit().get("sprite", ""))
 
 
 func current_outfit_id() -> String:
@@ -80,7 +126,12 @@ func outfit_tint_of(index: int) -> Color:
 
 ## 衣柜：按顺序换下一套，返回 {ok, index, outfit, name, desc}
 func cycle_outfit() -> Dictionary:
-	outfit_index = (outfit_index + 1) % OUTFITS.size()
+	# 锁定套装直接跳过：衣柜里"按一下换下一套"不该卡在买不到的衣服上
+	for step in range(1, OUTFITS.size() + 1):
+		var idx := (outfit_index + step) % OUTFITS.size()
+		if outfit_unlocked(idx):
+			outfit_index = idx
+			break
 	var o := current_outfit()
 	outfit_changed.emit(current_outfit_id())
 	var msg := "%s：%s" % [String(o.get("name", "")), String(o.get("desc", ""))]
@@ -88,11 +139,22 @@ func cycle_outfit() -> Dictionary:
 
 
 func set_outfit(index: int) -> bool:
+	return bool(set_outfit_ex(index).get("ok", false))
+
+
+## 带原因的换装：UI 要能告诉玩家"这套还没解锁、去哪儿拿"。
+func set_outfit_ex(index: int) -> Dictionary:
 	if index < 0 or index >= OUTFITS.size():
-		return false
+		return {"ok": false, "reason": "unknown_outfit"}
+	if not outfit_unlocked(index):
+		var o := outfit_at(index)
+		return {"ok": false, "reason": "locked",
+			"name": String(o.get("name", "")),
+			"unlock_text": String(o.get("unlock_text", ""))}
 	outfit_index = index
 	outfit_changed.emit(current_outfit_id())
-	return true
+	return {"ok": true, "outfit": current_outfit_id(),
+		"name": String(current_outfit().get("name", ""))}
 
 
 # ---------------------------------------------------------------- 房间状态
@@ -297,6 +359,9 @@ func deserialize(data: Dictionary) -> void:
 	if idx < 0:
 		idx = _index_of_outfit(String(data.get("outfit", "work_clothes")))
 	outfit_index = clampi(idx, 0, OUTFITS.size() - 1)
+	# 存档里的套装可能已经不可用（换设备、档案被重置），退回初始工装而不是穿一身空气
+	if not outfit_unlocked(outfit_index):
+		outfit_index = 0
 	var rs: Dictionary = data.get("rooms", {})
 	for room_id in rs.keys():
 		var raw: Dictionary = rs[room_id]

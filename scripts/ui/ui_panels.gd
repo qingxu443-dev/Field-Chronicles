@@ -595,6 +595,16 @@ func _build_soil() -> void:
 	_sync_list_width(v)
 
 
+## 把面板正文滚到底：截图验收与"跳到最新一条"用
+func scroll_to_end() -> void:
+	await get_tree().process_frame
+	await get_tree().process_frame
+	for c in body.get_children():
+		if c is ScrollContainer:
+			var sc := c as ScrollContainer
+			sc.scroll_vertical = int(sc.get_v_scroll_bar().max_value)
+
+
 ## 列表宽度跟随滚动区：ScrollContainer 不会主动把子节点拉满，等一帧量到真实宽度再补上
 func _sync_list_width(v: Control) -> void:
 	await get_tree().process_frame
@@ -677,8 +687,9 @@ func _soil_row(r: Dictionary) -> Control:
 # ---------------------------------------------------------------- 衣柜换装（D22）
 func _build_wardrobe() -> void:
 	title.text = "衣柜 · 换衣"
-	body.add_child(_hint("点衣柜换衣：帽子 / 衣服 / 手套 / 鞋子各穿一件，效果立刻生效。外观只管颜色，不影响数值。"))
-	body.add_child(_section("身上穿的"))
+	var v := _make_scroll()
+	v.add_child(_hint("点衣柜换衣：帽子 / 衣服 / 手套 / 鞋子各穿一件，效果立刻生效。外观只管颜色，不影响数值。"))
+	v.add_child(_section("身上穿的"))
 	for slot in EquipmentManager.SLOTS:
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 10)
@@ -711,11 +722,11 @@ func _build_wardrobe() -> void:
 			var off := _btn("脱下")
 			off.pressed.connect(func(): _on_unequip(String(slot)))
 			row.add_child(off)
-		body.add_child(row)
-	body.add_child(_section("背包里的衣服"))
+		v.add_child(row)
+	v.add_child(_section("背包里的衣服"))
 	var owned := EquipmentManager.owned_clothing()
 	if owned.is_empty():
-		body.add_child(_hint("背包里没有能穿的衣服。皮革可以在皮骨作坊缝成围裙、手套、靴子。"))
+		v.add_child(_hint("背包里没有能穿的衣服。皮革可以在皮骨作坊缝成围裙、手套、靴子。"))
 	for raw in owned:
 		var o: Dictionary = raw
 		var row2 := HBoxContainer.new()
@@ -736,21 +747,20 @@ func _build_wardrobe() -> void:
 		var wear := _btn("穿上")
 		wear.pressed.connect(func(): _on_equip(String(o.get("item", ""))))
 		row2.add_child(wear)
-		body.add_child(row2)
-	body.add_child(_section("外观（只改颜色）"))
-	var fit := HBoxContainer.new()
-	fit.add_theme_constant_override("separation", 8)
-	body.add_child(fit)
+		v.add_child(row2)
+	v.add_child(_section("外观（只换样子，不动数值）"))
+	# 手机上放不下 5 列，用 HFlow 按可用宽度自动折行
+	var grid := HFlowContainer.new()
+	grid.add_theme_constant_override("h_separation", 8)
+	grid.add_theme_constant_override("v_separation", 8)
+	v.add_child(grid)
 	for i in range(RoomStateManager.OUTFITS.size()):
-		var o2: Dictionary = RoomStateManager.OUTFITS[i]
-		var b := _btn(String(o2.get("name", "外观 %d" % i)))
-		if int(RoomStateManager.outfit_index) == i:
-			b.text = "✓ " + b.text
-		b.tooltip_text = String(o2.get("desc", ""))
-		b.pressed.connect(func(): _on_set_outfit(i))
-		fit.add_child(b)
-	body.add_child(_hint("怎么得到衣服：皮骨作坊缝皮具——围裙 3 皮革 / 60 分钟，手套 2 皮革 / 45 分钟，皮靴 3 皮革 / 50 分钟；织机纺毛线织布——布衣 4 毛线 / 70 分钟，毛帽 2 毛线 / 40 分钟；细毛线 2 细羊毛 / 35 分钟，细布衣 4 细毛线 / 85 分钟（耐久 420）、细毛帽 2 细毛线 / 45 分钟（耐久 320）。"))
-	body.add_child(_hint("衣服会越穿越薄：每做一次活磨 1 点耐久，磨破了效果就没了。衣柜里点「修补」花 20 金 + 1 份材料补满。"))
+		grid.add_child(_outfit_card(i))
+	var worn := RoomStateManager.current_outfit()
+	v.add_child(_hint("现在穿的是「%s」：%s" % [String(worn.get("name", "")), String(worn.get("desc", ""))]))
+	v.add_child(_hint("后两套不用买、不占格子：声望升级时自动发到账号档案，换农场、开新档都还在。没解锁的卡片是灰的，点一下会告诉你差在哪。"))
+	v.add_child(_hint("怎么得到衣服：皮骨作坊缝皮具——围裙 3 皮革 / 60 分钟，手套 2 皮革 / 45 分钟，皮靴 3 皮革 / 50 分钟；织机纺毛线织布——布衣 4 毛线 / 70 分钟，毛帽 2 毛线 / 40 分钟；细毛线 2 细羊毛 / 35 分钟，细布衣 4 细毛线 / 85 分钟（耐久 420）、细毛帽 2 细毛线 / 45 分钟（耐久 320）。"))
+	v.add_child(_hint("衣服会越穿越薄：每做一次活磨 1 点耐久，磨破了效果就没了。衣柜里点「修补」花 20 金 + 1 份材料补满。"))
 
 
 ## 一件衣服的效果说明（面板列表与身上那行共用）
@@ -787,12 +797,106 @@ func _on_repair_clothing(slot: String) -> void:
 	_rebuild()
 
 
-func _on_set_outfit(index: int) -> void:
-	RoomStateManager.set_outfit(index)
+## 衣柜里的一张外观卡：左预览、右文字，锁定状态灰掉但仍然可点（点了给原因）
+func _outfit_card(index: int) -> Control:
+	var o := RoomStateManager.outfit_at(index)
+	var unlocked := RoomStateManager.outfit_unlocked(index)
+	var active := int(RoomStateManager.outfit_index) == index
+	var card := Button.new()
+	card.custom_minimum_size = Vector2(168, 56)
+	card.focus_mode = Control.FOCUS_NONE
+	var tip := "%s\n%s\n%s" % [String(o.get("name", "")), String(o.get("desc", "")),
+		String(o.get("unlock_text", "")) if not unlocked else "可以穿"]
+	card.tooltip_text = tip
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color("#f6efdf") if unlocked else Color("#e8e2d4")
+	sb.border_color = Color("#b98a4a") if active else (Color("#cfc3a8") if unlocked else Color("#c9c0ae"))
+	sb.set_border_width_all(3 if active else 1)
+	sb.set_corner_radius_all(6)
+	sb.set_content_margin_all(6)
+	var sb_hover := sb.duplicate() as StyleBoxFlat
+	sb_hover.bg_color = sb.bg_color.lightened(0.06)
+	card.add_theme_stylebox_override("normal", sb)
+	card.add_theme_stylebox_override("hover", sb_hover)
+	card.add_theme_stylebox_override("pressed", sb_hover)
+	card.add_theme_stylebox_override("focus", sb)
+
+	var row := HBoxContainer.new()
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_theme_constant_override("separation", 6)
+	card.add_child(row)
+	row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 6)
+
+	var prev := Control.new()
+	prev.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	prev.custom_minimum_size = Vector2(38, 38)
+	row.add_child(prev)
+	# 预览：基础外观用默认工装贴图 + 染色，套装用专属贴图；锁定只降透明度
+	var sprite_path := String(o.get("sprite", ""))
+	if sprite_path == "" or not ResourceLoader.exists(sprite_path):
+		sprite_path = "res://art/player.png"
+	var at := AtlasTexture.new()
+	at.atlas = load(sprite_path)
+	at.region = Rect2(0, 0, 32, 32)
+	var icon := TextureRect.new()
+	icon.texture = at
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon.modulate = RoomStateManager.outfit_tint_of(index)
+	if not unlocked:
+		icon.modulate = Color(icon.modulate.r, icon.modulate.g, icon.modulate.b, 0.3)
+	prev.add_child(icon)
+	icon.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 1)
+	row.add_child(col)
+	var nm := _label(String(o.get("name", "外观")), 15)
+	nm.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	nm.add_theme_color_override("font_color", Color("#3b2f1e") if unlocked else Color("#8a7c66"))
+	col.add_child(nm)
+	var state_text := "正穿着" if active else ("可穿" if unlocked else "未解锁")
+	if not unlocked:
+		state_text = "未解锁 · Lv.%d" % int(_outfit_unlock_level(String(o.get("unlock", ""))))
+	var st := _label(state_text, 12)
+	st.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	st.clip_text = true
+	st.custom_minimum_size = Vector2(112, 0)
+	st.add_theme_color_override("font_color",
+		Color("#b2503f") if not unlocked else (Color("#4a7a45") if active else Color("#8a7c66")))
+	col.add_child(st)
+
+	card.pressed.connect(func(): _on_outfit_card_pressed(index))
+	return card
+
+
+## 外观的解锁等级（读声望配置，读不到就给 0 表示没有门槛）
+func _outfit_unlock_level(cosmetic_id: String) -> int:
+	if cosmetic_id == "":
+		return 0
+	for raw in ReputationManager.config.get("cosmetics", []):
+		var c := raw as Dictionary
+		if String(c.get("id", "")) == cosmetic_id:
+			return int(c.get("level", 0))
+	return 0
+
+
+func _on_outfit_card_pressed(index: int) -> void:
+	var res := RoomStateManager.set_outfit_ex(index)
+	if not bool(res.get("ok", false)):
+		if String(res.get("reason", "")) == "locked":
+			GameManager.notify("「%s」还没解锁：%s。档案 (P) → 声望与奖励 里能看见进度。" % [
+				String(res.get("name", "")), String(res.get("unlock_text", ""))])
+		return
 	if GameManager.player != null and GameManager.player.has_method("refresh_outfit"):
 		GameManager.player.call("refresh_outfit")
-	GameManager.notify("换了外观：%s" % String(RoomStateManager.current_outfit().get("name", "")))
+	GameManager.notify("换上了「%s」" % String(res.get("name", "")))
 	_rebuild()
+
+
+func _on_set_outfit(index: int) -> void:
+	_on_outfit_card_pressed(index)
 
 
 func _wardrobe_reason(reason: String) -> String:
@@ -5129,6 +5233,12 @@ func _profile_page_rep(v: VBoxContainer) -> void:
 		v.add_child(_hint("累计 %d 经验 · 本级 %d，距离下一级还差 %d" % [
 			int(prog.get("xp", 0)), int(prog.get("into_level", 0)),
 			maxi(0, int(prog.get("next_xp", 0)) - int(prog.get("xp", 0)))]))
+	var daily := ReputationManager.config.get("daily_xp", {}) as Dictionary
+	var cap := int(daily.get("cap_per_day", 0))
+	if cap > 0:
+		var left := ReputationManager.daily_xp_left()
+		v.add_child(_hint("今日日常经验 %d / %d（收割、收畜产、起鱼、加工、料理、成交都算；刷满就不再加，第二天恢复）"
+			% [cap - left, cap]))
 	if not ReputationManager.config_errors.is_empty():
 		v.add_child(_hint("奖励配置有 %d 处需要修：%s" % [ReputationManager.config_errors.size(),
 			"；".join(ReputationManager.config_errors.slice(0, 3))]))
@@ -5299,11 +5409,15 @@ func _profile_page_collect(v: VBoxContainer) -> void:
 		var have := PlayerProfileStore.has_cosmetic(cid)
 		var line := "%s（Lv.%d）" % [String(c.get("name", cid)), int(c.get("level", 0))]
 		line += " · 已解锁" if have else " · 未解锁"
+		var outfit_id := String(c.get("outfit_id", ""))
+		var wearing := have and String(RoomStateManager.current_outfit_id()) == outfit_id
+		if wearing:
+			line += " · 正穿着"
 		v.add_child(_label(line, 16))
 		v.add_child(_hint("主题：%s。部件：%s。%s" % [String(c.get("theme", "")),
 			"、".join(PackedStringArray(c.get("parts", []))),
-			"纯外观，不带数值加成；衣柜里只做展示。" if have else "达到等级并领取后进入账号外观收藏。"]))
-	v.add_child(_hint("说明：两套套装已登记为账号级外观解锁记录，美术资源与衣柜整装展示在美术接入阶段补齐；在补齐前不会伪装成可穿戴装备。"))
+			("纯外观，不带数值加成。去衣柜（家里）就能换上。" if have else "达到等级并领取后进入账号外观收藏，之后在衣柜里换。")]))
+	v.add_child(_hint("说明：两套套装是账号级外观——解锁记在账号档案里，换农场、开新档都还在；穿脱在自家衣柜，和买来的衣物互不干扰。"))
 
 	v.add_child(_section("牲畜交付凭证"))
 	var vs := PlayerProfileStore.pending_vouchers()

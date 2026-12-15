@@ -31,6 +31,7 @@ static func crop_harvested(crop_id: String, count: int = 1) -> void:
 	if crop_id == "" or count <= 0:
 		return
 	FarmStatisticsService.record("crop_harvest", count, "")
+	ReputationManager.award_daily("crop_harvest", count)
 	var cname := _item_name(crop_id)
 	var first := MilestoneLedger.unlock(
 		"first_crop:%s" % crop_id,
@@ -46,6 +47,7 @@ static func animal_product(species: String, item_id: String, count: int = 1) -> 
 	if species == "" or count <= 0:
 		return
 	FarmStatisticsService.record("animal_product", count, "")
+	ReputationManager.award_daily("animal_product", count)
 	var sname := _species_name(species)
 	var first := MilestoneLedger.unlock(
 		"first_product:%s" % species,
@@ -75,6 +77,7 @@ static func fish_caught(species: String, count: int = 1) -> void:
 	if species == "" or count <= 0:
 		return
 	FarmStatisticsService.record("fish_catch", count, "")
+	ReputationManager.award_daily("fish_catch", count)
 	var fname := String(species)
 	var first := MilestoneLedger.unlock(
 		"first_fish:%s" % species,
@@ -87,6 +90,7 @@ static func fish_caught(species: String, count: int = 1) -> void:
 
 static func production_done(recipe_id: String, count: int = 1) -> void:
 	FarmStatisticsService.record("production_batch", maxi(1, count), "")
+	ReputationManager.award_daily("production_batch", maxi(1, count))
 	var first := MilestoneLedger.unlock(
 		"first_recipe:%s" % recipe_id,
 		"第一次加工：%s" % recipe_id,
@@ -96,6 +100,7 @@ static func production_done(recipe_id: String, count: int = 1) -> void:
 
 static func cook_done(recipe_id: String, count: int = 1) -> void:
 	FarmStatisticsService.record("cook_batch", maxi(1, count), "")
+	ReputationManager.award_daily("cook_batch", maxi(1, count))
 	var first := MilestoneLedger.unlock(
 		"first_cook:%s" % recipe_id,
 		"第一次下厨：%s" % recipe_id,
@@ -109,6 +114,7 @@ static func trade_done(money_delta: int, side: String = "sell") -> void:
 	if money_delta == 0:
 		return
 	FarmStatisticsService.record("trade_count", 1, "")
+	ReputationManager.award_daily("trade", 1)
 	if money_delta > 0:
 		FarmStatisticsService.record("sale_amount", money_delta, "")
 		MilestoneLedger.unlock("first_sale", "第一笔卖出", "把农产品换成了第一笔榆叶", "market")

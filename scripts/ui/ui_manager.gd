@@ -504,6 +504,12 @@ func open_panel(mode: String) -> void:
 	panels.open(mode)
 
 
+## 把当前面板滚到底（截图用）
+func scroll_panel_end() -> void:
+	if panels != null and panels.has_method("scroll_to_end"):
+		panels.call("scroll_to_end")
+
+
 ## 面板选中某种设施后进入地图放置模式。真正的材料与落位事务
 ## 仍由 FacilityBuildService / BuildingManager 负责。
 func begin_facility_placement(def_id: String) -> void:

@@ -45,9 +45,29 @@ func _on_outfit_changed(_outfit_id: String) -> void:
 	refresh_outfit()
 
 
+const BASE_SPRITE := "res://art/player.png"
+
+
 func refresh_outfit() -> void:
-	if sprite != null:
-		sprite.modulate = RoomStateManager.outfit_tint()
+	if sprite == null:
+		return
+	# 有专属贴图就换贴图（声望套装），没有就退回默认工装贴图 + 染色
+	var path := RoomStateManager.outfit_sprite()
+	if path != "" and ResourceLoader.exists(path):
+		if sprite.texture == null or String(sprite.texture.resource_path) != path:
+			var tex := load(path) as Texture2D
+			if tex != null:
+				sprite.texture = tex
+				sprite.hframes = 4
+				sprite.vframes = 4
+	else:
+		if sprite.texture == null or String(sprite.texture.resource_path) != BASE_SPRITE:
+			var base := load(BASE_SPRITE) as Texture2D
+			if base != null:
+				sprite.texture = base
+				sprite.hframes = 4
+				sprite.vframes = 4
+	sprite.modulate = RoomStateManager.outfit_tint()
 
 
 func _build_nodes() -> void:
