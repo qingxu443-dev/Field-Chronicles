@@ -171,6 +171,7 @@ Windows job 指定套件里也带了 test_balance，两边都覆盖；不需要�
 | `tests/test_room_state.tscn` | 85 通过 / 0 失败 |
 | 全量回归 `bootstrap.sh --test --skip-art` | 见提交附注 |
 | 世界内三套对比 | `screenshots/d24_outfits_world_3way.png` |
+| 四池与守门区间图 | `screenshots/d24_daily_pools_and_guard.png` |
 | 衣柜面板 1600×720 / 960×540 | `screenshots/d24_wardrobe_desktop_1600x720.png` / `d24_wardrobe_mobile_960x540.png` |
 | 版本一致性 `check_version.py` | 1.3.0 / code 130 通过 |
 
