@@ -353,7 +353,7 @@ func _build_quests() -> void:
 		v.add_child(_hint("该教的都教了。往后自己看着办：图鉴、研究、扩建、声望，哪样都能往下走。"))
 	else:
 		var st := String(cur.get("state", ""))
-		v.add_child(_section("第 %d 件 · %s" % [int(cur.get("chapter", 0)), String(cur.get("npc_name", ""))]))
+		v.add_child(_section("第 %d 件 / 共 %d 件 · %s" % [int(cur.get("chapter", 0)), chain.size(), String(cur.get("npc_name", ""))]))
 		v.add_child(_label(String(cur.get("title", "")), 20))
 		v.add_child(_hint(String(cur.get("desc", ""))))
 		var p: Dictionary = cur.get("progress", {})
@@ -1426,16 +1426,20 @@ func _build_land() -> void:
 		var region := String(p.get("region", "farm"))
 		var open := region == "farm" or RegionManager.is_discovered(region)
 		var price := int(p.get("price", 0))
+		var afford := EconomyManager.can_afford(price)
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 8)
 		row.add_child(_label("%d 金" % price, 16))
 		var b := _btn("买下")
-		b.disabled = not open or not EconomyManager.can_afford(price)
+		b.disabled = not open or not afford
 		if not open:
 			b.tooltip_text = "先去%s探索" % String(RegionManager.get_region(region).get("name", region))
 		b.pressed.connect(func(): _on_buy_parcel(String(p.get("id", ""))))
 		row.add_child(b)
 		cv.add_child(row)
+		if open and not afford:
+			cv.add_child(_hint("还差 %d 金。这块地满耕一天大约净收 %d 金，攒够要些日子——先把手上的田种满。" % [
+				price - EconomyManager.money, int(p.get("capacity", 36)) * 8]))
 		if not open:
 			cv.add_child(_hint("区域未解锁：先去%s走一趟。" % String(RegionManager.get_region(region).get("name", region))))
 		v.add_child(card)

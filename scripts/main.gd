@@ -61,7 +61,7 @@ func _ready() -> void:
 		forage_world.call("rebuild")
 	if _has_arg("--land-demo"):
 		# P1/P2 验收机位：解锁东岸、买 A 地、建羊舍、放 4 只羊，站在羊舍门口
-		EconomyManager.money = 3000
+		EconomyManager.money = 8000
 		RegionManager.unlock("hills")
 		LandService.buy_parcel("parcel_east_a")
 		if not BuildingManager.is_placed("sheep_pen"):
@@ -110,7 +110,7 @@ func _ready() -> void:
 		hud.call("open_panel", "land")
 	if _has_arg("--shear-demo"):
 		# P6d 剪毛验收：东岸 A 建羊舍、买 3 只羊、把毛设成已长齐，开面板就能看到「剪毛」
-		EconomyManager.money = 3000
+		EconomyManager.money = 8000
 		RegionManager.unlock("hills")
 		LandService.buy_parcel("parcel_east_a")
 		if not BuildingManager.is_placed("sheep_pen"):

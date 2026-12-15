@@ -24,6 +24,8 @@ func _ready() -> void:
 	_test_legacy_quest()
 	_test_save_roundtrip()
 	_test_dialogue_chain()
+	_test_chapter2_chain()
+	_test_chapter2_goals()
 	print("-------------------------------------")
 	for l in lines:
 		print(l)
@@ -71,7 +73,7 @@ func _force_accept(qid: String) -> void:
 func _test_chain_shape() -> void:
 	print("[Q1] 章节结构")
 	var chain: Array = NpcManager.main_chain()
-	_check("主线共 10 件", chain.size() == 10, "%d" % chain.size())
+	_check("主线共 16 件（第一章 10 + 经营章 6）", chain.size() == 16, "%d" % chain.size())
 	var sorted := true
 	var last := 0
 	var all_goal := true
@@ -236,3 +238,99 @@ func _test_dialogue_chain() -> void:
 	_check("一句话同时交差并接下一件", bool(ch2.get("ok", false)), str(ch2))
 	_check("第一件已交付", NpcManager.quest_state_of("main_01_soil") == NpcManager.QUEST_COMPLETED)
 	_check("第二件已接下", NpcManager.quest_state_of("main_02_plant") == NpcManager.QUEST_ACCEPTED)
+
+
+# ---------------------------------------------------------------- 第二章（经营）
+func _test_chapter2_chain() -> void:
+	print("[Q10] 第二章结构：10 → 16 章，章节连续、都有落款人和奖励")
+	var chain: Array = NpcManager.main_chain()
+	_check("全链 16 章", chain.size() == 16, "%d" % chain.size())
+	var continuous := true
+	for i in range(chain.size()):
+		if int((chain[i] as Dictionary).get("chapter", 0)) != i + 1:
+			continuous = false
+	_check("章节号 1..16 连续", continuous)
+	var all_npc := true
+	var all_reward := true
+	for raw in chain:
+		var q: Dictionary = raw
+		if String(q.get("npc", "")) != "dad" and String(q.get("npc", "")) != "mom":
+			all_npc = false
+		if int(q.get("reward_money", 0)) <= 0:
+			all_reward = false
+	_check("每件都由父母发出", all_npc)
+	_check("每件都有钱奖励", all_reward)
+
+
+func _test_chapter2_goals() -> void:
+	print("[Q11] 第二章目标：加工 / 多品种 / 买地 / 合同 / 研究 / 十级")
+	_fresh()
+	# 闸门：第一章没走完，第 11 件接不了
+	_check("第 11 件锁在前面十件之后",
+		String(NpcManager.accept_quest("main_11_craft").get("code", "")) == "QUEST_LOCKED",
+		String(NpcManager.accept_quest("main_11_craft").get("code", "")))
+
+	# 加工批次（stat 型，仍走基线）
+	_force_accept("main_11_craft")
+	FarmStatisticsService.record("production_batch", 2)
+	_check("加工 2 批还不够", not NpcManager.quest_ready("main_11_craft"))
+	FarmStatisticsService.record("production_batch", 1)
+	_check("加工 3 批可交", NpcManager.quest_ready("main_11_craft"))
+	_check("进度文案 3 / 3", String(NpcManager.quest_progress("main_11_craft").get("text", "")).begins_with("3 / 3"),
+		String(NpcManager.quest_progress("main_11_craft").get("text", "")))
+
+	# 图鉴种数（存量型：读 CodexManager 已收录的作物）
+	_force_accept("main_12_codex")
+	var order: Array = CropManager.order
+	for i in range(7):
+		CodexManager.discover("crop", String(order[i]), "测试")
+	_check("收录 7 种还不够", not NpcManager.quest_ready("main_12_codex"),
+		String(NpcManager.quest_progress("main_12_codex").get("text", "")))
+	CodexManager.discover("crop", String(order[7]), "测试")
+	_check("收录 8 种可交", NpcManager.quest_ready("main_12_codex"))
+	_check("图鉴单位是「种」", String(NpcManager.quest_progress("main_12_codex").get("text", "")).ends_with("种"),
+		String(NpcManager.quest_progress("main_12_codex").get("text", "")))
+
+	# 买地：只看产权，不看到访过不过去
+	_force_accept("main_13_land")
+	_check("只有老农场时不够", not NpcManager.quest_ready("main_13_land"),
+		String(NpcManager.quest_progress("main_13_land").get("text", "")))
+	EconomyManager.money = 9000
+	RegionManager.discovered["hills"] = true
+	var bought := LandService.buy_parcel("parcel_east_a")
+	_check("买下东岸 A（第二块地）", bool(bought.get("ok", false)), String(bought.get("reason", "")))
+	_check("两块地可交", NpcManager.quest_ready("main_13_land"))
+	_check("地块单位是「块」", String(NpcManager.quest_progress("main_13_land").get("text", "")).ends_with("块"),
+		String(NpcManager.quest_progress("main_13_land").get("text", "")))
+
+	# 合同累计交付：跨合同求和
+	_force_accept("main_14_contract")
+	MarketManager.contracts["contract_corn_week"] = {"delivered_total": 6}
+	_check("交付 6 份还不够", not NpcManager.quest_ready("main_14_contract"),
+		String(NpcManager.quest_progress("main_14_contract").get("text", "")))
+	MarketManager.contracts["contract_wheat_week"] = {"delivered_total": 4}
+	_check("两份合同合计 10 份可交", NpcManager.quest_ready("main_14_contract"))
+	_check("合同单位是「份」", String(NpcManager.quest_progress("main_14_contract").get("text", "")).ends_with("份"),
+		String(NpcManager.quest_progress("main_14_contract").get("text", "")))
+
+	# 研究：只数已完成项目
+	_force_accept("main_15_research")
+	_check("没做过研究不够", not NpcManager.quest_ready("main_15_research"),
+		String(NpcManager.quest_progress("main_15_research").get("text", "")))
+	ResearchManager.done["research_soil_care"] = {"day_index": 3}
+	_check("完成一项研究可交", NpcManager.quest_ready("main_15_research"))
+	_check("研究单位是「项」", String(NpcManager.quest_progress("main_15_research").get("text", "")).ends_with("项"),
+		String(NpcManager.quest_progress("main_15_research").get("text", "")))
+
+	# 声望十级：账号级经验
+	_force_accept("main_16_level10")
+	ReputationManager.award("test:q11:xp", "测试", 5400, "测试")
+	_check("声望到 Lv.10", ReputationManager.current_level() == 10, "%d" % ReputationManager.current_level())
+	_check("十级可交", NpcManager.quest_ready("main_16_level10"))
+
+	# 交付一件，链上计数要跟着走
+	var dcount := NpcManager.main_done_count()
+	var del := NpcManager.deliver_quest("main_16_level10")
+	_check("终章能交", bool(del.get("ok", false)), str(del))
+	_check("交付后主线计数 +1", NpcManager.main_done_count() == dcount + 1,
+		"%d → %d" % [dcount, NpcManager.main_done_count()])

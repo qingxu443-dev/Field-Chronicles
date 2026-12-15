@@ -575,6 +575,17 @@ func quest_progress(quest_id: String) -> Dictionary:
 				cur += PondManager.fish_count(String(pid))
 		"level":
 			cur = ReputationManager.current_level()
+		# 以下几类是"存量"型目标：直接读系统里已经成立的事实，
+		# 没法靠攒钱不看对象地刷，也没有基线概念（买地 / 研究成果 / 合同交付都是消耗行为）。
+		"parcel_owned":
+			cur = LandService.owned_parcels().size()
+		"contract_deliver":
+			for cid in MarketManager.contracts.keys():
+				cur += int((MarketManager.contracts[cid] as Dictionary).get("delivered_total", 0))
+		"research_done":
+			cur = ResearchManager.done.size()
+		"codex_crop":
+			cur = CodexManager.discovered_ids("crop").size()
 		_:
 			cur = 0
 	return {"current": cur, "target": target, "done": cur >= target,
@@ -594,6 +605,10 @@ func quest_unit(goal_type: String, stat: String) -> String:
 		"animal": return " 只"
 		"pond_fish": return " 尾"
 		"level": return " 级"
+		"parcel_owned": return " 块"
+		"contract_deliver": return " 份"
+		"research_done": return " 项"
+		"codex_crop": return " 种"
 	return ""
 
 

@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "_note": "v2：quests 既可以是物品交付（deliver），也可以带 goal（主线目标）。goal.type=stat 读 FarmStatisticsService 累计值（接取时记基线，只算接取之后的），building/animal/pond_fish/level 读实时系统状态。",
+  "_note": "v2：quests 既可以是物品交付（deliver），也可以带 goal（主线目标）。goal.type=stat 读 FarmStatisticsService 累计值（接取时记基线，只算接取之后的）；building/animal/pond_fish/level 与 parcel_owned/contract_deliver/research_done/codex_crop 读实时系统状态。主线共 16 件：1–10 教基本活计，11–16 进入经营（加工 / 多品种 / 买地 / 合同 / 研究 / 声望十级）。",
   "quests": {
     "dad_corn_order": {
       "npc": "dad",
@@ -185,7 +185,7 @@
       "npc": "dad",
       "title": "让人知道这片地有人种",
       "desc": "父亲说这附近认人不认地。干到乡里都听说你的名字，才算站住脚。",
-      "hint": "把账号声望练到 Lv.5「小有名气」。",
+      "hint": "把账号声望练到 Lv.5「地方新秀」。",
       "goal": {
         "type": "level",
         "count": 5
@@ -195,6 +195,109 @@
       ],
       "reward_money": 400,
       "reward_rel": 10
+    },
+    "main_11_craft": {
+      "chapter": 11,
+      "kind": "main",
+      "npc": "mom",
+      "title": "把粮食做成放得住的东西",
+      "desc": "母亲说原粮卖不上价，一筐番茄当天不卖掉就只能扔。工坊里那几张台子空着，先把作物做成能存放的成品试试。",
+      "hint": "在工坊的加工面板选一个配方开工，累计出 3 批成品（做好记得取出来）。",
+      "goal": {
+        "type": "stat",
+        "stat": "production_batch",
+        "count": 3
+      },
+      "requires": [
+        "main_10_level5"
+      ],
+      "reward_money": 350,
+      "reward_rel": 8
+    },
+    "main_12_codex": {
+      "chapter": 12,
+      "kind": "main",
+      "npc": "mom",
+      "title": "地里得换着花样",
+      "desc": "母亲翻出祖上的旧账本，说这地里种过的作物有十好几种，如今家里只轮着那两三样。土吃一种肥，就瘦一样。",
+      "hint": "图鉴里收录 8 种不同作物（种下去收上来才算），按 K 开图鉴能看已收录几种。",
+      "goal": {
+        "type": "codex_crop",
+        "count": 8
+      },
+      "requires": [
+        "main_11_craft"
+      ],
+      "reward_money": 400,
+      "reward_rel": 8
+    },
+    "main_13_land": {
+      "chapter": 13,
+      "kind": "main",
+      "npc": "dad",
+      "title": "地不够使了",
+      "desc": "父亲说院子里的田拢共就那么几垄，东岸和南坡还有空地没人种。价钱不便宜——一块地得攒好些天，攒够了才是你的。",
+      "hint": "在土地面板买下第二块地（南坡 A 地 2800 金，东岸最贵的 6000 金），买下后就能在上面盖畜舍、开田。",
+      "goal": {
+        "type": "parcel_owned",
+        "count": 2
+      },
+      "requires": [
+        "main_12_codex"
+      ],
+      "reward_money": 600,
+      "reward_rel": 10
+    },
+    "main_14_contract": {
+      "chapter": 14,
+      "kind": "main",
+      "npc": "mom",
+      "title": "镇上的长期供货",
+      "desc": "母亲说摆摊是看天吃饭，粮行那边在找能天天交货的人。签了合同，每天清早把货带在身上，他们自己来收，缺一天就扣钱。",
+      "hint": "在市场接一份供货合同，并累计交付 10 份。货要放在随身背包里，次日清早结算才扣得到。",
+      "goal": {
+        "type": "contract_deliver",
+        "count": 10
+      },
+      "requires": [
+        "main_13_land"
+      ],
+      "reward_money": 500,
+      "reward_rel": 8
+    },
+    "main_15_research": {
+      "chapter": 15,
+      "kind": "main",
+      "npc": "dad",
+      "title": "会干和懂是两回事",
+      "desc": "父亲说你已经会干活了，但会干不代表懂。镇上农会留了些课题，拿真凭实据交上去，能换回真有东西的知识。",
+      "hint": "在「研究」面板完成一项研究。第一项「土壤与地力」只要收获过 2 次小麦，不用交东西。",
+      "goal": {
+        "type": "research_done",
+        "count": 1
+      },
+      "requires": [
+        "main_14_contract"
+      ],
+      "reward_money": 550,
+      "reward_rel": 10
+    },
+    "main_16_level10": {
+      "chapter": 16,
+      "kind": "main",
+      "npc": "dad",
+      "title": "乡野传奇",
+      "desc": "父亲把账本推到你面前：「这本子我记了三十年，没记出个传奇来。你接着记。」声望十级，是整个乡里能给一个人的最高说法。",
+      "hint": "把声望练到 Lv.10「乡野传奇」（累计 5400 经验）。日常干活、订单、加工、研究都给经验。",
+      "goal": {
+        "type": "level",
+        "count": 10
+      },
+      "requires": [
+        "main_15_research"
+      ],
+      "reward_money": 1200,
+      "reward_rel": 15
     }
   }
 }

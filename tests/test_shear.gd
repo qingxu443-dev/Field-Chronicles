@@ -35,7 +35,7 @@ func _check(name: String, cond: bool, extra: String = "") -> void:
 
 
 func _setup_pen() -> void:
-	EconomyManager.money = 5000
+	EconomyManager.money = 12000
 	RegionManager.unlock("hills")
 	LandService.buy_parcel("parcel_east_a")
 	BuildingManager.place_building("sheep_pen", Vector2i(57, 14))

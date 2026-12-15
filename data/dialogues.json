@@ -514,12 +514,12 @@
       "quest_ready": "main_10_level5"
     },
     "lines": [
-      "父亲：「乡里现在提起这片地，说的是你的名字。」",
-      "「地还在长，人还得下田。往后自己看着办吧。」"
+      "父亲：「乡里现在提起这片地，说的是你的名字。会种这一关，你过了。」",
+      "「可光会把东西种出来，还是替别人打工。原粮一筐卖不上价，做成能放住的，才轮得到你开价——你娘那边有活。」"
     ],
     "choices": [
       {
-        "label": "我接着种。",
+        "label": "我去问娘。",
         "effects": [
           {
             "type": "deliver_quest",
@@ -568,6 +568,336 @@
     },
     "lines": [
       "母亲：「收上来的东西别急着全卖，给家里留一口。」"
+    ],
+    "choices": [
+      {
+        "label": "我记着。"
+      }
+    ]
+  },
+  {
+    "id": "mom_main_11_offer",
+    "npc": "mom",
+    "priority": 150,
+    "repeat": "once",
+    "conditions": {
+      "quest_available": "main_11_craft"
+    },
+    "lines": [
+      "母亲在灶台边擦手：「你爹跟我说了。种得好，卖得亏——一筐番茄拉到集上，人家压价，你也得卖。」",
+      "「工坊里那几张台子空着，把作物做成腌的、烘的、磨的，放得住，也卖得上价。先做三批给我看看。」"
+    ],
+    "choices": [
+      {
+        "label": "我去开工坊。",
+        "effects": [
+          {
+            "type": "accept_quest",
+            "quest": "main_11_craft"
+          }
+        ]
+      },
+      {
+        "label": "回头再说。"
+      }
+    ]
+  },
+  {
+    "id": "mom_main_12",
+    "npc": "mom",
+    "priority": 155,
+    "repeat": "once",
+    "conditions": {
+      "quest_ready": "main_11_craft"
+    },
+    "lines": [
+      "母亲掀开坛子让你闻：「这就对了。原来的东西放三天就坏，这么一弄能放到下雪。」",
+      "「不过家里就这几样拿手。祖上的账本上记了十好几种作物，你挑着种，土才不亏。」"
+    ],
+    "choices": [
+      {
+        "label": "我去翻账本。",
+        "effects": [
+          {
+            "type": "deliver_quest",
+            "quest": "main_11_craft"
+          },
+          {
+            "type": "accept_quest",
+            "quest": "main_12_codex"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dad_main_13",
+    "npc": "dad",
+    "priority": 155,
+    "repeat": "once",
+    "conditions": {
+      "quest_ready": "main_12_codex"
+    },
+    "lines": [
+      "父亲指着墙上的地契：「院子里的田拢共就那么几垄，你已经种满了。」",
+      "「东岸和南坡还有空地，荒着长树。价钱不便宜——一块得攒好些天，攒够了才写你名字。」"
+    ],
+    "choices": [
+      {
+        "label": "我去攒钱。",
+        "effects": [
+          {
+            "type": "deliver_quest",
+            "quest": "main_12_codex"
+          },
+          {
+            "type": "accept_quest",
+            "quest": "main_13_land"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "mom_main_14",
+    "npc": "mom",
+    "priority": 155,
+    "repeat": "once",
+    "conditions": {
+      "quest_ready": "main_13_land"
+    },
+    "lines": [
+      "母亲把那块地的契纸压进箱底：「地是死的，买卖是活的。」",
+      "「粮行在找能天天交货的人。签了合同，清早把货带在身上，他们自己来收——缺一天，扣一天的钱。」"
+    ],
+    "choices": [
+      {
+        "label": "我去签一份。",
+        "effects": [
+          {
+            "type": "deliver_quest",
+            "quest": "main_13_land"
+          },
+          {
+            "type": "accept_quest",
+            "quest": "main_14_contract"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dad_main_15",
+    "npc": "dad",
+    "priority": 155,
+    "repeat": "once",
+    "conditions": {
+      "quest_ready": "main_14_contract"
+    },
+    "lines": [
+      "父亲：「供得上货，人家才肯等你。这一关也过了。」",
+      "「不过你到底还是照着老法子干。农会留了些课题，把真凭实据交上去，换回来的才是自己的东西。」"
+    ],
+    "choices": [
+      {
+        "label": "我去交课题。",
+        "effects": [
+          {
+            "type": "deliver_quest",
+            "quest": "main_14_contract"
+          },
+          {
+            "type": "accept_quest",
+            "quest": "main_15_research"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dad_main_16",
+    "npc": "dad",
+    "priority": 155,
+    "repeat": "once",
+    "conditions": {
+      "quest_ready": "main_15_research"
+    },
+    "lines": [
+      "父亲翻着你交上去的那份东西，看了很久：「懂了。会种的人多，懂的人少。」",
+      "「这本账我记了三十年，没记出个传奇来。剩下这截，你接着记。」"
+    ],
+    "choices": [
+      {
+        "label": "我接着记。",
+        "effects": [
+          {
+            "type": "deliver_quest",
+            "quest": "main_15_research"
+          },
+          {
+            "type": "accept_quest",
+            "quest": "main_16_level10"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "mom_main_final",
+    "npc": "mom",
+    "priority": 158,
+    "repeat": "once",
+    "conditions": {
+      "quest_ready": "main_16_level10"
+    },
+    "lines": [
+      "母亲把一碗热汤放在你手边，没说什么，只是笑。",
+      "「乡野传奇。你爹年轻时也听人这么叫过别人，回来念叨了一整晚。」",
+      "「地是活的，人是活的。往后想种什么就种什么——家里永远有你的饭。」"
+    ],
+    "choices": [
+      {
+        "label": "嗯。我记着。",
+        "effects": [
+          {
+            "type": "deliver_quest",
+            "quest": "main_16_level10"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "mom_main_11_nudge",
+    "npc": "mom",
+    "priority": 112,
+    "repeat": "always",
+    "cooldown": 300,
+    "conditions": {
+      "quest_state": {
+        "quest": "main_11_craft",
+        "state": [
+          "ACCEPTED"
+        ]
+      }
+    },
+    "lines": [
+      "母亲：「原粮一筐一筐往外拉，挣的都是辛苦钱。工坊那几张台子别空着。」"
+    ],
+    "choices": [
+      {
+        "label": "我记着。"
+      }
+    ]
+  },
+  {
+    "id": "mom_main_12_nudge",
+    "npc": "mom",
+    "priority": 112,
+    "repeat": "always",
+    "cooldown": 300,
+    "conditions": {
+      "quest_state": {
+        "quest": "main_12_codex",
+        "state": [
+          "ACCEPTED"
+        ]
+      }
+    },
+    "lines": [
+      "母亲：「祖上种过十来样，你才见过几样？土也挑食的。」"
+    ],
+    "choices": [
+      {
+        "label": "我记着。"
+      }
+    ]
+  },
+  {
+    "id": "dad_main_13_nudge",
+    "npc": "dad",
+    "priority": 112,
+    "repeat": "always",
+    "cooldown": 300,
+    "conditions": {
+      "quest_state": {
+        "quest": "main_13_land",
+        "state": [
+          "ACCEPTED"
+        ]
+      }
+    },
+    "lines": [
+      "父亲：「地不等人。攒够了就去把契纸拿下，别光看着。」"
+    ],
+    "choices": [
+      {
+        "label": "我记着。"
+      }
+    ]
+  },
+  {
+    "id": "mom_main_14_nudge",
+    "npc": "mom",
+    "priority": 112,
+    "repeat": "always",
+    "cooldown": 300,
+    "conditions": {
+      "quest_state": {
+        "quest": "main_14_contract",
+        "state": [
+          "ACCEPTED"
+        ]
+      }
+    },
+    "lines": [
+      "母亲：「合同签了就得交。清早记得把货带在身上，柜里放多少都没用。」"
+    ],
+    "choices": [
+      {
+        "label": "我记着。"
+      }
+    ]
+  },
+  {
+    "id": "dad_main_15_nudge",
+    "npc": "dad",
+    "priority": 112,
+    "repeat": "always",
+    "cooldown": 300,
+    "conditions": {
+      "quest_state": {
+        "quest": "main_15_research",
+        "state": [
+          "ACCEPTED"
+        ]
+      }
+    },
+    "lines": [
+      "父亲：「课题那东西不咬人。交上去，人家认你这个懂行的。」"
+    ],
+    "choices": [
+      {
+        "label": "我记着。"
+      }
+    ]
+  },
+  {
+    "id": "dad_main_16_nudge",
+    "npc": "dad",
+    "priority": 112,
+    "repeat": "always",
+    "cooldown": 300,
+    "conditions": {
+      "quest_state": {
+        "quest": "main_16_level10",
+        "state": [
+          "ACCEPTED"
+        ]
+      }
+    },
+    "lines": [
+      "父亲：「十级。乡里三十年才出那么一个。路还长，别急。」"
     ],
     "choices": [
       {

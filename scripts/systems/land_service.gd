@@ -20,20 +20,28 @@ const USE_NAMES := {
 	"other": "其他",
 }
 ## 首轮 Parcel 都以标准 22×14 布局；home 与现有 FARM_RECT 完全重合。
+##
+## 价格按"这块地一天能挣回多少"定，不按块数平铺：
+## 22×14 的地，一季作物每格日均净收益约 8–14 ALF（见 data/crops.json），
+## 满耕 36 格撑死 300–400 ALF/天，实际玩家往往只种得动一半。
+## 所以一块地定价 2800–6000，等于 10–30 个游戏日才能回本——
+## 买地是"攒钱盖大屋"级别的目标，不是开局随手清空菜单。
+## 早期 180/220/240/260 的价格让新手一天卖货就能把四块全包了，等于白送产能。
+## 顺序也按这个逻辑排：离仓库近、不需要过桥的南坡 A 最便宜，东岸深处最贵。
 const PARCEL_DEFS := [
 	{"id": "parcel_home", "name": "老农场", "rect": [9, 10, 22, 14], "price": 0,
 		"use": "crop_field", "region": "farm", "estate": "estate_home", "capacity": 12,
 		"desc": "祖上传下来的田和院子，永远属于你。"},
-	{"id": "parcel_east_a", "name": "东岸 A 地块", "rect": [54, 10, 22, 14], "price": 220,
+	{"id": "parcel_east_a", "name": "东岸 A 地块", "rect": [54, 10, 22, 14], "price": 3600,
 		"use": "pasture", "region": "hills", "estate": "estate_east", "capacity": 36,
 		"desc": "过桥后北面的缓坡，适合做羊舍和牧场。"},
-	{"id": "parcel_east_b", "name": "东岸 B 地块", "rect": [54, 27, 22, 14], "price": 260,
+	{"id": "parcel_east_b", "name": "东岸 B 地块", "rect": [54, 27, 22, 14], "price": 4800,
 		"use": "pasture", "region": "hills", "estate": "estate_east", "capacity": 36,
 		"desc": "东岸南面的林地边缘，清理后可以扩成第二片牧场。"},
-	{"id": "parcel_south_a", "name": "南坡 A 地块", "rect": [9, 30, 22, 14], "price": 180,
+	{"id": "parcel_south_a", "name": "南坡 A 地块", "rect": [9, 30, 22, 14], "price": 2800,
 		"use": "pasture", "region": "forest", "estate": "estate_south", "capacity": 36,
 		"desc": "农舍南边的开阔坡地，离仓库近，运料方便。"},
-	{"id": "parcel_south_b", "name": "南坡 B 地块", "rect": [9, 44, 22, 14], "price": 240,
+	{"id": "parcel_south_b", "name": "南坡 B 地块", "rect": [9, 44, 22, 14], "price": 6000,
 		"use": "pasture", "region": "forest", "estate": "estate_south", "capacity": 36,
 		"desc": "老林子最深的一块地，树多，但面积和别处一样。"},
 ]

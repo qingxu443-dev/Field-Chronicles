@@ -1,7 +1,7 @@
 # 当前事实基线（审计 / 交接先读这页）
 
 > 这页是唯一权威的"当前游戏有什么"台账。任何审计、交接、新对话要判断某个功能在不在，先读这里，再决定要不要相信别处看到的结论。
-> 最后核对：2026-12-15 17:10（dev，v1.4.0）
+> 最后核对：2026-12-15 21:40（dev，v1.5.0）
 > Notion 同步页：https://app.notion.com/p/43793483bfdf81e4b883cd544b0d72b6
 
 ## 一、基线（唯一权威）
@@ -10,10 +10,10 @@
 | --- | --- |
 | 开发分支 | `dev`（**不是** `feat/market-order-partial`） |
 | HEAD | 本次发布提交（见第六节版本历史 1.3.1 行） |
-| 版本 | 1.4.0 / code 140 |
+| 版本 | 1.5.0 / code 150 |
 | 存档版本 | `SAVE_VERSION = 27`（`scripts/core/save_manager.gd`） |
-| 测试 | 81 套 / 5155 条断言 / 0 失败 |
-| APK | `build/android/FieldChronicles-1.4.0.apk`，code 140 |
+| 测试 | 81 套 / 5180 条断言 / 0 失败 |
+| APK | `build/android/FieldChronicles-1.5.0.apk`，code 150 |
 | CI | Linux + Windows 双 job，最近一次代码提交全绿 |
 
 ### 审计前置规则（三条，缺一条结论就作废）
@@ -26,7 +26,8 @@
 
 | 系统 | 玩家入口 | 关键实现 | 对应套件 |
 | --- | --- | --- | --- |
-| v1.4 主线委托链 | 顶栏「委托 (J)」/ 跟父母对话 | `scripts/systems/npc_manager.gd`（`main_chain` / `quest_progress`）+ `data/quests.json` v2 | test_quest_chain |
+| 主线委托链（16 件两章） | 顶栏「委托 (J)」/ 跟父母对话 | `scripts/systems/npc_manager.gd`（`main_chain` / `quest_progress`）+ `data/quests.json` v2 | test_quest_chain |
+| 土地购置（阶梯地价） | 土地 `(L)` → 买下 | `scripts/systems/land_service.gd`（`PARCEL_DEFS`） | test_land_livestock |
 | P0 时间/昼夜/睡眠 | 顶栏 `1x` 速度档 | `scripts/core/time_manager.gd` | — |
 | P1 数据契约与存档 | 自动 | `save_manager.gd`（v26）、`data/*.json` 41 张表 | 存档安全 / 迁移 / 容器 |
 | P2 市场与订单 | `探索 (M)` → 市场 | `market_manager.gd`、`data/market.json` | 商业与订单 / 批量交易 / 长期合同 |
@@ -94,6 +95,8 @@ unzip -l build/android/FieldChronicles-1.3.0.apk | grep -E "(player_profile_stor
 | 1.3.3 | 见本节 | 12-15 14:30 | 真机试玩六条缺陷修复：面板滚动保位、树石与建筑按距离择近、建造面板补畜舍入口、演示存档补默认建筑、角色朝向不再翻转、牲畜满编校验 |
 | 1.4.0 | 见本节 | 12-15 17:10 | 主线委托链 v1.4：父母对话发放 10 件贯穿十级的主线（翻地→播种→收获→卖货→鸡舍→买鸡→水泵→鱼塘→订单→声望 Lv.5）；累计目标接取时记基线，建筑/畜牧/鱼塘/等级读实时状态；新增「家里托付 (J)」面板与顶栏进度按钮 |
 | 1.3.4 | 见本节 | 12-15 15:40 | 畜舍进入正常造价体系（木料/石料/木板）并显示占地尺寸；存档 v26→v27 迁移给旧档补回农舍/仓库/种子商店 |
+
+| 1.5.0 | 见本节 | 12-15 21:40 | 主线第二章（经营）：第 11–16 件（加工 3 批 → 图鉴 8 种作物 → 买下第二块地 → 合同累计交付 10 份 → 完成 1 项研究 → 声望 Lv.10）；新增 4 类目标判定（parcel_owned / contract_deliver / research_done / codex_crop）；土地价格按回本周期重定 220/260/180/240 → 3600/4800/2800/6000，面板显示还差多少 |
 
 ## 七、维护约定
 

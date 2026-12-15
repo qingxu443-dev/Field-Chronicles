@@ -63,15 +63,16 @@ func _test_layout() -> void:
 
 func _test_purchase() -> void:
 	lines.append("[P1] 购买事务")
-	EconomyManager.money = 1000
+	EconomyManager.money = 9000
 	var before := EconomyManager.money
+	var price := int(LandService.parcel("parcel_east_a").get("price", 0))
 	var locked := LandService.buy_parcel("parcel_east_a")
 	_check("区域未解锁不能买", String(locked.get("reason", "")) == "region_locked")
 	_check("失败不扣款", EconomyManager.money == before)
 	RegionManager.discovered["hills"] = true
 	var r := LandService.buy_parcel("parcel_east_a", "land-req-1")
 	_check("解锁后买地成功", bool(r.get("ok", false)), String(r.get("reason", "")))
-	_check("扣地价 220", EconomyManager.money == before - 220, "%d" % EconomyManager.money)
+	_check("扣地价 %d" % price, EconomyManager.money == before - price, "%d" % EconomyManager.money)
 	_check("产权登记", bool(LandService.parcel("parcel_east_a").get("owned", false)))
 	_check("经营区归组", String(LandService.parcel("parcel_east_a").get("estate", "")) == "estate_east")
 	var after := EconomyManager.money
