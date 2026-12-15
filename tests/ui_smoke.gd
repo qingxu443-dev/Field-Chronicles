@@ -410,6 +410,36 @@ func _ready() -> void:
 	_check("触屏模式可开启", hud.get("touch").visible)
 	hud.call("set_touch_mode", false)
 
+	# 装修模式：进屋 → 暂停菜单里的家具面板 → 点「装修」真的能进去，面板会自己关
+	main.call("_enter_building", "house")
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_check("进屋成功", GameManager.is_inside())
+	InventoryManager.add_item("furniture_stool", 1)
+	hud.call("open_panel", "furniture")
+	await get_tree().process_frame
+	var deco_btn := _find_button(panels.get("body"), "装修")
+	_check("家具面板列出背包家具并可点装修", deco_btn != null)
+	if deco_btn != null:
+		deco_btn.emit_signal("pressed")
+		await get_tree().process_frame
+		_check("点装修进入装修模式", bool(GameManager.interior.get("decorate_mode")))
+		_check("装修时面板自动关闭（要能走动）", not panels.visible)
+		var pl: Label = hud.get("prompt_label")
+		var prompt_now := String(pl.text) if pl != null else ""
+		_check("提示条写着装修操作", prompt_now.find("装修") >= 0, prompt_now)
+		# 再开面板应该是"操作台"（有退出装修）
+		hud.call("open_panel", "furniture")
+		await get_tree().process_frame
+		_check("装修中面板显示退出装修", _find_button(panels.get("body"), "退出装修") != null)
+		var stopb := _find_button(panels.get("body"), "退出装修")
+		if stopb != null:
+			stopb.emit_signal("pressed")
+			await get_tree().process_frame
+			_check("退出后模式关闭", not bool(GameManager.interior.get("decorate_mode")))
+	main.call("_leave_building")
+	await get_tree().process_frame
+
 	print("======== UI 通过 %d / 失败 %d ========" % [passed, failed])
 	get_tree().quit(0 if failed == 0 else 1)
 

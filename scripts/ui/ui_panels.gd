@@ -4210,7 +4210,8 @@ func _build_furniture() -> void:
 	# 背包里的家具 = 可摆清单；没有的显示"缺货"，别让人点了没反应
 	var own: Array = []
 	for entry in InventoryManager.list_bag():
-		var did := String((entry["def"] as Dictionary).get("id", ""))
+		# list_container 的 entry 里 id 在顶层，def 里没有 id 字段
+		var did := String(entry.get("id", ""))
 		if RoomStateManager.is_furniture(did):
 			own.append({"id": did, "count": int(entry.get("count", 0))})
 	var sc := _make_scroll()
