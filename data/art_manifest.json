@@ -182,56 +182,56 @@
       "asset_id": "art.terrain",
       "path": "res://art/terrain.png",
       "kind": "texture",
-      "source_package": "Field-Chronicles 项目内生成/整理",
+      "source_package": "ARTGEN world_art 2.0.0",
       "author": "Field-Chronicles 项目",
       "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
       "license_ref": "project-generated",
       "status": "approved",
-      "note": "由项目占位美术管线生成或整理；不是第三方素材包导入。"
+      "note": "由 tools/art_generation/gen_world_art.py（P6 B1 地形 v2）生成并经 2026-12-15 复核；可平铺周期 32 噪声 + 五阶色板 + 哈希草叶；输出 SHA-256 4d198ea81c17b44c25db38d24486dd28a8f5771e4ea6f53b57b339fbff7b0f88；旧图备份 git 历史 /tmp/art_before。"
     },
     {
       "asset_id": "art.terrain.autumn",
       "path": "res://art/terrain_autumn.png",
       "kind": "atlas",
-      "source_package": "Field-Chronicles 项目内生成/整理",
+      "source_package": "ARTGEN world_art 2.0.0",
       "author": "Field-Chronicles 项目",
       "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
       "license_ref": "project-generated",
       "status": "approved",
-      "note": "由项目占位美术管线生成或整理；不是第三方素材包导入。"
+      "note": "由 tools/art_generation/gen_world_art.py（P6 B1 地形 v2）生成并经 2026-12-15 复核；可平铺周期 32 噪声 + 五阶色板 + 哈希草叶；输出 SHA-256 bbc1d52efbaf4824fe62c2b0ec90d680b81d7839fcc0b311afce38e75f591612；旧图备份 git 历史 /tmp/art_before。"
     },
     {
       "asset_id": "art.terrain.spring",
       "path": "res://art/terrain_spring.png",
       "kind": "atlas",
-      "source_package": "Field-Chronicles 项目内生成/整理",
+      "source_package": "ARTGEN world_art 2.0.0",
       "author": "Field-Chronicles 项目",
       "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
       "license_ref": "project-generated",
       "status": "approved",
-      "note": "由项目占位美术管线生成或整理；不是第三方素材包导入。"
+      "note": "由 tools/art_generation/gen_world_art.py（P6 B1 地形 v2）生成并经 2026-12-15 复核；可平铺周期 32 噪声 + 五阶色板 + 哈希草叶；输出 SHA-256 4d198ea81c17b44c25db38d24486dd28a8f5771e4ea6f53b57b339fbff7b0f88；旧图备份 git 历史 /tmp/art_before。"
     },
     {
       "asset_id": "art.terrain.summer",
       "path": "res://art/terrain_summer.png",
       "kind": "atlas",
-      "source_package": "Field-Chronicles 项目内生成/整理",
+      "source_package": "ARTGEN world_art 2.0.0",
       "author": "Field-Chronicles 项目",
       "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
       "license_ref": "project-generated",
       "status": "approved",
-      "note": "由项目占位美术管线生成或整理；不是第三方素材包导入。"
+      "note": "由 tools/art_generation/gen_world_art.py（P6 B1 地形 v2）生成并经 2026-12-15 复核；可平铺周期 32 噪声 + 五阶色板 + 哈希草叶；输出 SHA-256 d0d3bf41604ccf80a7336872772a8a19ff99250baf426554d0091bafd0572914；旧图备份 git 历史 /tmp/art_before。"
     },
     {
       "asset_id": "art.terrain.winter",
       "path": "res://art/terrain_winter.png",
       "kind": "atlas",
-      "source_package": "Field-Chronicles 项目内生成/整理",
+      "source_package": "ARTGEN world_art 2.0.0",
       "author": "Field-Chronicles 项目",
       "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
       "license_ref": "project-generated",
       "status": "approved",
-      "note": "由项目占位美术管线生成或整理；不是第三方素材包导入。"
+      "note": "由 tools/art_generation/gen_world_art.py（P6 B1 地形 v2）生成并经 2026-12-15 复核；可平铺周期 32 噪声 + 五阶色板 + 哈希草叶；输出 SHA-256 eb3da0883dfcbd5735c769521cd3487f28aa8373893ee8ca098467e39b10a0d3；旧图备份 git 历史 /tmp/art_before。"
     },
     {
       "asset_id": "art.ui.button",
