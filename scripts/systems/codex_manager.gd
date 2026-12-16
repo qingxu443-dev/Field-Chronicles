@@ -96,6 +96,20 @@ func add_fact(kind: String, id: String, fact: String, amount: int = 1) -> int:
 	return int(facts[fact])
 
 
+## 只增不减的事实（品质档位这类）：比旧值高才写，低的不覆盖。返回最终值。
+func raise_fact(kind: String, id: String, fact: String, value: int) -> int:
+	var rec := record(kind, id)
+	if rec.is_empty():
+		return 0
+	var facts: Dictionary = rec.get("facts", {})
+	var cur := int(facts.get(fact, -1))
+	if value <= cur:
+		return maxi(cur, 0)
+	facts[fact] = value
+	rec["facts"] = facts
+	return value
+
+
 func fact_of(kind: String, id: String, fact: String) -> int:
 	var rec := record(kind, id)
 	if rec.is_empty():
@@ -178,6 +192,9 @@ func detail_lines(kind: String, id: String) -> Array:
 			lines.append("原料：%s" % "、".join(PackedStringArray(ins)))
 			lines.append("%s · %d 分钟 · 售价 %d" % [KitchenManager.facility_name(String(rd.get("facility", ""))),
 				int(rd.get("minutes", 0)), int(rd.get("price", 0))])
+			var bq := fact_of("recipe", id, "best_quality")
+			if bq > 0:
+				lines.append("做过的最好成色：%s" % InventoryManager.quality_display(InventoryManager.quality_id_at(bq)))
 		"fish":
 			var fc := PondManager.species(id)
 			lines.append("苗价 %d · 成鱼 %d 金 · 约 %d 天长成" % [

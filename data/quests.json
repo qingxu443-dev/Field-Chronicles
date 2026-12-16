@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "_note": "v2：quests 既可以是物品交付（deliver），也可以带 goal（主线目标）。goal.type=stat 读 FarmStatisticsService 累计值（接取时记基线，只算接取之后的）；building/animal/pond_fish/level 与 parcel_owned/contract_deliver/research_done/codex_crop 读实时系统状态。主线共 16 件：1–10 教基本活计，11–16 进入经营（加工 / 多品种 / 买地 / 合同 / 研究 / 声望十级）。",
+  "_note": "v2：quests 既可以是物品交付（deliver），也可以带 goal（主线目标）。goal.type=stat 读 FarmStatisticsService 累计值（接取时记基线，只算接取之后的）；building/animal/pond_fish/level 与 parcel_owned/contract_deliver/research_done/codex_crop 读实时系统状态。主线共 16 件：1–10 教基本活计，11–16 进入经营（加工 / 多品种 / 买地 / 合同 / 研究 / 声望十级）。 v1.20 起委托可带 quality_req（物品→最低档位），交付时按批次成色判定与扣取，低档货不算数、也不会被拿去顶单。",
   "quests": {
     "dad_corn_order": {
       "npc": "dad",
@@ -298,6 +298,32 @@
       ],
       "reward_money": 1200,
       "reward_rel": 15
+    },
+    "town_eleanor_bread": {
+      "npc": "eleanor_whitaker",
+      "title": "给村镇早市供三份好面包",
+      "desc": "埃莉诺说早市上摆的面包总是「能卖」这个水平，她想看看农场能不能做出像样的。三份面包，成色至少「精致」。",
+      "deliver": {
+        "bread": 3
+      },
+      "quality_req": {
+        "bread": "fine"
+      },
+      "reward_money": 180,
+      "reward_rel": 12
+    },
+    "town_bennett_jam": {
+      "npc": "thomas_bennett",
+      "title": "托马斯要两瓶上等果酱",
+      "desc": "班尼特杂货铺的果酱架子空了半年。他要两瓶「卓越」以上的果酱——普通货他自己也能进，用不着你。",
+      "deliver": {
+        "jam": 2
+      },
+      "quality_req": {
+        "jam": "prime"
+      },
+      "reward_money": 220,
+      "reward_rel": 10
     }
   }
 }

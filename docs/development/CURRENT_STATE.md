@@ -1,7 +1,7 @@
 # 当前事实基线（审计 / 交接先读这页）
 
 > 这页是唯一权威的"当前游戏有什么"台账。任何审计、交接、新对话要判断某个功能在不在，先读这里，再决定要不要相信别处看到的结论。
-> 最后核对：2026-12-16 23:40（dev，v1.19.0）
+> 最后核对：2026-12-17 02:20（dev，v1.20.0）
 > Notion 同步页：https://app.notion.com/p/43793483bfdf81e4b883cd544b0d72b6
 
 ## 一、基线（唯一权威）
@@ -10,10 +10,10 @@
 | --- | --- |
 | 开发分支 | `dev`（**不是** `feat/market-order-partial`） |
 | HEAD | 本次发布提交（见第六节版本历史 1.3.1 行） |
-| 版本 | 1.19.0 / code 1190 |
+| 版本 | 1.20.0 / code 1200 |
 | 存档版本 | `SAVE_VERSION = 30`（`scripts/core/save_manager.gd`；v1.19 未再升档，只加可选字段） |
-| 测试 | 99 套 / 0 失败（逐套结果见各版交付包 `测试证据.txt`） |
-| APK | `build/android/FieldChronicles-1.19.0.apk`（code 1190） |
+| 测试 | 100 套 / 0 失败（逐套结果见各版交付包 `测试证据.txt`） |
+| APK | `build/android/FieldChronicles-1.20.0.apk`（code 1200） |
 | CI | Linux + Windows 双 job；本机以 99 套串行回归为准 |
 
 ### 审计前置规则（三条，缺一条结论就作废）
@@ -119,6 +119,8 @@ unzip -l build/android/FieldChronicles-1.3.0.apk | grep -E "(player_profile_stor
 | 1.17.0 | `697fc57` | 12-16 20:40 | 作坊加工吃同一套熟练度（`MASTERY_STEPS [3,8,16,30]`），开工定档、成品按品质分堆、`collect` 不再丢品质；`test_craft_quality` 34 条（含与厨房公式不分叉的交叉断言） |
 | 1.18.0 | `1a2cf8a` | 12-16 22:00 | 建造耐久吃材料成色：`quality_durability_factor` 1.08/1.15/1.25/1.35，交料时记 `build_quality` 并透传到 `FacilityDurability.ensure()`，老档已有耐久上限不被覆盖；`test_build_quality` 26 条 |
 | 1.19.0 | 见本节 | 12-16 23:40 | 品质回流到玩家身上：`RoomStateManager` 新增 `COMFORT_TIERS` / `furniture_comfort` / `comfort` / `comfort_text`，摆家具时写入 `quality`，卧室舒适度 0–100 分五档（简陋/朴素/舒适/雅致/考究），睡醒当天精力上限 +0/+5/+10/+15；`VitalityManager.sleep_reset` 改按卧室结算，旅店床不参与；`test_room_comfort` 34 条 |
+
+| 1.20.0 | 见本节 | 12-17 02:20 | 委托按成色收货：`quality_req` 门槛字段 + `InventoryManager.quality_count_at_least` / `remove_at_least`（达标批次内先扣最低档），数量够成色不够返回 `QUEST_QUALITY_SHORT` 且一件不扣；新增村镇两件委托（埃莉诺 3 份精致面包 180 金 / 托马斯 2 瓶卓越果酱 220 金）与六条对话；图鉴记「做过的最好成色」（`CodexManager.raise_fact` 只升不降）；`test_quest_quality` 33 条 |
 
 ## 七、维护约定
 

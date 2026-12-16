@@ -832,6 +832,54 @@ func quality_in(cid: String, item_id: String) -> String:
 	return UNKNOWN
 
 
+## 容器里达到某档位（含更高）的数量。没有批次记录的旧库存按未定级算，
+## 所以它不能冒充高档货——只有 min_quality 为 UNKNOWN 时才会被算进去。
+func quality_count_at_least(cid: String, item_id: String, min_quality: String) -> int:
+	var c = get_container(cid)
+	if c == null:
+		return 0
+	var need := quality_rank(min_quality)
+	var n := 0
+	for s in c.batch_slices(item_id):
+		if int(s.get("count", 0)) <= 0:
+			continue
+		if quality_rank(String(s.get("quality", UNKNOWN))) >= need:
+			n += int(s.get("count", 0))
+	return n
+
+
+## 只从达标批次里扣 n 个，并且从最低的达标档开始扣——不能拿完美的去顶"精致就够"的单子。
+func remove_at_least(cid: String, item_id: String, n: int, min_quality: String) -> int:
+	_ensure_ready()
+	if n <= 0:
+		return 0
+	var c = get_container(cid)
+	if c == null or _construction_locked(cid):
+		return 0
+	var need := quality_rank(min_quality)
+	var cands: Array = []
+	for s in c.batch_slices(item_id):
+		if int(s.get("count", 0)) <= 0:
+			continue
+		if quality_rank(String(s.get("quality", UNKNOWN))) >= need:
+			cands.append(s)
+	cands.sort_custom(func(a, b):
+		return quality_rank(String((a as Dictionary).get("quality", UNKNOWN))) < quality_rank(String((b as Dictionary).get("quality", UNKNOWN))))
+	var left := n
+	var done := 0
+	for raw in cands:
+		if left <= 0:
+			break
+		var sl: Dictionary = raw
+		var take := mini(left, int(sl.get("count", 0)))
+		var got := int(c.remove_batch_slice(item_id, String(sl.get("batch_id", "")), take))
+		done += got
+		left -= got
+	if done > 0:
+		_emit_changed(cid)
+	return done
+
+
 ## 容器里该物品批次的最大耐储倍率（没有批次按 1.0）
 func keeping_in(cid: String, item_id: String) -> float:
 	var c = get_container(cid)

@@ -1024,5 +1024,153 @@
         "label": "好。"
       }
     ]
+  },
+  {
+    "id": "eleanor_bread_offer",
+    "npc": "eleanor_whitaker",
+    "priority": 104,
+    "repeat": "once",
+    "conditions": {
+      "quest_available": "town_eleanor_bread"
+    },
+    "lines": [
+      "埃莉诺：「早市上那些面包，说句实话，只能算能卖。」",
+      "埃莉诺：「你要是能做出三份成色像样的——至少精致，我按好价收。」"
+    ],
+    "choices": [
+      {
+        "label": "我做三份。",
+        "effects": [
+          {
+            "type": "accept_quest",
+            "quest": "town_eleanor_bread"
+          }
+        ]
+      },
+      {
+        "label": "我看看料够不够。"
+      }
+    ]
+  },
+  {
+    "id": "eleanor_bread_done",
+    "npc": "eleanor_whitaker",
+    "priority": 106,
+    "repeat": "once",
+    "conditions": {
+      "quest_ready": "town_eleanor_bread"
+    },
+    "lines": [
+      "埃莉诺掰开一块看了看断面：「这才叫面包。」",
+      "埃莉诺：「钱给你，往后早市这摊我替你留个位置。」"
+    ],
+    "choices": [
+      {
+        "label": "应该的。",
+        "effects": [
+          {
+            "type": "deliver_quest",
+            "quest": "town_eleanor_bread"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "eleanor_bread_nudge",
+    "npc": "eleanor_whitaker",
+    "priority": 84,
+    "repeat": "always",
+    "cooldown": 240,
+    "conditions": {
+      "quest_state": {
+        "quest": "town_eleanor_bread",
+        "state": [
+          "ACCEPTED"
+        ]
+      }
+    },
+    "lines": [
+      "埃莉诺：「三份，成色要精致以上。数量凑够但成色不够，我这边也过不了账。」"
+    ],
+    "choices": [
+      {
+        "label": "记着了。"
+      }
+    ]
+  },
+  {
+    "id": "bennett_jam_offer",
+    "npc": "thomas_bennett",
+    "priority": 104,
+    "repeat": "once",
+    "conditions": {
+      "quest_available": "town_bennett_jam"
+    },
+    "lines": [
+      "托马斯：「果酱架子空了半年。普通货我自己进得到，用不着你跑腿。」",
+      "托马斯：「两瓶卓越以上的果酱，我摆到柜台上去。」"
+    ],
+    "choices": [
+      {
+        "label": "两瓶，我来。",
+        "effects": [
+          {
+            "type": "accept_quest",
+            "quest": "town_bennett_jam"
+          }
+        ]
+      },
+      {
+        "label": "先看看果子。"
+      }
+    ]
+  },
+  {
+    "id": "bennett_jam_done",
+    "npc": "thomas_bennett",
+    "priority": 106,
+    "repeat": "once",
+    "conditions": {
+      "quest_ready": "town_bennett_jam"
+    },
+    "lines": [
+      "托马斯对着光看了看瓶里的颜色，点点头：「这个成色能上柜台。」",
+      "托马斯：「钱货两清，概不赊账——这回是我欠你个人情。」"
+    ],
+    "choices": [
+      {
+        "label": "成交。",
+        "effects": [
+          {
+            "type": "deliver_quest",
+            "quest": "town_bennett_jam"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "bennett_jam_nudge",
+    "npc": "thomas_bennett",
+    "priority": 84,
+    "repeat": "always",
+    "cooldown": 240,
+    "conditions": {
+      "quest_state": {
+        "quest": "town_bennett_jam",
+        "state": [
+          "ACCEPTED"
+        ]
+      }
+    },
+    "lines": [
+      "托马斯：「卓越以上，两瓶。差一档我摆不出去，你自己也知道。」"
+    ],
+    "choices": [
+      {
+        "label": "知道。"
+      }
+    ]
   }
 ]

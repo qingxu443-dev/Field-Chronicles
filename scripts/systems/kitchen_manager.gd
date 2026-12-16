@@ -609,6 +609,9 @@ func _finish_task(t: Dictionary) -> void:
 		pending_quality[String(item)] = q_out
 		GameManager.notify("%s做好了，但%s取货口放不下，先搁在台面上" % [
 			String(d.get("name", item)), facility_name(target)])
+	# 图鉴记下"做过的最好成色"：只升不降，玩家能看见自己越做越精
+	if CodexManager.is_discovered("recipe", recipe_id):
+		CodexManager.raise_fact("recipe", recipe_id, "best_quality", InventoryManager.quality_rank(q_out))
 	if not made_at.has(item):
 		made_at[item] = abs_minutes()
 	var c: Dictionary = codex.get(recipe_id, {"first_day": TimeManager.day_index, "success": 0, "servings": 0})

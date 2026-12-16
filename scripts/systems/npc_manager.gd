@@ -690,6 +690,30 @@ func quest_requires_done(quest_id: String) -> bool:
 	return true
 
 
+## 委托的品质门槛（可选）：{"bread": "fine"} 表示这类物品要"精致以上"才算数
+func quest_quality_req(quest_id: String) -> Dictionary:
+	var req: Dictionary = quest_def(quest_id).get("quality_req", {})
+	return req.duplicate(true)
+
+
+## 品质不达标时返回人话说明（空数组表示够），UI 与报错共用这一份口径
+func quest_quality_shortfall(quest_id: String) -> Array:
+	var req := quest_quality_req(quest_id)
+	var out: Array = []
+	if req.is_empty():
+		return out
+	var need_counts: Dictionary = quest_def(quest_id).get("deliver", {})
+	for item_id in req.keys():
+		var want_q := String(req[item_id])
+		var want_n := int(need_counts.get(String(item_id), 0))
+		var have := InventoryManager.quality_count_at_least("bag", String(item_id), want_q)
+		if have < want_n:
+			out.append("%s×%d（要%s以上，包里够档的只有 %d）" % [
+				InventoryManager.item_name(String(item_id)), want_n,
+				InventoryManager.quality_display(want_q), have])
+	return out
+
+
 ## 交付前置：状态可交付 + 目标达成（goal 型）或物品齐全（deliver 型）
 func quest_ready(quest_id: String) -> bool:
 	var def := quest_def(quest_id)
@@ -704,6 +728,8 @@ func quest_ready(quest_id: String) -> bool:
 	for item_id in req.keys():
 		if InventoryManager.get_count(String(item_id)) < int(req[item_id]):
 			return false
+	if not quest_quality_shortfall(quest_id).is_empty():
+		return false
 	return true
 
 
@@ -730,9 +756,19 @@ func deliver_quest(quest_id: String) -> Dictionary:
 			missing.append("%s×%d" % [InventoryManager.item_name(String(item_id)), int(req[item_id])])
 	if not missing.is_empty():
 		return {"ok": false, "code": "QUEST_SHORT", "message": "还差：%s" % "、".join(missing)}
+	# 品质门槛：数量够了但成色不够，说明白缺哪一档，不悄悄扣东西
+	var q_short := quest_quality_shortfall(quest_id)
+	if not q_short.is_empty():
+		return {"ok": false, "code": "QUEST_QUALITY_SHORT",
+			"message": "成色不够：%s。去做点更好的再来。" % "、".join(q_short)}
+	var q_req := quest_quality_req(quest_id)
 	# 校验通过才扣除（顺序扣除，数量已在上面全部确认）
 	for item_id in req.keys():
-		var removed := InventoryManager.remove_item(String(item_id), int(req[item_id]))
+		var removed := 0
+		if q_req.has(String(item_id)):
+			removed = InventoryManager.remove_at_least("bag", String(item_id), int(req[item_id]), String(q_req[String(item_id)]))
+		else:
+			removed = InventoryManager.remove_item(String(item_id), int(req[item_id]))
 		if removed != int(req[item_id]):
 			# 理论上不会发生；一旦发生立即按已扣部分回补，绝不吃玩家的东西
 			InventoryManager.add_item(String(item_id), int(req[item_id]) - removed)

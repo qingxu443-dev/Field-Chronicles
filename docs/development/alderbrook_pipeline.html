@@ -473,7 +473,64 @@
   </table>
 </div>
 
-<p class="note">口径：本页所有数字取自 v1.19.0（code 1190）仓库与测试输出，随版本变化以代码为准；本页为结构示意，不是美术稿。</p>
+<h2>十九、v1.20.0：委托按成色收货</h2>
+<p class="cap">前四版品质都是"多给你点什么"（卖价、耐久、精力）。这一版第一次出现"因为你东西不够好，所以不收"——玩家终于会撞上品质这道墙。</p>
+
+<div class="card flow">
+  <div class="node"><div class="t">委托多一个字段</div>
+    <div class="d"><code>quality_req: {"bread": "fine"}</code> 与 <code>deliver</code> 的数量配对。没写这个字段的委托，行为一个字都不变——老存档、老委托零影响。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node"><div class="t">判定只看背包批次的真实档位</div>
+    <div class="d">把背包里该物品所有批次按档位过滤，<code>rank ≥ 门槛</code> 的数量够不够交付数。没接批次记录的旧库存按"未定级"算，<b>不能冒充好货</b>——这条是刻意的：旧库存不该凭空变成精致面包。</div></div>
+  <div class="arrow">▼</div>
+  <div class="row">
+    <div class="node" style="background:#FDECEC;border-color:#E7C4C4;"><div class="t">不够就拒，一个不扣</div>
+      <div class="d">返回 <code>QUEST_QUALITY_SHORT</code>，提示写成"要精致以上，包里够档的只有 2"。物品、状态、奖励全都不动。</div></div>
+    <div class="node" style="background:var(--greenBg);border-color:#C9DFCE;"><div class="t">够了就只扣达标的那几份</div>
+      <div class="d">达标批次里<b>从最低档开始扣</b>：交一单"精致就够"的货，不会把你压箱底的完美品吃掉。低档货原封不动留在包里。</div></div>
+  </div>
+  <div class="arrow">▼</div>
+  <div class="node"><div class="t">对话天然做成色引导</div>
+    <div class="d">交付对话的触发条件是 <code>quest_ready</code>，而这个函数现在也看成色。所以货不够好时玩家根本进不了交付分支，只会听到催促：「三份，成色要精致以上。数量凑够但成色不够，我这边也过不了账。」</div></div>
+</div>
+
+<div class="card">
+<table>
+  <tr><th>新委托</th><th>要什么</th><th>给什么</th></tr>
+  <tr><td>埃莉诺 · 给村镇早市供三份好面包</td><td>面包 ×3，<b>精致</b>以上</td><td>180 金 · 声望 +12</td></tr>
+  <tr><td>托马斯·班尼特 · 要两瓶上等果酱</td><td>果酱 ×2，<b>卓越</b>以上</td><td>220 金 · 声望 +10</td></tr>
+</table>
+<div class="note">两件都是村镇 NPC 委托：对话接取、对话交付，不进"家里托付"面板。托马斯的"卓越"要求实际需要中段熟练度 + 不太差的原料，是这版最硬的一档。</div>
+</div>
+
+<div class="card">
+<table>
+  <tr><th>验证点</th><th>验法</th><th>结果</th></tr>
+  <tr><td>门槛字段与对话挂载</td><td>委托有 quality_req；offer / done / nudge 三条对话在表里</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>数量够成色不够必须拒</td><td>3 份普通面包 → QUEST_QUALITY_SHORT 且不扣</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>拒绝时状态不变</td><td>仍在进行中，可换好料再来</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>部分够时说清差多少</td><td>2 精致 + 2 普通 → 提示"只有 2"</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>达标交付只扣达标批次</td><td>3 精致 + 1 普通 → 交完只剩普通 1</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>先扣低档，完美品不动</td><td>3 精致 + 2 完美 → 交完完美仍是 2</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>无门槛委托行为不变</td><td>玉米委托照旧可交可结</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>未定级库存不算好货</td><td>未定级玉米对"普通以上"计数为 0</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>图鉴最高成色只升不降</td><td>写 2 → 写 1 仍是 2 → 写 5 变 5</td><td><span class="tag ok">通过</span></td></tr>
+</table>
+<div class="note">新增 <code>tests/test_quest_quality.gd</code>（33 条）；全仓 100 套串行回归，逐套结果见交付包 <code>测试证据.txt</code>。</div>
+</div>
+
+<h2>二十、这一版的边界</h2>
+<div class="card">
+  <table>
+    <tr><th>项</th><th>为什么</th></tr>
+    <tr><td>只校验背包</td><td>交付一直只扣背包；仓库里的好货要先拿进包，规则保持单一</td></tr>
+    <tr><td>奖励不按成色浮动</td><td>达标就按固定价给。做溢价要另设一套报价规则，不该顺手加</td></tr>
+    <tr><td>村镇委托不进家里面板</td><td>那是主线视图；村镇委托走对话接取与交付</td></tr>
+    <tr><td>Android 真机走查</td><td>本机无可用设备，仍写"待真机验收"，不伪造通过</td></tr>
+  </table>
+</div>
+
+<p class="note">口径：本页所有数字取自 v1.20.0（code 1200）仓库与测试输出，随版本变化以代码为准；本页为结构示意，不是美术稿。</p>
 
 </div>
 </body>
