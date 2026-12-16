@@ -202,7 +202,7 @@ func _test_new_recipes() -> void:
 	InventoryManager.add_item("crop_wheat", 10)
 	InventoryManager.add_item("crop_pumpkin", 5)
 	_check("烤炉有十五道菜", KitchenManager.recipes_at(OVEN).size() == 15, str(KitchenManager.recipes_at(OVEN).size()))
-	_check("汤锅有八道菜", KitchenManager.recipes_at(KETTLE).size() == 8, str(KitchenManager.recipes_at(KETTLE).size()))
+	_check("汤锅有十道菜", KitchenManager.recipes_at(KETTLE).size() == 10, str(KitchenManager.recipes_at(KETTLE).size()))
 	var r := KitchenManager.craft(BAKED, 1, OVEN)
 	_check("烤炉能开锅", bool(r.get("ok", false)), String(r.get("message", "")))
 	TimeManager.advance_minutes(KitchenManager.minutes_for(BAKED, 1))
@@ -218,7 +218,7 @@ func _test_new_recipes() -> void:
 	_check("图鉴记下了新菜", int(KitchenManager.codex.get(BAKED, {}).get("success", 0)) == 1,
 		str(KitchenManager.codex.get(BAKED, {})))
 	# 配方表整体没被写坏
-	_check("配方总数 62", KitchenManager.recipe_ids().size() == 62, str(KitchenManager.recipe_ids().size()))
+	_check("配方总数 64", KitchenManager.recipe_ids().size() == 64, str(KitchenManager.recipe_ids().size()))
 	var counter_has_new := false
 	for d in KitchenManager.recipes_at(COUNTER):
 		if String((d as Dictionary).get("facility", "")) != COUNTER:

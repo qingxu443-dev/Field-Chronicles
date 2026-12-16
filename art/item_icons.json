@@ -646,5 +646,13 @@
 	"tofu": [
 		128,
 		352
+	],
+	"food_sauerkraut_pork_stew": [
+		160,
+		352
+	],
+	"food_tofu_fish_soup": [
+		192,
+		352
 	]
 }

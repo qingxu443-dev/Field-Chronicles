@@ -886,6 +886,24 @@
       "shelf_hours": 48,
       "desc": "豆浆点卤压成的豆腐，嫩白的一块，煎炖都行。",
       "price": 42
+    },
+    {
+      "id": "food_sauerkraut_pork_stew",
+      "name": "酸菜炖猪肉",
+      "icon": 57,
+      "price": 168,
+      "type": "food",
+      "shelf_hours": 36,
+      "desc": "酸菜炒出酸香再和五花肉慢炖，汤黄肉酥，配饭一绝。"
+    },
+    {
+      "id": "food_tofu_fish_soup",
+      "name": "豆腐鱼汤",
+      "icon": 57,
+      "price": 236,
+      "type": "food",
+      "shelf_hours": 24,
+      "desc": "鱼片煎香冲沸水熬到奶白，下豆腐块滚一滚，鲜。"
     }
   ],
   "furniture": [

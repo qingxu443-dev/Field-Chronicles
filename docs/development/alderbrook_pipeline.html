@@ -666,7 +666,49 @@
   </table>
 </div>
 
-<p class="note">口径：本页所有数字取自 v1.23.0（code 1230）仓库与测试输出，随版本变化以代码为准；本页为结构示意，不是美术稿。</p>
+<h2>二十七、v1.24.0：酸菜炖猪肉与豆腐鱼汤——把两条链端上桌</h2>
+<p class="cap">v1.23.0 把酸菜和豆腐做出来了，但它们是"只能卖、只能交委托"的加工品。这一版给每条链补一道厨房菜，闭环才算真的走完。</p>
+
+<div class="card flow">
+  <div class="node"><div class="t">卷心菜 → 酸菜 → 酸菜炖猪肉</div>
+    <div class="d">汤锅：酸菜×2 + 猪肉×2 + 盐×1，45 分钟，上桌 3 人份，标价 168，耐储 36 小时。收过卷心菜自动学会。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node"><div class="t">大豆 → 豆浆 → 豆腐 → 豆腐鱼汤</div>
+    <div class="d">汤锅：豆腐×1 + 鱼柳×2 + 洋葱×1 + 盐×1，40 分钟，上桌 3 人份，标价 236，耐储 24 小时。收过大豆自动学会。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node"><div class="t">成色照旧从原料传下来</div>
+    <div class="d">两道菜都开了 <code>quality_inherit</code>，多材料取最差的那一样；测试里顺手钉住了"盐是普通货就压到普通"这条旧规则，防止以后被误改。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node" style="background:var(--greenBg);border-color:#C9DFCE;"><div class="t">两张新图标</div>
+    <div class="d">砂锅炖菜与奶白鱼汤各画一张 32px 图，按现有平面色块风格合成进 <code>art/item_icons.png</code>，坐标写进 <code>item_icons.json</code>。</div></div>
+</div>
+
+<div class="card">
+<table>
+  <tr><th>验证点</th><th>验法</th><th>结果</th></tr>
+  <tr><td>两道菜的数据</td><td>设备/投入/时长/份数/标价/耐储/解锁键逐项断言</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>收过才学会</td><td>开局未解锁；收卷心菜只解酸菜炖猪肉，收大豆只解豆腐鱼汤</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>缺料拒绝且不扣料</td><td>空手拒、缺盐拒、酸菜不扣</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>汤锅真做出来</td><td>45/40 分钟后取货口有成品、进背包、原料被吃掉</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>成色继承</td><td>精致原料出精致；盐普通则整锅普通</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>图标坐标</td><td>两道菜在 item_icons 表里有位置</td><td><span class="tag ok">通过</span></td></tr>
+</table>
+<div class="note">新增 <code>tests/test_kitchen_stew.gd</code>（42 条）；三条既有断言随内容同步：配方总数 62→64（两处）、汤锅菜数 8→10；全仓 104 套串行回归。</div>
+</div>
+
+<h2>二十八、这一版的边界</h2>
+<div class="card">
+  <table>
+    <tr><th>项</th><th>为什么</th></tr>
+    <tr><td>只加了两道汤锅菜</td><td>酸菜、豆腐各配一道下游菜；更多做法留给下一轮</td></tr>
+    <tr><td>新菜没进经济目录</td><td>62 道家常菜里 56 道都不在目录，靠厨房卖价与家庭餐桌体现价值</td></tr>
+    <tr><td>盐普通就压成普通</td><td>沿用 v1.16 的"最差材料说话"，这一版只钉住不改</td></tr>
+    <tr><td>两张图标是程序化绘制</td><td>按现有平面色块风格，正式美术替换时优先</td></tr>
+    <tr><td>Android 真机走查</td><td>本机无可用设备，仍写"待真机验收"</td></tr>
+  </table>
+</div>
+
+<p class="note">口径：本页所有数字取自 v1.24.0（code 1240）仓库与测试输出，随版本变化以代码为准；本页为结构示意，不是美术稿。</p>
 
 </div>
 </body>
