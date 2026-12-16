@@ -1,7 +1,7 @@
 # 当前事实基线（审计 / 交接先读这页）
 
 > 这页是唯一权威的"当前游戏有什么"台账。任何审计、交接、新对话要判断某个功能在不在，先读这里，再决定要不要相信别处看到的结论。
-> 最后核对：2026-12-17 04:20（dev，v1.22.0）
+> 最后核对：2026-12-17 05:30（dev，v1.23.0）
 > Notion 同步页：https://app.notion.com/p/43793483bfdf81e4b883cd544b0d72b6
 
 ## 一、基线（唯一权威）
@@ -10,10 +10,10 @@
 | --- | --- |
 | 开发分支 | `dev`（**不是** `feat/market-order-partial`） |
 | HEAD | 本次发布提交（见第六节版本历史 1.3.1 行） |
-| 版本 | 1.22.0 / code 1220 |
+| 版本 | 1.23.0 / code 1230 |
 | 存档版本 | `SAVE_VERSION = 30`（`scripts/core/save_manager.gd`；v1.19 未再升档，只加可选字段） |
-| 测试 | 102 套 / 0 失败（逐套结果见各版交付包 `测试证据.txt`） |
-| APK | `build/android/FieldChronicles-1.22.0.apk`（code 1220） |
+| 测试 | 103 套 / 0 失败（逐套结果见各版交付包 `测试证据.txt`） |
+| APK | `build/android/FieldChronicles-1.23.0.apk`（code 1230） |
 | CI | Linux + Windows 双 job；本机以 99 套串行回归为准 |
 
 ### 审计前置规则（三条，缺一条结论就作废）
@@ -125,6 +125,8 @@ unzip -l build/android/FieldChronicles-1.3.0.apk | grep -E "(player_profile_stor
 | 1.21.0 | 见本节 | 12-17 03:10 | KX-10 收口——面包房借炉与跨地图一致性：`KitchenManager.set_facility(fid, borrowed)` / `is_borrowed` / `switch_facility` / `clear_borrowed`，面包房进 `oven` 免扩建、出门即还、借炉状态不入档；设备切换按钮改走 `switch_facility` 修复「点一下烤炉就把借用点没」；`test_cross_map_quality` 24 条（含存档往返品质与数量一致） |
 
 | 1.22.0 | 见本节 | 12-17 04:20 | 秋收节（村镇节庆最小闭环）：新增 `data/festivals.json` 与 autoload `FestivalManager`（当天判定 / 时段 / 份例成色门槛 / 按年份记账 / 回礼）；村镇广场当天生成摊位与 `festival_stall` 交互，整点与换天重算，收摊即撤；新增 `festival` 面板；存档加 `festivals` 块（可选字段，不升档版）；`test_festival` 41 条 |
+
+| 1.23.0 | 见本节 | 12-17 05:30 | 酸菜与豆制品：加工表新增腌酸菜（卷心菜4+盐1→酸菜3+堆肥1）、磨豆浆（豆5→浆4）、点卤压豆腐（浆4+盐1→豆腐3+堆肥1），全挂既有腌渍缸与磨坊；items 新增腌酸菜/豆浆/豆腐并补三张 32px 图标；economy_catalog 补登 18 种作物与 3 件新品；新增两条村镇委托（米尔斯酸菜 260 金 / 托马斯豆腐 240 金）与六条对话；`test_soy_cabbage` 88 条；腌渍 2→3、磨坊 3→5 两处断言同步 |
 
 ## 七、维护约定
 

@@ -1242,6 +1242,237 @@
       "sellable": false,
       "tradeable": true,
       "enabled": true
+    },
+    "crop_soybean": {
+      "name": "大豆",
+      "category": "produce",
+      "source": "crops.json",
+      "base_buy": 0,
+      "base_sell": 20,
+      "buyable": false,
+      "sellable": true,
+      "tradeable": true,
+      "enabled": true
+    },
+    "crop_onion": {
+      "name": "洋葱",
+      "category": "produce",
+      "source": "crops.json",
+      "base_buy": 0,
+      "base_sell": 16,
+      "buyable": false,
+      "sellable": true,
+      "tradeable": true,
+      "enabled": true
+    },
+    "crop_cabbage": {
+      "name": "卷心菜",
+      "category": "produce",
+      "source": "crops.json",
+      "base_buy": 0,
+      "base_sell": 18,
+      "buyable": false,
+      "sellable": true,
+      "tradeable": true,
+      "enabled": true
+    },
+    "crop_bell_pepper": {
+      "name": "甜椒",
+      "category": "produce",
+      "source": "crops.json",
+      "base_buy": 0,
+      "base_sell": 24,
+      "buyable": false,
+      "sellable": true,
+      "tradeable": true,
+      "enabled": true
+    },
+    "crop_cucumber": {
+      "name": "黄瓜",
+      "category": "produce",
+      "source": "crops.json",
+      "base_buy": 0,
+      "base_sell": 12,
+      "buyable": false,
+      "sellable": true,
+      "tradeable": true,
+      "enabled": true
+    },
+    "crop_zucchini": {
+      "name": "西葫芦",
+      "category": "produce",
+      "source": "crops.json",
+      "base_buy": 0,
+      "base_sell": 18,
+      "buyable": false,
+      "sellable": true,
+      "tradeable": true,
+      "enabled": true
+    },
+    "crop_pea": {
+      "name": "豌豆",
+      "category": "produce",
+      "source": "crops.json",
+      "base_buy": 0,
+      "base_sell": 15,
+      "buyable": false,
+      "sellable": true,
+      "tradeable": true,
+      "enabled": true
+    },
+    "crop_green_bean": {
+      "name": "四季豆",
+      "category": "produce",
+      "source": "crops.json",
+      "base_buy": 0,
+      "base_sell": 17,
+      "buyable": false,
+      "sellable": true,
+      "tradeable": true,
+      "enabled": true
+    },
+    "crop_beetroot": {
+      "name": "甜菜根",
+      "category": "produce",
+      "source": "crops.json",
+      "base_buy": 0,
+      "base_sell": 17,
+      "buyable": false,
+      "sellable": true,
+      "tradeable": true,
+      "enabled": true
+    },
+    "crop_garlic": {
+      "name": "大蒜",
+      "category": "produce",
+      "source": "crops.json",
+      "base_buy": 0,
+      "base_sell": 24,
+      "buyable": false,
+      "sellable": true,
+      "tradeable": true,
+      "enabled": true
+    },
+    "crop_parsnip": {
+      "name": "防风草",
+      "category": "produce",
+      "source": "crops.json",
+      "base_buy": 0,
+      "base_sell": 19,
+      "buyable": false,
+      "sellable": true,
+      "tradeable": true,
+      "enabled": true
+    },
+    "crop_celery": {
+      "name": "芹菜",
+      "category": "produce",
+      "source": "crops.json",
+      "base_buy": 0,
+      "base_sell": 17,
+      "buyable": false,
+      "sellable": true,
+      "tradeable": true,
+      "enabled": true
+    },
+    "crop_basil": {
+      "name": "罗勒",
+      "category": "produce",
+      "source": "crops.json",
+      "base_buy": 0,
+      "base_sell": 18,
+      "buyable": false,
+      "sellable": true,
+      "tradeable": true,
+      "enabled": true
+    },
+    "crop_rosemary": {
+      "name": "迷迭香",
+      "category": "produce",
+      "source": "crops.json",
+      "base_buy": 0,
+      "base_sell": 22,
+      "buyable": false,
+      "sellable": true,
+      "tradeable": true,
+      "enabled": true
+    },
+    "crop_thyme": {
+      "name": "百里香",
+      "category": "produce",
+      "source": "crops.json",
+      "base_buy": 0,
+      "base_sell": 20,
+      "buyable": false,
+      "sellable": true,
+      "tradeable": true,
+      "enabled": true
+    },
+    "crop_mint": {
+      "name": "薄荷",
+      "category": "produce",
+      "source": "crops.json",
+      "base_buy": 0,
+      "base_sell": 15,
+      "buyable": false,
+      "sellable": true,
+      "tradeable": true,
+      "enabled": true
+    },
+    "crop_parsley": {
+      "name": "欧芹",
+      "category": "produce",
+      "source": "crops.json",
+      "base_buy": 0,
+      "base_sell": 16,
+      "buyable": false,
+      "sellable": true,
+      "tradeable": true,
+      "enabled": true
+    },
+    "crop_dill": {
+      "name": "莳萝",
+      "category": "produce",
+      "source": "crops.json",
+      "base_buy": 0,
+      "base_sell": 14,
+      "buyable": false,
+      "sellable": true,
+      "tradeable": true,
+      "enabled": true
+    },
+    "pickled_cabbage": {
+      "name": "腌酸菜",
+      "category": "produce",
+      "source": "processing_recipes.json",
+      "base_buy": 0,
+      "base_sell": 36,
+      "buyable": false,
+      "sellable": true,
+      "tradeable": true,
+      "enabled": true
+    },
+    "soy_milk": {
+      "name": "豆浆",
+      "category": "produce",
+      "source": "processing_recipes.json",
+      "base_buy": 0,
+      "base_sell": 22,
+      "buyable": false,
+      "sellable": true,
+      "tradeable": true,
+      "enabled": true
+    },
+    "tofu": {
+      "name": "豆腐",
+      "category": "produce",
+      "source": "processing_recipes.json",
+      "base_buy": 0,
+      "base_sell": 42,
+      "buyable": false,
+      "sellable": true,
+      "tradeable": true,
+      "enabled": true
     }
   }
 }

@@ -622,7 +622,51 @@
   </table>
 </div>
 
-<p class="note">口径：本页所有数字取自 v1.22.0（code 1220）仓库与测试输出，随版本变化以代码为准；本页为结构示意，不是美术稿。</p>
+<h2>二十五、v1.23.0：酸菜与豆制品——把"只能生卖"的两个空档补上</h2>
+<p class="cap">上一版收尾时点出：卷心菜和大豆种得出来、卖得掉，但没有任何加工用途。这一版各补一条链，全部挂在已有设备上，不新增建筑。</p>
+
+<div class="card flow">
+  <div class="node"><div class="t">卷心菜 → 腌渍缸 → 酸菜</div>
+    <div class="d">4 菜 + 1 盐，300 分钟，出 3 份酸菜 + 1 份堆肥。与腌胡萝卜、腌番茄同缸同规则，成色全继承。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node"><div class="t">大豆 → 磨坊 → 豆浆 → 点卤 → 豆腐</div>
+    <div class="d">5 豆磨 4 浆（90 分），4 浆 + 1 盐点卤出 3 块豆腐 + 豆渣堆肥（90 分）。豆浆只给 24 小时耐储，攒不住，逼你当天走完。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node"><div class="t">18 种作物补登经济目录</div>
+    <div class="d">新增的 17 种加大豆以前"能卖但不入账"，现在每样有挂牌价；<code>crop_onion</code> 之类不再是目录外孤儿。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node" style="background:var(--greenBg);border-color:#C9DFCE;"><div class="t">两条委托接住销路</div>
+    <div class="d">米尔斯收 3 份精致以上酸菜（260 金 / 声望 14），托马斯收 3 块优良以上豆腐（240 金 / 声望 12）。质量门槛继续复用委托那套，普通货不算数也不被扣。</div></div>
+</div>
+
+<div class="card">
+<table>
+  <tr><th>验证点</th><th>验法</th><th>结果</th></tr>
+  <tr><td>三条配方数据</td><td>设备/投入/产出/时长/电费逐项断言</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>缺料与缺钱</td><td>缺盐/缺豆/缺浆/没钱四路都拒且不扣料</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>酸菜闭环</td><td>扣 12 金 → 3 酸菜 + 1 堆肥 → 优品出优品</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>磨浆与点卤</td><td>4 浆入包、3 豆腐出包、豆渣堆肥各 1</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>一座磨坊跑两道</td><td>先磨浆后点卤，两批都成</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>经济目录</td><td>29 种作物全在目录、三件新品可卖且有价</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>两条委托</td><td>门槛 fine/good、普通品拒、达标收走且留普通品</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>图标</td><td>三件新品在 item_icons 有坐标（32px 图为新绘）</td><td><span class="tag ok">通过</span></td></tr>
+</table>
+<div class="note">新增 <code>tests/test_soy_cabbage.gd</code>（88 条）；两处既有数量断言随内容同步（腌渍 2→3、磨坊 3→5）；全仓 103 套串行回归。</div>
+</div>
+
+<h2>二十六、这一版的边界</h2>
+<div class="card">
+  <table>
+    <tr><th>项</th><th>为什么</th></tr>
+    <tr><td>没加新菜谱</td><td>酸菜与豆腐是加工品，能卖能交委托；进厨房要新食物图标与图鉴条目，留给下一版</td></tr>
+    <tr><td>点卤用盐</td><td>现实用卤水/石膏，这里 salt 是通用辅料，不再注册第三种凝结剂</td></tr>
+    <tr><td>豆浆只存 24 小时</td><td>刻意设成中途品，避免攒豆浆当存钱罐</td></tr>
+    <tr><td>三张图标是程序化绘制</td><td>按现有平面色块风格画，正式美术替换时它们是第一顺位</td></tr>
+    <tr><td>Android 真机走查</td><td>本机无可用设备，仍写"待真机验收"</td></tr>
+  </table>
+</div>
+
+<p class="note">口径：本页所有数字取自 v1.23.0（code 1230）仓库与测试输出，随版本变化以代码为准；本页为结构示意，不是美术稿。</p>
 
 </div>
 </body>

@@ -495,6 +495,92 @@
       "desc": "去鳞开背剔骨，一条鱼出两片净肉；鱼头鱼骨暂未注册，不生成隐藏物品。",
       "energy_cost": 2,
       "quality_inherit": true
+    },
+    {
+      "id": "pickle_cabbage",
+      "name": "腌酸菜",
+      "facility": "pickling_crocks",
+      "inputs": [
+        {
+          "item": "crop_cabbage",
+          "need": 4
+        },
+        {
+          "item": "salt",
+          "need": 1
+        }
+      ],
+      "outputs": [
+        {
+          "item": "pickled_cabbage",
+          "n": 3
+        }
+      ],
+      "byproducts": [
+        {
+          "item": "compost",
+          "n": 1
+        }
+      ],
+      "minutes": 300,
+      "energy_cost": 12,
+      "quality_inherit": 1.0,
+      "quality_floor": "common",
+      "desc": "卷心菜切块入缸，盐压出水，剩下的交给时间；缸底老卤顺手沤一份堆肥。"
+    },
+    {
+      "id": "mill_soy_milk",
+      "name": "磨豆浆",
+      "facility": "mill",
+      "inputs": [
+        {
+          "item": "crop_soybean",
+          "need": 5
+        }
+      ],
+      "outputs": [
+        {
+          "item": "soy_milk",
+          "n": 4
+        }
+      ],
+      "minutes": 90,
+      "energy_cost": 6,
+      "quality_inherit": 1.0,
+      "quality_floor": "common",
+      "desc": "黄豆泡软上石磨，慢慢磨出原浆；豆渣未登记，不生成隐藏物品。"
+    },
+    {
+      "id": "mill_tofu",
+      "name": "点卤压豆腐",
+      "facility": "mill",
+      "inputs": [
+        {
+          "item": "soy_milk",
+          "need": 4
+        },
+        {
+          "item": "salt",
+          "need": 1
+        }
+      ],
+      "outputs": [
+        {
+          "item": "tofu",
+          "n": 3
+        }
+      ],
+      "byproducts": [
+        {
+          "item": "compost",
+          "n": 1
+        }
+      ],
+      "minutes": 90,
+      "energy_cost": 8,
+      "quality_inherit": 1.0,
+      "quality_floor": "common",
+      "desc": "原浆煮沸点卤，凝成豆花再压去水；点卤用盐是游戏化简化，豆渣沤成堆肥。"
     }
   ]
 }

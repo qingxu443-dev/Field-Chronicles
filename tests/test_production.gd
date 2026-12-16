@@ -83,7 +83,7 @@ func _test_recipes() -> void:
 	print("[P3-1] 配方与材料校验")
 	var list := ProductionManager.recipes_for_facility("mill")
 	# P3c 加了混合饲料，磨坊现在三道配方：面粉 / 玉米粉 / 混合饲料
-	_check("三条磨坊配方", list.size() == 3, str(list.size()))
+	_check("五条磨坊配方（磨粉/玉米面/混合饲料/磨浆/点卤）", list.size() == 5, str(list.size()))
 	var mill_ids: Array = []
 	for raw in list:
 		mill_ids.append(String((raw as Dictionary).get("id", "")))

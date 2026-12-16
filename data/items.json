@@ -859,6 +859,33 @@
       "type": "food",
       "desc": "小火熬的猪油，雪白一罐，油渣撒盐能吃。",
       "shelf_hours": 96
+    },
+    {
+      "id": "pickled_cabbage",
+      "name": "腌酸菜",
+      "icon": 47,
+      "type": "produce",
+      "shelf_hours": 720,
+      "desc": "卷心菜盐渍发酵成的酸菜，酸香耐放，冬天炖肉的好搭子。",
+      "price": 36
+    },
+    {
+      "id": "soy_milk",
+      "name": "豆浆",
+      "icon": 5,
+      "type": "produce",
+      "shelf_hours": 24,
+      "desc": "石磨磨出的原浆，煮熟才喝；放一天就酸。",
+      "price": 22
+    },
+    {
+      "id": "tofu",
+      "name": "豆腐",
+      "icon": 5,
+      "type": "produce",
+      "shelf_hours": 48,
+      "desc": "豆浆点卤压成的豆腐，嫩白的一块，煎炖都行。",
+      "price": 42
     }
   ],
   "furniture": [

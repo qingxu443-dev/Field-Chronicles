@@ -324,6 +324,32 @@
       },
       "reward_money": 220,
       "reward_rel": 10
+    },
+    "town_miles_sauerkraut": {
+      "npc": "miles_harper",
+      "title": "行情员要三坛冬储酸菜",
+      "desc": "米尔斯说集市冬储摊缺酸菜，卷心菜多到卖不完的时候就该腌起来。三份酸菜，成色至少「精致」。",
+      "deliver": {
+        "pickled_cabbage": 3
+      },
+      "quality_req": {
+        "pickled_cabbage": "fine"
+      },
+      "reward_money": 260,
+      "reward_rel": 14
+    },
+    "town_bennett_tofu": {
+      "npc": "thomas_bennett",
+      "title": "托马斯想进一批鲜豆腐",
+      "desc": "班尼特杂货铺想试卖豆腐，但要能立住的块，成色至少「优良」，软塌塌的不收。",
+      "deliver": {
+        "tofu": 3
+      },
+      "quality_req": {
+        "tofu": "good"
+      },
+      "reward_money": 240,
+      "reward_rel": 12
     }
   }
 }

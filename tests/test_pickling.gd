@@ -60,7 +60,7 @@ func _wh(item: String) -> int:
 func _test_recipes() -> void:
 	print("[P3] 腌渍配方")
 	var list := ProductionManager.recipes_for_facility("pickling_crocks")
-	_check("两条腌渍配方", list.size() == 2, str(list.size()))
+	_check("三条腌渍配方（胡萝卜/番茄/酸菜）", list.size() == 3, str(list.size()))
 	var rv := ProductionManager.recipe_view("pickle_carrot")
 	_check("腌胡萝卜电费 12", int(rv.get("energy_cost", 0)) == 12, str(rv.get("energy_cost", 0)))
 	_check("配方带副产品", int((rv.get("byproducts", []) as Array).size()) == 1, str(rv.get("byproducts", [])))

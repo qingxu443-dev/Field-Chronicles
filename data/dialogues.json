@@ -1172,5 +1172,153 @@
         "label": "知道。"
       }
     ]
+  },
+  {
+    "id": "miles_sauerkraut_offer",
+    "npc": "miles_harper",
+    "priority": 102,
+    "repeat": "once",
+    "conditions": {
+      "quest_available": "town_miles_sauerkraut"
+    },
+    "lines": [
+      "米尔斯翻着行情本：「卷心菜这价，卖一颗亏一颗。」",
+      "米尔斯：「腌成酸菜就不一样了。三份，成色像样的，我按冬储价收。」"
+    ],
+    "choices": [
+      {
+        "label": "我腌三份。",
+        "effects": [
+          {
+            "type": "accept_quest",
+            "quest": "town_miles_sauerkraut"
+          }
+        ]
+      },
+      {
+        "label": "再看看行情。"
+      }
+    ]
+  },
+  {
+    "id": "miles_sauerkraut_done",
+    "npc": "miles_harper",
+    "priority": 104,
+    "repeat": "once",
+    "conditions": {
+      "quest_ready": "town_miles_sauerkraut"
+    },
+    "lines": [
+      "米尔斯捻起一撮尝了尝：「酸得正，脆。」",
+      "米尔斯：「记你一笔好账，冬储摊往后有你一份。」"
+    ],
+    "choices": [
+      {
+        "label": "合作愉快。",
+        "effects": [
+          {
+            "type": "deliver_quest",
+            "quest": "town_miles_sauerkraut"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "miles_sauerkraut_nudge",
+    "npc": "miles_harper",
+    "priority": 82,
+    "repeat": "always",
+    "cooldown": 240,
+    "conditions": {
+      "quest_state": {
+        "quest": "town_miles_sauerkraut",
+        "state": [
+          "ACCEPTED"
+        ]
+      }
+    },
+    "lines": [
+      "米尔斯：「三份，精致以上。菜多的时候别急着贱卖，缸里放着更值钱。」"
+    ],
+    "choices": [
+      {
+        "label": "记着了。"
+      }
+    ]
+  },
+  {
+    "id": "bennett_tofu_offer",
+    "npc": "thomas_bennett",
+    "priority": 103,
+    "repeat": "once",
+    "conditions": {
+      "quest_available": "town_bennett_tofu"
+    },
+    "lines": [
+      "托马斯把货架擦了一遍：「镇上没人做豆腐，我进不来货。」",
+      "托马斯：「你要是有豆子，磨一磨压两块，我试卖。三块，别软塌塌的。」"
+    ],
+    "choices": [
+      {
+        "label": "我给你送三块。",
+        "effects": [
+          {
+            "type": "accept_quest",
+            "quest": "town_bennett_tofu"
+          }
+        ]
+      },
+      {
+        "label": "豆子还得再攒攒。"
+      }
+    ]
+  },
+  {
+    "id": "bennett_tofu_done",
+    "npc": "thomas_bennett",
+    "priority": 107,
+    "repeat": "once",
+    "conditions": {
+      "quest_ready": "town_bennett_tofu"
+    },
+    "lines": [
+      "托马斯按了按豆腐：「这才叫块儿，能立住。」",
+      "托马斯：「钱收好，下回有货还找你。」"
+    ],
+    "choices": [
+      {
+        "label": "好说。",
+        "effects": [
+          {
+            "type": "deliver_quest",
+            "quest": "town_bennett_tofu"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "bennett_tofu_nudge",
+    "npc": "thomas_bennett",
+    "priority": 83,
+    "repeat": "always",
+    "cooldown": 240,
+    "conditions": {
+      "quest_state": {
+        "quest": "town_bennett_tofu",
+        "state": [
+          "ACCEPTED"
+        ]
+      }
+    },
+    "lines": [
+      "托马斯：「三块，起码优良。压干水的才立得住，别拿嫩豆花糊弄我。」"
+    ],
+    "choices": [
+      {
+        "label": "知道了。"
+      }
+    ]
   }
 ]
