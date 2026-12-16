@@ -342,10 +342,10 @@ func place_facility(definition_id: String, cell: Vector2i, orientation: int = 0,
 
 
 ## 旧 API：保持“每个定义只放一个”的语义，供现有施工/开局调用。
-func place_building(id: String, cell: Vector2i) -> Dictionary:
+func place_building(id: String, cell: Vector2i, options: Dictionary = {}) -> Dictionary:
 	if is_placed(id):
 		return {"ok": false, "message": "%s已经建好了" % String((defs[id] as Dictionary).get("name", id))}
-	var res := place_facility(id, cell, 0)
+	var res := place_facility(id, cell, 0, options)
 	if not bool(res.get("ok", false)):
 		return {"ok": false, "message": String(res.get("message", "放不下"))}
 	return {"ok": true, "message": String(res.get("message", "已放置"))}

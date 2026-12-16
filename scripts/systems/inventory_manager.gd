@@ -731,6 +731,17 @@ func quality_price_factor(quality: String) -> float:
 		_: return 1.0
 
 
+## 品质对建筑耐久的倍率。比卖价那条更保守：耐久是「一次投入、长期收益」，
+## 给到 1.35 已经让完美料明显划算，又不至于把普通料比成废物。
+func quality_durability_factor(quality: String) -> float:
+	match _canon_quality(quality):
+		"good": return 1.08
+		"fine": return 1.15
+		"prime": return 1.25
+		"perfect": return 1.35
+		_: return 1.0
+
+
 func quality_shelf_factor(quality: String) -> float:
 	match _canon_quality(quality):
 		"perfect": return 1.45

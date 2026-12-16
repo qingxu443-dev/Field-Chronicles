@@ -273,9 +273,12 @@ func deliver(order_id: String, item_id: String, count: int = -1) -> Dictionary:
 	var want := need if count < 0 else mini(count, need)
 	if want <= 0:
 		return {"ok": false, "message": "数量不对"}
+	# 交料这一刻把成色记下来：材料马上会被搬进工地，事后再查就查不到了
+	var q_now := _worst_storage_quality(item_id)
 	var got := _take_from_storage(item_id, want)
 	if got <= 0:
 		return {"ok": false, "message": "背包和仓库里都没有%s" % item_name(item_id)}
+	orders[order_id]["build_quality"] = _merge_worst_quality(String(o.get("build_quality", "")), q_now)
 	var delivered: Dictionary = o.get("delivered", {})
 	delivered[item_id] = int(delivered.get(item_id, 0)) + got
 	orders[order_id]["delivered"] = delivered
@@ -362,7 +365,11 @@ func _complete(order_id: String) -> void:
 	var eff: Dictionary = p.get("effect", {})
 	var kind := String(eff.get("type", ""))
 	if kind == "building":
-		var res: Dictionary = BuildingManager.place_building(String(eff.get("building", "")), _cell_of(eff.get("cell", [])))
+		var bq := String(o.get("build_quality", ""))
+		var bopts: Dictionary = {}
+		if bq != "":
+			bopts["configuration"] = {"build_quality": bq}
+		var res: Dictionary = BuildingManager.place_building(String(eff.get("building", "")), _cell_of(eff.get("cell", [])), bopts)
 		if not bool(res.get("ok", false)):
 			# 工地被临时占用：不吞钱也不吞材料，一小时后重试并提示
 			orders[order_id]["status"] = "blocked"
@@ -501,6 +508,30 @@ func item_name(item_id: String) -> String:
 
 
 ## 背包优先，其次仓库；返回实际取出数量
+## 背包/仓库里这件材料当前的最差成色（有货的那一边才算）
+func _worst_storage_quality(item_id: String) -> String:
+	var q := InventoryManager.UNKNOWN
+	if InventoryManager.count_in("bag", item_id) > 0:
+		q = InventoryManager.quality_in("bag", item_id)
+	elif InventoryManager.count_in("warehouse", item_id) > 0:
+		q = InventoryManager.quality_in("warehouse", item_id)
+	return q
+
+
+## 一张单子要交好几种料，整体按最差的那种算——木桶效应，和做菜同一条规则
+func _merge_worst_quality(current: String, incoming: String) -> String:
+	if current == "":
+		return incoming
+	var a := InventoryManager.quality_rank(current)
+	var b := InventoryManager.quality_rank(incoming)
+	# 未定级（rank 0）不该压过已知成色，否则老档材料会把新料一起拉低
+	if a <= 0:
+		return incoming
+	if b <= 0:
+		return current
+	return current if a <= b else incoming
+
+
 func _take_from_storage(item_id: String, want: int) -> int:
 	var got := 0
 	var from_bag := mini(want, InventoryManager.count_in("bag", item_id))

@@ -55,10 +55,12 @@ func ensure(instance_id: String) -> Dictionary:
 	if inst == null:
 		return {}
 	var cfg := _def_cfg(inst.definition_id)
-	if not inst.configuration.has("durability"):
-		inst.configuration["durability"] = int(cfg.get("max", 100))
 	if not inst.configuration.has("durability_max"):
-		inst.configuration["durability_max"] = int(cfg.get("max", 100))
+		# 建造时用的材料成色决定上限：好料盖的房子更禁得住用
+		var mult := InventoryManager.quality_durability_factor(String(inst.configuration.get("build_quality", "")))
+		inst.configuration["durability_max"] = int(round(float(cfg.get("max", 100)) * mult))
+	if not inst.configuration.has("durability"):
+		inst.configuration["durability"] = int(inst.configuration["durability_max"])
 	return {
 		"current": int(inst.configuration.get("durability", 0)),
 		"max": int(inst.configuration.get("durability_max", 1)),
