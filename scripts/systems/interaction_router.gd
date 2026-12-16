@@ -208,6 +208,13 @@ const TYPE_DEFS := {
 		"ok": "在旅店睡了一晚",
 		"fail": "这张床今晚有人了",
 	},
+	"festival_stall": {
+		"category": "functional",
+		"business": "秋收节的长桌：交祭品、领回礼（只在节庆当天的白天开）",
+		"save": "festivals",
+		"ok": "长桌上摆满了今年最好的东西",
+		"fail": "摊子已经收了",
+	},
 	"town_notice": {
 		"category": "functional",
 		"business": "读村镇公告墙：打开奥德布鲁克公告栏（与广场公告栏同一份数据）",
@@ -842,6 +849,9 @@ func _dispatch(d: Dictionary, ctx: Dictionary) -> Dictionary:
 			if not bool(inn_saved.get("ok", false)):
 				inn_msg = "%s（自动存档失败：%s）" % [inn_msg, String(inn_saved.get("message", ""))]
 			return _ok(d, inn_msg)
+		"festival_stall":
+			_open_panel("festival")
+			return _ok(d)
 		"town_notice":
 			_open_panel("town_board")
 			return _ok(d)

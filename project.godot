@@ -6,7 +6,7 @@ config_version=5
 
 config/name="沃野纪事 Field Chronicles"
 config/description="2D 俯视角深度农业模拟经营 - 初步可玩版本"
-config/version="1.21.0"
+config/version="1.22.0"
 run/main_scene="res://main.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 config/icon="res://icon.svg"
@@ -58,6 +58,7 @@ SimulationScheduler="*res://scripts/core/simulation_scheduler.gd"
 SaveManager="*res://scripts/core/save_manager.gd"
 DailyReportManager="*res://scripts/daily_report/daily_report_manager.gd"
 InteractionRouter="*res://scripts/systems/interaction_router.gd"
+FestivalManager="*res://scripts/systems/festival_manager.gd"
 RoomStateManager="*res://scripts/systems/room_state_manager.gd"
 EquipmentManager="*res://scripts/systems/equipment_manager.gd"
 NpcManager="*res://scripts/systems/npc_manager.gd"

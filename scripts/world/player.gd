@@ -743,6 +743,8 @@ func _interact() -> void:
 			GameManager.request_enter("shop")
 		"town_enter_workshop":
 			GameManager.request_enter("workshop")
+		"festival_stall":
+			GameManager.hud.call("open_panel", "festival")
 		"town_notice_board":
 			GameManager.hud.call("open_panel", "town_board")
 		"town_market_board":

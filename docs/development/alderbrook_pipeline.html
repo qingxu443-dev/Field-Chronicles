@@ -578,7 +578,51 @@
 <div class="note">边界：借炉只对面包房开放；不写回 <code>slots_bonus</code>；取货口仍是全局共用（未拆两套）；Android 真机九步走查待验。下一阶段回到内容量与 Android 实机验收，不再往品质上加路径。</div>
 </div>
 
-<p class="note">口径：本页所有数字取自 v1.21.0（code 1210）仓库与测试输出，随版本变化以代码为准；本页为结构示意，不是美术稿。</p>
+<h2>二十三、v1.22.0：秋收节——游戏里第一件"过时不候"的事</h2>
+<p class="cap">品质线收口后回到内容。Alderbrook 04 号规格里节庆是一整块，这版先把最小的那条链跑实：<b>当天限定 → 场景里出现 → 交份例 → 开席给回礼 → 今年不再办</b>。</p>
+
+<div class="card flow">
+  <div class="node"><div class="t">一天、一个时段</div>
+    <div class="d">秋季第 14 天（季节共 14 天，即秋末），08:00–18:59。判定只看 <code>TimeManager.season / day / total_minutes</code>，没有第二套日历。收摊以后当天不能补交。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node"><div class="t">摊位在场景里，不在菜单里</div>
+    <div class="d"><code>town_world.refresh_festival_stall()</code> 在换天与每个整点重算：有摊就生成一个金色摊位与 <code>festival_stall</code> 交互点，收摊就一起撤掉。玩家错过的时候，广场上确实是空的。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node"><div class="t">份例带成色门槛</div>
+    <div class="d">南瓜 ×3（无门槛）＋ 奶油奶酪面包 ×2（<b>精致以上</b>）。判定与扣除复用委托那套 <code>quality_count_at_least</code> / <code>remove_at_least</code>：低档面包不算数，也不会被当作祭品扣走。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node" style="background:var(--greenBg);border-color:#C9DFCE;"><div class="t">开席、记账、跨年重置</div>
+    <div class="d">两样齐了自动发回礼（300 金 + 声望 +15 + 蜂蜜 ×3），并把这一年的节庆标为已开席；再交会被拒。进度按 <code>year</code> 分桶存，年份 +1 就自动重开——不用手工清状态。</div></div>
+</div>
+
+<div class="card">
+<table>
+  <tr><th>验证点</th><th>验法</th><th>结果</th></tr>
+  <tr><td>只有当天才有摊</td><td>前一天 / 换季节都不算，当天才算</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>时段边界</td><td>07:59 未开 / 08:00 开 / 18:59 开 / 19:00 收且摊位消失</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>数量不够拒收且不扣</td><td>1 个南瓜交 3 份的量 → SHORT</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>成色不够拒收且不扣</td><td>普通面包 → 提示要精致；低档货留着</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>交齐开席发回礼</td><td>钱 +300、蜂蜜到包、消息含"回礼"</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>今年只能办一次</td><td>再交 → FESTIVAL_DONE</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>跨年自动重开</td><td>year+1 后可重新交</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>存档往返</td><td>进度与年份状态保留</td><td><span class="tag ok">通过</span></td></tr>
+</table>
+<div class="note">新增 <code>tests/test_festival.gd</code>（41 条）；全仓 102 套串行回归，逐套结果见交付包 <code>测试证据.txt</code>。</div>
+</div>
+
+<h2>二十四、这一版的边界</h2>
+<div class="card">
+  <table>
+    <tr><th>项</th><th>为什么</th></tr>
+    <tr><td>只做了秋收节一个</td><td>表结构支持多节庆（按 season/day 各排），先跑实一条链再铺第二个</td></tr>
+    <tr><td>没有节庆专用台词</td><td>要加得先做"节庆对话插队"，属于 04 号规格的另一块</td></tr>
+    <tr><td>回礼不发纪念品</td><td>新物品要配图标与图鉴，不为一件装饰品牵出美术改动</td></tr>
+    <tr><td>摊位不挡路</td><td>村镇街道窄，和 NPC 一样不生成碰撞</td></tr>
+    <tr><td>Android 真机走查</td><td>本机无可用设备，仍写"待真机验收"</td></tr>
+  </table>
+</div>
+
+<p class="note">口径：本页所有数字取自 v1.22.0（code 1220）仓库与测试输出，随版本变化以代码为准；本页为结构示意，不是美术稿。</p>
 
 </div>
 </body>

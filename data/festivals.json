@@ -1,0 +1,33 @@
+{
+  "_note": "村镇节庆表 v1：季节内天数按 TimeManager.DAYS_PER_SEASON=14，所以 14 是当季最后一天。祭品可带 min_quality，交付走与委托同一套批次成色判定。",
+  "festivals": [
+    {
+      "id": "harvest_festival",
+      "name": "秋收节",
+      "season": 2,
+      "day": 14,
+      "open_minute": 480,
+      "close_minute": 1140,
+      "map_id": "alderbrook_town",
+      "cell": [
+        30,
+        20
+      ],
+      "desc": "秋天最后一天，广场摆开长桌。各家把今年最好的东西摆上来，凑齐了才开席。",
+      "offering": {
+        "crop_pumpkin": 3,
+        "food_cheese_bread": 2
+      },
+      "min_quality": {
+        "food_cheese_bread": "fine"
+      },
+      "reward": {
+        "money": 300,
+        "reputation": 15,
+        "items": {
+          "honey": 3
+        }
+      }
+    }
+  ]
+}

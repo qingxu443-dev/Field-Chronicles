@@ -101,6 +101,8 @@ var light: CanvasModulate
 var _terrain_tex: Texture2D = null
 var _interact_points: Array = []
 var _npc_nodes: Array = []
+var _stall_node: Node2D = null
+var _stall_hour: int = -1
 var _solid_rects: Array = []     # 用于测试与备用出生点判定：建筑/边界的占用矩形（格）
 var _built := false
 
@@ -108,6 +110,73 @@ var _built := false
 func _ready() -> void:
 	if not _built:
 		build()
+	refresh_festival_stall()
+	if not TimeManager.day_started.is_connected(_on_day_for_stall):
+		TimeManager.day_started.connect(_on_day_for_stall)
+	if not TimeManager.minute_advanced.is_connected(_on_minute_for_stall):
+		TimeManager.minute_advanced.connect(_on_minute_for_stall)
+
+
+## 换天必定重算（节庆可能就在今天）
+func _on_day_for_stall(_day_index: int) -> void:
+	_stall_hour = -1
+	refresh_festival_stall()
+
+
+## 只在整点变化时重算，避免每分钟翻一次交互点
+func _on_minute_for_stall(_total: int) -> void:
+	var hour := int(TimeManager.total_minutes) / 60
+	if hour == _stall_hour:
+		return
+	_stall_hour = hour
+	refresh_festival_stall()
+
+
+## 节庆摊位：只在节庆当天、开放时段内出现在广场上。
+## 收摊后交互点与摊位一起撤掉——"错过了等明年"这件事必须在场景里看得见。
+func refresh_festival_stall() -> void:
+	var kept: Array = []
+	for it in _interact_points:
+		if String((it as Dictionary).get("id", "")) != "festival_stall":
+			kept.append(it)
+	_interact_points = kept
+	if is_instance_valid(_stall_node):
+		_stall_node.queue_free()
+		_stall_node = null
+	if not FestivalManager.has_stall_today():
+		return
+	var d := FestivalManager.today()
+	if d.is_empty() or entities == null:
+		return
+	var cell: Array = d.get("cell", [30, 20])
+	var cpos := Vector2i(int(cell[0]), int(cell[1]))
+	var pos := WorldManager.cell_to_world(cpos)
+	var spr := Node2D.new()
+	spr.name = "FestivalStall"
+	var tex := load("res://art/building_orchard_sign.png") as Texture2D
+	if tex != null:
+		var sp := Sprite2D.new()
+		sp.texture = tex
+		sp.scale = Vector2(2.0, 2.0)
+		sp.modulate = Color("#f2cf7a")
+		spr.add_child(sp)
+	var lb := Label.new()
+	lb.text = String(d.get("name", "节庆"))
+	lb.position = Vector2(-26, -46)
+	lb.add_theme_font_size_override("font_size", 14)
+	lb.add_theme_color_override("font_color", Color("#7a4a12"))
+	spr.add_child(lb)
+	spr.position = pos
+	entities.add_child(spr)
+	_stall_node = spr
+	_interact_points.append({
+		"id": "festival_stall",
+		"interact": "festival_stall",
+		"prompt": "看看%s的长桌" % String(d.get("name", "节庆")),
+		"cell": cpos,
+		"name": String(d.get("name", "节庆")),
+		"building": "",
+	})
 
 
 func build() -> void:

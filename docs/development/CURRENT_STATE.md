@@ -1,7 +1,7 @@
 # 当前事实基线（审计 / 交接先读这页）
 
 > 这页是唯一权威的"当前游戏有什么"台账。任何审计、交接、新对话要判断某个功能在不在，先读这里，再决定要不要相信别处看到的结论。
-> 最后核对：2026-12-17 03:10（dev，v1.21.0，KX-10 收口）
+> 最后核对：2026-12-17 04:20（dev，v1.22.0）
 > Notion 同步页：https://app.notion.com/p/43793483bfdf81e4b883cd544b0d72b6
 
 ## 一、基线（唯一权威）
@@ -10,10 +10,10 @@
 | --- | --- |
 | 开发分支 | `dev`（**不是** `feat/market-order-partial`） |
 | HEAD | 本次发布提交（见第六节版本历史 1.3.1 行） |
-| 版本 | 1.21.0 / code 1210 |
+| 版本 | 1.22.0 / code 1220 |
 | 存档版本 | `SAVE_VERSION = 30`（`scripts/core/save_manager.gd`；v1.19 未再升档，只加可选字段） |
-| 测试 | 101 套 / 0 失败（逐套结果见各版交付包 `测试证据.txt`） |
-| APK | `build/android/FieldChronicles-1.21.0.apk`（code 1210） |
+| 测试 | 102 套 / 0 失败（逐套结果见各版交付包 `测试证据.txt`） |
+| APK | `build/android/FieldChronicles-1.22.0.apk`（code 1220） |
 | CI | Linux + Windows 双 job；本机以 99 套串行回归为准 |
 
 ### 审计前置规则（三条，缺一条结论就作废）
@@ -123,6 +123,8 @@ unzip -l build/android/FieldChronicles-1.3.0.apk | grep -E "(player_profile_stor
 | 1.20.0 | 见本节 | 12-17 02:20 | 委托按成色收货：`quality_req` 门槛字段 + `InventoryManager.quality_count_at_least` / `remove_at_least`（达标批次内先扣最低档），数量够成色不够返回 `QUEST_QUALITY_SHORT` 且一件不扣；新增村镇两件委托（埃莉诺 3 份精致面包 180 金 / 托马斯 2 瓶卓越果酱 220 金）与六条对话；图鉴记「做过的最好成色」（`CodexManager.raise_fact` 只升不降）；`test_quest_quality` 35 条 |
 
 | 1.21.0 | 见本节 | 12-17 03:10 | KX-10 收口——面包房借炉与跨地图一致性：`KitchenManager.set_facility(fid, borrowed)` / `is_borrowed` / `switch_facility` / `clear_borrowed`，面包房进 `oven` 免扩建、出门即还、借炉状态不入档；设备切换按钮改走 `switch_facility` 修复「点一下烤炉就把借用点没」；`test_cross_map_quality` 24 条（含存档往返品质与数量一致） |
+
+| 1.22.0 | 见本节 | 12-17 04:20 | 秋收节（村镇节庆最小闭环）：新增 `data/festivals.json` 与 autoload `FestivalManager`（当天判定 / 时段 / 份例成色门槛 / 按年份记账 / 回礼）；村镇广场当天生成摊位与 `festival_stall` 交互，整点与换天重算，收摊即撤；新增 `festival` 面板；存档加 `festivals` 块（可选字段，不升档版）；`test_festival` 41 条 |
 
 ## 七、维护约定
 

@@ -272,6 +272,7 @@ func _build() -> void:
 		"land": _build_land()
 		"craft": _build_craft()
 		"codex": _build_codex()
+		"festival": _build_festival()
 		"journal": _build_journal()
 		"breeding": _build_breeding()
 		"animals": _build_animals()
@@ -1971,6 +1972,65 @@ func _on_repair(tool_id: String) -> void:
 
 
 ## 农事手册：农舍书柜 / 商店书架共用同一份作物数据（只读，不改任何状态）
+## 节庆面板：一桌上摆什么、交了多少、还缺什么。只在节庆当天有用，平时进来就说明下次什么时候办。
+func _build_festival() -> void:
+	var today := FestivalManager.today()
+	if today.is_empty():
+		title.text = "村镇节庆"
+		body.add_child(_hint("今天广场上没有节庆。秋收节在秋季最后一天，白天开一整天——错过了就得等明年。"))
+		return
+	var fid := String(today.get("id", ""))
+	var fname := String(today.get("name", fid))
+	title.text = "%s · %s" % [fname, "已经开席" if FestivalManager.rewarded(fid) else ("进行中" if FestivalManager.is_open(fid) else "已收摊")]
+	body.add_child(_hint(String(today.get("desc", ""))))
+	if not FestivalManager.is_open(fid):
+		body.add_child(_hint("摊子只在 %02d:00–%02d:00 之间开，今天已经收了。" % [
+			int(today.get("open_minute", 480)) / 60, int(today.get("close_minute", 1140)) / 60]))
+	var v := _make_scroll()
+	v.add_child(_section("长桌上的份例"))
+	for raw in FestivalManager.offering_lines(fid):
+		var line: Dictionary = raw
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 10)
+		var nm := _label("%s %d / %d" % [String(line.get("name", "")), int(line.get("got", 0)), int(line.get("want", 0))], 17)
+		nm.custom_minimum_size = Vector2(190, 0)
+		row.add_child(nm)
+		var meta := "背包 %d" % int(line.get("have", 0))
+		if String(line.get("min_quality", "")) != "":
+			meta += " · 要%s以上" % String(line.get("min_quality_name", ""))
+		var hint := _hint(meta)
+		hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(hint)
+		if not bool(line.get("done", false)):
+			var b := _btn("交这一样")
+			b.disabled = not FestivalManager.is_open(fid)
+			b.pressed.connect(_on_festival_deliver.bind(fid, String(line.get("item", ""))))
+			row.add_child(b)
+		else:
+			row.add_child(_hint("已交齐"))
+		v.add_child(row)
+	var reward: Dictionary = today.get("reward", {})
+	var rparts: Array = []
+	if int(reward.get("money", 0)) > 0:
+		rparts.append("%d 金" % int(reward.get("money", 0)))
+	if int(reward.get("reputation", 0)) > 0:
+		rparts.append("声望 +%d" % int(reward.get("reputation", 0)))
+	for iid in (reward.get("items", {}) as Dictionary).keys():
+		rparts.append("%s×%d" % [InventoryManager.item_name(String(iid)), int((reward.get("items", {}) as Dictionary)[iid])])
+	v.add_child(_section("开席回礼"))
+	v.add_child(_hint("、".join(PackedStringArray(rparts)) if not rparts.is_empty() else "今年只图个热闹"))
+	if FestivalManager.rewarded(fid):
+		v.add_child(_hint("今年的席已经开了。明年秋天再来。"))
+	else:
+		v.add_child(_hint("份例交齐就开席；带成色的东西只认达标的那几份，低档货不会被拿去顶。"))
+
+
+func _on_festival_deliver(festival_id: String, item_id: String) -> void:
+	var r := FestivalManager.deliver(festival_id, item_id)
+	GameManager.notify(String(r.get("message", "")))
+	_rebuild()
+
+
 func _build_codex() -> void:
 	title.text = "农事手册 · 图鉴"
 	var intro := _hint("图鉴只记录已经认识的对象；没见过的只显示「尚未研究」，不显示隐藏数值。")
