@@ -8,11 +8,15 @@ signal changed
 
 const RECIPES_PATH := "res://data/crafting_recipes.json"
 const MAX_QUEUE := 5
+## 与 KitchenManager.MASTERY_STEPS 同一组门槛：手艺是按「做成几锅」长的，不分厨房还是作坊。
+## 两侧公式必须始终一致，tests/test_craft_quality.gd 里有一条断言专门守着这件事。
+const MASTERY_STEPS := [3, 8, 16, 30]
 
 var recipes: Dictionary = {}
 var recipe_order: Array = []
-var tasks: Array = []       # [{id, recipe, remaining, total, times}]
-var outputs: Array = []     # [{item, n}]
+var tasks: Array = []       # [{id, recipe, remaining, total, quality}]
+var outputs: Array = []     # [{item, n, quality}]
+var mastery: Dictionary = {}   # recipe_id -> 已经做成几锅
 var _seq: int = 0
 var _loaded := false
 
@@ -51,6 +55,62 @@ func recipe_list() -> Array:
 	for rid in recipe_order:
 		out.append((recipes[rid] as Dictionary).duplicate(true))
 	return out
+
+
+## 这道配方做到几级了：0 起，最多 5 级
+func mastery_count(rid: String) -> int:
+	return int(mastery.get(rid, 0))
+
+
+func mastery_level(rid: String) -> int:
+	# 与 KitchenManager.mastery_level 完全同一条曲线：做过第一锅就有 1 级，
+	# 之后每过一个门槛再 +1（3 / 8 / 16 / 30 锅），满级 5。
+	var n := mastery_count(rid)
+	var lv := 0 if n <= 0 else 1
+	for step in MASTERY_STEPS:
+		if n >= int(step):
+			lv += 1
+	return clampi(lv, 0, 5)
+
+
+## 成品品质：原料取最差档 + 熟练加成，上限随熟练度长。确定性公式，无随机数。
+## 与 KitchenManager.quality_for 同一条规则（那边测过，这边由交叉断言守着不漂移）。
+func quality_for(rid: String, worst_input_quality: String) -> String:
+	var lv := mastery_level(rid)
+	var base := clampi(InventoryManager.quality_rank(worst_input_quality), 1, 5)
+	var boost := 0
+	if lv >= 3:
+		boost += 1
+	if lv >= 5:
+		boost += 1
+	var tier := mini(base + boost, 2 + lv)
+	tier = clampi(tier, 1, 5)
+	return String(InventoryManager.QUALITY_ORDER[tier])
+
+
+## 这道配方当前材料里最差的品质。作坊取料是「背包优先、仓库其次」，所以两处都要看；
+## 只看有货的那一边，避免把「没放在背包」误算成坏品质。
+func worst_input_quality(rid: String) -> String:
+	var r := recipe(rid)
+	if r.is_empty():
+		return InventoryManager.UNKNOWN
+	var worst_rank := 6
+	for c in r.get("cost", []):
+		var cd: Dictionary = c
+		var iid := String(cd.get("item", ""))
+		if iid == "":
+			continue
+		var q := InventoryManager.UNKNOWN
+		if InventoryManager.count_in("bag", iid) > 0:
+			q = InventoryManager.quality_in("bag", iid)
+		elif InventoryManager.count_in("warehouse", iid) > 0:
+			q = InventoryManager.quality_in("warehouse", iid)
+		else:
+			continue
+		worst_rank = mini(worst_rank, InventoryManager.quality_rank(q))
+	if worst_rank >= 6:
+		return InventoryManager.UNKNOWN
+	return String(InventoryManager.QUALITY_ORDER[clampi(worst_rank, 0, 5)])
 
 
 func is_unlocked(rid: String) -> bool:
@@ -124,6 +184,8 @@ func start(rid: String) -> Dictionary:
 	if not bool(chk.get("ok", false)):
 		return chk
 	var r := recipe(rid)
+	# 品质在开工那一刻定：材料马上被扣走，收工时已经查不到原料成色了
+	var q_task := quality_for(rid, worst_input_quality(rid))
 	for c in r.get("cost", []):
 		var cd: Dictionary = c
 		_take(String(cd.get("item", "")), int(cd.get("need", 0)))
@@ -134,6 +196,7 @@ func start(rid: String) -> Dictionary:
 		"recipe": rid,
 		"remaining": mins,
 		"total": mins,
+		"quality": q_task,
 	})
 	changed.emit()
 	return {"ok": true, "message": "开始%s（%s）" % [String(r.get("name", "加工")), _minutes_text(mins)]}
@@ -148,11 +211,15 @@ func collect() -> Dictionary:
 		var od: Dictionary = o
 		var item := String(od.get("item", ""))
 		var n := int(od.get("n", 0))
-		var added := InventoryManager.add_item(item, n)
+		var q := String(od.get("quality", InventoryManager.UNKNOWN))
+		var added := InventoryManager.add_batch_to("bag", item, n, _now(), "crafting", q)
 		if added > 0:
-			got.append("%s×%d" % [InventoryManager.item_name(item), added])
+			var tail := ""
+			if q != InventoryManager.UNKNOWN and q != "common":
+				tail = "（%s）" % InventoryManager.quality_display(q)
+			got.append("%s×%d%s" % [InventoryManager.item_name(item), added, tail])
 		if added < n:
-			left.append({"item": item, "n": n - added})
+			left.append({"item": item, "n": n - added, "quality": q})
 	outputs = left
 	changed.emit()
 	if got.is_empty():
@@ -170,7 +237,8 @@ func output_rows() -> Array:
 
 
 func serialize() -> Dictionary:
-	return {"tasks": tasks.duplicate(true), "outputs": outputs.duplicate(true), "seq": _seq}
+	return {"tasks": tasks.duplicate(true), "outputs": outputs.duplicate(true),
+		"seq": _seq, "mastery": mastery.duplicate()}
 
 
 func deserialize(d: Dictionary) -> void:
@@ -179,11 +247,16 @@ func deserialize(d: Dictionary) -> void:
 	tasks = (d.get("tasks", []) as Array).duplicate(true)
 	outputs = (d.get("outputs", []) as Array).duplicate(true)
 	_seq = maxi(int(d.get("seq", 0)), tasks.size())
+	# 可选字段：老档没有熟练度记录，缺省从 0 级起，不阻塞读档
+	mastery.clear()
+	for k in (d.get("mastery", {}) as Dictionary).keys():
+		mastery[String(k)] = int((d.get("mastery", {}) as Dictionary)[k])
 
 
 func reset() -> void:
 	tasks.clear()
 	outputs.clear()
+	mastery.clear()
 	_seq = 0
 	changed.emit()
 
@@ -209,22 +282,36 @@ func _finish_first() -> void:
 	var out: Dictionary = r.get("out", {})
 	var item := String(out.get("item", ""))
 	var n := int(out.get("n", 1))
+	var rid := String(t.get("recipe", ""))
+	var q_out := String(t.get("quality", ""))
+	if q_out == "":
+		q_out = InventoryManager.UNKNOWN
 	if item != "" and n > 0:
-		_add_output(item, n)
+		_add_output(item, n, q_out)
 		GameManager.notify("%s 做好了：%s×%d" % [String(r.get("name", "加工")), InventoryManager.item_name(item), n])
+	# 每做成一锅记一次，和厨房同一套门槛
+	mastery[rid] = mastery_count(rid) + 1
 	var rb := String(r.get("requires_building", ""))
 	if rb != "":
 		FacilityDurability.apply_wear_building(rb, maxi(1, int(r.get("facility_wear", 2))), "crafting")
 	changed.emit()
 
 
-func _add_output(item: String, n: int) -> void:
+## 同物品只有同品质才合并，不同品质分开堆——否则领取时会把两档混成一档
+func _add_output(item: String, n: int, quality: String = "") -> void:
+	var q := quality if quality != "" else InventoryManager.UNKNOWN
 	for o in outputs:
 		var od: Dictionary = o
-		if String(od.get("item", "")) == item:
+		if String(od.get("item", "")) == item and String(od.get("quality", InventoryManager.UNKNOWN)) == q:
 			od["n"] = int(od.get("n", 0)) + n
 			return
-	outputs.append({"item": item, "n": n})
+	outputs.append({"item": item, "n": n, "quality": q})
+
+
+func _now() -> int:
+	if TimeManager != null and TimeManager.has_method("get_world_minutes_total"):
+		return int(TimeManager.get_world_minutes_total())
+	return 0
 
 
 func _available(item: String) -> int:
