@@ -14,12 +14,14 @@ const DATA_PATH := "res://data/interiors.json"
 const L2_DATA_PATH := "res://data/interiors_l2.json"
 const CATEGORY_FUNCTIONAL := "functional"
 const CATEGORY_NARRATIVE := "narrative"
+## 旅店住一晚的房费（ALF）。写死一个数而不是走《07》定价，是因为它不参与商品价格体系
+const INN_FEE := 25
 
 ## action_type → 业务元信息（业务描述 / 存档字段 / 成功反馈 / 失败反馈 / 分类）
 const TYPE_DEFS := {
 	"exit": {
 		"category": "functional",
-		"business": "离开室内，回到农场门口",
+		"business": "离开室内，回到进来的那扇门口",
 		"save": "player",
 		"ok": "推门出去了",
 		"fail": "门被挡住了，出不去",
@@ -192,6 +194,27 @@ const TYPE_DEFS := {
 		"ok": "翻开了价目册，行情和收购单都在上面",
 		"fail": "行情板被收起来了",
 	},
+	"bakery_counter": {
+		"category": "functional",
+		"business": "借用面包房烤炉：打开厨房面板，用同一套料理与品质规则",
+		"save": "kitchen",
+		"ok": "炉子还热着，案板空出来了",
+		"fail": "炉子凉了，今天不烤了",
+	},
+	"inn_bed": {
+		"category": "functional",
+		"business": "旅店付费住一晚：扣房费后推进到次日 06:00、恢复体力并自动存档",
+		"save": "calendar",
+		"ok": "在旅店睡了一晚",
+		"fail": "这张床今晚有人了",
+	},
+	"town_notice": {
+		"category": "functional",
+		"business": "读村镇公告墙：打开奥德布鲁克公告栏（与广场公告栏同一份数据）",
+		"save": "market",
+		"ok": "公告墙上的纸被风吹得轻轻响",
+		"fail": "公告墙被布盖上了",
+	},
 	"variety_showcase": {
 		"category": "narrative",
 		"business": "看品种展示柜",
@@ -205,7 +228,7 @@ const TYPE_DEFS := {
 const SAVE_FIELDS := ["calendar", "economy", "inventory", "kitchen", "soil", "buildings", "containers", "room_state", "player", "npcs", "pets", "market", "environment", "construction", "crafting", "world_objects", "none"]
 
 ## 门在房间里自动生成；每间可进入的房都要登记在这里，check_all_rooms 会逐间体检
-const ROOM_IDS := ["house", "warehouse", "shop", "workshop", "storage", "workroom"]
+const ROOM_IDS := ["house", "warehouse", "shop", "workshop", "storage", "workroom", "bakery", "inn", "hall"]
 
 ## 容器类交互点 → 真实容器 ID（其余走通用仓库面板）
 const CONTAINER_BY_ACTION := {
@@ -317,7 +340,7 @@ func _register_door(room_id: String, room: Dictionary) -> void:
 		"room": room_id,
 		"prop": "door",
 		"cell": Vector2i(int(d[0]), int(d[1])),
-		"prompt": "离开（回到农场）",
+		"prompt": "离开这间屋",
 		"text": "",
 		"facility": "",
 		"container": "",
@@ -591,6 +614,13 @@ func _validate_def(d: Dictionary, ctx: Dictionary) -> Dictionary:
 		"sleep":
 			if String(ctx.get("room", d.get("room", ""))) != "house":
 				return {"ok": false, "reason": String(d.get("fail_text", "这里没有床，得回农舍睡"))}
+		"inn_bed":
+			var iroom := String(ctx.get("room", d.get("room", "")))
+			if iroom != "inn":
+				return {"ok": false, "reason": String(d.get("fail_text", "这不是旅店的床"))}
+			# 房费在这里先判，避免「睡完才发现钱不够」这种扣不动又推进了时间的半成品状态
+			if int(EconomyManager.money) < INN_FEE:
+				return {"ok": false, "reason": "住一晚要 %d 金，你现在不够（还有 %d 金）" % [INN_FEE, int(EconomyManager.money)]}
 		"fireplace":
 			var froom := String(ctx.get("room", d.get("room", "")))
 			if not RoomStateManager.has_fireplace(froom):
@@ -743,7 +773,9 @@ func _dispatch(d: Dictionary, ctx: Dictionary) -> Dictionary:
 		"sleep":
 			TimeManager.sleep_until_morning()
 			VitalityManager.sleep_reset()
-			var saved := SaveManager.save_game(0, true)
+			var saved: Dictionary = {"ok": true, "message": ""}
+			if not SaveManager.suppress_auto_save:
+				saved = SaveManager.save_game(0, true)
 			var msg := _ok_text_of(d)
 			if not bool(saved.get("ok", false)):
 				msg = "%s（自动存档失败：%s）" % [msg, String(saved.get("message", ""))]
@@ -779,6 +811,26 @@ func _dispatch(d: Dictionary, ctx: Dictionary) -> Dictionary:
 			return _ok(d)
 		"market_board":
 			_open_panel("market")
+			return _ok(d)
+		"bakery_counter":
+			# 面包房不新造一套烘焙规则：借用同一套厨房/料理系统，炉子只是换了个地方
+			KitchenManager.set_facility("counter")
+			KitchenManager.collect_pending()
+			_open_panel("kitchen")
+			return _ok(d)
+		"inn_bed":
+			EconomyManager.money -= INN_FEE
+			TimeManager.sleep_until_morning()
+			VitalityManager.sleep_reset()
+			var inn_saved: Dictionary = {"ok": true, "message": ""}
+			if not SaveManager.suppress_auto_save:
+				inn_saved = SaveManager.save_game(0, true)
+			var inn_msg := "%s（房费 %d 金），一觉到早上 6:00" % [String(d.get("ok_text", "在旅店睡了一晚")), INN_FEE]
+			if not bool(inn_saved.get("ok", false)):
+				inn_msg = "%s（自动存档失败：%s）" % [inn_msg, String(inn_saved.get("message", ""))]
+			return _ok(d, inn_msg)
+		"town_notice":
+			_open_panel("town_board")
 			return _ok(d)
 		"deed_archive":
 			_open_panel("expand")

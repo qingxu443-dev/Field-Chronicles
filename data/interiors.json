@@ -1700,5 +1700,566 @@
         ]
       }
     ]
+  },
+  "bakery": {
+    "name": "Briar & Loaf 面包房",
+    "size": [
+      20,
+      11
+    ],
+    "floor": "floor_stone",
+    "wall_top": "wall_top_light",
+    "wall_face": "wall_face_brick",
+    "door": [
+      9,
+      10
+    ],
+    "door_sprite": "door_wood",
+    "props": [
+      {
+        "name": "wall_shelf",
+        "cell": [
+          2,
+          1
+        ],
+        "solid": false
+      },
+      {
+        "name": "wall_shelf",
+        "cell": [
+          3,
+          1
+        ],
+        "solid": false
+      },
+      {
+        "name": "wall_shelf",
+        "cell": [
+          4,
+          1
+        ],
+        "solid": false
+      },
+      {
+        "name": "wall_clock",
+        "cell": [
+          7,
+          1
+        ],
+        "solid": false
+      },
+      {
+        "name": "window",
+        "cell": [
+          12,
+          1
+        ],
+        "solid": false
+      },
+      {
+        "name": "window_curtains",
+        "cell": [
+          15,
+          1
+        ],
+        "solid": false
+      },
+      {
+        "name": "wall_sconce",
+        "cell": [
+          17,
+          1
+        ],
+        "solid": false,
+        "action_type": "lamp",
+        "action_id": "bakery_sconce",
+        "prompt": "点亮壁灯",
+        "text": "壁灯把石墙照得暖了一点。"
+      },
+      {
+        "name": "stove",
+        "cell": [
+          2,
+          3
+        ]
+      },
+      {
+        "name": "stove",
+        "cell": [
+          3,
+          3
+        ]
+      },
+      {
+        "name": "kitchen_counter",
+        "cell": [
+          6,
+          3
+        ]
+      },
+      {
+        "name": "kitchen_counter",
+        "cell": [
+          7,
+          3
+        ],
+        "action_type": "bakery_counter",
+        "action_id": "bakery_oven_counter",
+        "prompt": "借用面包房的烤炉",
+        "text": "炉子还热着，面团在案板上醒着。"
+      },
+      {
+        "name": "kitchen_counter",
+        "cell": [
+          8,
+          3
+        ]
+      },
+      {
+        "name": "barrel",
+        "cell": [
+          16,
+          2
+        ]
+      },
+      {
+        "name": "barrel",
+        "cell": [
+          17,
+          2
+        ]
+      },
+      {
+        "name": "box_wood",
+        "cell": [
+          2,
+          5
+        ]
+      },
+      {
+        "name": "box_wood",
+        "cell": [
+          3,
+          5
+        ]
+      },
+      {
+        "name": "dresser",
+        "cell": [
+          16,
+          5
+        ],
+        "solid": false
+      },
+      {
+        "name": "table_wood",
+        "cell": [
+          12,
+          6
+        ]
+      },
+      {
+        "name": "chair_wood",
+        "cell": [
+          11,
+          6
+        ]
+      },
+      {
+        "name": "chair_wood",
+        "cell": [
+          13,
+          6
+        ]
+      },
+      {
+        "name": "rug_red",
+        "cell": [
+          12,
+          7
+        ],
+        "solid": false
+      },
+      {
+        "name": "potted_plant",
+        "cell": [
+          18,
+          3
+        ],
+        "solid": false
+      },
+      {
+        "name": "doormat",
+        "cell": [
+          9,
+          9
+        ],
+        "solid": false
+      }
+    ]
+  },
+  "inn": {
+    "name": "Fox & Thistle 旅店",
+    "size": [
+      20,
+      11
+    ],
+    "floor": "floor_parquet",
+    "wall_top": "wall_top_dark",
+    "wall_face": "wall_face_wood_panel",
+    "door": [
+      9,
+      10
+    ],
+    "door_sprite": "door_red",
+    "props": [
+      {
+        "name": "wall_shelf",
+        "cell": [
+          2,
+          1
+        ],
+        "solid": false
+      },
+      {
+        "name": "painting_landscape",
+        "cell": [
+          5,
+          1
+        ],
+        "solid": false
+      },
+      {
+        "name": "wall_clock",
+        "cell": [
+          8,
+          1
+        ],
+        "solid": false
+      },
+      {
+        "name": "painting_sunset",
+        "cell": [
+          12,
+          1
+        ],
+        "solid": false
+      },
+      {
+        "name": "window_curtains",
+        "cell": [
+          16,
+          1
+        ],
+        "solid": false
+      },
+      {
+        "name": "fireplace",
+        "cell": [
+          3,
+          2
+        ]
+      },
+      {
+        "name": "armchair_brown",
+        "cell": [
+          5,
+          3
+        ]
+      },
+      {
+        "name": "armchair_brown",
+        "cell": [
+          6,
+          3
+        ]
+      },
+      {
+        "name": "rug_red",
+        "cell": [
+          5,
+          4
+        ],
+        "solid": false
+      },
+      {
+        "name": "bed_red",
+        "cell": [
+          15,
+          3
+        ],
+        "action_type": "inn_bed",
+        "action_id": "inn_bed_1",
+        "prompt": "住一晚（25 金）",
+        "text": "床铺干净，被角折得整齐。"
+      },
+      {
+        "name": "nightstand_lamp",
+        "cell": [
+          17,
+          3
+        ],
+        "solid": false
+      },
+      {
+        "name": "bed_red",
+        "cell": [
+          15,
+          6
+        ],
+        "action_type": "inn_bed",
+        "action_id": "inn_bed_2",
+        "prompt": "住一晚（25 金）",
+        "text": "床铺干净，被角折得整齐。"
+      },
+      {
+        "name": "nightstand_lamp",
+        "cell": [
+          17,
+          6
+        ],
+        "solid": false
+      },
+      {
+        "name": "table_wood",
+        "cell": [
+          10,
+          7
+        ]
+      },
+      {
+        "name": "chair_wood",
+        "cell": [
+          9,
+          7
+        ]
+      },
+      {
+        "name": "chair_wood",
+        "cell": [
+          11,
+          7
+        ]
+      },
+      {
+        "name": "kitchen_counter",
+        "cell": [
+          10,
+          3
+        ],
+        "action_type": "dialogue",
+        "action_id": "inn_keeper_note",
+        "prompt": "看柜台上的留言",
+        "text": "柜台上压着一张纸条：「钥匙在门边钉子上。住店不收钱，炉子自己添柴。」"
+      },
+      {
+        "name": "potted_plant_dark",
+        "cell": [
+          2,
+          8
+        ],
+        "solid": false
+      },
+      {
+        "name": "doormat",
+        "cell": [
+          9,
+          9
+        ],
+        "solid": false
+      }
+    ]
+  },
+  "hall": {
+    "name": "奥德布鲁克社区会堂",
+    "size": [
+      22,
+      12
+    ],
+    "floor": "floor_oak",
+    "wall_top": "wall_top_light",
+    "wall_face": "wall_face_cream",
+    "door": [
+      10,
+      11
+    ],
+    "door_sprite": "door_wood",
+    "props": [
+      {
+        "name": "wall_shelf",
+        "cell": [
+          2,
+          1
+        ],
+        "solid": false
+      },
+      {
+        "name": "wall_shelf",
+        "cell": [
+          3,
+          1
+        ],
+        "solid": false
+      },
+      {
+        "name": "wall_clock",
+        "cell": [
+          7,
+          1
+        ],
+        "solid": false
+      },
+      {
+        "name": "window",
+        "cell": [
+          13,
+          1
+        ],
+        "solid": false
+      },
+      {
+        "name": "window",
+        "cell": [
+          16,
+          1
+        ],
+        "solid": false
+      },
+      {
+        "name": "bookshelf",
+        "cell": [
+          19,
+          2
+        ]
+      },
+      {
+        "name": "wall_shelf",
+        "cell": [
+          5,
+          1
+        ],
+        "solid": false,
+        "action_type": "town_notice",
+        "action_id": "hall_notice_wall",
+        "prompt": "读会堂公告墙",
+        "text": "公告墙上钉着村镇的公开消息：营业时间、集市安排、谁家丢了羊。"
+      },
+      {
+        "name": "dining_table_set",
+        "cell": [
+          6,
+          4
+        ]
+      },
+      {
+        "name": "chair_wood",
+        "cell": [
+          5,
+          4
+        ]
+      },
+      {
+        "name": "chair_wood",
+        "cell": [
+          7,
+          4
+        ]
+      },
+      {
+        "name": "dining_table_set",
+        "cell": [
+          13,
+          4
+        ]
+      },
+      {
+        "name": "chair_wood",
+        "cell": [
+          12,
+          4
+        ]
+      },
+      {
+        "name": "chair_wood",
+        "cell": [
+          14,
+          4
+        ]
+      },
+      {
+        "name": "dining_table_set",
+        "cell": [
+          6,
+          8
+        ]
+      },
+      {
+        "name": "chair_wood",
+        "cell": [
+          5,
+          8
+        ]
+      },
+      {
+        "name": "chair_wood",
+        "cell": [
+          7,
+          8
+        ]
+      },
+      {
+        "name": "dining_table_set",
+        "cell": [
+          13,
+          8
+        ]
+      },
+      {
+        "name": "chair_wood",
+        "cell": [
+          12,
+          8
+        ]
+      },
+      {
+        "name": "chair_wood",
+        "cell": [
+          14,
+          8
+        ]
+      },
+      {
+        "name": "rug_blue",
+        "cell": [
+          10,
+          6
+        ],
+        "solid": false
+      },
+      {
+        "name": "potted_plant",
+        "cell": [
+          20,
+          5
+        ],
+        "solid": false
+      },
+      {
+        "name": "potted_plant",
+        "cell": [
+          20,
+          9
+        ],
+        "solid": false
+      },
+      {
+        "name": "doormat",
+        "cell": [
+          10,
+          10
+        ],
+        "solid": false
+      }
+    ]
   }
 }

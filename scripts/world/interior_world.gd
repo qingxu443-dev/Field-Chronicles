@@ -353,7 +353,7 @@ func _build_door() -> void:
 		"action_type": "exit",
 		"action_id": "%s_door" % building_id,
 		"name": "door",
-		"prompt": "离开（回到农场）",
+		"prompt": "离开这间屋",
 		"text": "",
 	})
 

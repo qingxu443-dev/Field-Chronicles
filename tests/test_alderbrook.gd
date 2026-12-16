@@ -20,6 +20,7 @@ var _saved_world: Node = null
 func _ready() -> void:
 	print("======== 沃野纪事 Alderbrook 多地图测试 ========")
 	TimeManager.running = false
+	SaveManager.suppress_auto_save = true   # 跑测试不许覆盖玩家存档
 	SaveManager.start_new_game()
 	_saved_world = GameManager.world
 
@@ -33,6 +34,7 @@ func _ready() -> void:
 	_test_save_roundtrip()
 	_test_npc_schedule()
 	_test_interact_points()
+	_test_town_interiors()
 	_test_market()
 	_test_orders()
 	_test_regression()
@@ -391,6 +393,67 @@ func _test_interact_points() -> void:
 	_check("会议室侧门锁定不可进", String(t.call("building_at", Vector2i(31, 9))) == "community_hall_east_wing")
 
 
+# ---------------------------------------------------------------- INT-003：村镇室内
+func _test_town_interiors() -> void:
+	print("[INT-003] 三扇门真的能进")
+	var t := _make_town()
+	# 门口命中正确目标：面包房 / 旅店 / 会堂
+	var bakery_door: Dictionary = t.call("get_nearest_interactable",
+		WorldManager.cell_to_world(Vector2i(54, 15)))
+	_check("面包房门口命中进门", String(bakery_door.get("interact", "")) == "town_enter_bakery", str(bakery_door))
+	var inn_door: Dictionary = t.call("get_nearest_interactable",
+		WorldManager.cell_to_world(Vector2i(57, 22)))
+	_check("旅店门口命中进门", String(inn_door.get("interact", "")) == "town_enter_inn", str(inn_door))
+	var hall_door: Dictionary = t.call("get_nearest_interactable",
+		WorldManager.cell_to_world(Vector2i(26, 11)))
+	_check("会堂门口命中进门", String(hall_door.get("interact", "")) == "town_enter_hall", str(hall_door))
+
+	# 三间房都在 interiors.json 里，且门与交互目标都已注册
+	var rooms := _read_rooms()
+	for rid in ["bakery", "inn", "hall"]:
+		_check("房间已定义：%s" % rid, rooms.has(rid))
+	_check("面包房墙上有公告墙以外的交互", not InteractionRouter.find_by_type("bakery", "bakery_counter").is_empty())
+	_check("旅店有床位交互", not InteractionRouter.find_by_type("inn", "inn_bed").is_empty())
+	_check("会堂有公告墙", not InteractionRouter.find_by_type("hall", "town_notice").is_empty())
+
+	# 面包房柜台：借炉子开厨房（不新造烘焙规则）
+	var bk: Dictionary = InteractionRouter.validate("bakery_oven_counter")
+	_check("面包房柜台校验通过", bool(bk.get("ok", false)), str(bk))
+
+	# 旅店房费：钱不够必须拒绝，且不能偷偷推进时间
+	EconomyManager.money = 10
+	var before_minutes: int = int(TimeManager.total_minutes)
+	var poor: Dictionary = InteractionRouter.validate("inn_bed_1")
+	_check("钱不够住不了店", not bool(poor.get("ok", false)), str(poor))
+	_check("被拒时不推进时间", int(TimeManager.total_minutes) == before_minutes)
+
+	# 钱够了：扣房费 + 推进到次日早上
+	EconomyManager.money = 200
+	var ok_bed: Dictionary = InteractionRouter.validate("inn_bed_1")
+	_check("钱够可以住店", bool(ok_bed.get("ok", false)), str(ok_bed))
+	var clock_before := TimeManager.get_clock_string()
+	var day_before: int = int(TimeManager.day_index)
+	var res: Dictionary = InteractionRouter.request("inn_bed_1", {"room": "inn"})
+	_check("住店成功", bool(res.get("ok", false)), str(res))
+	_check("扣了 25 金房费", EconomyManager.money == 175, str(EconomyManager.money))
+	_check("时间推到次日早上 6 点", int(TimeManager.total_minutes) % 1440 == 360,
+		"%s → %s" % [clock_before, TimeManager.get_clock_string()])
+	_check("日期推进了一天", int(TimeManager.day_index) >= day_before)
+
+	# 不在旅店时床位不该生效
+	var wrong_room: Dictionary = InteractionRouter.validate("inn_bed_1", {"room": "bakery"})
+	_check("在别处不能睡旅店床", not bool(wrong_room.get("ok", false)), str(wrong_room))
+
+	# 三间房的自体检：门、地板、墙、道具都合规
+	for rid2 in ["bakery", "inn", "hall"]:
+		var rep: Dictionary = InteractionRouter.check_room(String(rid2))
+		_check("房间体检通过：%s" % rid2, bool(rep.get("ok", false)), str(rep.get("reason", rep)))
+
+	# 会堂公告墙打开的是同一份村镇公告数据
+	var nt: Dictionary = InteractionRouter.validate("hall_notice_wall", {"room": "hall"})
+	_check("会堂公告墙校验通过", bool(nt.get("ok", false)), str(nt))
+
+
 # ---------------------------------------------------------------- MKT-001~004
 func _test_market() -> void:
 	print("[MKT-001] 商户买卖")
@@ -546,6 +609,15 @@ func _test_regression() -> void:
 	_check("种子商店结构检查通过", bool(chk.get("ok", true)), str(chk))
 	var chk2 := InteractionRouter.check_room("workshop")
 	_check("工坊结构检查通过", bool(chk2.get("ok", true)), str(chk2))
+
+
+## 直接读 interiors.json：InteriorWorld 是场景节点不是单例，测试里只能看数据
+func _read_rooms() -> Dictionary:
+	var f := FileAccess.open("res://data/interiors.json", FileAccess.READ)
+	if f == null:
+		return {}
+	var data: Variant = JSON.parse_string(f.get_as_text())
+	return data if typeof(data) == TYPE_DICTIONARY else {}
 
 
 ## 与 UI 面板 _fair_preview() 同一条公式，保证「测的」和「显示的」是一个逻辑

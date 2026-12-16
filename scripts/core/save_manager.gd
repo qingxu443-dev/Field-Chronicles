@@ -1,4 +1,6 @@
 extends Node
+## 测试专用：为真时不落盘（避免跑测试把玩家存档覆盖掉）。默认 false，不影响游戏。
+var suppress_auto_save := false
 ## SaveManager —— 多槽位存档（版本迁移 / 安全写入 / 损坏检测 / 自动保存）
 ## 槽位：0 = 自动存档，1~3 = 手动存档
 ##

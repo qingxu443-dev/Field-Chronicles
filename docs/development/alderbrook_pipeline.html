@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Alderbrook 七份规格 → 开发流水线（v1.12.0 实装对照）</title>
+<title>Alderbrook 七份规格 → 开发流水线（v1.13.0 实装对照）</title>
 <style>
   :root{
     --ink:#1A1B1C; --sub:#6B7280; --line:#E4E3DD; --bg:#F4F3EE; --card:#FFFFFF;
@@ -157,7 +157,7 @@
 </div>
 
 <h2>五、26 条矩阵条目落在哪</h2>
-<p class="cap">自动化覆盖 24 条；2 条只有真机能验，已按 SKIP 显式登记，不计入通过数。</p>
+<p class="cap">自动化覆盖 24 条；2 条只有真机能验，已按 SKIP 显式登记，不计入通过数。INT 组在 v1.13.0 扩到 003。</p>
 
 <div class="card">
 <table>
@@ -165,7 +165,7 @@
   <tr><td>MAP</td><td>001～007 注册表/尺寸/入口/出口/回退/失败回滚/重入</td><td>MapRegistry + MapRouter 真实调用</td><td><span class="tag ok">通过</span></td></tr>
   <tr><td>SAVE</td><td>001～003 v29→v30 / 坏坐标兜底 / 幂等</td><td>SaveManager 迁移链</td><td><span class="tag ok">通过</span></td></tr>
   <tr><td>NPC</td><td>001～003 日程在场/锚点/对话不换人</td><td>NpcManager.town_*</td><td><span class="tag ok">通过</span></td></tr>
-  <tr><td>INT</td><td>001～002 单点单动作 / 进出室内</td><td>TownWorld.get_nearest_interactable</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>INT</td><td>001～003 单点单动作 / 进出室内 / 村镇三间房可进可出</td><td>TownWorld.get_nearest_interactable + InteractionRouter.check_room</td><td><span class="tag ok">通过</span></td></tr>
   <tr><td>MKT</td><td>001～004 买卖/失败不扣款/幂等/缺货预算</td><td>MarketManager 真实结算</td><td><span class="tag ok">通过</span></td></tr>
   <tr><td>EVT</td><td>001～003 过期不可接/只发一次奖/时间驱动预告</td><td>orders_view + day_index</td><td><span class="tag ok">通过</span></td></tr>
   <tr><td>REG</td><td>001～002 农场回归 / 切图不动土壤建筑作物</td><td>切图前后计数比对</td><td><span class="tag ok">通过</span></td></tr>
@@ -173,7 +173,7 @@
   <tr><td>PERF</td><td>002 Android 首次加载</td><td>需真机</td><td><span class="tag skip">待真机</span></td></tr>
   <tr><td>走查</td><td>PC / Android 九步全流程</td><td>PC 已记录；Android 需真机</td><td><span class="tag skip">部分待真机</span></td></tr>
 </table>
-<div class="note">合计断言 132 条（<code>tests/test_alderbrook.gd</code>），全仓 93 套测试 0 失败。</div>
+<div class="note">合计断言 154 条（<code>tests/test_alderbrook.gd</code>，v1.13.0 起含 INT-003 村镇室内组），全仓 93 套测试 0 失败。</div>
 </div>
 
 <h2>六、这一版刻意没做的事（避免假数据）</h2>
@@ -188,7 +188,60 @@
   </table>
 </div>
 
-<p class="note">口径：本页所有数字取自 v1.12.0（code 1120）仓库与测试输出，随版本变化以代码为准；本页为结构示意，不是美术稿。</p>
+<h2>七、v1.13.0 增量：村镇三扇“未开放”的门接进真实系统</h2>
+<p class="cap">这一版只做一件有边界的事：把面包房 / 旅店 / 会堂从“外观 + 假提示”变成可进入的室内。原则是不新造第二套业务系统。</p>
+
+<div class="card flow">
+  <div class="row">
+    <div class="node"><div class="t">① 数据层<span class="tag ok">已做</span></div>
+      <div class="d"><code>data/interiors.json</code> 新增 bakery 20×11 / inn 20×11 / hall 22×12，地板、墙、门、道具全由 json 驱动；房间 keys 现为 9 个。</div></div>
+    <div class="node"><div class="t">② 路由层<span class="tag ok">已做</span></div>
+      <div class="d">新增 <code>bakery_counter</code> / <code>inn_bed</code> / <code>town_notice</code> 三个交互类型，并登记进 <code>ROOM_IDS</code>，让 <code>check_room</code> 逐间体检。</div></div>
+  </div>
+  <div class="arrow">▼</div>
+  <div class="row">
+    <div class="node"><div class="t">③ 村镇门<span class="tag ok">已做</span></div>
+      <div class="d"><code>town_world.gd</code> 的 BUILDINGS 表三处 interact 改成 <code>town_enter_bakery / town_enter_inn / town_enter_hall</code>。</div></div>
+    <div class="node"><div class="t">④ 玩家分支<span class="tag ok">已做</span></div>
+      <div class="d"><code>player.gd</code> 三个分支走 <code>GameManager.request_enter</code>，与杂货铺同一条进屋链路。</div></div>
+  </div>
+  <div class="arrow">▼</div>
+  <div class="row">
+    <div class="node" style="background:var(--greenBg);border-color:#C9DFCE;"><div class="t">面包房 = 借用烤炉</div>
+      <div class="d">走 <code>KitchenManager</code> + 厨房面板，同一套料理与品质规则；不新注册商户，避免和 <code>grain_exchange</code> 两套账。</div></div>
+    <div class="node" style="background:var(--greenBg);border-color:#C9DFCE;"><div class="t">旅店 = 付费住一晚</div>
+      <div class="d">房费常量 25 金，<strong>校验阶段先判余额</strong>，钱不够直接拒、不推进时间；通过后 <code>sleep_until_morning</code> + 体力重置 + 自动存档。</div></div>
+    <div class="node" style="background:var(--greenBg);border-color:#C9DFCE;"><div class="t">会堂 = 同一份公告</div>
+      <div class="d">公告墙直接开 <code>town_board</code> 面板，与广场公告栏同一份数据，不产生第二个真相源。</div></div>
+  </div>
+</div>
+
+<div class="card">
+<table>
+  <tr><th>验证点</th><th>验法</th><th>结果</th></tr>
+  <tr><td>三扇门命中正确目标</td><td>门口格 <code>get_nearest_interactable</code></td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>三间房能进、出来仍在村镇</td><td><code>--map-smoke</code> 逐间 enter/leave</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>三间房自体检（门/地板/墙/道具）</td><td><code>InteractionRouter.check_room</code></td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>旅店钱不够被拒且不推进时间</td><td>INT-003 断言</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>旅店扣 25 金、次日 06:00 醒、日期 +1</td><td>INT-003 断言</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>在别处不能睡旅店床</td><td>room 不匹配时拒绝</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>跑测试不覆盖玩家存档</td><td>新增 <code>SaveManager.suppress_auto_save</code></td><td><span class="tag ok">通过</span></td></tr>
+</table>
+</div>
+
+<h2>八、这一版仍然没做的（不是漏，是边界）</h2>
+<div class="card">
+  <table>
+    <tr><th>项</th><th>为什么</th></tr>
+    <tr><td>三间房的常驻店主 NPC</td><td>NPC 在场时间归 01 契约，改日程要连带改名册与锚点，不在本版范围</td></tr>
+    <tr><td>Bennett 附属体与三栋住宅开门</td><td>文档允许“明确未开放”；它们是外观与仓库，没有室内规格</td></tr>
+    <tr><td>M2 村镇独立商户账户</td><td>依赖《07》M2 商户系统落地，先做就是第二套账</td></tr>
+    <tr><td>M3 完整村镇加工链</td><td>本版只到“能在面包房用烤炉”，产出与收购仍走既有系统</td></tr>
+  </table>
+</div>
+
+<p class="note">口径：本页所有数字取自 v1.13.0（code 1130）仓库与测试输出，随版本变化以代码为准；本页为结构示意，不是美术稿。</p>
+
 </div>
 </body>
 </html>

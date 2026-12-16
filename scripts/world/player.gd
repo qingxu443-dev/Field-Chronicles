@@ -743,8 +743,12 @@ func _interact() -> void:
 			GameManager.hud.call("open_panel", "town_market")
 		"town_service_desk":
 			GameManager.hud.call("open_panel", "town_market")
-		"town_notice_hall":
-			GameManager.hud.call("open_panel", "town_board")
+		"town_enter_bakery":
+			GameManager.request_enter("bakery")
+		"town_enter_inn":
+			GameManager.request_enter("inn")
+		"town_enter_hall":
+			GameManager.request_enter("hall")
 		"town_entry_sign":
 			GameManager.notify("路牌：往西回中央农场；东边的路还没修通")
 		"town_road_closed":

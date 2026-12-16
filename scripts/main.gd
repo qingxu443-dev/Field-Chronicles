@@ -526,6 +526,21 @@ func _run_map_smoke() -> void:
 	await get_tree().create_timer(0.3).timeout
 	print("[smoke] back outside map=", MapRouter.current_map,
 		" cell=", WorldManager.world_to_cell(player.position))
+	# v1.13.0：面包房 / 旅店 / 会堂三扇门也能进，且出来仍在村镇
+	for trio in [["bakery", Vector2i(54, 16)], ["inn", Vector2i(57, 23)], ["hall", Vector2i(26, 12)]]:
+		var bid := String(trio[0])
+		player.position = WorldManager.cell_to_world(trio[1] as Vector2i)
+		_enter_building(bid)
+		await get_tree().create_timer(0.2).timeout
+		print("[smoke] enter ", bid, " inside=", GameManager.inside_building)
+		if GameManager.inside_building != bid:
+			ok_all = false
+		_leave_building()
+		await get_tree().create_timer(0.2).timeout
+		print("[smoke] leave ", bid, " map=", MapRouter.current_map,
+			" cell=", WorldManager.world_to_cell(player.position))
+		if MapRouter.current_map != "alderbrook_town":
+			ok_all = false
 	# 回农场
 	player.position = WorldManager.cell_to_world(Vector2i(0, 24))
 	_suppress_exit_until = 0.0
