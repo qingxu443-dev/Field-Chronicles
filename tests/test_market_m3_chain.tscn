@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://tests/test_market_m3_chain.gd" id="1_m3"]
+
+[node name="TestMarketM3Chain" type="Node"]
+script = ExtResource("1_m3")

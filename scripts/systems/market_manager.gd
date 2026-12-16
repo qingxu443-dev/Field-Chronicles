@@ -192,11 +192,15 @@ func reset() -> void:
 			if iid == "":
 				continue
 			var mx := maxi(1, int(e.get("max", 30)))
-			ledger[iid] = {
+			var entry := {
 				"qty": clampi(int(e.get("qty", mx)), 0, mx),
 				"max": mx,
 				"restock": maxi(0, int(e.get("restock", mx))),
 			}
+			# side="sell_only"：只收购、不上卖货架，避免出现点了买不了的空按钮
+			if String(e.get("side", "")) == "sell_only":
+				entry["side"] = "sell_only"
+			ledger[iid] = entry
 		_stocks[sid] = ledger
 		_funds[sid] = maxi(0, int(shop.get("funds_alf", DEFAULT_SHOP_FUNDS)))
 	_wholesale_stock.clear()
@@ -492,6 +496,9 @@ func restock_all(force: bool = false) -> void:
 		for iid_v in ledger.keys():
 			var iid := String(iid_v)
 			var e: Dictionary = ledger[iid]
+			# 收购位（sell_only）不需要补货：它只记录玩家卖进来的东西
+			if String(e.get("side", "")) == "sell_only":
+				continue
 			var mx := maxi(1, int(e.get("max", 1)))
 			var qty := int(e.get("qty", 0))
 			if float(qty) / float(mx) >= threshold and qty >= mx:
@@ -840,6 +847,9 @@ func stock_text(item_id: String) -> String:
 func shop_items() -> Array:
 	var out: Array = []
 	for iid in stock.keys():
+		var e0: Dictionary = stock[iid]
+		if String(e0.get("side", "")) == "sell_only":
+			continue
 		out.append(String(iid))
 	out.sort()
 	return out
@@ -1071,6 +1081,12 @@ func _do_sell(item_id: String, qty: int, tx: String = "") -> Dictionary:
 	if have < qty:
 		return _fail("背包里只有 %d 份%s，整笔交易已取消" % [have, InventoryManager.item_name(item_id)])
 	var n := qty
+	# M3：商户收货架有上限。剩余位置不够就整笔拒绝，绝不允许「货被吞、钱照给」
+	var rack := stock_entry(item_id)
+	if not rack.is_empty():
+		var room := int(rack.get("max", 1)) - int(rack.get("qty", 0))
+		if room < n:
+			return _fail("%s 的%s收货架只剩 %d 个位置，整笔交易已取消" % [shop_name, InventoryManager.item_name(item_id), maxi(0, room)])
 	var q := quote(item_id, n, "sell")
 	var gained := int(q.get("total", 0))
 	if gained > 0 and shop_funds() < gained:

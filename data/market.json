@@ -608,6 +608,48 @@
           "max": 8,
           "restock": 4,
           "qty": 4
+        },
+        {
+          "item": "bread",
+          "max": 24,
+          "qty": 6,
+          "restock": 0,
+          "side": "sell_only"
+        },
+        {
+          "item": "flour",
+          "max": 30,
+          "qty": 6,
+          "restock": 0,
+          "side": "sell_only"
+        },
+        {
+          "item": "jam",
+          "max": 12,
+          "qty": 2,
+          "restock": 0,
+          "side": "sell_only"
+        },
+        {
+          "item": "food_strawberry_jam",
+          "max": 10,
+          "qty": 0,
+          "restock": 0,
+          "side": "sell_only"
+        },
+        {
+          "item": "food_cheese_bread",
+          "max": 8,
+          "qty": 0,
+          "restock": 0,
+          "side": "sell_only"
+        },
+        {
+          "item": "food_apple_pie",
+          "max": 8,
+          "qty": 0,
+          "restock": 0,
+          "side": "sell_only"
         }
       ],
       "note": "只上架能真买到的日用品（catalog 允许购买）。成品面包/面粉/果酱在全局经济里 buyable=false（想吃自己做），本店不上架以免点了报错。",

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Alderbrook 七份规格 → 开发流水线（v1.14.0 实装对照）</title>
+<title>Alderbrook 七份规格 → 开发流水线（v1.15.0 实装对照）</title>
 <style>
   :root{
     --ink:#1A1B1C; --sub:#6B7280; --line:#E4E3DD; --bg:#F4F3EE; --card:#FFFFFF;
@@ -284,7 +284,51 @@
   </table>
 </div>
 
-<p class="note">口径：本页所有数字取自 v1.14.0（code 1140）仓库与测试输出，随版本变化以代码为准；本页为结构示意，不是美术稿。</p>
+<h2>十一、v1.15.0：M3 加工品落点 + 堵住一个吃钱漏洞</h2>
+<p class="cap">这一版做的是“烤出来的东西能卖进店”，过程中发现并修了一个真实经济漏洞。</p>
+
+<div class="card flow">
+  <div class="node" style="background:#FBF0DE;border-color:#EBDCC0;">
+    <div class="t">先修漏洞：卖货会被吞</div>
+    <div class="d">改之前，往一家店的收货架卖 60 个鸡蛋（架子从 18 到上限 36），实际只入账 18 个，剩下 42 个<b>凭空消失</b>，但玩家拿到 60 个的钱。等于可以无限刷钱。修法：卖出前算剩余位置，不够就整笔取消，不扣货、不给钱。</div>
+  </div>
+  <div class="arrow">▼</div>
+  <div class="row">
+    <div class="node"><div class="t">收购位与卖货架分开</div>
+      <div class="d">账本条目加 <code>side:"sell_only"</code>：只收不卖的物品不进 <code>shop_items()</code>，避免店里出现“点了买不了”的假按钮。</div></div>
+    <div class="node"><div class="t">补货跳过收购位</div>
+      <div class="d"><code>restock</code> 不再把收购位补满，也不再为它写“未配置补货量”的失败记录。</div></div>
+  </div>
+  <div class="arrow">▼</div>
+  <div class="node" style="background:var(--greenBg);border-color:#C9DFCE;"><div class="t">班尼特杂货铺收货架上架</div>
+    <div class="d">面包 24 / 面粉 30 / 果酱 12 / 草莓酱 10 / 奶酪面包 8 / 苹果派 8。玩家把烤好的东西卖进来，店里收货架有上限，卖满就停。</div></div>
+</div>
+
+<div class="card">
+<table>
+  <tr><th>验证点</th><th>验法</th><th>结果</th></tr>
+  <tr><td>收购位不出现在卖货架</td><td>shop_items 含鸡蛋、不含面包</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>卖加工品进商户账</td><td>货架 +4、商户资金 −、玩家 +、背包 −</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>钱货对等</td><td>商户减少额 == 玩家增加额</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>收货架满了整笔拒绝</td><td>超出剩余位置：背包/钱/商户资金全不变</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>正好填满可成交，满仓后一个也进不来</td><td>分两次卖</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>补货不占收购位、不写假失败记录</td><td>restock_all(true) 前后比对</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>买卖两侧资金守恒</td><td>玩家 + 商户资金总额前后相等</td><td><span class="tag ok">通过</span></td></tr>
+</table>
+<div class="note">新增 <code>tests/test_market_m3_chain.gd</code> 27 条断言；全仓 95 套测试 0 失败。</div>
+</div>
+
+<h2>十二、这一版的边界</h2>
+<div class="card">
+  <table>
+    <tr><th>项</th><th>为什么</th></tr>
+    <tr><td>未登记商品仍可卖（不入商户账）</td><td>改它会拒绝掉既有全部“卖作物给种子店”的路径，属另一套经济改动，不在本版范围；村镇的收购点已用收货架管住</td></tr>
+    <tr><td>作坊与木器铺的加工产出</td><td>本版只打通“厨房熟菜 → 杂货铺”，作坊线仍走 crafting 既有链路</td></tr>
+    <tr><td>收购价与卖价的价差设计</td><td>价格仍由 EconomyManager 统一给，本版不引入第二套定价</td></tr>
+  </table>
+</div>
+
+<p class="note">口径：本页所有数字取自 v1.15.0（code 1150）仓库与测试输出，随版本变化以代码为准；本页为结构示意，不是美术稿。</p>
 
 </div>
 </body>
