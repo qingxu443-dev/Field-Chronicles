@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Alderbrook 七份规格 → 开发流水线（v1.13.0 实装对照）</title>
+<title>Alderbrook 七份规格 → 开发流水线（v1.14.0 实装对照）</title>
 <style>
   :root{
     --ink:#1A1B1C; --sub:#6B7280; --line:#E4E3DD; --bg:#F4F3EE; --card:#FFFFFF;
@@ -173,7 +173,7 @@
   <tr><td>PERF</td><td>002 Android 首次加载</td><td>需真机</td><td><span class="tag skip">待真机</span></td></tr>
   <tr><td>走查</td><td>PC / Android 九步全流程</td><td>PC 已记录；Android 需真机</td><td><span class="tag skip">部分待真机</span></td></tr>
 </table>
-<div class="note">合计断言 154 条（<code>tests/test_alderbrook.gd</code>，v1.13.0 起含 INT-003 村镇室内组），全仓 93 套测试 0 失败。</div>
+<div class="note">合计断言 154 条（<code>tests/test_alderbrook.gd</code>，v1.13.0 起含 INT-003 村镇室内组），全仓 94 套测试 0 失败。</div>
 </div>
 
 <h2>六、这一版刻意没做的事（避免假数据）</h2>
@@ -240,7 +240,51 @@
   </table>
 </div>
 
-<p class="note">口径：本页所有数字取自 v1.13.0（code 1130）仓库与测试输出，随版本变化以代码为准；本页为结构示意，不是美术稿。</p>
+<h2>九、v1.14.0：M2 村镇商户账户</h2>
+<p class="cap">上一版说“Bennett 没有独立商户账户”，其实底层账本早就有（每商户一套库存与资金），缺的是这家店本身和“进哪扇门对应哪家店”。</p>
+
+<div class="card flow">
+  <div class="row">
+    <div class="node"><div class="t">① 商户注册<span class="tag ok">已做</span></div>
+      <div class="d"><code>market.json</code> 新增 <code>bennetts_general_store</code>：13 → 8 项日用杂货，独立资金 18000。</div></div>
+    <div class="node"><div class="t">② 营业档案<span class="tag ok">已做</span></div>
+      <div class="d"><code>merchants.json</code> 新增该店 profile：班尼特当班 420–1140 分钟、服务容量 2、补货预算 12000。</div></div>
+  </div>
+  <div class="arrow">▼</div>
+  <div class="node"><div class="t">③ 入口映射搬到配置<span class="tag ok">已做</span></div>
+    <div class="d">每个商户带 <code>entry{map_id, room}</code>；同一间 <code>shop</code> 室内在农场是种子店、在村镇是杂货铺。<code>MarketManager.shop_for_entry()</code> / <code>enter_shop_for()</code> 负责查表，玩家脚本不再写死店名。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node" style="background:var(--greenBg);border-color:#C9DFCE;"><div class="t">④ 真实门链路验证</div>
+    <div class="d">冒烟不再直接调 <code>_enter_building</code>，改成 <code>player._interact()</code>，走“门口目标 → 定商户 → 进屋”完整链路；输出 <code>shop after town door=bennetts_general_store</code>。</div></div>
+</div>
+
+<div class="card">
+<table>
+  <tr><th>验证点</th><th>验法</th><th>结果</th></tr>
+  <tr><td>商户已注册、可切换、店名正确</td><td>shop_ids / shop_name</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>独立库存：两店各自记账</td><td>stock_of 比对</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>独立资金：买一次只动当前店</td><td>shop_funds 比对</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>跨店不串账</td><td>在杂货铺买盐，种子店资金与库存不变</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>同 tx 不重复成交</td><td>重复 tx_id 返回缓存</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>营业时段：凌晨拒、白天开</td><td>shop_status + buy</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>存档往返仍指向杂货铺</td><td>serialize → reset → deserialize</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>老档按配置初始化新商户（幂等）</td><td>slim 存档去掉该店后两次读入</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>入口映射：农场→种子店、村镇→杂货铺、无映射不乱切</td><td>shop_for_entry / enter_shop_for</td><td><span class="tag ok">通过</span></td></tr>
+</table>
+<div class="note">新增 <code>tests/test_market_bennett.gd</code> 38 条断言；全仓 94 套测试 0 失败。</div>
+</div>
+
+<h2>十、特意没开的口子</h2>
+<div class="card">
+  <table>
+    <tr><th>项</th><th>为什么</th></tr>
+    <tr><td>在杂货铺买成品面包 / 面粉 / 果酱</td><td>全局经济目录里这些 <code>buyable=false</code>——想吃就自己做，是这款农业模拟的核心。开口子会让所有商户都能卖成品，等于改游戏设计，不是修 bug</td></tr>
+    <tr><td>让杂货铺兼收农产品</td><td>收购权威已经是集市收购站 <code>grain_exchange</code>；再加一个收购方就是两套价</td></tr>
+    <tr><td>村镇商铺的独立室内装修</td><td>本版只切商户与账本，室内外观仍复用 shop 房间</td></tr>
+  </table>
+</div>
+
+<p class="note">口径：本页所有数字取自 v1.14.0（code 1140）仓库与测试输出，随版本变化以代码为准；本页为结构示意，不是美术稿。</p>
 
 </div>
 </body>

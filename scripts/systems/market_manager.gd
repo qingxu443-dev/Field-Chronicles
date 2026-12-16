@@ -772,6 +772,31 @@ func is_buyer_shop() -> bool:
 	return shop_kind == "buyer"
 
 
+## 入口 → 商户：同一间「shop」室内在农场与村镇是两家不同的店。
+## 映射写在 market.json 的 entry{map_id,room}，不在玩家脚本里写死，
+## 这样加第三家店只改配置，不改代码。
+func shop_for_entry(map_id: String, room: String) -> String:
+	ensure_loaded()
+	for raw in _shops:
+		var shop: Dictionary = raw
+		var e: Variant = shop.get("entry", {})
+		if typeof(e) != TYPE_DICTIONARY:
+			continue
+		var em := String((e as Dictionary).get("map_id", ""))
+		var er := String((e as Dictionary).get("room", ""))
+		if em == map_id and er == room:
+			return String(shop.get("shop_id", ""))
+	return ""
+
+
+## 进屋前定商户：查不到映射就保持当前商户，不强行切换。
+func enter_shop_for(map_id: String, room: String) -> bool:
+	var sid := shop_for_entry(map_id, room)
+	if sid == "":
+		return false
+	return select_shop(sid)
+
+
 ## 切换当前商户：只切账本视图，不改资金、订单或交易日志。
 func select_shop(sid: String) -> bool:
 	if not _stocks.has(sid):

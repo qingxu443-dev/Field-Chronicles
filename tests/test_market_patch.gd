@@ -86,7 +86,7 @@ func _test_wages() -> void:
 	_check("工资结算返回雇员", res.size() >= 1, str(res))
 	_check("工资从商户资金扣除", MarketManager.shop_funds("seed_shop") == funds0 - 60,
 		"%d / %d" % [MarketManager.shop_funds("seed_shop"), funds0 - 60])
-	_check("工资进入系统账本", MarketManager.wage_pool_total() == 140, str(MarketManager.wage_pool_total()))
+	_check("工资进入系统账本（阿岚 60 + 周管事 80 + 班尼特 70）", MarketManager.wage_pool_total() == 210, str(MarketManager.wage_pool_total()))
 	_check("工资不改变货币总量", _money_total() == total0, "%d / %d" % [_money_total(), total0])
 	var again := MarketManager.pay_wages()
 	_check("同日工资不重复结算", again.is_empty(), str(again))

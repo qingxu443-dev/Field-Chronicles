@@ -242,7 +242,11 @@
         "restock": 14
       }
     ],
-    "kind": "seller"
+    "kind": "seller",
+    "entry": {
+      "map_id": "central_farm",
+      "room": "shop"
+    }
   },
   "price": {
     "supply_span": 0.1,
@@ -548,6 +552,69 @@
           "restock": 1
         }
       ]
+    },
+    {
+      "shop_id": "bennetts_general_store",
+      "name": "班尼特杂货铺",
+      "kind": "seller",
+      "price_profile": "local",
+      "restock_hour": 7,
+      "funds_alf": 18000,
+      "stock": [
+        {
+          "item": "egg",
+          "max": 36,
+          "restock": 18,
+          "qty": 18
+        },
+        {
+          "item": "milk",
+          "max": 28,
+          "restock": 14,
+          "qty": 14
+        },
+        {
+          "item": "salt",
+          "max": 24,
+          "restock": 12,
+          "qty": 12
+        },
+        {
+          "item": "sugar",
+          "max": 20,
+          "restock": 10,
+          "qty": 10
+        },
+        {
+          "item": "butter",
+          "max": 12,
+          "restock": 6,
+          "qty": 6
+        },
+        {
+          "item": "olive_oil",
+          "max": 10,
+          "restock": 5,
+          "qty": 5
+        },
+        {
+          "item": "vinegar",
+          "max": 10,
+          "restock": 5,
+          "qty": 5
+        },
+        {
+          "item": "honey",
+          "max": 8,
+          "restock": 4,
+          "qty": 4
+        }
+      ],
+      "note": "只上架能真买到的日用品（catalog 允许购买）。成品面包/面粉/果酱在全局经济里 buyable=false（想吃自己做），本店不上架以免点了报错。",
+      "entry": {
+        "map_id": "alderbrook_town",
+        "room": "shop"
+      }
     }
   ],
   "wholesale": {

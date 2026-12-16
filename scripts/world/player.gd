@@ -707,7 +707,11 @@ func _interact() -> void:
 		return
 	match String(target.get("interact", "")):
 		"enter":
-			GameManager.request_enter(String(target.get("id", "")))
+			var room_id := String(target.get("id", ""))
+			# M2：进屋前按「地图 + 房间」定商户，映射在 market.json 的 entry 里
+			if room_id == "shop":
+				MarketManager.enter_shop_for(MapRouter.current_map, room_id)
+			GameManager.request_enter(room_id)
 		"open_mill", "open_processor":
 			GameManager.hud.call("open_processor", String(target.get("instance_id", "")))
 		"open_pond":
@@ -734,6 +738,8 @@ func _interact() -> void:
 			GameManager.notify("一觉睡到第二天早上 6:00")
 		# ---------------- 村镇（Alderbrook）室外目标 ----------------
 		"town_enter_shop":
+			# M2：村镇这扇门进的是班尼特杂货铺，不是农场那家种子店
+			MarketManager.enter_shop_for(MapRouter.current_map, "shop")
 			GameManager.request_enter("shop")
 		"town_enter_workshop":
 			GameManager.request_enter("workshop")

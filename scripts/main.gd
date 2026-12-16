@@ -517,7 +517,8 @@ func _run_map_smoke() -> void:
 	print("[smoke] map still=", MapRouter.current_map)
 	# 直接走门（等价于在门口按 E）
 	player.position = WorldManager.cell_to_world(Vector2i(47, 19))
-	_enter_building("shop")
+	# 走真实的“按门”链路（player._interact → 门口目标 → 定商户 → 进屋），不直接调 _enter_building
+	player.call("_interact")
 	await get_tree().create_timer(0.3).timeout
 	print("[smoke] inside=", GameManager.inside_building, " wall_visible=", world.visible)
 	if GameManager.inside_building != "shop":
@@ -526,6 +527,10 @@ func _run_map_smoke() -> void:
 	await get_tree().create_timer(0.3).timeout
 	print("[smoke] back outside map=", MapRouter.current_map,
 		" cell=", WorldManager.world_to_cell(player.position))
+	# M2：村镇那扇店门进屋前必须已切到班尼特杂货铺（映射来自 market.json 的 entry）
+	print("[smoke] shop after town door=", MarketManager.shop_id)
+	if MarketManager.shop_id != "bennetts_general_store":
+		ok_all = false
 	# v1.13.0：面包房 / 旅店 / 会堂三扇门也能进，且出来仍在村镇
 	for trio in [["bakery", Vector2i(54, 16)], ["inn", Vector2i(57, 23)], ["hall", Vector2i(26, 12)]]:
 		var bid := String(trio[0])
