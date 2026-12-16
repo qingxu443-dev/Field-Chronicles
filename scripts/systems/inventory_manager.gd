@@ -720,6 +720,17 @@ func untracked_in(cid: String, item_id: String) -> int:
 
 ## 品质对保鲜的加成：优品组织更紧实，耐放一点
 ## 五档扩展后保持 prime=1.35 / fine=1.15 不变，避免旧档与既有经济发生漂移
+## 品质对卖价的乘数。UNKNOWN 与「普通」都是 1.0——没定级的货不该凭空溢价。
+## 数值刻意保守（≤1.5），不越过经济侧 ±60% 的日内价格带。
+func quality_price_factor(quality: String) -> float:
+	match _canon_quality(quality):
+		"good": return 1.10
+		"fine": return 1.22
+		"prime": return 1.36
+		"perfect": return 1.50
+		_: return 1.0
+
+
 func quality_shelf_factor(quality: String) -> float:
 	match _canon_quality(quality):
 		"perfect": return 1.45

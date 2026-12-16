@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Alderbrook 七份规格 → 开发流水线（v1.15.0 实装对照）</title>
+<title>Alderbrook 七份规格 → 开发流水线（v1.16.0 实装对照）</title>
 <style>
   :root{
     --ink:#1A1B1C; --sub:#6B7280; --line:#E4E3DD; --bg:#F4F3EE; --card:#FFFFFF;
@@ -328,7 +328,59 @@
   </table>
 </div>
 
-<p class="note">口径：本页所有数字取自 v1.15.0（code 1150）仓库与测试输出，随版本变化以代码为准；本页为结构示意，不是美术稿。</p>
+<h2>十三、v1.16.0：成品品质闭环（KX-10 品质支）</h2>
+<p class="cap">动手前先查了一遍：熟练度（1–5 级、满级每锅多出一份、耗时八折）和图鉴都已经能用，物品品质系统（六档、保质期系数、排序）也早就在——<b>缺的只是做菜这一步没把品质传下去</b>，所以熟菜永远是“未定”。这一版补的是这一环，不是重做系统。</p>
+
+<div class="card flow">
+  <div class="node" style="background:#FBF0DE;border-color:#EBDCC0;">
+    <div class="t">缺口定位</div>
+    <div class="d">厨房两处入库都调 <code>add_batch_to(cid, item, n, t, "cook")</code>，第五个参数之后就是 quality，一直用默认值。作物收获是带品质的，一旦做成菜，品质就归零变“未定”。</div>
+  </div>
+  <div class="arrow">▼</div>
+  <div class="row">
+    <div class="node"><div class="t">开工时定品质（不是出锅时）</div>
+      <div class="d">材料在点“做”的瞬间就被扣掉，出锅时背包里已经查不到原料品质了。所以品质在 <code>craft()</code> 里算好，写进任务字典 <code>"quality"</code>，出锅时照抄。</div></div>
+    <div class="node"><div class="t">木桶效应取最差原料</div>
+      <div class="d">一道菜用多种材料时取<b>最差</b>那一样：好土豆配廉价黄油，成不了完美品。未定级原料按“普通”算，不白送也不倒扣。</div></div>
+  </div>
+  <div class="arrow">▼</div>
+  <div class="node" style="background:var(--greenBg);border-color:#C9DFCE;"><div class="t">确定性公式，无随机数</div>
+    <div class="d">档位 = min(原料档 + 熟练加成, 2 + 熟练等级)。原料档 common=1…perfect=5；熟练 Lv.3 加 1 档、Lv.5 再加 1 档；上限随熟练度长——没做过的人最多“优良”，满级配完美原料才出“完美”。同样的料、同样的熟练度，永远出同样的结果。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node"><div class="t">品质进价：卖出按背包最好那一档</div>
+    <div class="d"><code>InventoryManager.quality_price_factor()</code>：优良 1.10 / 精致 1.22 / 卓越 1.36 / 完美 1.50，未定级与普通都是 1.00。乘数走 <code>quote()</code> 的 <code>extra["quality_mult"]</code>，不新增定价路径，也不越过 ±60% 的日内价格带。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node" style="background:#F1F5F9;border-color:#D8DEE6;"><div class="t">台面暂存也不丢品质</div>
+    <div class="d">设备取货口放不下时会先搁台面，新增 <code>pending_quality</code> 记住每样成品的档位，回厨房领取时按原档入包，不再降级成“未定”。</div></div>
+</div>
+
+<div class="card">
+<table>
+  <tr><th>验证点</th><th>验法</th><th>结果</th></tr>
+  <tr><td>没做过：普通料出普通、完美料最多优良</td><td>熟练 0 下 quality_for 两档</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>未定级原料按普通算</td><td>UNKNOWN 入参</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>Lv.3 +1 档、Lv.5 +2 档且封顶完美</td><td>熟练 3 / 5 两组</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>多材料取最差品质</td><td>完美土豆 + 普通黄油 → 普通</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>做菜成品真的带上品质</td><td>craft → 推进时间 → 取货，比对任务与背包</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>完美品质卖价高于普通</td><td>同物同店两次报价</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>未定级与不传品质同价（旧行为不变）</td><td>quality_mult=1.0 对照</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>实际卖出按最好品质多拿钱</td><td>背包放完美果酱后 sell</td><td><span class="tag ok">通过</span></td></tr>
+</table>
+<div class="note">新增 <code>tests/test_kitchen_quality.gd</code> 24 条断言（含 3 条存档往返）；全仓 96 套测试 0 失败，<code>--map-smoke</code> 输出 <code>RESULT OK</code>。</div>
+</div>
+
+<h2>十四、这一版的边界</h2>
+<div class="card">
+  <table>
+    <tr><th>项</th><th>为什么</th></tr>
+    <tr><td>卖出按“背包里最好那一档”计价</td><td>背包是混批次的，逐份拆价会让一次卖 10 个的操作退化成 10 次询价；先按最高档统一报，是偏宽松但可解释的取舍。要严格按批次算，得改卖货 UI 的整笔成交模型</td></tr>
+    <tr><td>作坊 / 木器铺的加工产出不带品质</td><td>本版只接厨房产线；作坊走 crafting 链路，品质规则要先定（是否吃熟练度）再动</td></tr>
+    <tr><td>品质暂不影响收购位的收购价上限</td><td>收购位已有自己的收购价来源，两套叠加会重复计价</td></tr>
+    <tr><td>Android 真机走查</td><td>本机没有可用设备，历版一律如实写“待真机验收”，不伪造通过</td></tr>
+  </table>
+</div>
+
+<p class="note">口径：本页所有数字取自 v1.16.0（code 1160）仓库与测试输出，随版本变化以代码为准；本页为结构示意，不是美术稿。</p>
 
 </div>
 </body>

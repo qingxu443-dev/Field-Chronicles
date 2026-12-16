@@ -1087,7 +1087,9 @@ func _do_sell(item_id: String, qty: int, tx: String = "") -> Dictionary:
 		var room := int(rack.get("max", 1)) - int(rack.get("qty", 0))
 		if room < n:
 			return _fail("%s 的%s收货架只剩 %d 个位置，整笔交易已取消" % [shop_name, InventoryManager.item_name(item_id), maxi(0, room)])
-	var q := quote(item_id, n, "sell")
+	# 品质进价：卖出的是背包里最好那一档；未定级商品系数为 1.0，行为与旧版一致
+	var q_rank := InventoryManager.quality_in("bag", item_id)
+	var q := quote(item_id, n, "sell", {"quality_mult": InventoryManager.quality_price_factor(q_rank)})
 	var gained := int(q.get("total", 0))
 	if gained > 0 and shop_funds() < gained:
 		return _fail("%s 资金周转不足，暂时收不了这么多" % shop_name)

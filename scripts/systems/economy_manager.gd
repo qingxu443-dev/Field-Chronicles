@@ -248,8 +248,10 @@ func quote(item_id: String, qty: int = 1, side: String = "sell", extra: Dictiona
 	if mm != null and mm.has_method("supply_factor"):
 		supply = float(mm.call("supply_factor", item_id, s))
 	var bonus := float(extra.get("order_bonus", 1.0))
+	# 品质溢价：由调用方给出乘数（默认 1.0，不影响未定级商品）
+	var qmul := clampf(float(extra.get("quality_mult", 1.0)), 1.0, 1.5)
 	var dayf := _day_factor(item_id + ":" + s)
-	var unit_f := base * season * supply * bonus * dayf
+	var unit_f := base * season * supply * bonus * dayf * qmul
 	unit_f = clampf(unit_f, base * PRICE_FLOOR_RATIO, base * PRICE_CEIL_RATIO)
 	var unit := maxi(1, int(round(unit_f)))
 	var bucket := quote_bucket()
@@ -262,6 +264,7 @@ func quote(item_id: String, qty: int = 1, side: String = "sell", extra: Dictiona
 		"season": season,
 		"supply": supply,
 		"order": bonus,
+		"quality": qmul,
 		"unit": unit,
 		"total": unit * n,
 		"version": QUOTE_VERSION,

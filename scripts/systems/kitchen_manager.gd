@@ -322,6 +322,42 @@ func mastery_bonus_servings(recipe_id: String, batches: int) -> int:
 	return batches if mastery_level(recipe_id) >= 4 else 0
 
 
+## KX-10 成品品质：由「原料品质 + 熟练度」决定，确定性、无随机数。
+## 规则：
+##   1) 原料档位取这道菜所用材料里**最差**的那一样（木桶效应，好材料压不住烂材料）；
+##   2) 熟练 Lv.3 起 +1 档，Lv.5 再加 1 档；
+##   3) 硬上限 = 2 + 熟练等级——没做过的人做不出完美品，做得越多上限越高。
+## UNKNOWN 原料按「普通」处理，不假装它更好也不故意扣分。
+func quality_for(recipe_id: String, worst_input_quality: String) -> String:
+	var lv := mastery_level(recipe_id)
+	var base := clampi(InventoryManager.quality_rank(worst_input_quality), 1, 5)
+	var boost := 0
+	if lv >= 3:
+		boost += 1
+	if lv >= 5:
+		boost += 1
+	var tier := mini(base + boost, 2 + lv)
+	tier = clampi(tier, 1, 5)
+	return String(InventoryManager.QUALITY_ORDER[tier])
+
+
+## 这道菜当前材料里最差的品质（背包侧）；材料不全时只按有的算，没有材料返回 UNKNOWN。
+func worst_input_quality(recipe_id: String) -> String:
+	var d := get_recipe(recipe_id)
+	if d.is_empty():
+		return InventoryManager.UNKNOWN
+	var worst_rank := 6
+	for i in d.get("inputs", []):
+		var iid := String((i as Dictionary).get("item", ""))
+		if iid == "":
+			continue
+		var q := InventoryManager.quality_in("bag", iid)
+		worst_rank = mini(worst_rank, InventoryManager.quality_rank(q))
+	if worst_rank >= 6:
+		return InventoryManager.UNKNOWN
+	return String(InventoryManager.QUALITY_ORDER[clampi(worst_rank, 0, 5)])
+
+
 func minutes_for(recipe_id: String, batches: int) -> int:
 	var base := int(get_recipe(recipe_id).get("minutes", 0)) * batches
 	if mastery_level(recipe_id) >= 5:
@@ -501,6 +537,8 @@ func craft(recipe_id: String, batches: int = 1, facility_id: String = "") -> Dic
 	var target := facility_id
 	if target == "" or not _fac_by_id.has(target):
 		target = String(d.get("facility", "counter"))
+	# 品质在「开工那一刻」定：材料马上要被扣掉，扣完就查不到原料品质了
+	var q_task := quality_for(recipe_id, worst_input_quality(recipe_id))
 	var nd := needs(recipe_id, batches)
 	for item in nd.keys():
 		InventoryManager.remove_item(String(item), int(nd[item]))
@@ -515,6 +553,7 @@ func craft(recipe_id: String, batches: int = 1, facility_id: String = "") -> Dic
 		"minutes_total": mins,
 		"facility": target,
 		"fuel": fuel,
+		"quality": q_task,
 	})
 	task_changed.emit()
 	AudioManager.play_sfx("sfx.kitchen.cook")
@@ -544,6 +583,10 @@ func _on_minute_advanced(_world_total: int) -> void:
 		task_changed.emit()
 
 
+## 台面暂存也要记住品质，否则领取时会把品质丢掉
+var pending_quality: Dictionary = {}
+
+
 func _finish_task(t: Dictionary) -> void:
 	var recipe_id := String(t.get("recipe_id", ""))
 	var batches := int(t.get("batches", 1))
@@ -557,9 +600,13 @@ func _finish_task(t: Dictionary) -> void:
 	var cid := out_container(target)
 	# 熟练到 Lv.4 以后一锅多出一份：这是"越做越顺手"的实物回报
 	var out_count := batches + mastery_bonus_servings(recipe_id, batches)
-	var added := InventoryManager.add_batch_to(cid, item, out_count, abs_minutes(), "cook")
+	var q_out := String(t.get("quality", ""))
+	if q_out == "":
+		q_out = quality_for(recipe_id, worst_input_quality(recipe_id))
+	var added := InventoryManager.add_batch_to(cid, item, out_count, abs_minutes(), "cook", q_out)
 	if added < out_count:
 		pending[item] = int(pending.get(item, 0)) + (out_count - added)
+		pending_quality[String(item)] = q_out
 		GameManager.notify("%s做好了，但%s取货口放不下，先搁在台面上" % [
 			String(d.get("name", item)), facility_name(target)])
 	if not made_at.has(item):
@@ -623,7 +670,8 @@ func collect_pending() -> int:
 		if n <= 0:
 			pending.erase(item)
 			continue
-		var added := InventoryManager.add_batch_to("bag", String(item), n, abs_minutes(), "cook")
+		var q_pend := String(pending_quality.get(String(item), InventoryManager.UNKNOWN))
+		var added := InventoryManager.add_batch_to("bag", String(item), n, abs_minutes(), "cook", q_pend)
 		if added > 0:
 			moved += added
 			if n - added <= 0:
@@ -731,6 +779,7 @@ func serialize() -> Dictionary:
 		"tasks": tasks.duplicate(true),
 		"slots_bonus": slots_bonus,
 		"pending": pending.duplicate(),
+		"pending_quality": pending_quality.duplicate(),
 		"made_at": made_at.duplicate(),
 	}
 
@@ -740,6 +789,7 @@ func deserialize(d: Dictionary) -> void:
 	harvested.clear()
 	codex.clear()
 	pending.clear()
+	pending_quality.clear()
 	made_at.clear()
 	# 兼容 v15 及更早存档：旧的单个 task 读成第一个灶位上的活
 	tasks.clear()
@@ -763,6 +813,10 @@ func deserialize(d: Dictionary) -> void:
 	var p: Dictionary = d.get("pending", {})
 	for k in p.keys():
 		pending[String(k)] = int(p[k])
+	# 可选字段：老档没有这一项，缺省即「未定级」，不阻塞读取
+	var pq: Dictionary = d.get("pending_quality", {})
+	for k in pq.keys():
+		pending_quality[String(k)] = String(pq[k])
 	var m: Dictionary = d.get("made_at", {})
 	for k in m.keys():
 		made_at[String(k)] = int(m[k])
@@ -776,6 +830,7 @@ func reset_new_game() -> void:
 	harvested.clear()
 	codex.clear()
 	pending.clear()
+	pending_quality.clear()
 	made_at.clear()
 	task = {}
 	tasks.clear()
