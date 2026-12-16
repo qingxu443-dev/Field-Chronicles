@@ -120,7 +120,7 @@ unzip -l build/android/FieldChronicles-1.3.0.apk | grep -E "(player_profile_stor
 | 1.18.0 | `1a2cf8a` | 12-16 22:00 | 建造耐久吃材料成色：`quality_durability_factor` 1.08/1.15/1.25/1.35，交料时记 `build_quality` 并透传到 `FacilityDurability.ensure()`，老档已有耐久上限不被覆盖；`test_build_quality` 26 条 |
 | 1.19.0 | 见本节 | 12-16 23:40 | 品质回流到玩家身上：`RoomStateManager` 新增 `COMFORT_TIERS` / `furniture_comfort` / `comfort` / `comfort_text`，摆家具时写入 `quality`，卧室舒适度 0–100 分五档（简陋/朴素/舒适/雅致/考究），睡醒当天精力上限 +0/+5/+10/+15；`VitalityManager.sleep_reset` 改按卧室结算，旅店床不参与；`test_room_comfort` 34 条 |
 
-| 1.20.0 | 见本节 | 12-17 02:20 | 委托按成色收货：`quality_req` 门槛字段 + `InventoryManager.quality_count_at_least` / `remove_at_least`（达标批次内先扣最低档），数量够成色不够返回 `QUEST_QUALITY_SHORT` 且一件不扣；新增村镇两件委托（埃莉诺 3 份精致面包 180 金 / 托马斯 2 瓶卓越果酱 220 金）与六条对话；图鉴记「做过的最好成色」（`CodexManager.raise_fact` 只升不降）；`test_quest_quality` 33 条 |
+| 1.20.0 | 见本节 | 12-17 02:20 | 委托按成色收货：`quality_req` 门槛字段 + `InventoryManager.quality_count_at_least` / `remove_at_least`（达标批次内先扣最低档），数量够成色不够返回 `QUEST_QUALITY_SHORT` 且一件不扣；新增村镇两件委托（埃莉诺 3 份精致面包 180 金 / 托马斯 2 瓶卓越果酱 220 金）与六条对话；图鉴记「做过的最好成色」（`CodexManager.raise_fact` 只升不降）；`test_quest_quality` 35 条 |
 
 ## 七、维护约定
 

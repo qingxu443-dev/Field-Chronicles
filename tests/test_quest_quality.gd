@@ -61,6 +61,13 @@ func _test_data() -> void:
 		str(NpcManager.quest_quality_req("dad_corn_order")))
 	_check("埃莉诺的接取对话在数据里", _has_dialogue("eleanor_bread_offer"))
 	_check("埃莉诺的交付对话以 quest_ready 为条件", _dialogue_cond("eleanor_bread_done", "quest_ready") == "town_eleanor_bread")
+	# 真实路径：去村镇找埃莉诺说话，第一条应该是这条 offer（不是闲聊）
+	var pick := NpcManager.pick_dialogue("eleanor_whitaker")
+	_check("和埃莉诺说话会先弹接委托", String(pick.get("id", "")) == "eleanor_bread_offer",
+		String(pick.get("id", "")))
+	var pick2 := NpcManager.pick_dialogue("thomas_bennett")
+	_check("和托马斯说话会先弹接委托", String(pick2.get("id", "")) == "bennett_jam_offer",
+		String(pick2.get("id", "")))
 
 
 func _has_dialogue(id: String) -> bool:

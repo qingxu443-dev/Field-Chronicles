@@ -507,6 +507,7 @@
 <table>
   <tr><th>验证点</th><th>验法</th><th>结果</th></tr>
   <tr><td>门槛字段与对话挂载</td><td>委托有 quality_req；offer / done / nudge 三条对话在表里</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>真实对话路径能接到单</td><td>和埃莉诺、托马斯说话时先弹接委托的那条</td><td><span class="tag ok">通过</span></td></tr>
   <tr><td>数量够成色不够必须拒</td><td>3 份普通面包 → QUEST_QUALITY_SHORT 且不扣</td><td><span class="tag ok">通过</span></td></tr>
   <tr><td>拒绝时状态不变</td><td>仍在进行中，可换好料再来</td><td><span class="tag ok">通过</span></td></tr>
   <tr><td>部分够时说清差多少</td><td>2 精致 + 2 普通 → 提示"只有 2"</td><td><span class="tag ok">通过</span></td></tr>
@@ -516,7 +517,7 @@
   <tr><td>未定级库存不算好货</td><td>未定级玉米对"普通以上"计数为 0</td><td><span class="tag ok">通过</span></td></tr>
   <tr><td>图鉴最高成色只升不降</td><td>写 2 → 写 1 仍是 2 → 写 5 变 5</td><td><span class="tag ok">通过</span></td></tr>
 </table>
-<div class="note">新增 <code>tests/test_quest_quality.gd</code>（33 条）；全仓 100 套串行回归，逐套结果见交付包 <code>测试证据.txt</code>。</div>
+<div class="note">新增 <code>tests/test_quest_quality.gd</code>（35 条）；全仓 100 套串行回归，逐套结果见交付包 <code>测试证据.txt</code>。</div>
 </div>
 
 <h2>二十、这一版的边界</h2>
