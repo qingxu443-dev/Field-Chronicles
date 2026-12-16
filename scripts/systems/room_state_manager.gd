@@ -238,6 +238,54 @@ func ambient(room_id: String) -> Color:
 
 
 # ---------------------------------------------------------------- 家具
+## 房间舒适度档位：从低到高。bonus 是「睡一觉后当天精力上限」的加成，
+## 只给到 15，和全家共餐的 +20 上限错开，避免两套加成叠成无限精力。
+const COMFORT_TIERS := [
+	{"min": 90, "label": "考究", "bonus": 15},
+	{"min": 70, "label": "雅致", "bonus": 10},
+	{"min": 45, "label": "舒适", "bonus": 5},
+	{"min": 20, "label": "朴素", "bonus": 0},
+	{"min": 0, "label": "简陋", "bonus": 0},
+]
+
+
+## 一件家具值多少舒适度：按售价折算基础分（贵的东西天然更舒服），再乘品质倍率。
+## 倍率直接复用卖价那套（1.00–1.50），不另造一张表——同一件东西不该有两套"好不好"。
+func furniture_comfort(item_id: String, quality: String) -> float:
+	var price := float(furniture_def(item_id).get("price", 60))
+	var base := clampf(round(price / 60.0), 1.0, 10.0)
+	return base * InventoryManager.quality_price_factor(quality)
+
+
+## 房间舒适度：全部家具的舒适度之和，封顶 100。
+## 老档家具没有 quality 字段，按未定级读（倍率 1.0），不会凭空变差。
+func comfort(room_id: String) -> Dictionary:
+	var list: Array = ensure_room(room_id).get("furniture", [])
+	var raw := 0.0
+	for raw_entry in list:
+		var e: Dictionary = raw_entry
+		raw += furniture_comfort(String(e.get("item", "")), String(e.get("quality", InventoryManager.UNKNOWN)))
+	var score := int(round(minf(raw, 100.0)))
+	var tier: Dictionary = COMFORT_TIERS[COMFORT_TIERS.size() - 1]
+	for t in COMFORT_TIERS:
+		if score >= int((t as Dictionary).get("min", 0)):
+			tier = t
+			break
+	return {
+		"score": score,
+		"tier": String(tier.get("label", "简陋")),
+		"bonus": int(tier.get("bonus", 0)),
+		"count": list.size(),
+	}
+
+
+func comfort_text(room_id: String) -> String:
+	var c := comfort(room_id)
+	if int(c.get("count", 0)) == 0:
+		return "这个房间还空着"
+	return "舒适度 %d（%s）· %d 件家具" % [int(c.get("score", 0)), String(c.get("tier", "")), int(c.get("count", 0))]
+
+
 func is_furniture(item_id: String) -> bool:
 	return FURNITURE.has(item_id)
 
@@ -374,11 +422,14 @@ func place_furniture(room_id: String, cell: Vector2i, item_id: String, rotation:
 	var chk := InteractionRouter.can_place_furniture(room_id, cell, item_id, rotation)
 	if not bool(chk.get("ok", false)):
 		return {"ok": false, "message": String(chk.get("reason", "这里摆不下"))}
+	# 摆下去之前取成色：这件家具从此代表它当初是用什么料做出来的
+	var q_place := InventoryManager.quality_in("bag", item_id)
 	var removed := InventoryManager.remove_item(item_id, 1)
 	if removed <= 0:
 		return {"ok": false, "message": "背包里没有%s" % InventoryManager.item_name(item_id)}
 	var st := ensure_room(room_id)
-	(st["furniture"] as Array).append({"item": item_id, "cell": [cell.x, cell.y], "rot": rotation % 2})
+	(st["furniture"] as Array).append({"item": item_id, "cell": [cell.x, cell.y], "rot": rotation % 2,
+		"quality": q_place})
 	room_state_changed.emit(room_id)
 	return {"ok": true, "message": "把%s摆好了" % String(furniture_def(item_id).get("name", item_id)), "cell": cell}
 

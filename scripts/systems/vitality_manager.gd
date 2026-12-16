@@ -106,10 +106,14 @@ func family_meal(item_id: String, servings_need: int = 3) -> Dictionary:
 		InventoryManager.item_name(item_id), max_bonus, int(round(energy)), max_energy()]}
 
 
-## 睡觉：回满，并把当天加成清掉（新的一天重新挣）
+## 睡觉：回满。当天上限改由「卧室舒适度」决定——屋子摆得好，第二天就更有精神。
+## 全家共餐的加成是当天现挣的，睡着就清掉；这两条互不叠加，靠 max_bonus 一个口子出。
 func sleep_reset() -> void:
+	var bonus := 0
+	if RoomStateManager != null:
+		bonus = int(RoomStateManager.comfort("house").get("bonus", 0))
+	max_bonus = clampi(bonus, 0, 20)
 	energy = float(max_energy())
-	max_bonus = 0
 	ate_today.clear()
 	changed.emit(energy, max_energy())
 

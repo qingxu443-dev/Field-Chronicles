@@ -777,6 +777,16 @@ func _dispatch(d: Dictionary, ctx: Dictionary) -> Dictionary:
 			if not SaveManager.suppress_auto_save:
 				saved = SaveManager.save_game(0, true)
 			var msg := _ok_text_of(d)
+			var c := RoomStateManager.comfort("house")
+			var cb := int(c.get("bonus", 0))
+			if cb > 0:
+				msg = "%s（卧室舒适度 %d · %s，今天精力上限 +%d）" % [msg,
+					int(c.get("score", 0)), String(c.get("tier", "")), cb]
+			elif int(c.get("count", 0)) == 0:
+				msg = "%s（卧室还空着：摆上床、桌子、沙发，睡得舒服第二天精力上限更高）" % msg
+			else:
+				msg = "%s（卧室舒适度 %d · %s，摆放更多更好的家具能提高第二天的精力上限）" % [msg,
+					int(c.get("score", 0)), String(c.get("tier", ""))]
 			if not bool(saved.get("ok", false)):
 				msg = "%s（自动存档失败：%s）" % [msg, String(saved.get("message", ""))]
 			return _ok(d, msg)

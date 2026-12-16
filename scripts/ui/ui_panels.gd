@@ -1332,6 +1332,8 @@ func _build_shop() -> void:
 			"%s · %s" % [EconomyManager.format_money(int(fq.get("unit", idef.get("price", 0)))), MarketManager.stock_text(String(item_id))],
 			[fb], false))
 	v.add_child(_hint("家具买下后在背包里，进室内点“摆到房间”就能摆放。"))
+	v.add_child(_hint("卧室当前：%s。舒适度越高，睡醒当天精力上限越高（%s）；家具成色也计入。" % [
+		RoomStateManager.comfort_text("house"), _comfort_bonus_text()]))
 
 	var mats: Array = []
 	for iid in InventoryManager.item_defs.keys():
@@ -6320,3 +6322,12 @@ func _build_town_market() -> void:
 		str(maxi(0, int(st.get("next_open_minutes", 0))))]))
 	body.add_child(_btn_wide("进 Bennett 杂货铺（买卖）", func(): open("shop")))
 	body.add_child(_btn_wide("看公告栏", func(): open("town_board")))
+
+
+## 卧室舒适度对应的精力加成说明（家具铺位面板用）
+func _comfort_bonus_text() -> String:
+	var c: Dictionary = RoomStateManager.comfort("house")
+	var b := int(c.get("bonus", 0))
+	if b <= 0:
+		return "现在还没有加成，舒适 ≥45 起每档 +5"
+	return "现在 +%d" % b

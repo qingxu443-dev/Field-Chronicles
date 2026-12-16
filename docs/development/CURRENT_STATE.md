@@ -1,7 +1,7 @@
 # 当前事实基线（审计 / 交接先读这页）
 
 > 这页是唯一权威的"当前游戏有什么"台账。任何审计、交接、新对话要判断某个功能在不在，先读这里，再决定要不要相信别处看到的结论。
-> 最后核对：2026-12-16 01:10（dev，v1.10.0）
+> 最后核对：2026-12-16 23:40（dev，v1.19.0）
 > Notion 同步页：https://app.notion.com/p/43793483bfdf81e4b883cd544b0d72b6
 
 ## 一、基线（唯一权威）
@@ -10,11 +10,11 @@
 | --- | --- |
 | 开发分支 | `dev`（**不是** `feat/market-order-partial`） |
 | HEAD | 本次发布提交（见第六节版本历史 1.3.1 行） |
-| 版本 | 1.10.0 / code 1100 |
-| 存档版本 | `SAVE_VERSION = 28`（`scripts/core/save_manager.gd`） |
-| 测试 | 90 套 / 约 5800 条断言 / 0 失败 |
-| APK | `build/android/FieldChronicles-1.10.0.apk`（code 1100） |
-| CI | Linux + Windows 双 job，最近一次代码提交全绿 |
+| 版本 | 1.19.0 / code 1190 |
+| 存档版本 | `SAVE_VERSION = 30`（`scripts/core/save_manager.gd`；v1.19 未再升档，只加可选字段） |
+| 测试 | 99 套 / 0 失败（逐套结果见各版交付包 `测试证据.txt`） |
+| APK | `build/android/FieldChronicles-1.19.0.apk`（code 1190） |
+| CI | Linux + Windows 双 job；本机以 99 套串行回归为准 |
 
 ### 审计前置规则（三条，缺一条结论就作废）
 
@@ -110,6 +110,15 @@ unzip -l build/android/FieldChronicles-1.3.0.apk | grep -E "(player_profile_stor
 | 1.7.1 | 见本节 | 12-16 02:35 | 土地补丁：东岸 B 地块改为果园用途（capacity 0，desc 改写），新增东岸 C 地块 [54,41,22,14] 7200 金的农田用途；`SoilManager.add_farmland()` 支持买地即开垦（不再只有单个 farm_rect），`is_farmland()` 改为按真实土壤格判定，`_soil_type_at()` 按地块自身左右位置分砂/壤/黏；`LandService._open_farmland()` 在 crop_field 地块买下时当场铺土；`farm_world` 连接 `farm_built → refresh_all_visuals` 让新田立刻显形；新增 `test_farmland_parcels` 36 条断言 |
 | 1.7.0 | 见本节 | 12-16 01:40 | 厨房最小闭环 KX-1a+2+4（每设备独立队列与取货口）：`kitchen_counter_out` / `kitchen_stove_out` 两个只收 food 的取货口（8 格）；`KitchenManager` 新增 `slots_of` / `busy_count` / `free_slots_of` / `task_facility` / `queue_of` / `out_container` / `out_count` / `collect_from` / `abandon`，`can_craft` / `craft` 支持按设施归属与工位判定，成品改为先进该设备取货口再主动领取（取货口也满才落 `pending` 暂存不丢）；`_build_kitchen()` 整段重写为本设备工位 + 取货口收取 + 倒掉在烧的锅 + 另一台设备只读摘要；扩建价按冻结包改为 12000 金 + 木料 100 + 石料 80 + 板条 80、工期 2–4 天；演示档预置厨房已扩建（两台设备各 2 工位）并压入厨房原料与柴火；新增 `test_kitchen_facilities` 46 条断言 |
 | 1.6.0 | 见本节 | 12-15 23:20 | 厨房大型扩展 KX-0 数据地基：注册 9 个新物品（柴火/砂糖/黄油/奶油/可可粉/橄榄油/醋/蜂蜜/黑胡椒）；品质 3→5 档（新增 good 优良 / perfect 完美，prime/fine 保质系数保持 1.35/1.15 不漂移，旧档「优/良」中文别名兼容）；新增 `DataSchema` 数据契约校验器与 `test_data_foundation` 85 条断言；存档 v27→v28 补 kitchen_expansion / kitchen_facilities / production_jobs / orchard_plants / kitchen_skill / family_meal_history 六块（不补造历史、不改旧 kitchen 块） |
+
+| 1.12.0 | `8f199b5` | 12-16 14:10 | 多地图基建落地：`data/maps.json` + `MapRegistry` / `MapRouter` / `WorldManager`，Alderbrook 村镇 64×48 独立场景（14 实体、3 名 NPC 带室外日程），存档 v29→v30 加 `world_location{map_id,x,y,entry_id}`，公告栏 4 类卡片 + 行情牌，`--map-smoke` 六步 |
+| 1.13.0 | 见本节 | 12-16 15:30 | 村镇三扇「未开放」的门接通：面包房 20×11 / 旅店 20×11 / 会堂 22×12 进 `data/interiors.json`（房间 9 间），交互新增 `bakery_counter` / `inn_bed`（房费 25）/ `town_notice`；新增 `SaveManager.suppress_auto_save` 防测试覆盖玩家存档 |
+| 1.14.0 | `5c93223` | 12-16 16:40 | 村镇商户账户：新增 `bennetts_general_store`（资金 18000、8 项日用品、收购位 6），商户配置带 `entry{map_id,room}`，`MarketManager.shop_for_entry()` / `enter_shop_for()`，`tests/test_market_bennett.gd` 38 条 |
+| 1.15.0 | `9cdd607` | 12-16 18:00 | 修「收货架容量不足却按全额付钱」的刷钱漏洞（整笔拒绝而非部分成交）；账本加 `side:"sell_only"`，`restock_all` 跳过收购位；`test_market_m3_chain` 27 条 |
+| 1.16.0 | `fc1ef5f` | 12-16 19:20 | KX-10 第一步：厨房成品带品质（`quality_for` = min(最差原料档 + 熟练加成, 2 + 熟练等级)，开工即定档），台面暂存 `pending_quality`，`quality_price_factor` 1.10/1.22/1.36/1.50 进卖价；`test_kitchen_quality` 24 条 |
+| 1.17.0 | `697fc57` | 12-16 20:40 | 作坊加工吃同一套熟练度（`MASTERY_STEPS [3,8,16,30]`），开工定档、成品按品质分堆、`collect` 不再丢品质；`test_craft_quality` 34 条（含与厨房公式不分叉的交叉断言） |
+| 1.18.0 | `1a2cf8a` | 12-16 22:00 | 建造耐久吃材料成色：`quality_durability_factor` 1.08/1.15/1.25/1.35，交料时记 `build_quality` 并透传到 `FacilityDurability.ensure()`，老档已有耐久上限不被覆盖；`test_build_quality` 26 条 |
+| 1.19.0 | 见本节 | 12-16 23:40 | 品质回流到玩家身上：`RoomStateManager` 新增 `COMFORT_TIERS` / `furniture_comfort` / `comfort` / `comfort_text`，摆家具时写入 `quality`，卧室舒适度 0–100 分五档（简陋/朴素/舒适/雅致/考究），睡醒当天精力上限 +0/+5/+10/+15；`VitalityManager.sleep_reset` 改按卧室结算，旅店床不参与；`test_room_comfort` 33 条 |
 
 ## 七、维护约定
 

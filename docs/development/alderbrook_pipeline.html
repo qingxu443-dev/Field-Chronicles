@@ -427,7 +427,52 @@
   </table>
 </div>
 
-<p class="note">口径：本页所有数字取自 v1.18.0（code 1180）仓库与测试输出，随版本变化以代码为准；本页为结构示意，不是美术稿。</p>
+<h2>十七、v1.19.0：品质回流到玩家自己身上</h2>
+<p class="cap">前三版（v1.16 厨房 / v1.17 作坊 / v1.18 建造）品质都只兑现在"卖多少钱""撑多久"。这一版让它兑现成"你睡得好不好"——品质第一次有了直接作用于玩家的出口。</p>
+
+<div class="card flow">
+  <div class="node"><div class="t">一件家具值多少舒适度</div>
+    <div class="d">基础分 = 售价 ÷ 60，四舍五入后夹在 1–10 之间（贵的东西天然更舒服）；再乘<b>同一套</b>品质倍率 1.00 / 1.08 / 1.15 / 1.25 / 1.50。不另造一张"舒适度表"——同一件东西不该有两套"好不好"。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node"><div class="t">摆下去的那一刻定档</div>
+    <div class="d">从背包里摆家具时，取那一堆的成色写进房间条目。老存档里已经摆好的家具没有这个字段，按"未定级"读（倍率 1.0）——旧屋子不会因为这次改动一夜变差。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node"><div class="t">房间求和，封顶 100，分五档</div>
+    <div class="d">简陋 0–19（+0）／朴素 20–44（+0）／舒适 45–69（+5）／雅致 70–89（+10）／考究 90–100（+15）。九件家具全按普通成色买齐合计 52 分，只到"舒适"；全换完美是 78 分，到"雅致"；上"考究"必须在九件之外再加一张床或沙发——<b>买齐只是及格线</b>。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node" style="background:var(--greenBg);border-color:#C9DFCE;"><div class="t">睡一觉，结算当天上限</div>
+    <div class="d">在自己家床上睡：上限 = 100 + 卧室档位加成，然后回满。旅店那张床（25 金）只回满、不给加成——"住自己家"和"住店"第一次有了数值差。全家共餐仍是当天现挣的 +10（最多叠到 20），睡醒清零；两条共用一个 20 的口子，不会叠成无限精力。</div></div>
+</div>
+
+<div class="card">
+<table>
+  <tr><th>验证点</th><th>验法</th><th>结果</th></tr>
+  <tr><td>空房间基线不变</td><td>0 分 / 简陋 / 无加成 / 文案说明还空着</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>单件折算正确</td><td>木凳 60→1、木床 460→8、完美木凳 1.5</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>品质越高越舒服</td><td>同件家具五档倍率单调</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>累加与封顶</td><td>两件相加；20 件完美仍封 100</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>十档边界</td><td>0 / 19 / 20 / 44 / 45 / 69 / 70 / 89 / 90 / 100</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>摆家具写入成色</td><td>完美木凳摆进屋里后读到 perfect，分数 2</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>老档缺字段不阻塞</td><td>无 quality 的床仍算 8 分</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>睡觉按卧室加成</td><td>雅致卧室 → 上限 110 且回满</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>加成不越 20</td><td>强制 20 后再睡仍 ≤120</td><td><span class="tag ok">通过</span></td></tr>
+</table>
+<div class="note">新增 <code>tests/test_room_comfort.gd</code>（33 条）；全仓 99 套测试串行回归，逐套结果见交付包 <code>测试证据.txt</code>。</div>
+</div>
+
+<h2>十八、这一版的边界</h2>
+<div class="card">
+  <table>
+    <tr><th>项</th><th>为什么</th></tr>
+    <tr><td>只有农舍卧室参与结算</td><td>精力是"睡觉"的产物，只有一个卧室说得通；作坊、仓库、村镇房间各自有分数，但不影响精力</td></tr>
+    <tr><td>家具不能拆回、不能卖</td><td>沿用既有行为：摆下去就固定在屋里，所以成色在"摆"的那一刻定型</td></tr>
+    <tr><td>舒适度不外溢到声望 / 售价</td><td>本版只做睡眠出口；再叠加别的收益会让"摆家具"变成刷分手段</td></tr>
+    <tr><td>建造品质不二次叠加</td><td>家具是买来的不是盖的，一件家具被两套品质规则各算一遍就说不清了</td></tr>
+    <tr><td>Android 真机走查</td><td>本机无可用设备，仍写"待真机验收"，不伪造通过</td></tr>
+  </table>
+</div>
+
+<p class="note">口径：本页所有数字取自 v1.19.0（code 1190）仓库与测试输出，随版本变化以代码为准；本页为结构示意，不是美术稿。</p>
 
 </div>
 </body>
