@@ -46,6 +46,9 @@ var slots_bonus: int = 0        # 厨房扩展带来的额外灶位
 var pending: Dictionary = {}    # item_id -> 台面上待领取的成品（背包满时的安全暂存）
 var made_at: Dictionary = {}    # item_id -> 制作完成的绝对游戏分钟
 var facility: String = "counter"
+## 借来的设备（村镇面包房自带砖炉）：只在这一间屋子里有效，不必自己扩建，
+## 出了门就作废——它不是玩家的资产，也不写进存档。
+var borrowed_facility: String = ""
 
 var facilities: Array = []      # 设施定义，来自 data/kitchen_facilities.json
 var _by_id: Dictionary = {}
@@ -197,6 +200,8 @@ func is_built(facility_id: String) -> bool:
 	var d: Dictionary = _fac_by_id.get(facility_id, {})
 	if d.is_empty():
 		return false
+	if is_borrowed(facility_id):
+		return true  # 别人的炉子，不需要你扩建
 	if not bool(d.get("requires_expansion", false)):
 		return true
 	return slots_bonus > 0
@@ -275,8 +280,26 @@ func grant_recipe(recipe_id: String, source: String = "研究") -> Dictionary:
 	return {"ok": true, "code": "OK", "message": "学会了新食谱：%s" % String(get_recipe(recipe_id).get("name", recipe_id))}
 
 
-func set_facility(facility_id: String) -> void:
+func set_facility(facility_id: String, borrowed: bool = false) -> void:
 	facility = facility_id if _fac_by_id.has(facility_id) else "counter"
+	borrowed_facility = facility if borrowed else ""
+
+
+## 这台设备是"借来的"吗（面包房的砖炉）：UI 用它决定要不要显示扩建提示
+func is_borrowed(facility_id: String) -> bool:
+	return borrowed_facility != "" and borrowed_facility == facility_id
+
+
+## 面板里换设备：原来就在借用设备上、换的又是同一台时，借用状态得留住，
+## 否则玩家在面包房里点一下"烤炉"就把人家的炉子点没了
+func switch_facility(facility_id: String) -> void:
+	var was := borrowed_facility
+	set_facility(facility_id, was != "" and facility_id == was)
+
+
+## 离开借用设备的房间：立刻失效，玩家回农场面对的仍是他自己装没装
+func clear_borrowed() -> void:
+	borrowed_facility = ""
 
 
 ## 本次制作需要的原料总量（已乘批量）

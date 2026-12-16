@@ -531,7 +531,54 @@
   </table>
 </div>
 
-<p class="note">口径：本页所有数字取自 v1.20.0（code 1200）仓库与测试输出，随版本变化以代码为准；本页为结构示意，不是美术稿。</p>
+<h2>二十一、v1.21.0：面包房借炉与跨地图一致性（KX-10 收口）</h2>
+<p class="cap">品质在农场里已经闭环，最后一块拼图在村镇：面包房之前借的是"料理台"，烤炉菜根本出不来；真要给烤炉，又会撞上"必须自己扩建"的门槛——可人家的砖炉明明砌在墙里。</p>
+
+<div class="card flow">
+  <div class="node"><div class="t">借的是设备，不是资产</div>
+    <div class="d"><code>KitchenManager.set_facility(fid, borrowed)</code>：进面包房就是 <code>oven</code> 且标为借用。<code>is_built()</code> 对借用的设备直接放行——<b>不需要玩家扩建</b>。借炉状态是"当前站在哪间屋子"的派生数据，<b>不写进存档</b>。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node"><div class="t">出门就还</div>
+    <div class="d">离开室内（<code>exit</code>）或打开自家厨房，借用状态立刻清空。自家厨房仍按 <code>slots_bonus</code> 判定——去过一趟村里不会白得一台烤炉。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node"><div class="t">面板里换设备不能把炉子点没</div>
+    <div class="d">设备切换按钮改走 <code>switch_facility()</code>：原来借的就是这台、换的还是这台，借用保留；点到别的设备才算还回去。这是自检时抓出来的一个坑——旧写法一点"烤炉"就把借用清掉，面板立刻回退到料理台。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node" style="background:var(--greenBg);border-color:#C9DFCE;"><div class="t">品质规则一个字没改</div>
+    <div class="d">面包房烤出来的东西和自家一样按原料成色 + 熟练度定档，落在 <code>kitchen_oven_out</code>；存档往返后数量与档位都不变。同一个容器，所以"在面包房做的、回家到烤炉前也能收"——这是既有设计，本版没有拆成两套。</div></div>
+</div>
+
+<div class="card">
+<table>
+  <tr><th>验证点</th><th>验法</th><th>结果</th></tr>
+  <tr><td>没扩建时烤炉不可用</td><td>未扩建 → <code>is_built("oven")</code> 假，开工被拒</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>借用后免扩建可开工</td><td>set_facility("oven", true) → 可开工</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>借的只是烤炉</td><td>is_borrowed("counter") 为假</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>面板切同一台不掉借用</td><td>switch_facility("oven") 后仍是借的</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>面包房里真能出一炉</td><td>占工位 → 快进 60 分 → 成品进烤炉取货口</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>成品带品质不是未定级</td><td>出菜后读批次档位 ≥ 普通</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>出门还炉、开自家厨房清借用</td><td>clear_borrowed / set_facility 后回落</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>存档往返品质不丢</td><td>容器序列化 → 清空 → 读档，数量与档位一致</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>借炉状态不入档</td><td>厨房存档键里没有 borrowed 字段</td><td><span class="tag ok">通过</span></td></tr>
+</table>
+<div class="note">新增 <code>tests/test_cross_map_quality.gd</code>（24 条）；全仓 101 套串行回归，逐套结果见交付包 <code>测试证据.txt</code>。</div>
+</div>
+
+<h2>二十二、KX-10 收口：品质的六条路径</h2>
+<div class="card">
+<table>
+  <tr><th>环节</th><th>版本</th><th>品质怎么兑现</th></tr>
+  <tr><td>厨房产出</td><td>v1.16</td><td>成品带档位，卖价 ×1.00–1.50</td></tr>
+  <tr><td>作坊加工</td><td>v1.17</td><td>同一套熟练度与公式，成品分堆不丢档</td></tr>
+  <tr><td>建造</td><td>v1.18</td><td>材料成色 → 耐久上限 ×1.00–1.35</td></tr>
+  <tr><td>居住</td><td>v1.19</td><td>家具成色 → 房间舒适度 → 睡醒精力上限</td></tr>
+  <tr><td>委托</td><td>v1.20</td><td>数量够、成色不够就交不掉；只扣达标批次</td></tr>
+  <tr><td>跨地图</td><td>v1.21</td><td>面包房借炉，品质与存档在村落地图同样成立</td></tr>
+</table>
+<div class="note">边界：借炉只对面包房开放；不写回 <code>slots_bonus</code>；取货口仍是全局共用（未拆两套）；Android 真机九步走查待验。下一阶段回到内容量与 Android 实机验收，不再往品质上加路径。</div>
+</div>
+
+<p class="note">口径：本页所有数字取自 v1.21.0（code 1210）仓库与测试输出，随版本变化以代码为准；本页为结构示意，不是美术稿。</p>
 
 </div>
 </body>

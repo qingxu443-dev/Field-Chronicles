@@ -766,6 +766,8 @@ func _dispatch(d: Dictionary, ctx: Dictionary) -> Dictionary:
 	var t := String(d.get("action_type", ""))
 	match t:
 		"exit":
+			# 借来的炉子跟着屋子走：出了门就不再是你的
+			KitchenManager.clear_borrowed()
 			var cb: Callable = ctx.get("on_exit", Callable())
 			if cb.is_valid():
 				cb.call()
@@ -823,8 +825,9 @@ func _dispatch(d: Dictionary, ctx: Dictionary) -> Dictionary:
 			_open_panel("market")
 			return _ok(d)
 		"bakery_counter":
-			# 面包房不新造一套烘焙规则：借用同一套厨房/料理系统，炉子只是换了个地方
-			KitchenManager.set_facility("counter")
+			# 面包房不新造一套烘焙规则：借用同一套厨房系统，炉子是人家砌在墙里的砖炉——
+			# 这里不要求玩家自己扩建，出了门立刻还回去
+			KitchenManager.set_facility("oven", true)
 			KitchenManager.collect_pending()
 			_open_panel("kitchen")
 			return _ok(d)

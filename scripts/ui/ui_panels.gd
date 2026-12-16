@@ -3072,6 +3072,8 @@ func _build_kitchen() -> void:
 		KitchenManager.set_facility(fac)
 	var fname := KitchenManager.facility_name(fac)
 	title.text = "厨房 · %s" % fname
+	if KitchenManager.is_borrowed(fac):
+		body.add_child(_hint("这口%s是面包房砌在墙里的，不用你自己扩建；出了这扇门就还回去，家里的厨房还是你装成什么样就是什么样。" % fname))
 
 	# ---- 设备切换：四台设备都在同一间厨房里，站进来就能挨个用
 	var bar := HBoxContainer.new()
@@ -3085,7 +3087,7 @@ func _build_kitchen() -> void:
 		if fid == fac:
 			b.add_theme_color_override("font_color", Color("#7a4a12"))
 		b.pressed.connect(func() -> void:
-			KitchenManager.set_facility(fid)
+			KitchenManager.switch_facility(fid)
 			_rebuild())
 		bar.add_child(b)
 	var locked: Array = []
