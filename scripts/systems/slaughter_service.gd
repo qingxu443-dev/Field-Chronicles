@@ -241,6 +241,8 @@ func run_once(inst: FacilityInstance) -> Dictionary:
 			var got := InventoryManager.add_to("warehouse", iid, need, "slaughter")
 			if got < need and got > 0:
 				pass
+		# 屠宰出肉：猪肉/羊肉/牛肉/鸡肉第一次入库时解锁对应的肉菜食谱
+		KitchenManager.note_harvest(meat, added)
 		queue.pop_front()
 		processed_cp += weight
 		total_processed += 1

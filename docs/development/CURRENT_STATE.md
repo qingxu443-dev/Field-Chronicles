@@ -1,7 +1,7 @@
 # 当前事实基线（审计 / 交接先读这页）
 
 > 这页是唯一权威的"当前游戏有什么"台账。任何审计、交接、新对话要判断某个功能在不在，先读这里，再决定要不要相信别处看到的结论。
-> 最后核对：2026-12-17 06:40（dev，v1.24.0）
+> 最后核对：2026-12-17 10:30（dev，v1.25.0）
 > Notion 同步页：https://app.notion.com/p/43793483bfdf81e4b883cd544b0d72b6
 
 ## 一、基线（唯一权威）
@@ -9,12 +9,12 @@
 | 项 | 值 |
 | --- | --- |
 | 开发分支 | `dev`（**不是** `feat/market-order-partial`） |
-| HEAD | 本次发布提交（见第六节版本历史 1.3.1 行） |
+| HEAD | 本次发布提交（见第六节版本历史 1.25.0 行） |
 | 版本 | 1.24.0 / code 1240 |
 | 存档版本 | `SAVE_VERSION = 30`（`scripts/core/save_manager.gd`；v1.19 未再升档，只加可选字段） |
-| 测试 | 104 套 / 0 失败（逐套结果见各版交付包 `测试证据.txt`） |
+| 测试 | 105 套 / 0 失败（逐套结果见各版交付包 `测试证据.txt`） |
 | APK | `build/android/FieldChronicles-1.24.0.apk`（code 1240） |
-| CI | Linux + Windows 双 job；本机以 99 套串行回归为准 |
+| CI | Linux headless 跑全量 105 套（`tools/bootstrap.sh`，1.25.0 起补齐此前漏的 40 套）；Windows 跑 19 套核心 + 启动冒烟 + 日报/ARTGEN；本机以 105 套串行回归为准 |
 
 ### 审计前置规则（三条，缺一条结论就作废）
 
@@ -29,7 +29,7 @@
 | 主线委托链（16 件两章） | 顶栏「委托 (J)」/ 跟父母对话 | `scripts/systems/npc_manager.gd`（`main_chain` / `quest_progress`）+ `data/quests.json` v2 | test_quest_chain |
 | 土地购置（阶梯地价） | 土地 `(L)` → 买下 | `scripts/systems/land_service.gd`（`PARCEL_DEFS`） | test_land_livestock |
 | P0 时间/昼夜/睡眠 | 顶栏 `1x` 速度档 | `scripts/core/time_manager.gd` | — |
-| P1 数据契约与存档 | 自动 | `save_manager.gd`（v26）、`data/*.json` 41 张表 | 存档安全 / 迁移 / 容器 |
+| P1 数据契约与存档 | 自动 | `save_manager.gd`（v30）、`data/*.json` 44 张表 | 存档安全 / 迁移 / 容器 |
 | P2 市场与订单 | `探索 (M)` → 市场 | `market_manager.gd`、`data/market.json` | 商业与订单 / 批量交易 / 长期合同 |
 | P3 加工·保鲜·厨房 | 设施面板 / 农舍厨房 | `production_manager.gd`、`kitchen_manager.gd` | 加工生产 / 厨房扩展 / 生产链 |
 | P3b 果园（果树/灌木） | 走到果园告示牌前（自动弹）/ 按 E / 土地 `(L)` → 果园管理 | `scripts/systems/orchard_manager.gd` + `data/orchard.json`（7 种） | test_orchard |
@@ -39,7 +39,7 @@
 | P5 世界·区域·NPC·宠物 | `探索 (M)` | `region_manager.gd`、`npc_manager.gd`、`pet_manager.gd` | NPC / 宠物 / 交互 |
 | P6 表现层 | 全局 | 动物漫游、工坊升级、建造、音频 | 音频系统（936）/ 工坊升级 / 施工 |
 | KX-5 作物第二波（17 种） | 种子店 / 田里 | `data/crops.json`（29 种）+ `crop_manager.harvest()` 多轮采收 + `on_season_started()` 季末结算 + `soil_manager.SoilCell.harvest_round` | test_crops_extension |
-| KX-6+7 厨房第二波 | 农舍厨房面板 | `data/recipes.json`（62 道）、`kitchen_facilities.json`（7 台）、熟练度 `mastery_level()`、`vitality_manager.gd`（精力/共餐） | test_kitchen_wave2 / 设备队列 / 厨房扩展 |
+| KX-6+7 厨房第二波 | 农舍厨房面板 | `data/recipes.json`（64 道）、`kitchen_facilities.json`（7 台）、熟练度 `mastery_level()`、`vitality_manager.gd`（精力/共餐） | test_kitchen_wave2 / 设备队列 / 厨房扩展 |
 | 屋内家具布局 | 暂停菜单 | `RoomStateManager.furniture_in/remove_furniture` + `ui_panels._build_furniture()` | test_room_state |
 | 产业用地（木材/采石） | 产业设施面板 / 规划桌 | `industry_manager.gd`、`data/industry.json`、`land_service.can_place_industry` | test_industry |
 | P7 鱼塘与水产 | 世界里两座鱼塘 | `scripts/world/pond_manager.gd`（638 行）、`data/fish.json` | 水产（51） |
@@ -50,7 +50,7 @@
 ## 三、明确未完成（别当作已有）
 
 - **Android 真机验收：没做。** 目前只有 debug APK，跑过的是 headless 回归 + xvfb 截图，没在真机上点过。
-- **P6 正式美术已做完 B1–B4**（地形 / 建筑 / 作物 / 动物，见 `docs/development/p6_art_spec_v2.md`），但**全是程序化像素图 + 人工调校**，不是外包手绘；`test_art_assets` 79 条守尺寸与像素特征，不守"好看"。
+- **P6 正式美术已做完 B1–B4**（地形 / 建筑 / 作物 / 动物，见 `docs/development/p6_art_spec_v2.md`），但**全是程序化像素图 + 人工调校**，不是外包手绘；`test_art_assets` 84 条守尺寸与像素特征，不守"好看"。
 - **512×512 区块流式加载：没做**（路线图里的远期项）。
 - **套装不是可组合图层**：两套是整张 128×128 贴图，不能拆帽子/上衣混搭。
 
@@ -64,7 +64,7 @@
 | `tools/sim_economy.py` 未找到 | 339 行，带 `--check` 守门 |
 | `scripts/systems/fish_manager.gd` 未找到 | **没有这个文件**：鱼塘与水产全在 `scripts/world/pond_manager.gd`（638 行） |
 | `data/ponds.json` 未找到 | **没有这个文件**：鱼塘实例是玩家挖出来的，存在存档里 |
-| 存档仍是 v23 | dev 是 26 |
+| 存档仍是 v23 | dev 是 30 |
 | RoomStateManager 只有三套染色外观 | dev 是 5 条（3 基础 + 工匠 + 庆典） |
 | 两套套装只是换了配色 | 那是 v1.2.0；v1.3.0 已重画 16 帧真轮廓（帽形/身宽/下摆都不同） |
 | D22/D23/P7 需要"先找回并整合" | 都在 dev 上，且已进 1.2.0 / 1.3.0 的 APK |
@@ -83,10 +83,10 @@ done
 验证功能是否真的进了安装包：
 
 ```bash
-unzip -l build/android/FieldChronicles-1.3.0.apk | grep -E "(player_profile_store|reputation_manager|pond_manager|reputation.json|fish.json)"
+unzip -l build/android/FieldChronicles-1.25.0.apk | grep -E "(player_profile_store|reputation_manager|pond_manager|reputation.json|fish.json)"
 ```
 
-期望看到 5 行（.gdc 编译字节码 + 两张 json），例如 `assets/scripts/systems/reputation_manager.gdc` 14 KB。
+期望看到 5 个文件（3 个 .gdc 编译字节码 + 两张 json；另有 3 个 .remap 伴随行），例如 `assets/scripts/systems/reputation_manager.gdc` 约 14 KB、`pond_manager.gdc` 约 17 KB。
 
 ## 六、版本历史
 
@@ -129,6 +129,7 @@ unzip -l build/android/FieldChronicles-1.3.0.apk | grep -E "(player_profile_stor
 | 1.23.0 | 见本节 | 12-17 05:30 | 酸菜与豆制品：加工表新增腌酸菜（卷心菜4+盐1→酸菜3+堆肥1）、磨豆浆（豆5→浆4）、点卤压豆腐（浆4+盐1→豆腐3+堆肥1），全挂既有腌渍缸与磨坊；items 新增腌酸菜/豆浆/豆腐并补三张 32px 图标；economy_catalog 补登 18 种作物与 3 件新品；新增两条村镇委托（米尔斯酸菜 260 金 / 托马斯豆腐 240 金）与六条对话；`test_soy_cabbage` 88 条；腌渍 2→3、磨坊 3→5 两处断言同步 |
 
 | 1.24.0 | 见本节 | 12-17 06:40 | 酸菜炖猪肉（汤锅，酸菜2+猪肉2+盐1，45 分，168 金，收卷心菜解锁）与豆腐鱼汤（汤锅，豆腐1+鱼柳2+洋葱1+盐1，40 分，236 金，收大豆解锁），两道都 servings 3、quality_inherit；新绘两张 32px 食物图标；配方总数 64、汤锅菜 10；`test_kitchen_stew` 42 条；三条既有断言同步；另查出 8 道菜没有任何解锁入口（待下一版） |
+| 1.25.0 | 见本节 | 12-17 10:30 | 补全 19 道菜的解锁入口：收蛋→培根煎蛋、屠宰出猪肉→红烧肉/肉馅/熬猪油（animal_manager.collect 与 slaughter_service.run_once 接 note_harvest）、果园采果→苹果派等 11 道（orchard_manager.harvest 接 note_harvest）、新增两项研究「灶头家常肉菜」（小炒肉+鸡汤）与「慢火炖焖」（炖羊肉+红烧牛肉）及两条知识；KitchenManager.unlock_hint() 区分 作物/果园果/畜产/研究 四种提示；修 ui_smoke 装修提示条竞态（player.refresh_prompt_now）；bootstrap.sh/ps1 预导入建类缓存（ci.yml 因令牌无 workflow 权限未改）；bootstrap.sh 测试清单补齐 41 套（共 112 条命令）；CURRENT_STATE 过期数字修正；新增 test_meat_unlock 69 条；全量 105 套串行回归 |
 
 ## 七、维护约定
 

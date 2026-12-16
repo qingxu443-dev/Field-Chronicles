@@ -35,6 +35,12 @@ Write-Host "[bootstrap] Godot: $exe"
 
 if (-not (Test-Path "$root\art")) { New-Item -ItemType Directory -Path "$root\art" | Out-Null }
 
+# 新鲜检出没有 .godot/global_script_class_cache.cfg：先导入一次建脚本类缓存，
+# 否则下面 -s 独立脚本引用 class_name 会整片解析失败（FacilityInstance / ProfileProgress 等）。
+Write-Host "[bootstrap] 0/2 预导入（建立脚本类缓存）..."
+& $exe --headless --path $root --import
+if ($LASTEXITCODE -ne 0) { throw "预导入失败（exit $LASTEXITCODE）" }
+
 if (Test-Path "$root\assets\packs") {
     Write-Host "[bootstrap] 1/2 打包正式素材（assets/packs 已就位）..."
     & $exe --headless --path $root -s tools/pack_assets.gd

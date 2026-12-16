@@ -35,6 +35,12 @@ fi
 echo "[bootstrap] Godot: $GODOT_BIN"
 mkdir -p art
 
+# 新鲜检出没有 .godot/global_script_class_cache.cfg：先导入一次把脚本类缓存建起来。
+# 否则下面的 gen_assets / pack_assets 以 -s 独立运行时，一引用 class_name 就会整片
+# "Identifier FacilityInstance not declared / Could not find type ProfileProgress"。
+echo "[bootstrap] 0/2 预导入（建立脚本类缓存）..."
+"$GODOT_BIN" --headless --path "$ROOT" --import
+
 if [ -d assets/packs ]; then
   echo "[bootstrap] 1/2 打包正式素材（assets/packs 已就位）..."
   "$GODOT_BIN" --headless --path "$ROOT" -s tools/pack_assets.gd
@@ -124,6 +130,49 @@ if [ "$RUN_TESTS" = 1 ]; then
   "$GODOT_BIN" --headless --path "$ROOT" --script res://tests/test_artgen_generators.gd
   "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_facility_interaction.tscn
   "$GODOT_BIN" --headless --path "$ROOT" res://tests/bench_water_scale.tscn
+  # --- 1.25.0 起并入：以下套件此前只在本地全量回归里跑，CI 清单漏了 ---
+  "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_alderbrook.tscn
+  "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_animals.tscn
+  "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_animal_scene.tscn
+  "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_balance.tscn
+  "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_breeding.tscn
+  "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_build_quality.tscn
+  "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_craft_quality.tscn
+  "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_crops_extension.tscn
+  "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_cross_map_quality.tscn
+  "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_datacontract.tscn
+  "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_data_foundation.tscn
+  "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_decorate_mode.tscn
+  "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_equipment.tscn
+  "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_exploration.tscn
+  "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_farmland_parcels.tscn
+  "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_festival.tscn
+  "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_harvester.tscn
+  "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_industry.tscn
+  "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_irrigation_auto.tscn
+  "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_kitchen_facilities.tscn
+  "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_kitchen_fuel.tscn
+  "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_kitchen_quality.tscn
+  "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_kitchen_stew.tscn
+  "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_meat_unlock.tscn
+  "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_kitchen_wave2.tscn
+  "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_land_livestock.tscn
+  "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_market_bennett.tscn
+  "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_market_m3_chain.tscn
+  "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_orchard.tscn
+  "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_orchard_sign.tscn
+  "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_pickling.tscn
+  "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_power_sources.tscn
+  "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_quest_chain.tscn
+  "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_quest_quality.tscn
+  "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_room_comfort.tscn
+  "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_save_v29.tscn
+  "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_seed_drill.tscn
+  "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_shear.tscn
+  "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_soy_cabbage.tscn
+  "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_wardrobe.tscn
+  "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_weather_visual.tscn
+
 fi
 
 echo "[bootstrap] 现在可以 F5 运行，或： \"$GODOT_BIN\" --path \"$ROOT\""

@@ -766,6 +766,7 @@ func enter_decorate(item_id: String) -> Dictionary:
 	decorate_rot = 0
 	_build_decorate_layer()
 	update_decorate_cursor()
+	_sync_player_prompt()
 	return {"ok": true, "message": "装修模式：走动选位置，A 放置，R 旋转"}
 
 
@@ -778,6 +779,15 @@ func exit_decorate() -> void:
 	_decorate_layer = null
 	_decorate_cells.clear()
 	_decorate_ghost = null
+	_sync_player_prompt()
+
+
+## 进/出装修后立刻让提示条换字：玩家脚本平时只在物理帧刷提示，
+## 点完按钮要等下一帧才变，手机上像没反应，headless 下还会慢半拍。
+func _sync_player_prompt() -> void:
+	var p: Node = GameManager.player
+	if p != null and is_instance_valid(p) and p.has_method("refresh_prompt_now"):
+		p.call("refresh_prompt_now")
 
 
 func rotate_decorate() -> Dictionary:

@@ -72,6 +72,49 @@
       ],
       "repeat_policy": "once",
       "version": 1
+    },
+    {
+      "id": "research_hearth_meats",
+      "title": "灶头家常肉菜",
+      "category": "knowledge",
+      "prerequisites": ["research_kitchen_basics"],
+      "required_evidence": [
+        {"type": "harvest", "crop_id": "lettuce", "count": 1},
+        {"type": "harvest", "crop_id": "carrot", "count": 1}
+      ],
+      "cost_items": [
+        {"item": "pork", "count": 1},
+        {"item": "egg", "count": 1}
+      ],
+      "duration": 0,
+      "unlock_effects": [
+        {"type": "knowledge", "id": "knowledge_hearth_meats"},
+        {"type": "recipe", "id": "recipe_pork_stirfry"},
+        {"type": "recipe", "id": "recipe_chicken_soup"}
+      ],
+      "repeat_policy": "once",
+      "version": 1
+    },
+    {
+      "id": "research_braise_meats",
+      "title": "慢火炖焖",
+      "category": "knowledge",
+      "prerequisites": ["research_hearth_meats"],
+      "required_evidence": [
+        {"type": "harvest", "crop_id": "potato", "count": 2}
+      ],
+      "cost_items": [
+        {"item": "mutton", "count": 1},
+        {"item": "beef", "count": 1}
+      ],
+      "duration": 0,
+      "unlock_effects": [
+        {"type": "knowledge", "id": "knowledge_braise_meats"},
+        {"type": "recipe", "id": "recipe_mutton_stew"},
+        {"type": "recipe", "id": "recipe_beef_stew"}
+      ],
+      "repeat_policy": "once",
+      "version": 1
     }
   ]
 }

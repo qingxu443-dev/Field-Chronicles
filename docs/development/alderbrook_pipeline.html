@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Alderbrook 七份规格 → 开发流水线（v1.18.0 实装对照）</title>
+<title>Alderbrook 七份规格 → 开发流水线（v1.25.0 实装对照）</title>
 <style>
   :root{
     --ink:#1A1B1C; --sub:#6B7280; --line:#E4E3DD; --bg:#F4F3EE; --card:#FFFFFF;
@@ -708,7 +708,68 @@
   </table>
 </div>
 
-<p class="note">口径：本页所有数字取自 v1.24.0（code 1240）仓库与测试输出，随版本变化以代码为准；本页为结构示意，不是美术稿。</p>
+
+<h2>二十九、v1.25.0：把"永远学不会的菜"接回流程</h2>
+<p class="lede">v1.24.0 查出 8 道菜没有解锁入口；这一版顺着同一条线索又查出 11 道果园菜——它们的 harvest 列表写的是植物 id（apple/pear…），可果园采收从来没通知过厨房。两拨加起来 19 道菜"摆在灶台上，玩家一辈子学不会"。</p>
+
+<div class="card flow">
+  <div class="node"><div class="t">收鸡蛋 → 学会培根煎蛋</div>
+    <div class="d">母鸡收蛋（<code>AnimalManager.collect</code>）把实际收进包的鸡蛋数报给 <code>KitchenManager.note_harvest("egg", n)</code>。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node"><div class="t">屠宰出肉 → 学会红烧肉 / 肉馅 / 熬猪油</div>
+    <div class="d">屠宰场出肉（<code>SlaughterService.run_once</code>）报 <code>note_harvest(meat, n)</code>：猪肉第一次进仓库就解锁三道猪肉菜。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node"><div class="t">果园采果 → 学会苹果派 / 梨挞 / 果汁等 11 道</div>
+    <div class="d"><code>OrchardManager.harvest</code> 按植物 id 上报（apple/pear/cherry/plum/blueberry/raspberry），与 recipes.json 里写了几年的 harvest 键终于对上。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node"><div class="t">研究奖励：灶头家常肉菜 → 小炒肉 + 鸡汤</div>
+    <div class="d">前置：厨房与食材搭配。证据：收过生菜、胡萝卜各 1 次。样本：猪肉×1、鸡蛋×1（走库存事务，不足不扣）。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node"><div class="t">研究奖励：慢火炖焖 → 炖羊肉 + 红烧牛肉</div>
+    <div class="d">前置：灶头家常肉菜。证据：土豆收过 2 次。样本：羊肉×1、牛肉×1。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node" style="background:var(--greenBg);border-color:#C9DFCE;"><div class="t">未解锁提示说清差在哪</div>
+    <div class="d"><code>KitchenManager.unlock_hint()</code> 分三种：作物 / 果园果实 →「先收一次 苹果」；畜产 →「先得到一次 猪肉」；研究菜 →「完成研究「慢火炖焖」后学会」。</div></div>
+</div>
+
+<div class="card">
+<table>
+  <tr><th>验证点</th><th>验法</th><th>结果</th></tr>
+  <tr><td>64 道菜每道都有解锁入口</td><td>initial / harvest 非空且 id 合法 / 能反查到研究项目，缺一个就红</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>收蛋真解锁</td><td>买鸡 → 收 2 个蛋 → 培根煎蛋解锁，别的猪肉菜仍锁着</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>屠宰真解锁</td><td>送宰一头猪 → 仓库进 8 份猪肉 → 红烧肉 / 肉馅 / 熬猪油解锁</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>果园真解锁</td><td>买果园地 → 栽苹果 → 长熟采下 → 苹果派 / 苹果汁解锁，梨挞仍锁着</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>研究真解锁并扣样本</td><td>缺证据拒绝 → 齐了开工 → 食谱解锁、样本各扣 1、知识进图鉴、重复开工被拒</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>提示文案</td><td>四种锁定菜各验一句原文</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>存读档</td><td>畜产累计（pork=3）与解锁状态读档后都在</td><td><span class="tag ok">通过</span></td></tr>
+</table>
+<div class="note">新增 <code>tests/test_meat_unlock.gd</code>（69 条）；配方总数不变仍是 64 道；全仓 105 套串行回归。</div>
+</div>
+
+<h2>三十、这一版顺手修的三处工程问题</h2>
+<div class="card">
+<table>
+  <tr><th>问题（来自 CI 截图与干净检出复现）</th><th>根因</th><th>修法</th></tr>
+  <tr><td>Linux CI 的 ui_smoke：装修后提示条还是「[E] 离开这间屋」（124 过 / 1 挂）</td><td>提示条只在玩家 <code>_physics_process</code> 里刷新，点完「装修」要等下一次物理帧；headless 帧序一错就慢半拍</td><td>进/出装修时立刻调 <code>player.refresh_prompt_now()</code>，提示条同步换字（玩家点下去马上看到，也消除测试竞态）</td></tr>
+  <tr><td>Linux 日志一开头 FacilityInstance / ProfileProgress 等全局类解析失败</td><td>新鲜检出没有 <code>.godot</code> 类缓存，bootstrap 先跑 <code>-s tools/gen_assets.gd</code> 再 <code>--import</code>，独立脚本引用 class_name 即整片报错</td><td><code>bootstrap.sh</code> / <code>bootstrap.ps1</code> 都改成先 <code>--import</code> 建缓存，再生成占位美术，最后再导一次（CI 的 Windows job 里同一段顺序因令牌没有 workflow 权限未改；它原本不校验生成日志，不影响通过）</td></tr>
+  <tr><td>CI 只跑了 71 套，本地全量是 104 套</td><td><code>bootstrap.sh</code> 测试清单多年没跟上，新套件（1.22 秋收节、1.23 酸菜豆制品、1.24 汤锅菜…）全都没进 CI</td><td>清单补齐 41 套（含本版新测试）共 112 条命令，CI Linux headless 从此等于全量回归</td></tr>
+  <tr><td>CURRENT_STATE.md 里出现过期数字（v26 / 62 道 / 99 套 / 1.3.0 安装包）</td><td>历次发版只追加版本历史，没回头改表格</td><td>逐项改成当前事实：v30 / 44 张表 / 64 道 / 105 套 / 1.25.0 APK</td></tr>
+</table>
+</div>
+
+<h2>三十一、这一版的边界</h2>
+<div class="card">
+  <table>
+    <tr><th>项</th><th>说明</th></tr>
+    <tr><td>只补解锁入口，不动数值</td><td>19 道菜的价格、配方、设备归属一个没改；只让它们"学得会"</td></tr>
+    <tr><td>研究样本是真消耗</td><td>两个新研究要交猪肉/鸡蛋/羊肉/牛肉各 1，走既有库存事务；屠宰与收蛋都不会凭空给</td></tr>
+    <tr><td>bootstrap 清单靠人工同步</td><td>这一版已补齐并写清，但今后新增套件仍要记得往 <code>tools/bootstrap.sh</code> 里加一行</td></tr>
+    <tr><td>Windows CI 没跑全量</td><td>Windows job 仍是 19 套核心 + 启动冒烟 + 日报/ARTGEN，全量在 Linux headless 上跑</td></tr>
+    <tr><td>Android 真机走查</td><td>本机无可用设备，仍写"待真机验收"</td></tr>
+  </table>
+</div>
+
+<p class="note">口径：本页所有数字取自 v1.25.0（code 1250）仓库与测试输出，随版本变化以代码为准；本页为结构示意，不是美术稿。</p>
 
 </div>
 </body>

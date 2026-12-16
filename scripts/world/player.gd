@@ -829,6 +829,12 @@ func _nearest_water_pump() -> Dictionary:
 	return target
 
 
+## 进屋 / 进装修 / 退出装修这类状态一变就立刻重算提示条，不等下一次物理帧：
+## 手机上点完「装修」要等下一帧才换字，看上去像没生效；测试里也会慢半拍。
+func refresh_prompt_now() -> void:
+	_update_prompt()
+
+
 func _update_prompt() -> void:
 	if GameManager.hud == null:
 		return

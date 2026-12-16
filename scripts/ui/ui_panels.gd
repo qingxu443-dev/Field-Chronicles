@@ -3557,6 +3557,7 @@ func _orchard_tree_row(cell: Vector2i) -> HBoxContainer:
 	return row
 
 
+
 func _recipe_row(d: Dictionary) -> HBoxContainer:
 	var row := HBoxContainer.new()
 	var rid := String(d.get("id", ""))
@@ -3598,10 +3599,7 @@ func _recipe_row(d: Dictionary) -> HBoxContainer:
 		time_txt += " · 烧 %d 根柴" % fuel_n
 	info.add_child(_label("原料 " + " · ".join(PackedStringArray(parts)) + "　" + time_txt, 14))
 	if not KitchenManager.is_unlocked(rid):
-		var crops: Array = []
-		for c in d.get("harvest", []):
-			crops.append(String(CropManager.get_def(String(c)).get("name", c)))
-		info.add_child(_hint("解锁：先收一次 %s" % "、".join(PackedStringArray(crops))))
+		info.add_child(_hint(KitchenManager.unlock_hint(rid)))
 	else:
 		info.add_child(_hint(String(d.get("desc", ""))))
 	var go := _btn("做 %d 份" % kitchen_batch)

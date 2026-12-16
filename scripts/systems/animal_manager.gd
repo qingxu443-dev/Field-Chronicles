@@ -980,6 +980,8 @@ func collect(animal_id: String) -> Dictionary:
 		return {"ok": false, "reason": "bag_full"}
 	a["pending"] = pending - added
 	ProfileProgress.animal_product(String(a.get("species", "")), item, added)
+	# 首次拿到鸡蛋/牛奶这类畜产也算"收获了这份食材"，和收作物一样去刷新食谱解锁
+	KitchenManager.note_harvest(item, added)
 	animals_changed.emit()
 	return {"ok": true, "item": item, "amount": added, "remaining": int(a.get("pending", 0))}
 

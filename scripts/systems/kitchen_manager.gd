@@ -268,6 +268,34 @@ func is_unlocked(recipe_id: String) -> bool:
 	return unlocked.has(recipe_id)
 
 
+## 未解锁菜谱的解锁提示：收作物解锁写"先收一次"，畜产食材（蛋/肉）写"先得到一次"，
+## 研究奖励解锁则点名是哪项研究——不写清楚玩家只能对着"未解锁"干瞪眼
+func unlock_hint(recipe_id: String) -> String:
+	var d := get_recipe(recipe_id)
+	if d.is_empty():
+		return ""
+	if String(d.get("unlock", "")) == "recipe":
+		var proj := ResearchManager.project_title_for_recipe(recipe_id)
+		return "解锁：完成研究「%s」后学会" % proj if proj != "" else "解锁：完成对应研究后学会"
+	var names: Array = []
+	var all_harvested := true
+	for c in d.get("harvest", []):
+		var cid := String(c)
+		var cdef := CropManager.get_def(cid)
+		if not cdef.is_empty():
+			names.append(String(cdef.get("name", cid)))
+			continue
+		var pdef := OrchardManager.plant_def(cid)
+		if not pdef.is_empty():
+			names.append(InventoryManager.item_name(OrchardManager.produce_item(cid)))
+			continue
+		all_harvested = false
+		names.append(InventoryManager.item_name(cid))
+	if names.is_empty():
+		return "解锁：完成对应研究后学会"
+	return ("解锁：先收一次 %s" if all_harvested else "解锁：先得到一次 %s") % "、".join(PackedStringArray(names))
+
+
 ## D8：研究奖励发放食谱。已会做时返回 ALREADY，不重复解锁、不重复通知
 func grant_recipe(recipe_id: String, source: String = "研究") -> Dictionary:
 	if not _by_id.has(recipe_id):
@@ -477,7 +505,8 @@ func _unlock_initial() -> void:
 			unlocked[String(d.get("id", ""))] = {"source": "初始教学"}
 
 
-## 真实收获后调用：累计收获 → 刷新食谱解锁
+## 真实收获（作物）或首次拿到畜产食材（蛋/奶/屠宰出的肉）后调用：
+## 键不一定是作物 id，菜谱 harvest 列表里写什么就累计什么 → 刷新食谱解锁
 func note_harvest(crop_id: String, n: int = 1) -> void:
 	if crop_id == "":
 		return

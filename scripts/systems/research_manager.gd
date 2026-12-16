@@ -49,6 +49,19 @@ func get_project(id: String) -> Dictionary:
 	return by_id.get(id, {})
 
 
+## 哪项研究奖励这道食谱（厨房面板给"未解锁"的菜写解锁提示用）；没有返回 ""
+func project_title_for_recipe(recipe_id: String) -> String:
+	for p in projects:
+		if typeof(p) != TYPE_DICTIONARY:
+			continue
+		for e in p.get("unlock_effects", []):
+			if typeof(e) != TYPE_DICTIONARY:
+				continue
+			if String(e.get("type", "")) == "recipe" and String(e.get("id", "")) == recipe_id:
+				return String(p.get("title", p.get("id", "")))
+	return ""
+
+
 func is_done(id: String) -> bool:
 	return done.has(id)
 

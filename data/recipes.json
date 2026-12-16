@@ -1390,6 +1390,9 @@
 				}
 			],
 			"unlock": "harvest",
+			"harvest": [
+				"egg"
+			],
 			"shelf_hours": 16,
 			"price": 48,
 			"servings_per_output": 3,
@@ -1486,6 +1489,9 @@
 				}
 			],
 			"unlock": "harvest",
+			"harvest": [
+				"pork"
+			],
 			"shelf_hours": 36,
 			"price": 104,
 			"servings_per_output": 3,
@@ -1607,6 +1613,9 @@
 				}
 			],
 			"unlock": "harvest",
+			"harvest": [
+				"pork"
+			],
 			"shelf_hours": 24,
 			"price": 30,
 			"servings_per_output": 3,
@@ -1654,6 +1663,9 @@
 				}
 			],
 			"unlock": "harvest",
+			"harvest": [
+				"pork"
+			],
 			"shelf_hours": 96,
 			"price": 24,
 			"servings_per_output": 3,

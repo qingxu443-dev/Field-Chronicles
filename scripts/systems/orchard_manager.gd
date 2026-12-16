@@ -255,6 +255,8 @@ func harvest(cell: Vector2i) -> Dictionary:
 	var overflow := amount - added
 	if overflow > 0:
 		InventoryManager.add_to("warehouse", item, overflow)
+	# 第一次采到某种果子，和收作物一样去解锁用它的食谱（苹果派/梨挞/果汁…）
+	KitchenManager.note_harvest(pid, added + maxi(0, overflow))
 	p["last"] = TimeManager.day_index
 	p["harvests"] = int(p.get("harvests", 0)) + 1
 	plants[_key(cell)] = p
