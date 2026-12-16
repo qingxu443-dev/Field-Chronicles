@@ -39,6 +39,22 @@ func build(slot: int = SLOT_DEFAULT) -> Dictionary:
 			defaults += 1
 	_log("默认建筑 %d 栋（农舍 / 仓库 / 商店）" % defaults)
 
+	# 0b. 工坊、温室、地窖：演示档直接预置为"已完工"。
+	#     温室与地窖的逻辑本来就有，但规划桌要"先完成 工坊 / 东厢扩建"才解锁；
+	#     演示档不让玩家先干等两天工期，直接给到能立刻验收的状态。
+	var workshop_id := BuildingManager.force_place("workshop", Vector2i(35, 18))
+	_log("工坊落位 %s" % (workshop_id if workshop_id != "" else "失败"))
+	InteriorEnvironment.apply_expansion(1)
+	for pid in ["house_east_wing", "workshop_build", "workshop_upgrade_w1", "workshop_upgrade_w2", "workshop_upgrade_w3",
+			"farm_greenhouse", "house_cellar"]:
+		ConstructionManager.completed[String(pid)] = {"day": TimeManager.day_index, "at": 0, "order": "demo_seeded"}
+	WorkshopManager.apply_upgrade(3)
+	# 温室范围与 data/construction_projects.json 里 farm_greenhouse 的 rect 保持一致
+	SoilManager.build_greenhouse(Rect2i(9, 10, 6, 4), 12.0)
+	ConstructionManager.reconcile()
+	_log("规划工程已完工：工坊 W%d / 东厢 Lv%d / 温室 %s / 地窖已解锁" % [
+		WorkshopManager.level, InteriorEnvironment.house_level, str(SoilManager.greenhouse_rect)])
+
 	# 1. 资金
 	EconomyManager.money = MONEY
 	_log("资金 %d" % EconomyManager.money)
@@ -136,6 +152,19 @@ func build(slot: int = SLOT_DEFAULT) -> Dictionary:
 			built_sites += 1
 		else:
 			_log("产业设施 %s 没建成：%s" % [def_id, String(br.get("detail", br.get("reason", "")))])
+	# 采铁场（v1.26 开放）：在已购地块里找一块合法 4×4 空地落下去，
+	# 玩家一进游戏就能验「日结出矿石 → 背包领取 → 工坊金属区炼铁锭」。
+	EconomyManager.money = MONEY
+	var iron_spot := _find_industry_spot("iron_mine")
+	if iron_spot.x >= 0:
+		var ir: Dictionary = IndustryManager.buy_site("iron_mine", iron_spot)
+		if bool(ir.get("ok", false)):
+			built_sites += 1
+			_log("采铁场落在 (%d,%d)" % [iron_spot.x, iron_spot.y])
+		else:
+			_log("采铁场没建成：%s" % String(ir.get("detail", ir.get("reason", ""))))
+	else:
+		_log("⚠ 采铁场没找到合法 4×4 空地")
 	_log("产业设施 %d 座" % built_sites)
 	# 先垫三天的货，免得演示档里场地全是空的、看不出产量
 	for i in 3:
@@ -274,3 +303,35 @@ func _clear_objects_under_buildings() -> int:
 					WorldObjectManager.mark_cleared(cell)
 					n += 1
 	return n
+
+
+## 找一块已购且可经营的产业用地：先按 check_placement 的规则判断，
+## 候选格里的树石当场请人清掉（演示档就是"工地刚清完"的状态）。
+func _find_industry_spot(def_id: String) -> Vector2i:
+	# 优先放在东岸 C（采石场那一带），其次南坡两块；老农场整块是田，不拿来盖矿场
+	var order: Array = ["parcel_east_c", "parcel_south_b", "parcel_south_a"]
+	for raw_pid in LandService.parcels.keys():
+		var other_pid := String(raw_pid)
+		if other_pid != "parcel_home" and not order.has(other_pid):
+			order.append(other_pid)
+	for pid in order:
+		var pr: Dictionary = LandService.parcels.get(pid, {})
+		if pr.is_empty() or not bool(pr.get("owned", false)):
+			continue
+		var r: Rect2i = pr.get("rect", Rect2i())
+		var cy := r.position.y
+		while cy + 4 <= r.end.y:
+			var cx := r.position.x
+			while cx + 4 <= r.end.x:
+				var c := Vector2i(cx, cy)
+				var rect := Rect2i(c, Vector2i(4, 4))
+				for yy in range(c.y, c.y + 4):
+					for xx in range(c.x, c.x + 4):
+						var cell := Vector2i(xx, yy)
+						if not WorldObjectManager.is_cleared(cell):
+							WorldObjectManager.mark_cleared(cell)
+				if bool(IndustryManager.check_placement(def_id, c).get("ok", false)):
+					return c
+				cx += 4
+			cy += 4
+	return Vector2i(-1, -1)

@@ -6292,14 +6292,66 @@ func _profile_page_history(v: VBoxContainer) -> void:
 func _build_town_board() -> void:
 	title.text = "奥德布鲁克 · 公告栏"
 	body.add_child(_hint("公告栏只负责「看」。接单、签约都要在市场服务台二次确认——"
-		+ "这里是入口，不是业务状态的权威存储。"))
+		+ "这里是入口，不是业务状态的权威存储。公告每天清晨按世界日重算，同一天读档结果一致。"))
 	var st := MarketManager.shop_status("")
 	var open_text := "营业中" if bool(st.get("open", false)) else String(st.get("reason", "闭店"))
-	var notice := "今日商店：%s　·　%s　·　%s" % [open_text, TimeManager.get_clock_string(),
-		WeatherManager.get_display_summary()]
-	body.add_child(_section("村镇通知"))
-	body.add_child(_hint(notice))
+	body.add_child(_hint("今日商店：%s　·　%s　·　%s" % [open_text, TimeManager.get_clock_string(),
+		WeatherManager.get_display_summary()]))
 
+	# ---- 一、今日村镇动态（04 号规格：世界日确定性派生，只做通报与真实价格修正）
+	var today := int(TimeManager.day_index)
+	body.add_child(_section("今日村镇动态 · %s" % TownEventsManager.date_text(today)))
+	var evs := TownEventsManager.today_events()
+	if evs.is_empty():
+		body.add_child(_hint("今天村里安安静静，没有特别的事。"))
+	else:
+		for raw in evs:
+			var e: Dictionary = raw
+			var tag := "集市日" if String(e.get("kind", "")) == "fair" else "村镇动态"
+			var head := _label("【%s】%s" % [tag, String(e.get("title", ""))], 17)
+			head.add_theme_color_override("font_color", Color("#6b4a26"))
+			body.add_child(head)
+			body.add_child(_hint("发布：%s　·　地点：%s　·　日期：%s" % [
+				String(e.get("source", "")), String(e.get("location", "")), TownEventsManager.date_text(today)]))
+			body.add_child(_hint(String(e.get("body", ""))))
+			body.add_child(_hint("实际效果：%s" % String(e.get("effect_text", ""))))
+			if bool(e.get("ambient", false)):
+				body.add_child(_hint("说明：纯氛围事件，没有奖励，也不影响价格。"))
+			else:
+				body.add_child(_hint("说明：只影响今天对应品类的成交价，不改基础价；系统不会另行发奖。"))
+	body.add_child(_btn_wide("刷新公告栏", func(): _rebuild()))
+
+	# ---- 二、村镇通知（周期模板 + 节庆/雨天动态通知，带发布日与有效期）
+	var notices := TownEventsManager.notices_for_day(today)
+	var active_n := 0
+	for raw in notices:
+		if String((raw as Dictionary).get("status", "")) == "active":
+			active_n += 1
+	body.add_child(_section("村镇通知（进行中 %d 条 / 共 %d 条）" % [active_n, notices.size()]))
+	if notices.is_empty():
+		body.add_child(_hint("公告栏今天空着。"))
+	else:
+		for raw in notices:
+			var n: Dictionary = raw
+			var expired := String(n.get("status", "")) == "expired"
+			var line := _label("【%s】%s" % ["已过期" if expired else "进行中", String(n.get("title", ""))], 16)
+			line.add_theme_color_override("font_color", Color("#9a8a76") if expired else Color("#4d3a22"))
+			body.add_child(line)
+			var period_text := "发布日 %s（第 %d 天）　·　有效期至 %s（第 %d 天）" % [
+				TownEventsManager.date_text(int(n.get("publish_day", 0))),
+				int(n.get("publish_day", 0)),
+				TownEventsManager.date_text(int(n.get("expire_day", 0))),
+				int(n.get("expire_day", 0))]
+			body.add_child(_hint(period_text))
+			body.add_child(_hint(String(n.get("body", ""))))
+			var tail := "发布者：%s　·　相关地点：%s" % [String(n.get("source", "")), String(n.get("location", ""))]
+			if expired:
+				tail += "　·　状态：已过期，不再接受办理"
+			else:
+				tail += "　·　状态：进行中，还剩 %d 天" % int(n.get("days_left", 0))
+			body.add_child(_hint(tail))
+
+	# ---- 三、已开放的市场订单
 	var view := MarketManager.orders_view()
 	var avail: Array = view.get("available", [])
 	body.add_child(_section("已开放的市场订单（%d 条）" % avail.size()))
@@ -6315,10 +6367,34 @@ func _build_town_board() -> void:
 				int(o.get("need", 1)), int(o.get("reward", 0)), int(o.get("days_left", 0))],
 				func(): open("market"))
 			v.add_child(row)
-	# 第三类卡片：时间驱动的活动预告。只读 TimeManager 的日期，不伪造经济收益，
-	# 让玩家知道「什么时候该来广场」，而不是给一个假按钮。
+
+	# ---- 四、广场活动预告（集市日 + 节庆）
 	body.add_child(_section("广场活动预告"))
-	body.add_child(_hint(_fair_preview()))
+	body.add_child(_hint(TownEventsManager.activity_preview_text(today)))
+
+	# ---- 五、委托反馈（只列真实已完成的 NPC 委托，不改任何业务状态）
+	body.add_child(_section("近期委托反馈"))
+	var done: Array = []
+	for qid in NpcManager.quest_state.keys():
+		var qs: Dictionary = NpcManager.quest_state[qid]
+		if String(qs.get("state", "")) == NpcManager.QUEST_COMPLETED:
+			done.append({"id": String(qid), "at": int(qs.get("completed_at", -1))})
+	if done.is_empty():
+		body.add_child(_hint("还没有已完成的委托。完成 NPC 委托后，村里会在这里留一句谢意。"))
+	else:
+		done.sort_custom(func(a, b): return int((a as Dictionary).get("at", 0)) > int((b as Dictionary).get("at", 0)))
+		for i in range(mini(done.size(), 3)):
+			var rec: Dictionary = done[i]
+			var qdef := NpcManager.quest_def(String(rec.get("id", "")))
+			var qtitle := String(qdef.get("title", ""))
+			if qtitle == "":
+				qtitle = String(rec.get("id", ""))
+			var at := int(rec.get("at", -1))
+			var when := "日期未记录"
+			if at >= 0:
+				when = TownEventsManager.date_text(int(at / TimeManager.MINUTES_PER_DAY))
+			body.add_child(_hint("已完成：%s　·　完成于 %s　·　村里已致谢" % [qtitle, when]))
+
 	body.add_child(_section("服务台"))
 	body.add_child(_hint("广场东侧的木质服务台是村镇业务的唯一确认点："
 		+ "订单接取、行情核对、村镇消息都在那里二次确认。"))
@@ -6326,16 +6402,9 @@ func _build_town_board() -> void:
 	body.add_child(_btn_wide("看行情牌", func(): open("town_market")))
 
 
-## 集市预告：每 7 天一次，完全由 TimeManager.day_index 推出来（A6「时间驱动活动预告」）
+## 集市预告：统一读 TownEventsManager（每 7 天一次，由世界日推算）
 func _fair_preview() -> String:
-	var day := int(TimeManager.day_index)
-	var period := 7
-	var left := period - (day % period)
-	if left >= period:
-		left = 0
-	if left == 0:
-		return "今天就是集市日：广场摊位集中开张，买卖价格波动比平日大。"
-	return "下一次集市日还有 %d 天（每 7 天一次，广场摊位集中开张）。" % left
+	return TownEventsManager.fair_preview_text()
 
 
 ## 行情牌：只读 MarketManager/EconomyManager 算出来的真实参考价。

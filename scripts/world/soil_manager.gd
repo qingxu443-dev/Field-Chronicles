@@ -6,6 +6,8 @@ signal cell_changed(cell: Vector2i)
 ## 养分不足时给 UI/日志用的一句话（不做数值面板的第二权威，只解释限制因素）
 signal nutrient_low(cell: Vector2i, missing: String)
 signal farm_built
+## 温室范围/温度下限变化（建好、读档、清空）时发一次，农场叠层据此重绘
+signal greenhouse_changed
 
 const SOILS_PATH := "res://data/soils.json"
 const MWU_PER_WU := 1000
@@ -61,6 +63,7 @@ func in_greenhouse(cell: Vector2i) -> bool:
 func build_greenhouse(rect: Rect2i, temp_floor: float = 12.0) -> void:
 	greenhouse_rect = rect
 	greenhouse_temp_floor = temp_floor
+	greenhouse_changed.emit()
 
 
 class SoilCell:
@@ -624,6 +627,7 @@ func deserialize(d: Dictionary) -> void:
 		# 老档 / 新游戏没有这一段：没温室就是没温室，不能留着上一局的
 		greenhouse_rect = Rect2i()
 	greenhouse_temp_floor = float(d.get("greenhouse_temp_floor", 12.0))
+	greenhouse_changed.emit()
 	var r: Array = d.get("farm_rect", [])
 	if r.size() == 4:
 		var rect := Rect2i(int(r[0]), int(r[1]), int(r[2]), int(r[3]))

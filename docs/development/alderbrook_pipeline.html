@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Alderbrook 七份规格 → 开发流水线（v1.25.0 实装对照）</title>
+<title>Alderbrook 七份规格 → 开发流水线（v1.26.0 实装对照）</title>
 <style>
   :root{
     --ink:#1A1B1C; --sub:#6B7280; --line:#E4E3DD; --bg:#F4F3EE; --card:#FFFFFF;
@@ -769,7 +769,103 @@
   </table>
 </div>
 
-<p class="note">口径：本页所有数字取自 v1.25.0（code 1250）仓库与测试输出，随版本变化以代码为准；本页为结构示意，不是美术稿。</p>
+<h2>三十二、v1.26.0：温室与地窖从“图纸上”搬进游戏</h2>
+<p class="lede">玩家截图里规划桌的温室、地窖、木工区都挂着“尚未解锁：先完成 工坊 / 东厢扩建”。查代码发现：温室与地窖的逻辑早就写好、测试也早就在跑（test_greenhouse 37、test_cellar 40），只是演示档没预置前置工程，温室在农场地上也没画出来——等于“有功能、没入口、看不见”。</p>
+
+<div class="card flow">
+  <div class="node"><div class="t">① 演示档预置已完工</div>
+    <div class="d"><code>demo_save_builder</code> 落一栋工坊 (35,18) + 东厢 Lv1 + W1/W2/W3 完工记录 + 温室 <code>Rect2i(9,10,6,4) · 12℃</code> + 地窖记录，最后 <code>ConstructionManager.reconcile()</code> 对齐；进游戏规划桌就是“已建成”。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node"><div class="t">② 温室在田里看得见</div>
+    <div class="d">新增 <code>scripts/world/greenhouse_overlay.gd</code>：只读 <code>SoilManager.greenhouse_rect</code>，画半透明玻璃罩 + 每格细线 + 四角立柱 + 「温室 6×4 · 12℃ 托底」标签；<code>SoilManager</code> 新增 <code>greenhouse_changed</code> 信号，建好 / 读档自动重绘，<code>farm_world</code> 把它挂在 <code>LandOverlay</code> 同一层。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node"><div class="t">③ 地窖沿用既有容器与交互</div>
+    <div class="d"><code>house_cellar</code>（24 格、保鲜系数 0.35、<code>requires_construction: house_cellar</code>）与室内交互点 <code>cellar_storage</code> 不动；预置完工记录后东厢屋里直接能开。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node" style="background:var(--greenBg);border-color:#C9DFCE;"><div class="t">④ 数值口径写死，不再挂“待平衡参数”</div>
+    <div class="d">construction_projects.json 里温室（4×6 格、12℃ 托底）、地窖（24 格、0.35 倍保鲜）、木工区 / 石材区 / 金属区 desc 去掉“待平衡参数”，按已实装数值写清。</div></div>
+</div>
+
+<h2>三十三、v1.26.0：采铁场开放 + 铁链端到端打通</h2>
+<p class="lede">截图二里采铁场写着“暂未开放：熔炼线（熔炉与铁锭配方）尚未实装”。实际核对：熔炼线（W3 金属区、<code>workshop_smelt_iron</code> 2 矿石 → 1 铁锭 60 分钟、三件工具的精钢档）早就实装并有测试，只是采铁场 <code>enabled:false</code>，玩家永远拿不到矿石。</p>
+
+<div class="card flow">
+  <div class="node"><div class="t">采铁场开放：<code>enabled: true</code></div>
+    <div class="d">首座 2400 金、每多一座涨五成（向上取整 50）；升级 1600 / 2400；日产 <b>0.5 / 1.0 / 2.0</b> 块；库存上限 7 / 28 / 84；建筑实体 <code>industry_iron_mine</code> 4×4（素材原有）。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node"><div class="t">日结 → 现场领取 → 进背包</div>
+    <div class="d">仍走 <code>IndustryManager.settle_day</code>（挂 <code>TimeManager.day_settled</code>）与 <code>claim()</code>（进背包），不新增第二套产出逻辑。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node"><div class="t">W3 金属区炼铁锭</div>
+    <div class="d"><code>workshop_smelt_iron</code>：铁矿石×2 → 铁锭×1，60 分钟，需工坊 W3 与工坊建筑在线（既有 <code>CraftingManager</code> 队列，不另开接口）。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node"><div class="t">铁锭换精钢工具</div>
+    <div class="d">锄头 / 剪刀：铁锭×2 + 木板×1 + 120–140 金；镰刀：铁锭×3 + 木板×1 + 140 金；均需工坊 W3，耐久 100/60 → 180/110。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node" style="background:var(--greenBg);border-color:#C9DFCE;"><div class="t">防“盖在田里”：两处护栏</div>
+    <div class="d"><code>IndustryManager.check_placement</code> 新增温室占地判定；演示档 <code>_find_industry_spot</code> 跳过老农场（整块是田），按 东岸 C → 南坡 A/B 顺序找合法 4×4 空地，采铁场落在 (54,41) 并预垫 3 天产出。</div></div>
+</div>
+
+<div class="card">
+<table>
+  <tr><th>验证点</th><th>验法</th><th>结果</th></tr>
+  <tr><td>采铁场可买</td><td>is_enabled 为真、无 disabled_reason、买完扣 2400</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>日结与领取</td><td>8 天攒 4 块 → claim 4 块进背包；空场地领不到</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>炼铁门槛</td><td>没工坊被拦 → 工坊 W3 后解锁；开工即扣 2 矿；59 分钟未出、60 分钟出锅</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>精钢工具</td><td>两炉铁锭 + 木板 → 锄头升精钢档、耐久上限 180、铁锭扣光</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>存读档</td><td>站点、库存、工坊等级、工具档位读档后都在</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>老断言同步</td><td>test_industry 第 7 段从“必须拒绝购买”改为“已开放可买 + 日结 + 领取”</td><td><span class="tag ok">通过</span></td></tr>
+</table>
+<div class="note">新增 <code>tests/test_iron_chain.gd</code>（47 条）；<code>tests/test_industry.gd</code> 56 条。</div>
+</div>
+
+<h2>三十四、v1.26.0：04 号规格首期——村镇日常随机事件与公告栏周期刷新</h2>
+<p class="lede">04 号规格要求公告栏展示 2–4 类卡片：村镇通知、已开放市场订单、活动预告、已完成委托反馈；事件由世界时间 / 季节 / 天气触发；不把随机闲聊伪装成有奖励任务，纯氛围活动标明无奖励；不设每日打卡；公告栏只是信息入口。</p>
+
+<div class="card flow">
+  <div class="node"><div class="t">TownEventsManager（新增 autoload，不占存档）</div>
+    <div class="d">全部按 <code>TimeManager.day_index</code> 确定性派生：同一天读档、重进、跨设备结果一致；没有任务与奖励，因此不存在重复领奖。<code>data/town_events.json</code> + <code>data/town_notices.json</code> 驱动。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node"><div class="t">集市日：每 7 天一次，真的改价格区间</div>
+    <div class="d">头集在 day_index=2（第 3 天），此后每 7 天。平日日浮动 ±8%，集市日 ±14%（<code>EconomyManager._day_factor</code> 改读 <code>TownEventsManager.day_span()</code>）；集市日当天不再叠随机事件。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node"><div class="t">随机事件池 7 条，至多 1 条/天</div>
+    <div class="d">按“事件 id + 日期”哈希抽取，先氛围后价格：雨天慢集（雨天必中）/ 换种小集 / 邻里换工 / 围炉夜话 / 修整村道 → 纯氛围、标注“无奖励”；行商收菜 → 农产品收购 +10%；河鲜贩子 → 鱼类收购 +15%。<code>EconomyManager.quote()</code> 乘入 <code>price_mult</code> 并回传 <code>event</code> 字段。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node"><div class="t">周期通知 + 过期</div>
+    <div class="d">4 条模板按 period/offset 轮换，每条带发布者、发布日、有效期、状态（进行中 / 已过期）、相关地点；过期后保留 1–2 天并标“已过期，不再接受办理”，随后下架。动态通知：秋收节前 3 天与当天、当前日期下雨时。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node" style="background:var(--greenBg);border-color:#C9DFCE;"><div class="t">公告栏面板五段 + 刷新按钮</div>
+    <div class="d">① 今日村镇动态（事件 + 真实效果 + 氛围事件标明无奖励）→ ② 村镇通知（进行中/已过期）→ ③ 已开放的市场订单（既有）→ ④ 广场活动预告（集市 + 节庆倒计时）→ ⑤ 近期委托反馈（只列真实 <code>NpcManager.quest_state</code> 里 COMPLETED 的最近 3 条）；每天清晨 <code>day_started</code> 提示一句今日动态。</div></div>
+</div>
+
+<div class="card">
+<table>
+  <tr><th>验证点</th><th>验法</th><th>结果</th></tr>
+  <tr><td>确定性</td><td>同一 (日, 季, 天气) 重复调用事件 id 完全一致；调用不改资金、不推日期</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>集市日</td><td>第 2/9/16 天是集市；平日浮动落 0.92–1.08，集市日落 0.86–1.14 且更宽</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>天气与氛围</td><td>雨天/雷雨必出雨天慢集且标“无奖励”；晴天不出</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>价格事件</td><td>行商收菜日农产品 sell 乘数 1.10 / buy 1.0 / 鱼 1.0；鱼贩日鱼 1.15；quote 回传 event 字段</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>通知周期</td><td>发布日→进行中→过期保留→下架四段状态齐全；字段齐全；节庆/雨天动态通知正确</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>公告栏 UI</td><td>五段标题 + 刷新按钮都在；集市日/价格事件/氛围无奖励/过期标记/委托空状态与已完成反馈逐句核对</td><td><span class="tag ok">通过</span></td></tr>
+</table>
+<div class="note">新增 <code>tests/test_town_events.gd</code>（89 条）；存档版本仍为 30，没有新增存档字段。</div>
+</div>
+
+<h2>三十五、这一版的边界</h2>
+<div class="card">
+  <table>
+    <tr><th>项</th><th>说明</th></tr>
+    <tr><td>公告栏仍是信息入口</td><td>订单在 MarketManager、节庆在 FestivalManager、委托在 NpcManager 结算；公告栏只读它们，不改业务状态</td></tr>
+    <tr><td>事件只做价格乘数与通报</td><td>随机事件不叠多层、不产物品、不发奖；同一天至多 1 条随机事件，集市日不叠随机事件</td></tr>
+    <tr><td>温室可视层只画罩与格线</td><td>不渲染室内透视与家具，跨季/温度托底仍读 <code>SoilManager</code> 原逻辑</td></tr>
+    <tr><td>地块与建筑底层规则未改</td><td>产业设施仍不能压建筑/压地块边界；只在 check_placement 补了温室占地判定，演示档选地避开老农场</td></tr>
+    <tr><td>Windows CI 没跑全量</td><td>Windows job 仍是核心套件 + 启动冒烟 + 日报/ARTGEN（ci.yml 因令牌无 workflow 权限未改），全量在 Linux headless 上跑</td></tr>
+    <tr><td>Android 真机走查</td><td>本机无可用设备，仍写“待真机验收”</td></tr>
+  </table>
+</div>
+
+<p class="note">口径：本页所有数字取自 v1.26.0（code 1260）仓库与测试输出，随版本变化以代码为准；本页为结构示意，不是美术稿。</p>
 
 </div>
 </body>

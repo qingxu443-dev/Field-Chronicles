@@ -21,7 +21,7 @@ func _ready() -> void:
 	# 导出 .fcsave（方便在没有内建入口的旧版本上手动导入）
 	var txt := FileAccess.get_file_as_string(SaveManager.slot_path(SLOT))
 	var pack: Dictionary = SaveArchive.pack(txt, {
-		"game_version": "1.3.1",
+		"game_version": String(ProjectSettings.get_setting("application/config/version", "0.0.0")),
 		"save_schema_version": SaveManager.SAVE_VERSION,
 	})
 	if bool(pack.get("ok", false)):

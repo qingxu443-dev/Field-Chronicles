@@ -194,6 +194,9 @@ func check_placement(def_id: String, cell: Vector2i) -> Dictionary:
 	for fp in BuildingManager.all_footprints():
 		if (fp as Rect2i).intersects(rect):
 			return {"ok": false, "reason": "blocked", "detail": "这里被建筑占着"}
+	# 温室是建在田里的玻璃罩，不是建筑实体，但同样不能被产业设施压住
+	if SoilManager.greenhouse_rect.size.x > 0 and SoilManager.greenhouse_rect.intersects(rect):
+		return {"ok": false, "reason": "blocked", "detail": "这里被温室占着"}
 	# 树石不挡建筑判定（建筑是施工队清的），但产业设施是"就地开工"，
 	# 压着一片老橡树开工等于把树种进了屋里——直接拦下让玩家先清障。
 	var objs: Array = BuildingManager.world_objects_in(rect)

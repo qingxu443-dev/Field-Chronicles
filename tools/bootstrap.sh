@@ -172,6 +172,9 @@ if [ "$RUN_TESTS" = 1 ]; then
   "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_soy_cabbage.tscn
   "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_wardrobe.tscn
   "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_weather_visual.tscn
+  # --- 1.26.0 新增：采铁场铁链端到端 + 村镇日常事件与公告栏 ---
+  "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_iron_chain.tscn
+  "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_town_events.tscn
 
 fi
 

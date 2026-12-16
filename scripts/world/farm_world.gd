@@ -59,6 +59,7 @@ const CROP_ROWS := 6      # crops.png 阶段行数（0-5）
 
 const WEATHER_VISUAL := preload("res://scripts/world/weather_visual.gd")
 const LAND_OVERLAY := preload("res://scripts/world/land_overlay.gd")
+const GREENHOUSE_OVERLAY := preload("res://scripts/world/greenhouse_overlay.gd")
 
 var terrain: TileMapLayer
 var soil_layer: TileMapLayer
@@ -101,6 +102,11 @@ func _ready() -> void:
 	land_layer.name = "LandOverlay"
 	add_child(land_layer)
 	move_child(land_layer, entities.get_index())
+	# 温室玻璃罩：只读 SoilManager.greenhouse_rect，建好/读档后自动重绘
+	var greenhouse_layer := GREENHOUSE_OVERLAY.new()
+	greenhouse_layer.name = "GreenhouseOverlay"
+	add_child(greenhouse_layer)
+	move_child(greenhouse_layer, entities.get_index())
 	_debug_map_dump()
 
 	SoilManager.cell_changed.connect(_on_cell_changed)

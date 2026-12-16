@@ -182,10 +182,14 @@ func is_tradeable(item_id: String, side: String = "buy") -> bool:
 	return bool(entry.get("buyable", false)) if side == "buy" else bool(entry.get("sellable", false))
 
 
-## 当日价格波动系数：0.92 ~ 1.08，按日期确定，读档后仍然一致
+## 当日价格波动系数：按日期确定，读档后仍然一致。
+## 波动区间由 TownEventsManager.day_span() 决定：平日 ±8%（0.92~1.08），广场集市日 ±14%（0.86~1.14）。
 func _day_factor(item_id: String) -> float:
 	var h := absi(hash(item_id) + TimeManager.day_index * 37) % 1000
-	return 0.92 + 0.16 * (float(h) / 1000.0)
+	var span := 0.08
+	if TownEventsManager != null:
+		span = TownEventsManager.day_span()
+	return 1.0 - span + 2.0 * span * (float(h) / 1000.0)
 
 
 ## 报价有效期按世界分钟分桶（默认 30 分钟一档）：跨桶即失效，确认前必须重新报价
@@ -251,7 +255,11 @@ func quote(item_id: String, qty: int = 1, side: String = "sell", extra: Dictiona
 	# 品质溢价：由调用方给出乘数（默认 1.0，不影响未定级商品）
 	var qmul := clampf(float(extra.get("quality_mult", 1.0)), 1.0, 1.5)
 	var dayf := _day_factor(item_id + ":" + s)
-	var unit_f := base * season * supply * bonus * dayf * qmul
+	# 当日村镇事件（行商收菜 / 河鲜贩子等）给出的品类乘数；没有事件就是 1.0
+	var eventf := 1.0
+	if TownEventsManager != null:
+		eventf = TownEventsManager.price_mult(item_id, s)
+	var unit_f := base * season * supply * bonus * dayf * qmul * eventf
 	unit_f = clampf(unit_f, base * PRICE_FLOOR_RATIO, base * PRICE_CEIL_RATIO)
 	var unit := maxi(1, int(round(unit_f)))
 	var bucket := quote_bucket()
@@ -261,6 +269,7 @@ func quote(item_id: String, qty: int = 1, side: String = "sell", extra: Dictiona
 		"qty": n,
 		"base": base,
 		"day": dayf,
+		"event": eventf,
 		"season": season,
 		"supply": supply,
 		"order": bonus,

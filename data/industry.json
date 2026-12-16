@@ -34,15 +34,14 @@
 		{
 			"id": "iron_mine",
 			"name": "采铁场",
-			"enabled": false,
+			"enabled": true,
 			"building_id": "industry_iron_mine",
 			"base_price": 2400,
 			"upgrade_cost": [1600, 2400],
 			"output_item": "iron_ore",
 			"daily_yield": [0.5, 1.0, 2.0],
 			"storage_cap": [7, 28, 84],
-			"desc": "矿洞与运石轨道。矿石要配熔炉才成铁，熔炼线没通之前不开放。",
-			"disabled_reason": "熔炼线（熔炉与铁锭配方）尚未实装，开了只能囤矿石"
+			"desc": "矿洞与运石轨道。雇工每天送来一批铁矿石，攒够了自己来拉走；矿石送进工坊金属区的炉膛，两炉矿石炼一锭铁。"
 		}
 	]
 }

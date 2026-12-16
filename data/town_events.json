@@ -1,0 +1,102 @@
+{
+  "version": 1,
+  "note": "村镇日常事件表（Alderbrook 04 号规格首期落地）。内容按世界日确定性推导：同一天读档/重进结果一致，不占存档字段，也不发任何奖励。只做两件真事：集市日放大当日价格浮动区间；行商/渔贩事件真实提高当日对应品类的收购价。氛围事件只作通报，明确标注无奖励。",
+  "fair": {
+    "id": "fair_day",
+    "title": "广场集市日",
+    "source": "奥德布鲁克村公所",
+    "location": "广场",
+    "body": "今天广场开集，摊位集中开张；买卖价起伏比平日大，出货进货都留个心。",
+    "period_days": 7,
+    "offset_day": 2,
+    "base_span": 0.08,
+    "fair_span": 0.14,
+    "effect_text": "今日买卖价浮动区间 ±14%（平日 ±8%）"
+  },
+  "events": [
+    {
+      "id": "rain_quiet",
+      "title": "雨天慢集",
+      "source": "广场摊主",
+      "location": "广场",
+      "body": "下着雨，广场上人少清静，买卖照常去服务台办。",
+      "chance": 100,
+      "seasons": [0, 1, 2, 3],
+      "weathers": [2, 3],
+      "effect": {"type": "ambient"},
+      "effect_text": "氛围事件，无奖励"
+    },
+    {
+      "id": "spring_seed_swap",
+      "title": "换种小集",
+      "source": "村中邻里",
+      "location": "广场",
+      "body": "各家把去年留的种子拿出来互相换，纯属热闹。",
+      "chance": 16,
+      "seasons": [0],
+      "weathers": [0, 1],
+      "effect": {"type": "ambient"},
+      "effect_text": "氛围事件，无奖励"
+    },
+    {
+      "id": "neighbor_help",
+      "title": "邻里换工",
+      "source": "村中邻里",
+      "location": "广场",
+      "body": "几户人家约好互相帮工收秋，广场上今天格外热闹。",
+      "chance": 16,
+      "seasons": [2],
+      "weathers": [0, 1, 2],
+      "effect": {"type": "ambient"},
+      "effect_text": "氛围事件，无奖励"
+    },
+    {
+      "id": "winter_story",
+      "title": "围炉夜话",
+      "source": "村中老人",
+      "location": "会堂门口",
+      "body": "天冷了，老人们说傍晚在会堂门口讲古，路过来听两句。",
+      "chance": 18,
+      "seasons": [3],
+      "weathers": [0, 1, 2, 3],
+      "effect": {"type": "ambient"},
+      "effect_text": "氛围事件，无奖励"
+    },
+    {
+      "id": "road_repair",
+      "title": "修整村道",
+      "source": "村公所工务",
+      "location": "东边小路",
+      "body": "工友在修整东边小路的木桥，来往通行照旧，只是白天有点吵。",
+      "chance": 8,
+      "seasons": [0, 1, 2, 3],
+      "weathers": [0, 1],
+      "effect": {"type": "ambient"},
+      "effect_text": "氛围事件，无奖励"
+    },
+    {
+      "id": "caravan_produce",
+      "title": "行商收菜",
+      "source": "过路行商",
+      "location": "村镇杂货铺",
+      "body": "行商的骡车停在杂货铺门口，今天各色农产品的收购价高一成。",
+      "chance": 24,
+      "seasons": [0, 1, 2],
+      "weathers": [0, 1],
+      "effect": {"type": "price_mult", "category": "produce", "side": "sell", "mult": 1.10},
+      "effect_text": "今日农产品收购价 +10%"
+    },
+    {
+      "id": "fish_buyer",
+      "title": "河鲜贩子",
+      "source": "河口渔贩",
+      "location": "集市收购站",
+      "body": "河口来的贩子今天在收购站等鱼，鲜鱼收购价高一成半。",
+      "chance": 16,
+      "seasons": [1, 2],
+      "weathers": [0, 1, 2],
+      "effect": {"type": "price_mult", "category": "fish", "side": "sell", "mult": 1.15},
+      "effect_text": "今日鱼类收购价 +15%"
+    }
+  ]
+}

@@ -1,0 +1,50 @@
+{
+  "version": 1,
+  "note": "村镇通知模板（Alderbrook 04 号规格：公告栏周期刷新）。发布日 = offset_day + k*period_days（k 为非负整数），有效期 duration_days 天；过期后再保留 keep_after_days 天并标「已过期」，不可再当作可办事项。公告只张贴信息，业务状态仍以对应系统为准。",
+  "notices": [
+    {
+      "id": "notice_fair_rule",
+      "title": "集市日定在逢七之期",
+      "source": "奥德布鲁克村公所",
+      "location": "广场",
+      "body": "集市每七天开一次，开集当天买卖价起伏比平日大。公告栏每天清晨换新，路过看一眼再出门。",
+      "period_days": 7,
+      "offset_day": 2,
+      "duration_days": 2,
+      "keep_after_days": 2
+    },
+    {
+      "id": "notice_village_hall",
+      "title": "村公所告示：办事请到服务台",
+      "source": "奥德布鲁克村公所",
+      "location": "广场服务台",
+      "body": "市场订单、行情牌、村务消息都在广场东侧木质服务台办理，公告栏只负责张贴消息。",
+      "period_days": 5,
+      "offset_day": 3,
+      "duration_days": 2,
+      "keep_after_days": 2
+    },
+    {
+      "id": "notice_road_works",
+      "title": "东边小路修整",
+      "source": "村公所工务",
+      "location": "东边小路",
+      "body": "工友在修整通往农场的东边小路，来往通行照旧，只是白天有些吵。",
+      "period_days": 9,
+      "offset_day": 5,
+      "duration_days": 2,
+      "keep_after_days": 2
+    },
+    {
+      "id": "notice_weather_watch",
+      "title": "天气提醒",
+      "source": "村口茶摊",
+      "location": "广场",
+      "body": "出门看天：雨天路滑，晾晒和下地都留个心；天晴记得给地里补水。",
+      "period_days": 6,
+      "offset_day": 4,
+      "duration_days": 2,
+      "keep_after_days": 1
+    }
+  ]
+}

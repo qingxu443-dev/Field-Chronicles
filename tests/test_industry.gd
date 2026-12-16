@@ -7,7 +7,7 @@ extends Node
 ## 3) 产业设施的价格递增、落位校验（必须整块落在地里 / 不压建筑 / 不重叠）；
 ## 4) 日结算产出、满仓暂停不补欠产、领取后清零；
 ## 5) 存档往返：站点、库存、等级、累计日进度都能回到原位；
-## 6) 采铁场在熔炼线实装前必须拒绝购买，避免制造半残档。
+## 6) 采铁场已开放：可购买、日结出铁矿石、可领取进背包。
 
 var passed := 0
 var failed := 0
@@ -205,14 +205,22 @@ func _test_claim() -> void:
 	_check("空场地领不到东西", not bool(r2.get("ok", false)))
 
 
-# ---------------------------------------------------------------- 7 采铁场闸门
+# ---------------------------------------------------------------- 7 采铁场开放
 func _test_iron_gate() -> void:
 	_fresh()
 	var cell := _free_cell_in("parcel_home")
+	_check("采铁场已开放", IndustryManager.is_enabled("iron_mine"))
+	_check("开放后不再有 disabled_reason", String(IndustryManager.def_of("iron_mine").get("disabled_reason", "")) == "")
 	var r: Dictionary = IndustryManager.buy_site("iron_mine", cell)
-	_check("采铁场默认拒绝购买", not bool(r.get("ok", false)), str(r))
-	_check("拒绝原因是未开放", String(r.get("reason", "")) == "site_disabled", str(r))
-	_check("拒绝时不扣钱", EconomyManager.money == 100000, str(EconomyManager.money))
+	_check("采铁场可以购买", bool(r.get("ok", false)), str(r))
+	_check("扣掉首座 2400 金", EconomyManager.money == 100000 - 2400, str(EconomyManager.money))
+	var key := String((r.get("site", {}) as Dictionary).get("key", ""))
+	IndustryManager.settle_day(TimeManager.day_index)
+	_check("采铁场日结出铁矿石 0.5", absf(IndustryManager.stored_of(key) - 0.5) < 0.01, str(IndustryManager.stored_of(key)))
+	IndustryManager.settle_day(TimeManager.day_index + 1)
+	var got: Dictionary = IndustryManager.claim(key)
+	_check("两天攒 1 块矿石能领走", bool(got.get("ok", false)) and int(got.get("amount", 0)) == 1, str(got))
+	_check("矿石进背包", InventoryManager.count_in("bag", "iron_ore") == 1, str(InventoryManager.count_in("bag", "iron_ore")))
 
 
 # ---------------------------------------------------------------- 9 地界桩
