@@ -263,6 +263,8 @@ func comfort(room_id: String) -> Dictionary:
 	var list: Array = ensure_room(room_id).get("furniture", [])
 	var raw := 0.0
 	for raw_entry in list:
+		if typeof(raw_entry) != TYPE_DICTIONARY:
+			continue  # 脏档条目当作不存在，不让整间屋子的舒适度读取崩掉
 		var e: Dictionary = raw_entry
 		raw += furniture_comfort(String(e.get("item", "")), String(e.get("quality", InventoryManager.UNKNOWN)))
 	var score := int(round(minf(raw, 100.0)))

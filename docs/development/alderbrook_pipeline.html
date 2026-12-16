@@ -454,10 +454,11 @@
   <tr><td>十档边界</td><td>0 / 19 / 20 / 44 / 45 / 69 / 70 / 89 / 90 / 100</td><td><span class="tag ok">通过</span></td></tr>
   <tr><td>摆家具写入成色</td><td>完美木凳摆进屋里后读到 perfect，分数 2</td><td><span class="tag ok">通过</span></td></tr>
   <tr><td>老档缺字段不阻塞</td><td>无 quality 的床仍算 8 分</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>脏档条目不炸</td><td>数组里混进字符串时跳过，分数仍 8</td><td><span class="tag ok">通过</span></td></tr>
   <tr><td>睡觉按卧室加成</td><td>雅致卧室 → 上限 110 且回满</td><td><span class="tag ok">通过</span></td></tr>
   <tr><td>加成不越 20</td><td>强制 20 后再睡仍 ≤120</td><td><span class="tag ok">通过</span></td></tr>
 </table>
-<div class="note">新增 <code>tests/test_room_comfort.gd</code>（33 条）；全仓 99 套测试串行回归，逐套结果见交付包 <code>测试证据.txt</code>。</div>
+<div class="note">新增 <code>tests/test_room_comfort.gd</code>（34 条）；全仓 99 套测试串行回归，逐套结果见交付包 <code>测试证据.txt</code>。</div>
 </div>
 
 <h2>十八、这一版的边界</h2>

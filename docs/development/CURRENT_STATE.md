@@ -118,7 +118,7 @@ unzip -l build/android/FieldChronicles-1.3.0.apk | grep -E "(player_profile_stor
 | 1.16.0 | `fc1ef5f` | 12-16 19:20 | KX-10 第一步：厨房成品带品质（`quality_for` = min(最差原料档 + 熟练加成, 2 + 熟练等级)，开工即定档），台面暂存 `pending_quality`，`quality_price_factor` 1.10/1.22/1.36/1.50 进卖价；`test_kitchen_quality` 24 条 |
 | 1.17.0 | `697fc57` | 12-16 20:40 | 作坊加工吃同一套熟练度（`MASTERY_STEPS [3,8,16,30]`），开工定档、成品按品质分堆、`collect` 不再丢品质；`test_craft_quality` 34 条（含与厨房公式不分叉的交叉断言） |
 | 1.18.0 | `1a2cf8a` | 12-16 22:00 | 建造耐久吃材料成色：`quality_durability_factor` 1.08/1.15/1.25/1.35，交料时记 `build_quality` 并透传到 `FacilityDurability.ensure()`，老档已有耐久上限不被覆盖；`test_build_quality` 26 条 |
-| 1.19.0 | 见本节 | 12-16 23:40 | 品质回流到玩家身上：`RoomStateManager` 新增 `COMFORT_TIERS` / `furniture_comfort` / `comfort` / `comfort_text`，摆家具时写入 `quality`，卧室舒适度 0–100 分五档（简陋/朴素/舒适/雅致/考究），睡醒当天精力上限 +0/+5/+10/+15；`VitalityManager.sleep_reset` 改按卧室结算，旅店床不参与；`test_room_comfort` 33 条 |
+| 1.19.0 | 见本节 | 12-16 23:40 | 品质回流到玩家身上：`RoomStateManager` 新增 `COMFORT_TIERS` / `furniture_comfort` / `comfort` / `comfort_text`，摆家具时写入 `quality`，卧室舒适度 0–100 分五档（简陋/朴素/舒适/雅致/考究），睡醒当天精力上限 +0/+5/+10/+15；`VitalityManager.sleep_reset` 改按卧室结算，旅店床不参与；`test_room_comfort` 34 条 |
 
 ## 七、维护约定
 

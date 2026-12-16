@@ -148,6 +148,10 @@ func _test_place_records_quality() -> void:
 	# 老档家具没有 quality 字段
 	_fresh()
 	(RoomStateManager.ensure_room(ROOM)["furniture"] as Array).append({"item": "furniture_bed", "cell": [2, 2], "rot": 0})
+	(RoomStateManager.ensure_room(ROOM)["furniture"] as Array).append("脏条目")
+	_check("脏档条目被跳过而不是让读取崩掉",
+		int(RoomStateManager.comfort(ROOM).get("score", 0)) == 8 and int(RoomStateManager.comfort(ROOM).get("count", 0)) == 2,
+		str(RoomStateManager.comfort(ROOM)))
 	_check("老档家具按未定级读，分数不退化为 0",
 		int(RoomStateManager.comfort(ROOM).get("score", 0)) == 8,
 		str(RoomStateManager.comfort(ROOM).get("score", 0)))
