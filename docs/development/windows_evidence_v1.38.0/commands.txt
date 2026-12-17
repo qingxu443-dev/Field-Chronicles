@@ -1,0 +1,12 @@
+Windows 11 本机复验 v1.38.0（2026-12-17）
+Godot 4.7.2 win64 console/GUI
+隔离 APPDATA/LOCALAPPDATA；先 --headless --editor --quit 导入
+test_town_shop_promo: 套餐促销通过 97 / 失败 0
+test_town_shop: 炉边小馆通过 100 / 失败 0
+test_town_shop_upgrades: 小馆升级通过 95 / 失败 0
+test_town_shop_staff: 看店学徒通过 94 / 失败 0
+test_alderbrook: Alderbrook 通过 158 / 失败 0
+ui_smoke: UI 通过 125 / 失败 0
+headless --town-shop-smoke: RESULT OK（promo=signature_night combo=farmer_lunch combo_active=true combo_bonus=159 guests=8 money=12905）
+headless --map-smoke: RESULT OK
+GUI --town-shop-view --shop-view=promo --shot: EXIT=0, v1.38.0_town_shop_promo_windows.png

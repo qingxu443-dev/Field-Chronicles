@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Alderbrook 七份规格 → 开发流水线（v1.33.0 实装对照）</title>
+<title>Alderbrook 七份规格 → 开发流水线（v1.38.0 实装对照）</title>
 <style>
   :root{
     --ink:#1A1B1C; --sub:#6B7280; --line:#E4E3DD; --bg:#F4F3EE; --card:#FFFFFF;
@@ -1186,7 +1186,32 @@
 <div class="note">新增 <code>tests/test_town_shop_staff.gd/.tscn</code>（94 条），<code>test_town_shop_upgrades</code> 版本断言随配置 v3 更新（95 条）；bootstrap 127→128 条命令；版本升 1.37.0 / code 1370；演示档重生成（1.37.0）；全量 120 套见 <code>测试证据.txt</code>；验收截图 <code>docs/development/screenshots/v1.37.0_town_shop_staff.png</code>。Windows 本机复验通过（2026-12-17 Windows 11 + Godot 4.7.2：test_town_shop_staff 94/0、test_town_shop 100/0、test_town_shop_upgrades 95/0、test_alderbrook 158/0、ui_smoke 125/0、两个冒烟 OK、真实窗口学徒面板截图 <code>v1.37.0_town_shop_staff_windows.png</code>，日志归档 <code>docs/development/windows_evidence_v1.37.0/</code>）；CI Windows 核心 23 套（提交 e8626f4）。</div>
 </div>
 
-<h2>四十八、这一版的边界</h2>
+<h2>四十八、v1.38.0：套餐牌与今日促销（客流 / 售价双调节）</h2>
+<p class="lede">小馆的经营不只是补货和定价：这一版在陈列台加了「套餐促销」入口，可以免费切换四种今日促销与三张套餐牌，明天 00:00 结算时生效，让客流和售价有更多搭配。</p>
+<div class="card flow">
+  <div class="node"><div class="t">促销与套餐配置：<code>data/town_shop.json</code> v4 + <code>TownShopManager</code></div>
+    <div class="d">新增 <code>promo_order</code>/<code>promotions</code>：<code>none</code> 不挂促销（客流 ×1.00/售价 ×1.00）、<code>happy_hour</code> 傍晚折扣（×1.25/×0.90）、<code>sampling</code> 门口试吃（×1.40/×0.95）、<code>signature_night</code> 招牌夜宴（×0.85/×1.20）。新增 <code>combo_order</code>/<code>combos</code>：<code>farmer_lunch</code> 农夫午餐（奶油奶酪面包 + 黄油烤土豆，加客 +2，成员菜售价 ×1.10）、<code>warm_soup</code> 暖胃炖菜套餐（农家蔬菜炖锅 + 蒜香面包，+2，×1.12）、<code>tea_time</code> 午后茶点（蓝莓松饼 + 梨塔，+3，×1.08）。新增状态 <code>promo_mode="none"</code>、<code>combo_id=""</code>；接口 <code>promo_ids/promo_def/promo_name/current_promo_id</code>、<code>combo_ids/combo_def/combo_name/combo_items/combo_item_names/current_combo_id</code>、<code>set_promo(id)</code>、<code>set_combo(id)</code>、<code>combo_ready(id, stock_indices)</code>、<code>selected_combo_ready()</code>、<code>is_combo_ready_now(id)</code>、<code>combo_missing_items(id)</code>、<code>effective_unit_price(item_id, quality, tier, combo_active, combo_member)</code>。切换免费；未购房 <code>not_owned</code>、未知促销/套餐 <code>unknown_promo/unknown_combo</code> 拒绝，重复设置返回 <code>changed=false</code> 幂等；<code>set_combo("none"/"")</code> 撤下招牌。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node"><div class="t">客流、售价与日切口径</div>
+    <div class="d"><code>_calc_traffic</code>：调整客流先乘暖灯招牌再乘促销 <code>traffic_mult</code>（下限 3），再乘档位加权与多样性；套餐激活时在取整前加平级 <code>traffic_bonus</code>（最少 1 客）。套餐「备齐」按开卖时库存里每个成员菜的 <code>item_id</code> 都有货判断，过期货被过滤后会使套餐失效。<code>effective_unit_price</code> = 原档位价 × 促销售价倍率 ×（套餐激活且为成员菜时 × 套餐倍率），四舍五入且最低 1；托盘 <code>tray_view</code> 保留原 <code>unit_price</code> 标价，新增 <code>sale_price</code> 成交预估与 <code>combo_member</code>。账本行新增 <code>base_unit_price</code>、<code>unit_price</code>（生效价）、<code>combo_member</code>、<code>combo_bonus</code>（= <code>max(0,(生效价−标价)×销量)</code>，傍晚折扣叠加套餐可能低于标价时记 0）；账本条目追加 <code>promo_id/promo_name/promo_traffic_mult/promo_price_mult/combo_selected_id/combo_id/combo_name/combo_active/combo_bonus_guests/combo_price_mult/combo_bonus_revenue</code>；全过期仅损耗条目同样带促销字段但套餐不激活。空店预估同样乘促销客流倍率，套餐不激活。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node" style="background:var(--greenBg);border-color:#C9DFCE;"><div class="t">套餐促销面板、存档与验证</div>
+    <div class="d"><code>ui_panels.gd</code> 注册 <code>town_shop_promo</code> 面板：陈列台顶部新增「套餐促销」入口与今日促销/套餐状态行；面板显示当前促销/套餐/今日预估客流/待领，促销卡可点「使用「X」」，套餐卡显示 ✓/✗ 套餐菜、加客与加价、是否备齐、「挂上「X」」和「撤下当前套餐牌」，底部「返回橱窗」；橱窗格显示「标价 X → 促销预估 Y」；收银台账本标签显示促销/套餐加成与行内「含套餐加成 +N 金」。</div></div>
+</div>
+<div class="card">
+<table>
+  <tr><th>验证点</th><th>验法</th><th>结果</th></tr>
+  <tr><td>配置与切换</td><td>v4 促销/套餐 id、名称、倍率、加客、成员菜；未购房/未知 id 拒绝；重复设置幂等 <code>changed=false</code>；免费切换并广播 <code>shop_changed</code>；撤下套餐牌</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>促销与套餐客流</td><td>傍晚折扣/试吃/招牌夜宴客流倍率；套餐只算当前库存已备齐；成员菜缺失、过期或未备齐不加客不加价；套餐平级加客与最少 1 客</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>售价与托盘预估</td><td><code>effective_unit_price</code> 按促销×套餐、四舍五入最低 1；托盘保留标价并回传 <code>sale_price/combo_member</code></td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>日切结算口径</td><td>傍晚折扣 + 农夫午餐、无促销纯套餐、套餐未备齐/仅促销、全过期仅损耗；校验账本条目的促销/套餐字段与行 <code>combo_bonus</code>/<code>combo_bonus_revenue</code></td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>存档与旧档</td><td><code>promo_mode</code>/<code>combo_id</code> 白名单往返；旧档默认 <code>none</code>/<code>""</code>；未知/非字符串清洗；账本新字段往返与负数归零；<code>reset_new_game</code> 复位</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>主场景冒烟与截图</td><td><code>--town-shop-smoke</code> RESULT OK（套餐促销面板选招牌夜宴+农夫午餐 → 备齐 → 日切 <code>combo_active=true</code> / <code>combo_bonus=159</code> / guests=8 / money=12905 → 存档 <code>promo_in_save=signature_night</code>、<code>combo_in_save=farmer_lunch</code>）；<code>--town-shop-view --shop-view=promo --shot</code> 归档 1280×720 截图</td><td><span class="tag ok">通过</span></td></tr>
+</table>
+<div class="note">新增 <code>tests/test_town_shop_promo.gd/.tscn</code>（97 条），<code>test_town_shop_upgrades</code>/<code>test_town_shop_staff</code> 配置版本断言随 v4 更新（仍 95/94 条）；bootstrap 128→129 条命令；测试总数 121→122 套（121 非 UI + <code>ui_smoke</code>）；版本升 1.38.0 / code 1380；演示档重生成（1.38.0）；全量 121 套见 <code>测试证据.txt</code>；验收截图 <code>docs/development/screenshots/v1.38.0_town_shop_promo.png</code>。Windows 本机复验通过（2026-12-17 Windows 11 + Godot 4.7.2：test_town_shop_promo 97/0、test_town_shop 100/0、test_town_shop_upgrades 95/0、test_town_shop_staff 94/0、test_alderbrook 158/0、ui_smoke 125/0、两个冒烟 OK、真实窗口促销面板截图 <code>v1.38.0_town_shop_promo_windows.png</code>，日志归档 <code>docs/development/windows_evidence_v1.38.0/</code>）；CI Windows 核心 24 套（新增 test_town_shop_promo）。</div>
+</div>
+
+<h2>四十九、这一版的边界</h2>
 <div class="card">
   <table>
     <tr><th>项</th><th>说明</th></tr>
@@ -1194,7 +1219,7 @@
     <tr><td>事件只做价格乘数与通报</td><td>随机事件不叠多层、不产物品、不发奖；同一天至多 1 条随机事件，集市日不叠随机事件</td></tr>
     <tr><td>温室可视层只画罩与格线</td><td>不渲染室内透视与家具，跨季/温度托底仍读 <code>SoilManager</code> 原逻辑</td></tr>
     <tr><td>地块与建筑底层规则未改</td><td>产业设施仍不能压建筑/压地块边界；只在 check_placement 补了温室占地判定，演示档选地避开老农场</td></tr>
-    <tr><td>Windows CI 没跑全量</td><td>Windows job 跑核心套件（23 套，已含 <code>test_town_shop</code>、<code>test_town_shop_upgrades</code>、<code>test_town_shop_staff</code>、<code>test_alderbrook</code>）+ 启动冒烟 + 日报/ARTGEN，全量仍在 Linux headless 上跑</td></tr>
+    <tr><td>Windows CI 没跑全量</td><td>Windows job 跑核心套件（24 套，已含 <code>test_town_shop</code>、<code>test_town_shop_upgrades</code>、<code>test_town_shop_staff</code>、<code>test_town_shop_promo</code>、<code>test_alderbrook</code>）+ 启动冒烟 + 日报/ARTGEN，全量仍在 Linux headless 上跑</td></tr>
     <tr><td>Android 真机走查</td><td>本机无可用设备，仍写“待真机验收”</td></tr>
     <tr><td>NPC 周期委托仍 3 条，社区餐桌周常独立 2 条</td><td><code>NpcManager</code> 三名村镇 NPC 的周常模板与对话门控保持不变；社区餐食采购由 <code>CommunityKitchenManager</code> 独立派生 2 条周常（7 天一轮 / 5 天期限），在社区厨房面板交付、公告栏与委托面板只读展示；社区厨房不改变家用 7 台厨房设备与 64 道食谱</td></tr>
     <tr><td>套装图层仅限两套声望套装</td><td>两套套装的 5 个部位（帽子/上装/围裙·内搭/下装/鞋）可混搭、可单脱；基础三套（工装/厚外套/旧背心）仍是整身染色预设</td></tr>
@@ -1217,10 +1242,11 @@
     <tr><td>小馆建筑仍是程序化像素图</td><td><code>building_town_shop_for_sale/open.png</code>（160×128）沿用现有建筑像素风格绘制，不是外包手绘</td></tr>
     <tr><td>炉边小馆不改变既有经济系统</td><td>卖菜收入单独走 <code>town_shop_cash</code> 流水；不影响市场订单、社区厨房、节庆摊位与每日随机事件的价格乘数</td></tr>
     <tr><td>看店学徒只做清晨代收与补货</td><td>学徒不是实时 NPC：不生成进店动画，不替代手动上架/领取；待领不足 160 金时不扣薪也不代收，余额继续累计；同日只执行一次；自动补货只收背包成品菜，跳过过期批次，新格默认市价档，不改变已有格档位与促销/定价规则；不新增正式手绘贴图</td></tr>
+    <tr><td>促销与套餐牌只影响小馆日切结算</td><td>免费切换、次日 00:00 结算上一营业日时生效；不生成顾客进店动画、不改变集市/市场订单/社区厨房/节庆摊位；套餐必须开卖时每道菜都有库存才激活，过期或卖空会失效；不新增正式手绘贴图；存档 <code>SAVE_VERSION</code> 仍 30，旧档按无促销/无套餐读入</td></tr>
   </table>
 </div>
 
-<p class="note">口径：本页所有数字取自 v1.37.0（code 1370）仓库与测试输出，随版本变化以代码为准；本页为结构示意，不是美术稿。</p>
+<p class="note">口径：本页所有数字取自 v1.38.0（code 1380）仓库与测试输出，随版本变化以代码为准；本页为结构示意，不是美术稿。</p>
 
 </div>
 </body>

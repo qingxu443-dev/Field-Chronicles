@@ -1,0 +1,42 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+[ToolStateService] 注册 5 件工具，非法 0 条
+[提示] 父亲在农舍，说有事要交代你（按 J 看家里托付）
+[town-shop-smoke] start
+[map] 开始切换 central_farm → alderbrook_town(town_west_lane_entry)
+[提示] 到了奥德布鲁克
+[map] 场景已激活：alderbrook_town（落点 (4, 24)）
+[map] 切换成功 → alderbrook_town(town_west_lane_entry)
+[town-shop-smoke] map=alderbrook_town req=OK
+[town-shop-smoke] door target=town_shop_door prompt=看看待售的炉边小馆（28,000 金）
+[town-shop-smoke] after door panel=town_shop_buy
+[提示] 花了 28000 金买下炉边小馆！橱窗、陈列台和收银台都归你用了
+[提示] 进入Hearth & Ladle 炉边小馆
+[town-shop-smoke] owned=true money=27000 inside=town_shop
+[提示] 打开橱窗陈列台
+[town-shop-smoke] display panel=town_shop_display
+[town-shop-smoke] upgrade panel=town_shop_upgrade
+[提示] 小馆升级完成：「暖灯招牌」
+[town-shop-smoke] signboard=true money=22200
+[town-shop-smoke] staff panel=town_shop_staff
+[提示] 花了 9800 金雇佣看店学徒 · 小满。明早开始会自动代收营业款并补货
+[town-shop-smoke] staff hired=true money=12400
+[town-shop-smoke] promo panel=town_shop_promo
+[提示] 今日促销已改为「招牌夜宴」
+[提示] 今日套餐牌已挂上「农夫午餐」
+[town-shop-smoke] promo=signature_night combo=farmer_lunch
+[提示] 上架 奶油奶酪面包 ×6（精致 · 市价）
+[town-shop-smoke] trays=6 panel=town_shop_display
+[town-shop-smoke] combo side placed=true ready=true
+[提示] 夜深了，回农舍的床上睡吧（床前按 [E]）
+[town-shop-smoke] after day rollover day=1 pending=0 ledger=1 money=12805 wages=160 restocked=5
+[town-shop-smoke] settlement promo=signature_night combo_active=true combo_bonus=135 guests=7
+[提示] 打开收银台账本
+[town-shop-smoke] register panel=town_shop_register pending=0 money=12805
+[提示] 回到奥德布鲁克
+[town-shop-smoke] save ok=true owned_in_save=true pending_in_save=0 ledger_in_save=1 signboard_in_save=true staff_hired_in_save=true wages_in_save=160 restocked_in_save=5 promo_in_save=signature_night combo_in_save=farmer_lunch
+[town-shop-smoke] RESULT OK
+WARNING: 24 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)
+ERROR: 9 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)

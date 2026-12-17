@@ -1,0 +1,214 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+[ToolStateService] 注册 5 件工具，非法 0 条
+======== 沃野纪事 套餐牌与促销测试（v1.38.0）========
+--- 配置定义
+  [PASS] 配置版本 v4
+  [PASS] 促销顺序 none/happy_hour/sampling/signature_night
+  [PASS] 不挂促销 1.00/1.00
+  [PASS] 傍晚折扣 客流×1.25 售价×0.90
+  [PASS] 门口试吃 客流×1.40 售价×0.95
+  [PASS] 招牌夜宴 客流×0.85 售价×1.20
+  [PASS] 套餐顺序 farmer_lunch/warm_soup/tea_time
+  [PASS] 农夫午餐 两道菜/加客2/加价1.10
+  [PASS] 暖胃汤套餐 两道菜/加客2/加价1.12
+  [PASS] 午后茶点 两道菜/加客3/加价1.08
+  [PASS] 三张套餐说明与菜名非空
+  [PASS] 初始促销 none
+  [PASS] 初始未挂套餐
+--- 切换限制与幂等
+  [PASS] 未买房不能改促销
+  [PASS] 未买房不能挂套餐
+  [PASS] 未知促销拒绝
+  [PASS] 未知促销不改当前值
+  [PASS] 相同促销幂等 changed=false
+  [PASS] 切换傍晚折扣成功
+  [PASS] 未知套餐拒绝
+  [PASS] 相同空套餐幂等 changed=false
+  [PASS] 挂上农夫午餐成功
+  [PASS] 空 id 撤下套餐
+  [PASS] none 别名也撤下套餐
+  [PASS] 切换促销/套餐免费
+--- 促销与套餐客流
+  [PASS] 空店默认 none 客流=round(调整基数)
+  [PASS] 空店傍晚折扣客流×1.25
+  [PASS] 空店试吃客流×1.40
+  [PASS] 空店招牌夜宴客流×0.85
+  [PASS] 放两块套餐菜
+  [PASS] 有货但未挂套餐 combo_active=false
+  [PASS] 套餐备齐 combo_active=true
+  [PASS] 套餐加客 +2 且计入最终客流
+  [PASS] 套餐备齐比未挂多 2 人
+  [PASS] 套餐加价倍率 1.10
+  [PASS] 促销×招牌/套餐叠加：adjusted 口径
+  [PASS] 促销字段随预览返回
+--- 套餐备齐条件
+  [PASS] 空店任何套餐都未备齐
+  [PASS] 只放第一道菜未备齐
+  [PASS] 缺菜列表=黄油烤土豆
+  [PASS] 放齐第二道菜后备齐
+  [PASS] 缺菜列表清空
+  [PASS] 其他套餐仍未备齐
+  [PASS] 未知套餐 combo_ready=false
+  [PASS] 同菜两份不等于备齐
+--- 促销/套餐售价与托盘预估
+  [PASS] 基础标价不变（未改 unit_price）
+  [PASS] 促销价=round(标价×0.90)
+  [PASS] 套餐成员菜=round(标价×0.90×1.10)
+  [PASS] 非套餐菜只吃促销价
+  [PASS] 托盘视图：基础 unit_price 保持标价
+  [PASS] 托盘视图：sale_price 为折后套餐价
+  [PASS] 黄油烤土豆同样套餐成员且预估价不同基准
+  [PASS] 无促销时套餐预估价=round(标价×1.10)
+--- 日切结算：傍晚折扣 + 农夫午餐
+  [PASS] 结算成功
+  [PASS] 结算客流=预览客流
+  [PASS] 账本记录促销 id/名称/倍率
+  [PASS] 账本记录套餐激活/加客2/加价1.10
+  [PASS] 套餐成员行：base_unit_price=标价
+  [PASS] 套餐成员行：unit_price=折后套餐价
+  [PASS] 套餐成员行：combo_bonus=max(0,(成交价-标价)×份数)
+  [PASS] 套餐成员行：base_unit_price=标价
+  [PASS] 套餐成员行：unit_price=折后套餐价
+  [PASS] 套餐成员行：combo_bonus=max(0,(成交价-标价)×份数)
+  [PASS] 款待收入=各行 subtotal 之和
+  [PASS] 账本 combo_bonus_revenue=各行 combo_bonus 之和
+  [PASS] 待领营业款=本次收入
+  [PASS] 两道套餐菜均有卖出
+--- 日切结算：无促销纯套餐加价
+  [PASS] 无促销套餐结算成功
+  [PASS] 套餐加成收入 > 0
+  [PASS] 两套餐菜按 round(标价×1.10) 结算
+  [PASS] combo_bonus_revenue 精确等于加成差之和
+  [PASS] 账本溢价为正且 revenue>底价合计
+--- 日切结算：套餐未备齐 / 仅促销
+  [PASS] 缺套餐菜时 combo_active=false
+  [PASS] 未备齐不记录 combo_id/name
+  [PASS] 未备齐不加客流（combo_bonus_guests=0）
+  [PASS] 未备齐无套餐加成收入
+  [PASS] 未备齐行 combo_member=false/unit_price=标价
+  [PASS] 仅促销：账本 promo=signature_night
+  [PASS] 仅促销：成交价=round(标价×1.20)
+  [PASS] 仅促销：无套餐标记与加成
+  [PASS] 仅促销客流=预览客流
+  [PASS] 仅促销：售价倍率记录 1.20
+--- 仅损耗账本记录
+  [PASS] 全过期返回 ok/empty
+  [PASS] 损耗账本记录促销信息
+  [PASS] 损耗账本套餐不激活
+  [PASS] 损耗账本已入账本
+--- 存档往返 / 旧档 / 脏数据 / 重置
+  [PASS] serialize 含 promo_mode/combo_id
+  [PASS] deserialize 恢复促销与套餐
+  [PASS] 账本促销/套餐字段往返
+  [PASS] 账本行 base_unit_price/combo_bonus 字段往返
+  [PASS] 旧档缺字段默认 none/未挂
+  [PASS] 未知促销/套餐清洗回默认
+  [PASS] 非字符串类型清洗回默认
+  [PASS] 账本负数清洗归零
+  [PASS] 账本行负数清洗归零
+  [PASS] reset 清空促销与套餐
+  [PASS] 存档版本常量仍 30
+-------------------------------------
+  [PASS] 配置版本 v4
+  [PASS] 促销顺序 none/happy_hour/sampling/signature_night
+  [PASS] 不挂促销 1.00/1.00
+  [PASS] 傍晚折扣 客流×1.25 售价×0.90
+  [PASS] 门口试吃 客流×1.40 售价×0.95
+  [PASS] 招牌夜宴 客流×0.85 售价×1.20
+  [PASS] 套餐顺序 farmer_lunch/warm_soup/tea_time
+  [PASS] 农夫午餐 两道菜/加客2/加价1.10
+  [PASS] 暖胃汤套餐 两道菜/加客2/加价1.12
+  [PASS] 午后茶点 两道菜/加客3/加价1.08
+  [PASS] 三张套餐说明与菜名非空
+  [PASS] 初始促销 none
+  [PASS] 初始未挂套餐
+  [PASS] 未买房不能改促销
+  [PASS] 未买房不能挂套餐
+  [PASS] 未知促销拒绝
+  [PASS] 未知促销不改当前值
+  [PASS] 相同促销幂等 changed=false
+  [PASS] 切换傍晚折扣成功
+  [PASS] 未知套餐拒绝
+  [PASS] 相同空套餐幂等 changed=false
+  [PASS] 挂上农夫午餐成功
+  [PASS] 空 id 撤下套餐
+  [PASS] none 别名也撤下套餐
+  [PASS] 切换促销/套餐免费
+  [PASS] 空店默认 none 客流=round(调整基数)
+  [PASS] 空店傍晚折扣客流×1.25
+  [PASS] 空店试吃客流×1.40
+  [PASS] 空店招牌夜宴客流×0.85
+  [PASS] 放两块套餐菜
+  [PASS] 有货但未挂套餐 combo_active=false
+  [PASS] 套餐备齐 combo_active=true
+  [PASS] 套餐加客 +2 且计入最终客流
+  [PASS] 套餐备齐比未挂多 2 人
+  [PASS] 套餐加价倍率 1.10
+  [PASS] 促销×招牌/套餐叠加：adjusted 口径
+  [PASS] 促销字段随预览返回
+  [PASS] 空店任何套餐都未备齐
+  [PASS] 只放第一道菜未备齐
+  [PASS] 缺菜列表=黄油烤土豆
+  [PASS] 放齐第二道菜后备齐
+  [PASS] 缺菜列表清空
+  [PASS] 其他套餐仍未备齐
+  [PASS] 未知套餐 combo_ready=false
+  [PASS] 同菜两份不等于备齐
+  [PASS] 基础标价不变（未改 unit_price）
+  [PASS] 促销价=round(标价×0.90)
+  [PASS] 套餐成员菜=round(标价×0.90×1.10)
+  [PASS] 非套餐菜只吃促销价
+  [PASS] 托盘视图：基础 unit_price 保持标价
+  [PASS] 托盘视图：sale_price 为折后套餐价
+  [PASS] 黄油烤土豆同样套餐成员且预估价不同基准
+  [PASS] 无促销时套餐预估价=round(标价×1.10)
+  [PASS] 结算成功
+  [PASS] 结算客流=预览客流
+  [PASS] 账本记录促销 id/名称/倍率
+  [PASS] 账本记录套餐激活/加客2/加价1.10
+  [PASS] 套餐成员行：base_unit_price=标价
+  [PASS] 套餐成员行：unit_price=折后套餐价
+  [PASS] 套餐成员行：combo_bonus=max(0,(成交价-标价)×份数)
+  [PASS] 套餐成员行：base_unit_price=标价
+  [PASS] 套餐成员行：unit_price=折后套餐价
+  [PASS] 套餐成员行：combo_bonus=max(0,(成交价-标价)×份数)
+  [PASS] 款待收入=各行 subtotal 之和
+  [PASS] 账本 combo_bonus_revenue=各行 combo_bonus 之和
+  [PASS] 待领营业款=本次收入
+  [PASS] 两道套餐菜均有卖出
+  [PASS] 无促销套餐结算成功
+  [PASS] 套餐加成收入 > 0
+  [PASS] 两套餐菜按 round(标价×1.10) 结算
+  [PASS] combo_bonus_revenue 精确等于加成差之和
+  [PASS] 账本溢价为正且 revenue>底价合计
+  [PASS] 缺套餐菜时 combo_active=false
+  [PASS] 未备齐不记录 combo_id/name
+  [PASS] 未备齐不加客流（combo_bonus_guests=0）
+  [PASS] 未备齐无套餐加成收入
+  [PASS] 未备齐行 combo_member=false/unit_price=标价
+  [PASS] 仅促销：账本 promo=signature_night
+  [PASS] 仅促销：成交价=round(标价×1.20)
+  [PASS] 仅促销：无套餐标记与加成
+  [PASS] 仅促销客流=预览客流
+  [PASS] 仅促销：售价倍率记录 1.20
+  [PASS] 全过期返回 ok/empty
+  [PASS] 损耗账本记录促销信息
+  [PASS] 损耗账本套餐不激活
+  [PASS] 损耗账本已入账本
+  [PASS] serialize 含 promo_mode/combo_id
+  [PASS] deserialize 恢复促销与套餐
+  [PASS] 账本促销/套餐字段往返
+  [PASS] 账本行 base_unit_price/combo_bonus 字段往返
+  [PASS] 旧档缺字段默认 none/未挂
+  [PASS] 未知促销/套餐清洗回默认
+  [PASS] 非字符串类型清洗回默认
+  [PASS] 账本负数清洗归零
+  [PASS] 账本行负数清洗归零
+  [PASS] reset 清空促销与套餐
+  [PASS] 存档版本常量仍 30
+======== 套餐促销通过 97 / 失败 0 ========
+WARNING: 12 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)
+ERROR: 3 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)

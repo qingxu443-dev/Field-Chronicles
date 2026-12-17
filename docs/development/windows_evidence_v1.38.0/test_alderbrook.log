@@ -1,0 +1,291 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+[ToolStateService] 注册 5 件工具，非法 0 条
+======== 沃野纪事 Alderbrook 多地图测试 ========
+[MAP-001] 注册表
+[MAP-002] 出口链接
+[MAP-003] 农场 → 村镇
+[MAP-004] 村镇 → 农场
+[MAP-005] 非法入口/地图
+[A3] 村镇 blockout 几何
+[MAP-007] 入口被挡时的备用落点
+[MAP-006] 切换失败回滚
+[map] 开始切换 central_farm → alderbrook_town(town_west_lane_entry)
+[map] 备用入口回退：alderbrook_town(town_from_shop)
+[map] 备用入口回退：alderbrook_town(town_from_workshop)
+[map] 备用入口回退：alderbrook_town(town_spawn)
+[map] 拒绝切换 central_farm → alderbrook_town(town_west_lane_entry)：假失败 [SCENE_LOAD_FAILED]
+[map] 开始切换 central_farm → alderbrook_town(town_west_lane_entry)
+[map] 备用入口回退：alderbrook_town(town_from_shop)
+[map] 备用入口回退：alderbrook_town(town_from_workshop)
+[map] 备用入口回退：alderbrook_town(town_spawn)
+[map] 拒绝切换 central_farm → alderbrook_town(town_west_lane_entry)：假失败 [SCENE_LOAD_FAILED]
+[MAP-005/PERF-001] 连续切图事务
+[map] 开始切换 central_farm → alderbrook_town(town_west_lane_entry)
+[map] 切换成功 → alderbrook_town(town_west_lane_entry)
+[map] 开始切换 alderbrook_town → central_farm(farm_spawn)
+[map] 切换成功 → central_farm(farm_spawn)
+[map] 开始切换 central_farm → alderbrook_town(town_west_lane_entry)
+[map] 切换成功 → alderbrook_town(town_west_lane_entry)
+[map] 开始切换 alderbrook_town → central_farm(farm_spawn)
+[map] 切换成功 → central_farm(farm_spawn)
+[map] 开始切换 central_farm → alderbrook_town(town_west_lane_entry)
+[map] 切换成功 → alderbrook_town(town_west_lane_entry)
+[map] 开始切换 alderbrook_town → central_farm(farm_spawn)
+[map] 切换成功 → central_farm(farm_spawn)
+[map] 开始切换 central_farm → alderbrook_town(town_west_lane_entry)
+[map] 切换成功 → alderbrook_town(town_west_lane_entry)
+[map] 开始切换 alderbrook_town → central_farm(farm_spawn)
+[map] 切换成功 → central_farm(farm_spawn)
+[map] 开始切换 central_farm → alderbrook_town(town_west_lane_entry)
+[map] 切换成功 → alderbrook_town(town_west_lane_entry)
+[map] 开始切换 alderbrook_town → central_farm(farm_spawn)
+[map] 切换成功 → central_farm(farm_spawn)
+[map] 开始切换 central_farm → alderbrook_town(town_west_lane_entry)
+[map] 切换成功 → alderbrook_town(town_west_lane_entry)
+[map] 开始切换 alderbrook_town → central_farm(farm_spawn)
+[map] 切换成功 → central_farm(farm_spawn)
+[map] 开始切换 central_farm → alderbrook_town(town_west_lane_entry)
+[map] 切换成功 → alderbrook_town(town_west_lane_entry)
+[map] 开始切换 alderbrook_town → central_farm(farm_spawn)
+[map] 切换成功 → central_farm(farm_spawn)
+[map] 开始切换 central_farm → alderbrook_town(town_west_lane_entry)
+[map] 切换成功 → alderbrook_town(town_west_lane_entry)
+[map] 开始切换 alderbrook_town → central_farm(farm_spawn)
+[map] 切换成功 → central_farm(farm_spawn)
+[map] 开始切换 central_farm → alderbrook_town(town_west_lane_entry)
+[map] 切换成功 → alderbrook_town(town_west_lane_entry)
+[map] 开始切换 alderbrook_town → central_farm(farm_spawn)
+[map] 切换成功 → central_farm(farm_spawn)
+[map] 开始切换 central_farm → alderbrook_town(town_west_lane_entry)
+[map] 切换成功 → alderbrook_town(town_west_lane_entry)
+[map] 开始切换 alderbrook_town → central_farm(farm_spawn)
+[map] 切换成功 → central_farm(farm_spawn)
+[map] 开始切换 central_farm → alderbrook_town(town_west_lane_entry)
+[map] 切换成功 → alderbrook_town(town_west_lane_entry)
+[map] 开始切换 alderbrook_town → central_farm(farm_spawn)
+[map] 切换成功 → central_farm(farm_spawn)
+[map] 开始切换 central_farm → alderbrook_town(town_west_lane_entry)
+[map] 切换成功 → alderbrook_town(town_west_lane_entry)
+[map] 开始切换 alderbrook_town → central_farm(farm_spawn)
+[map] 切换成功 → central_farm(farm_spawn)
+[map] 开始切换 central_farm → alderbrook_town(town_west_lane_entry)
+[map] 切换成功 → alderbrook_town(town_west_lane_entry)
+[map] 开始切换 alderbrook_town → central_farm(farm_spawn)
+[map] 切换成功 → central_farm(farm_spawn)
+[map] 开始切换 central_farm → alderbrook_town(town_west_lane_entry)
+[map] 切换成功 → alderbrook_town(town_west_lane_entry)
+[map] 开始切换 alderbrook_town → central_farm(farm_spawn)
+[map] 切换成功 → central_farm(farm_spawn)
+[map] 开始切换 central_farm → alderbrook_town(town_west_lane_entry)
+[map] 切换成功 → alderbrook_town(town_west_lane_entry)
+[map] 开始切换 alderbrook_town → central_farm(farm_spawn)
+[map] 切换成功 → central_farm(farm_spawn)
+[SAVE-001] 旧档迁移
+[SAVE-003] 迁移幂等
+[SAVE-002] 村镇存档往返
+WARNING: [daily-report] 存档日报块未能恢复：invalid_last_generated_day
+   at: push_warning (core/variant/variant_utility.cpp:1033)
+   GDScript backtrace (most recent call first):
+       [0] apply_save_data (res://scripts/core/save_manager.gd:1281)
+       [1] load_game (res://scripts/core/save_manager.gd:1327)
+       [2] _test_save_roundtrip (res://tests/test_alderbrook.gd:307)
+       [3] _ready (res://tests/test_alderbrook.gd:34)
+[提示] 已读取存档 存档 2
+[NPC-001] 日程刷新
+[NPC-002] 对话中时间推进
+[NPC-003] 场景重载保留关系/标记
+[NPC-004] 未启用 NPC 不生成空壳
+[INT-001] 单交互点只触发一个 action
+[INT-002] 建筑进出口
+[INT-003] 三扇门真的能进
+[提示] 在旅店睡了一晚（房费 25 金），一觉到早上 6:00
+[MKT-001] 商户买卖
+[提示] 买入 堆肥 x1，花费 37 榆叶
+[MKT-002] 交易失败不部分扣减
+[MKT-003] 重复确认只结算一次
+[提示] 买入 堆肥 x1，花费 37 榆叶
+[MKT-004] 缺货/预算不足
+[MKT-005] 卖出真实结算
+[提示] 售出 小麦 x1，收入 13 榆叶
+[EVT-001] 公告过期不可接
+[提示] 接下了磨坊的面粉订单：小麦 x10（3 天内交付）
+[EVT-002] 重复交付只发一次奖
+[提示] 交付小麦 x10，获得 1 榆冠 70 榆叶（进度 10/10）
+[EVT-003] 睡眠跨日后状态更新
+[提示] 今日村镇动态：广场集市日（详情看广场公告栏）
+[REG-001] 农场回归
+[map] 开始切换 central_farm → alderbrook_town(town_west_lane_entry)
+[map] 切换成功 → alderbrook_town(town_west_lane_entry)
+[map] 开始切换 alderbrook_town → central_farm(farm_spawn)
+[map] 切换成功 → central_farm(farm_spawn)
+[REG-002] 室内回归
+[PERF-001] 连续切图与 NPC 刷新不涨节点
+[PERF-002] Android 首次加载
+[EVT-003] 时间驱动的活动预告
+-------------------------------------
+  [PASS] 注册表加载三张图
+  [PASS] 南境荒野尺寸 512×512
+  [PASS] 农场 map_id 存在
+  [PASS] 村镇 map_id 存在
+  [PASS] 农场尺寸 80×60
+  [PASS] 村镇尺寸 64×48
+  [PASS] 全表自检无问题
+  [PASS] 村镇展示名不是英文 id
+  [PASS] central_farm 至少一个出口
+  [PASS] central_farm/farm_east_lane_exit 链接有效
+  [PASS] central_farm/farm_south_trail_exit 链接有效
+  [PASS] alderbrook_town 至少一个出口
+  [PASS] alderbrook_town/town_west_lane_exit 链接有效
+  [PASS] south_wilds 至少一个出口
+  [PASS] south_wilds/wilds_north_exit 链接有效
+  [PASS] 农场回程入口在东西主路上
+  [PASS] 村镇入口落在西侧主街
+  [PASS] 村镇入口格可通行
+  [PASS] 回农场落点与出口同在主路
+  [PASS] 回农场落点未被建筑占用
+  [PASS] 村镇回店门口落点在可走区
+  [PASS] 未知地图被拒 MAP_NOT_FOUND
+  [PASS] 未知入口被拒 ENTRY_NOT_FOUND
+  [PASS] 合法切换可通行
+  [PASS] 非出口格不触发
+  [PASS] 农场东侧触发格命中
+  [PASS] 村镇西侧触发格命中
+  [PASS] 主街可通行
+  [PASS] 广场是广场地表
+  [PASS] 主街南侧是草地
+  [PASS] 西入口在主街
+  [PASS] 商业街连接主街北侧
+  [PASS] 工匠街存在
+  [PASS] 工匠街与主街有竖向连接
+  [PASS] 住宅街横向通路
+  [PASS] 住宅街纵向通路
+  [PASS] 建筑 ID 无重复
+  [PASS] 门口格不重复
+  [PASS] 所有门口格可站立
+  [PASS] 门口左右至少一侧净空
+  [PASS] 建筑数量与清单一致
+  [PASS] 杂货铺落在商业街
+  [PASS] 工匠作坊落在工匠街北侧
+  [PASS] 公告栏在广场内
+  [PASS] 地图外不算可通行
+  [PASS] 建筑内部不可通行
+  [PASS] 备用候选非空
+  [PASS] 候选里存在可走落点
+  [PASS] 第一候选就是入口本身
+  [PASS] 入口格不是建筑格
+  [PASS] 加载失败返回失败
+  [PASS] 失败后仍停在农场
+  [PASS] 失败后不残留 busy
+  [PASS] 失败记录了来源地图
+  [PASS] 空入口走默认入口后仍失败
+  [PASS] 多次失败后仍是农场
+  [PASS] 30 次往返全部成功
+  [PASS] 切换计数一致
+  [PASS] 无残留 busy
+  [PASS] 日志有上限（不无限增长）
+  [PASS] 切换中重入被拒 TRANSITION_ALREADY_RUNNING
+  [PASS] 当前存档版本 30
+  [PASS] 补出 world_location
+  [PASS] 老档默认回中央农场
+  [PASS] 老档坐标保留
+  [PASS] 补 last_entry_id
+  [PASS] 二次迁移版本相同
+  [PASS] 二次迁移坐标不变
+  [PASS] 坏坐标回安全出生点
+  [PASS] 已有 world_location 不被改写
+  [PASS] 村镇存档成功
+  [PASS] 读档成功
+  [PASS] 读档带出地图身份
+  [PASS] 读档带出坐标
+  [PASS] 读档带出入口
+  [PASS] 09:00 埃莉诺在广场
+  [PASS] 09:00 迈尔斯在行情牌
+  [PASS] 09:00 班尼特在店门口
+  [PASS] 锚点正确
+  [PASS] 02:00 广场没人
+  [PASS] 02:00 班长也不在
+  [PASS] 室外对话可打开
+  [PASS] 对话对象不因时间推进被换掉
+  [PASS] 重建后关系分不变
+  [PASS] 重建后 NPC 节点数正确
+  [PASS] NPC 立绘不为空
+  [PASS] dad 不在村镇名单
+  [PASS] mom 不在村镇名单
+  [PASS] 农场 NPC 走室外入口被拒
+  [PASS] 交互点没有重复 id+格
+  [PASS] 站在公告栏前只命中公告栏
+  [PASS] 站在店门口命中进店
+  [PASS] 店门带 building 绑定
+  [PASS] 空地不返回假目标
+  [PASS] 杂货铺门格可走且门前有路
+  [PASS] 作坊门格在工匠街
+  [PASS] 会堂门口在住宅横街上
+  [PASS] 会议室侧门锁定不可进
+  [PASS] 面包房门口命中进门
+  [PASS] 旅店门口命中进门
+  [PASS] 会堂门口命中进门
+  [PASS] 房间已定义：bakery
+  [PASS] 房间已定义：inn
+  [PASS] 房间已定义：hall
+  [PASS] 面包房墙上有公告墙以外的交互
+  [PASS] 旅店有床位交互
+  [PASS] 会堂有公告墙
+  [PASS] 面包房柜台校验通过
+  [PASS] 钱不够住不了店
+  [PASS] 被拒时不推进时间
+  [PASS] 钱够可以住店
+  [PASS] 住店成功
+  [PASS] 扣了 25 金房费
+  [PASS] 时间推到次日早上 6 点
+  [PASS] 日期推进了一天
+  [PASS] 在别处不能睡旅店床
+  [PASS] 房间体检通过：bakery
+  [PASS] 房间体检通过：inn
+  [PASS] 房间体检通过：hall
+  [PASS] 会堂公告墙校验通过
+  [PASS] 商店有真实货架
+  [PASS] 找到可买且有余货的品类
+  [PASS] 购买成功
+  [PASS] 资金按报价扣减
+  [PASS] 背包增加 1
+  [PASS] 买未知物品失败
+  [PASS] 失败不扣钱
+  [PASS] 首次成功
+  [PASS] 二次同 tx 不重复扣款
+  [PASS] 二次仍返回同一结果
+  [PASS] 确实只扣了一次
+  [PASS] 超量购买失败
+  [PASS] 超量失败不扣钱
+  [PASS] 钱不够时失败
+  [PASS] 钱不够不扣到负数
+  [PASS] 存在可回收品类（produce/crafted）
+  [PASS] 卖出成功
+  [PASS] 卖出加钱
+  [PASS] 订单板有可接订单（真实模板）
+  [PASS] 接单成功
+  [PASS] 接单后状态为 ACCEPTED/IN_PROGRESS
+  [PASS] 首次交付成功
+  [PASS] 二次交付不重复发奖
+  [PASS] 二次交付被拒或已结清
+  [PASS] 过期后不再是进行中
+  [PASS] 过期订单不能再次接取
+  [PASS] 睡眠推进一天
+  [PASS] 跨日后营业状态可重新计算
+  [PASS] 切图不动土壤
+  [PASS] 切图不动建筑
+  [PASS] 切图不动作物
+  [PASS] 切图不动资金
+  [PASS] 种子商店结构检查通过
+  [PASS] 工坊结构检查通过
+  [PASS] 20 次刷新后子节点数不增长
+  [PASS] 村镇只有 3 名常驻 NPC
+  [PASS] 集市预告落在 0..6 天
+  [PASS] 推进一天后预告天数变化
+  [SKIP] PERF-002 Android 首次加载：待 Android 真机验收（本机无设备）
+  [SKIP] PC 与 Android 完整走查：见交付说明的操作路径与实测记录表
+======== Alderbrook 通过 158 / 失败 0 ========
+WARNING: 16 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)
+ERROR: 6 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)
