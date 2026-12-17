@@ -1,0 +1,44 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+[ToolStateService] 注册 5 件工具，非法 0 条
+[PASS] empty report list does not crash
+[PASS] panel can open and close
+[PASS] open makes panel visible
+[PASS] close hides panel
+[PASS] history limited to five visible reports
+[PASS] newest report selected by default
+[PASS] history sorted newest first
+[PASS] older report can be selected
+[PASS] selected report index updates
+[PASS] missing report selection rejected
+[PASS] active order appears in current order data
+[PASS] current order panel refreshes without rewriting report
+[PASS] stored report summary remains unchanged
+[PASS] currency uses unified gold unit
+[PASS] whole amount has no extra units
+[PASS] negative net cash flow keeps its minus sign
+[PASS] journal description is displayed as readable text
+[PASS] unknown event safely falls back to its message key
+[PASS] report list has its own scroll container
+[PASS] detail view has horizontal scrolling disabled
+[PASS] date selector uses horizontal scrolling on narrow screens
+[PASS] date selector does not consume vertical report space
+[PASS] date selector is a horizontal row
+[PASS] date buttons have at least 48 logical pixels of touch height
+[PASS] date buttons have a generous touch width
+[PASS] close button has a phone-friendly touch target
+[PASS] detail area keeps horizontal scrolling disabled
+[PASS] item display resolves to a player-readable name
+[PASS] unchanged market quote is labeled flat rather than down
+[PASS] positive ledger transaction is displayed as income
+[PASS] negative ledger transaction is displayed as expense
+[PASS] power cost uses a player-readable label
+[PASS] empty ledger reason falls back to a readable label
+[PASS] capacity warning is visible in report data quality section
+[PASS] unknown data quality never claims no missing data
+[PASS] empty report view explains pending generation
+[PASS] failed report generation is explained to the player
+[PASS] empty report view returns to no-history state
+[PASS] generation order snapshot preserves its saved deadline
+[PASS] generation order snapshot remains separate from live orders
+[daily-report-panel] PASS 40 / FAIL 0

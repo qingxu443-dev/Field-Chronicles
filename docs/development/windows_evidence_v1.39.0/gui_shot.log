@@ -1,0 +1,14 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+OpenGL API 3.3.0 NVIDIA 592.01 - Compatibility - Using Device: NVIDIA - NVIDIA GeForce RTX 5060 Laptop GPU
+
+[ToolStateService] 注册 5 件工具，非法 0 条
+[提示] 父亲在农舍，说有事要交代你（按 J 看家里托付）
+[map] 开始切换 central_farm → alderbrook_town(town_west_lane_entry)
+[提示] 到了奥德布鲁克
+[map] 场景已激活：alderbrook_town（落点 (4, 24)）
+[map] 切换成功 → alderbrook_town(town_west_lane_entry)
+[shot] start
+[shot] frame1
+[shot] timer
+[shot] postdraw
+[shot] saved res://art/screenshot_2026-12-18_00-43-01.png err=0

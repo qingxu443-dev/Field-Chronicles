@@ -1,0 +1,191 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+[ToolStateService] 注册 5 件工具，非法 0 条
+======== 沃野纪事 P6 B6 畜牧与加工建筑美术测试（v1.31.0）========
+[B1] buildings.json 中 12 座 B6 建筑路径与占地
+[B2] 新图尺寸 / 透明底 / 色彩层次
+[B3] art_manifest 108 条 approved（B7 10 + 顾客 3）/ 路径与 SHA-256 / B5 屋顶修复同步
+[B4] B6 生成器与共享辅助函数可追溯
+-------------------------------------
+  [PASS] buildings.json 可解析
+  [PASS] 建筑表仍为 35 条
+  [PASS] chicken_coop 在 buildings.json 中
+  [PASS] chicken_coop 指向正式图 res://art/building_chicken_coop.png
+  [PASS] chicken_coop 占地保持 2×2
+  [PASS] cow_barn 在 buildings.json 中
+  [PASS] cow_barn 指向正式图 res://art/building_cow_barn.png
+  [PASS] cow_barn 占地保持 3×2
+  [PASS] sheep_pen 在 buildings.json 中
+  [PASS] sheep_pen 指向正式图 res://art/building_sheep_pen.png
+  [PASS] sheep_pen 占地保持 3×2
+  [PASS] pig_pen 在 buildings.json 中
+  [PASS] pig_pen 指向正式图 res://art/building_pig_pen.png
+  [PASS] pig_pen 占地保持 3×2
+  [PASS] slaughterhouse 在 buildings.json 中
+  [PASS] slaughterhouse 指向正式图 res://art/building_slaughterhouse.png
+  [PASS] slaughterhouse 占地保持 3×3
+  [PASS] tannery 在 buildings.json 中
+  [PASS] tannery 指向正式图 res://art/building_tannery.png
+  [PASS] tannery 占地保持 3×3
+  [PASS] loom 在 buildings.json 中
+  [PASS] loom 指向正式图 res://art/building_loom.png
+  [PASS] loom 占地保持 2×2
+  [PASS] pickling_crocks 在 buildings.json 中
+  [PASS] pickling_crocks 指向正式图 res://art/building_pickling_crocks.png
+  [PASS] pickling_crocks 占地保持 2×2
+  [PASS] windmill 在 buildings.json 中
+  [PASS] windmill 指向正式图 res://art/building_windmill.png
+  [PASS] windmill 占地保持 2×2
+  [PASS] water_wheel 在 buildings.json 中
+  [PASS] water_wheel 指向正式图 res://art/building_water_wheel.png
+  [PASS] water_wheel 占地保持 2×2
+  [PASS] auto_care_station 在 buildings.json 中
+  [PASS] auto_care_station 指向正式图 res://art/building_auto_care_station.png
+  [PASS] auto_care_station 占地保持 2×2
+  [PASS] compost_bin 在 buildings.json 中
+  [PASS] compost_bin 指向正式图 res://art/building_compost_bin.png
+  [PASS] compost_bin 占地保持 2×2
+  [PASS] chicken_coop 新图存在且可解码
+  [PASS] chicken_coop 尺寸 = 占地×32（64×64）
+  [PASS] chicken_coop 四角透明
+  [PASS] chicken_coop 不透明占比在 18%–85%（59.4%）
+  [PASS] chicken_coop 至少有 10 种不透明颜色（实际 58）
+  [PASS] cow_barn 新图存在且可解码
+  [PASS] cow_barn 尺寸 = 占地×32（96×64）
+  [PASS] cow_barn 四角透明
+  [PASS] cow_barn 不透明占比在 18%–85%（73.4%）
+  [PASS] cow_barn 至少有 10 种不透明颜色（实际 71）
+  [PASS] sheep_pen 新图存在且可解码
+  [PASS] sheep_pen 尺寸 = 占地×32（96×64）
+  [PASS] sheep_pen 四角透明
+  [PASS] sheep_pen 不透明占比在 18%–85%（59.1%）
+  [PASS] sheep_pen 至少有 10 种不透明颜色（实际 34）
+  [PASS] pig_pen 新图存在且可解码
+  [PASS] pig_pen 尺寸 = 占地×32（96×64）
+  [PASS] pig_pen 四角透明
+  [PASS] pig_pen 不透明占比在 18%–85%（55.7%）
+  [PASS] pig_pen 至少有 10 种不透明颜色（实际 38）
+  [PASS] slaughterhouse 新图存在且可解码
+  [PASS] slaughterhouse 尺寸 = 占地×32（96×96）
+  [PASS] slaughterhouse 四角透明
+  [PASS] slaughterhouse 不透明占比在 18%–85%（67.3%）
+  [PASS] slaughterhouse 至少有 10 种不透明颜色（实际 73）
+  [PASS] tannery 新图存在且可解码
+  [PASS] tannery 尺寸 = 占地×32（96×96）
+  [PASS] tannery 四角透明
+  [PASS] tannery 不透明占比在 18%–85%（66.1%）
+  [PASS] tannery 至少有 10 种不透明颜色（实际 76）
+  [PASS] loom 新图存在且可解码
+  [PASS] loom 尺寸 = 占地×32（64×64）
+  [PASS] loom 四角透明
+  [PASS] loom 不透明占比在 18%–85%（58.4%）
+  [PASS] loom 至少有 10 种不透明颜色（实际 39）
+  [PASS] pickling_crocks 新图存在且可解码
+  [PASS] pickling_crocks 尺寸 = 占地×32（64×64）
+  [PASS] pickling_crocks 四角透明
+  [PASS] pickling_crocks 不透明占比在 18%–85%（45.3%）
+  [PASS] pickling_crocks 至少有 10 种不透明颜色（实际 36）
+  [PASS] windmill 新图存在且可解码
+  [PASS] windmill 尺寸 = 占地×32（64×64）
+  [PASS] windmill 四角透明
+  [PASS] windmill 不透明占比在 18%–85%（35.5%）
+  [PASS] windmill 至少有 10 种不透明颜色（实际 36）
+  [PASS] water_wheel 新图存在且可解码
+  [PASS] water_wheel 尺寸 = 占地×32（64×64）
+  [PASS] water_wheel 四角透明
+  [PASS] water_wheel 不透明占比在 18%–85%（28.3%）
+  [PASS] water_wheel 至少有 10 种不透明颜色（实际 14）
+  [PASS] auto_care_station 新图存在且可解码
+  [PASS] auto_care_station 尺寸 = 占地×32（64×64）
+  [PASS] auto_care_station 四角透明
+  [PASS] auto_care_station 不透明占比在 18%–85%（58.2%）
+  [PASS] auto_care_station 至少有 10 种不透明颜色（实际 63）
+  [PASS] compost_bin 新图存在且可解码
+  [PASS] compost_bin 尺寸 = 占地×32（64×64）
+  [PASS] compost_bin 四角透明
+  [PASS] compost_bin 不透明占比在 18%–85%（46.3%）
+  [PASS] compost_bin 至少有 10 种不透明颜色（实际 19）
+  [PASS] 清单无重复 asset_id
+  [PASS] 清单 approved 共 108 条（B6 95 + B7 10 + 顾客 3）
+  [PASS] 清单有 art.building.chicken_coop
+  [PASS] art.building.chicken_coop 清单路径指向正式图
+  [PASS] art.building.chicken_coop 状态 approved
+  [PASS] art.building.chicken_coop 清单 note 含当前 SHA-256
+  [PASS] art.building.chicken_coop note 标注 P6 B6
+  [PASS] 清单有 art.building.cow_barn
+  [PASS] art.building.cow_barn 清单路径指向正式图
+  [PASS] art.building.cow_barn 状态 approved
+  [PASS] art.building.cow_barn 清单 note 含当前 SHA-256
+  [PASS] art.building.cow_barn note 标注 P6 B6
+  [PASS] 清单有 art.building.sheep_pen
+  [PASS] art.building.sheep_pen 清单路径指向正式图
+  [PASS] art.building.sheep_pen 状态 approved
+  [PASS] art.building.sheep_pen 清单 note 含当前 SHA-256
+  [PASS] art.building.sheep_pen note 标注 P6 B6
+  [PASS] 清单有 art.building.pig_pen
+  [PASS] art.building.pig_pen 清单路径指向正式图
+  [PASS] art.building.pig_pen 状态 approved
+  [PASS] art.building.pig_pen 清单 note 含当前 SHA-256
+  [PASS] art.building.pig_pen note 标注 P6 B6
+  [PASS] 清单有 art.building.slaughterhouse
+  [PASS] art.building.slaughterhouse 清单路径指向正式图
+  [PASS] art.building.slaughterhouse 状态 approved
+  [PASS] art.building.slaughterhouse 清单 note 含当前 SHA-256
+  [PASS] art.building.slaughterhouse note 标注 P6 B6
+  [PASS] 清单有 art.building.tannery
+  [PASS] art.building.tannery 清单路径指向正式图
+  [PASS] art.building.tannery 状态 approved
+  [PASS] art.building.tannery 清单 note 含当前 SHA-256
+  [PASS] art.building.tannery note 标注 P6 B6
+  [PASS] 清单有 art.building.loom
+  [PASS] art.building.loom 清单路径指向正式图
+  [PASS] art.building.loom 状态 approved
+  [PASS] art.building.loom 清单 note 含当前 SHA-256
+  [PASS] art.building.loom note 标注 P6 B6
+  [PASS] 清单有 art.building.pickling_crocks
+  [PASS] art.building.pickling_crocks 清单路径指向正式图
+  [PASS] art.building.pickling_crocks 状态 approved
+  [PASS] art.building.pickling_crocks 清单 note 含当前 SHA-256
+  [PASS] art.building.pickling_crocks note 标注 P6 B6
+  [PASS] 清单有 art.building.windmill
+  [PASS] art.building.windmill 清单路径指向正式图
+  [PASS] art.building.windmill 状态 approved
+  [PASS] art.building.windmill 清单 note 含当前 SHA-256
+  [PASS] art.building.windmill note 标注 P6 B6
+  [PASS] 清单有 art.building.water_wheel
+  [PASS] art.building.water_wheel 清单路径指向正式图
+  [PASS] art.building.water_wheel 状态 approved
+  [PASS] art.building.water_wheel 清单 note 含当前 SHA-256
+  [PASS] art.building.water_wheel note 标注 P6 B6
+  [PASS] 清单有 art.building.auto_care_station
+  [PASS] art.building.auto_care_station 清单路径指向正式图
+  [PASS] art.building.auto_care_station 状态 approved
+  [PASS] art.building.auto_care_station 清单 note 含当前 SHA-256
+  [PASS] art.building.auto_care_station note 标注 P6 B6
+  [PASS] 清单有 art.building.compost_bin
+  [PASS] art.building.compost_bin 清单路径指向正式图
+  [PASS] art.building.compost_bin 状态 approved
+  [PASS] art.building.compost_bin 清单 note 含当前 SHA-256
+  [PASS] art.building.compost_bin note 标注 P6 B6
+  [PASS] B5 修复条目存在 art.facility.mill
+  [PASS] art.facility.mill 屋顶修复后 note SHA-256 同步
+  [PASS] B5 修复条目存在 art.facility.jam_workshop
+  [PASS] art.facility.jam_workshop 屋顶修复后 note SHA-256 同步
+  [PASS] B5 修复条目存在 art.facility.dryer
+  [PASS] art.facility.dryer 屋顶修复后 note SHA-256 同步
+  [PASS] gen_buildings_b6.py 存在
+  [PASS] 生成器覆盖 chicken_coop
+  [PASS] 生成器覆盖 cow_barn
+  [PASS] 生成器覆盖 sheep_pen
+  [PASS] 生成器覆盖 pig_pen
+  [PASS] 生成器覆盖 slaughterhouse
+  [PASS] 生成器覆盖 tannery
+  [PASS] 生成器覆盖 loom
+  [PASS] 生成器覆盖 pickling_crocks
+  [PASS] 生成器覆盖 windmill
+  [PASS] 生成器覆盖 water_wheel
+  [PASS] 生成器覆盖 auto_care_station
+  [PASS] 生成器覆盖 compost_bin
+  [PASS] 生成器复用 B5 辅助核心
+  [PASS] B5 tile_roof 不再画整段超宽顶边亮线
+======== P6 B6 建筑通过 181 / 失败 0 ========

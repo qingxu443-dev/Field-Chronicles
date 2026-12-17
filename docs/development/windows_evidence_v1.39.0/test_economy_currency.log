@@ -1,0 +1,53 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+[ToolStateService] 注册 5 件工具，非法 0 条
+======== 沃野纪事 经济与货币测试（M1）========
+[E1] 统一金单位格式化
+[E2] 资金信用/借记与负余额
+[E3] 资金请求幂等
+[E4] 统一经济目录与能力门禁
+[E5] 旧档按比例迁移到金
+[E6] 资金流水与幂等缓存跨存档
+-------------------------------------
+  [PASS] 0 金
+  [PASS] 99 金
+  [PASS] 100 金（旧 1 榆冠）
+  [PASS] 101 金
+  [PASS] 12345 金
+  [PASS] 负额保留符号
+  [PASS] 初始 600 金
+  [PASS] 可负担 600
+  [PASS] 不可负担 601
+  [PASS] 借记成功
+  [PASS] 借记后 500
+  [PASS] 超额借记失败
+  [PASS] 失败不产生负余额
+  [PASS] 贷记成功
+  [PASS] 贷记后 750
+  [PASS] 流水记录两笔成功变动
+  [PASS] 流水金额为整数金（兼容键 delta_alf）
+  [PASS] 首次请求成功
+  [PASS] 重复请求标记 repeat
+  [PASS] 重复扣款不生效
+  [PASS] 重复入账不生效
+  [PASS] 重复入账标记 repeat
+  [PASS] 目录已加载
+  [PASS] 种子基准价来自目录 8
+  [PASS] 作物基准价来自目录 14
+  [PASS] 种子可买不可卖
+  [PASS] 作物可卖不可买
+  [PASS] 金不是可交易商品
+  [PASS] 迁移到当前版本
+  [PASS] 旧 600 榆叶 = 600 金（数值不缩放）
+  [PASS] 货币标记为 GOLD
+  [PASS] 1 榆叶 = 1 金
+  [PASS] 1 榆冠 = 100 金
+  [PASS] 旧 ALF/ACR 元数据已清理
+  [PASS] 补齐空流水
+  [PASS] 迁移幂等
+  [PASS] 补齐 households 块
+  [PASS] 余额恢复
+  [PASS] 流水恢复
+  [PASS] 读档后幂等仍生效
+  [PASS] 读档后重复扣款不生效
+======== 经济货币通过 41 / 失败 0 ========
