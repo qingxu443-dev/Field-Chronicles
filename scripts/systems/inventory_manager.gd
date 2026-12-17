@@ -880,6 +880,20 @@ func remove_at_least(cid: String, item_id: String, n: int, min_quality: String) 
 	return done
 
 
+## v1.35.0：按指定批次精准扣减并通知容器变化（橱窗上架/取回用）
+func remove_batch_from(cid: String, item_id: String, batch_id: String, n: int) -> int:
+	_ensure_ready()
+	if n <= 0 or item_id == "" or batch_id == "":
+		return 0
+	var c = get_container(cid)
+	if c == null or _construction_locked(cid):
+		return 0
+	var got := int(c.remove_batch_slice(item_id, batch_id, n))
+	if got > 0:
+		_emit_changed(cid)
+	return got
+
+
 ## 容器里该物品批次的最大耐储倍率（没有批次按 1.0）
 func keeping_in(cid: String, item_id: String) -> float:
 	var c = get_container(cid)

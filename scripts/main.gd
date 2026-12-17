@@ -60,6 +60,8 @@ func _ready() -> void:
 		_run_map_smoke()
 	if _has_arg("--stream-smoke"):
 		_run_stream_smoke()
+	if _has_arg("--town-shop-smoke"):
+		_run_town_shop_smoke()
 	if OS.get_cmdline_user_args().has("--demo") or OS.get_cmdline_args().has("--demo"):
 		_setup_demo()
 	if _has_arg("--farm-animals"):
@@ -152,6 +154,8 @@ func _ready() -> void:
 		if stream_world != null and is_instance_valid(stream_world):
 			stream_world.call("activate", WorldManager.world_to_cell(player.position))
 		_apply_camera(false)
+	if _has_arg("--town-shop-view"):
+		_setup_town_shop_view()
 	if _has_arg("--town-view"):
 		MapRouter.request("alderbrook_town", "town_west_lane_entry")
 		player.position = WorldManager.cell_to_world(Vector2i(30, 22)) if not _has_arg("--town-west") else WorldManager.cell_to_world(Vector2i(4, 24))
@@ -533,11 +537,204 @@ func _ready() -> void:
 		print("[ui-report] history=", DailyReportManager.get_history().size(), " status=", DailyReportManager.processing_status())
 		hud.call("open_panel", "daily_report")
 		_ui_report_ready = true
-	if _has_arg("--shot") and (_has_arg("--farm-animals") or _has_arg("--land-demo") or _has_arg("--ui-land") or _has_arg("--ui-facility") or _has_arg("--ui-livestock") or _has_arg("--ui-slaughter") or _has_arg("--slaughter-demo") or _has_arg("--tannery-demo") or _has_arg("--loom-demo") or _has_arg("--ui-loom") or _has_arg("--shear-demo") or _has_arg("--ui-animals") or _has_arg("--ui-soil") or _has_arg("--soil-demo") or _has_arg("--ui-pond") or _has_arg("--pond-demo") or _has_arg("--upgrade-demo") or _has_arg("--iron-demo") or _has_arg("--recommend-demo") or _has_arg("--ui-wardrobe") or _has_arg("--wardrobe-demo") or _has_arg("--festival") or _has_arg("--plain") or _has_arg("--ui-profile") or _has_arg("--profile-demo") or _has_arg("--profile-rep") or _has_arg("--profile-stats") or _has_arg("--profile-history") or _has_arg("--profile-collect") or _has_arg("--b7-demo") or _has_arg("--town-view") or _has_arg("--stream-view")):
+	if _has_arg("--shot") and (_has_arg("--farm-animals") or _has_arg("--land-demo") or _has_arg("--ui-land") or _has_arg("--ui-facility") or _has_arg("--ui-livestock") or _has_arg("--ui-slaughter") or _has_arg("--slaughter-demo") or _has_arg("--tannery-demo") or _has_arg("--loom-demo") or _has_arg("--ui-loom") or _has_arg("--shear-demo") or _has_arg("--ui-animals") or _has_arg("--ui-soil") or _has_arg("--soil-demo") or _has_arg("--ui-pond") or _has_arg("--pond-demo") or _has_arg("--upgrade-demo") or _has_arg("--iron-demo") or _has_arg("--recommend-demo") or _has_arg("--ui-wardrobe") or _has_arg("--wardrobe-demo") or _has_arg("--festival") or _has_arg("--plain") or _has_arg("--ui-profile") or _has_arg("--profile-demo") or _has_arg("--profile-rep") or _has_arg("--profile-stats") or _has_arg("--profile-history") or _has_arg("--profile-collect") or _has_arg("--b7-demo") or _has_arg("--town-view") or _has_arg("--stream-view") or _has_arg("--town-shop-view")):
 		_capture_and_quit()
 
 
 ## 多地图集成冒烟（headless 可跑）：验证真实主场景下的出口触发、进店、出店、回程。
+## v1.35.0 炉边小馆主场景冒烟（headless 可跑）：真实村镇门口 → 购买面板确认 → 进店 →
+## 陈列台从背包选菜上架 → 退面板靠近收银台 → 日切自动结算 → 收银台全部领取 → 校验金币/存档/RESULT。
+func _run_town_shop_smoke() -> void:
+	print("[town-shop-smoke] start")
+	var ok_all := true
+	SaveManager.suppress_auto_save = true
+	TownShopManager.reset_new_game()
+	EconomyManager.money = 30000
+	var mr := MapRouter.request("alderbrook_town", "town_west_lane_entry")
+	await get_tree().create_timer(0.5).timeout
+	_suppress_exit_until = 0.0
+	print("[town-shop-smoke] map=", MapRouter.current_map, " req=", String(mr.get("code", "")))
+	if MapRouter.current_map != "alderbrook_town":
+		ok_all = false
+	player.position = WorldManager.cell_to_world(Vector2i(35, 35))
+	await get_tree().create_timer(0.25).timeout
+	var tgt: Dictionary = {}
+	if town_world != null and is_instance_valid(town_world):
+		tgt = town_world.call("get_nearest_interactable", player.position)
+	print("[town-shop-smoke] door target=", String(tgt.get("interact", "")), " prompt=", String(tgt.get("prompt", "")))
+	if String(tgt.get("interact", "")) != "town_shop_door":
+		ok_all = false
+	player.call("_interact")
+	await get_tree().create_timer(0.25).timeout
+	var panels: Control = hud.get("panels")
+	var pmode := String(panels.get("mode")) if panels != null else ""
+	print("[town-shop-smoke] after door panel=", pmode)
+	if pmode != "town_shop_buy":
+		ok_all = false
+	var buy_btn := _find_button_with(panels, "确认买下")
+	if buy_btn == null:
+		print("[town-shop-smoke] buy button missing")
+		ok_all = false
+	else:
+		buy_btn.pressed.emit()
+		await get_tree().create_timer(0.4).timeout
+	print("[town-shop-smoke] owned=", TownShopManager.is_owned(), " money=", int(EconomyManager.money), " inside=", GameManager.inside_building)
+	if not TownShopManager.is_owned() or int(EconomyManager.money) != 2000 or GameManager.inside_building != "town_shop":
+		ok_all = false
+	# 背包放一份可上架成品
+	var now := int(TimeManager.world_minutes_total)
+	InventoryManager.add_batch_to("bag", "food_cheese_bread", 6, now - 60, "smoke", "fine", false, 1.0, {})
+	# 陈列台：走近 → 交互开面板
+	player.position = Vector2(7.5 * 32.0, 4.5 * 32.0)
+	await get_tree().create_timer(0.2).timeout
+	player.call("_interact")
+	await get_tree().create_timer(0.25).timeout
+	pmode = String(panels.get("mode")) if panels != null else ""
+	print("[town-shop-smoke] display panel=", pmode)
+	if pmode != "town_shop_display":
+		ok_all = false
+	var pick_btn := _find_button_with(panels, "选菜上架")
+	if pick_btn == null:
+		print("[town-shop-smoke] pick button missing")
+		ok_all = false
+	else:
+		pick_btn.pressed.emit()
+		await get_tree().create_timer(0.2).timeout
+		var place_btn := _find_button_with(panels, "上架 ")
+		if place_btn == null:
+			print("[town-shop-smoke] place button missing")
+			ok_all = false
+		else:
+			place_btn.pressed.emit()
+			await get_tree().create_timer(0.25).timeout
+	print("[town-shop-smoke] trays=", TownShopManager.total_inventory(), " panel=", String(panels.get("mode")) if panels != null else "")
+	if TownShopManager.total_inventory() != 6:
+		ok_all = false
+	if panels != null and panels.visible:
+		panels.call("close")
+		await get_tree().create_timer(0.15).timeout
+	# 日切：推进到次日 00:00（真实 day_started 链路自动结算）
+	TimeManager.advance_minutes(1440 - int(TimeManager.total_minutes))
+	await get_tree().create_timer(0.4).timeout
+	var pending := TownShopManager.pending_cash
+	print("[town-shop-smoke] after day rollover day=", int(TimeManager.day_index), " pending=", pending, " ledger=", TownShopManager.ledger.size())
+	if pending <= 0:
+		ok_all = false
+	# 收银台：走近 → 交互 → 领取
+	var money_before := int(EconomyManager.money)
+	player.position = Vector2(15.5 * 32.0, 4.5 * 32.0)
+	await get_tree().create_timer(0.2).timeout
+	player.call("_interact")
+	await get_tree().create_timer(0.25).timeout
+	pmode = String(panels.get("mode")) if panels != null else ""
+	print("[town-shop-smoke] register panel=", pmode)
+	if pmode != "town_shop_register":
+		ok_all = false
+	var collect_btn := _find_button_with(panels, "全部领取")
+	if collect_btn == null:
+		print("[town-shop-smoke] collect button missing")
+		ok_all = false
+	else:
+		collect_btn.pressed.emit()
+		await get_tree().create_timer(0.25).timeout
+	print("[town-shop-smoke] money ", money_before, " -> ", int(EconomyManager.money), " pending=", TownShopManager.pending_cash)
+	if int(EconomyManager.money) != money_before + pending or TownShopManager.pending_cash != 0:
+		ok_all = false
+	if panels != null and panels.visible:
+		panels.call("close")
+		await get_tree().create_timer(0.15).timeout
+	# 出店并保存/校验存档
+	_leave_building()
+	await get_tree().create_timer(0.25).timeout
+	if GameManager.is_inside() or MapRouter.current_map != "alderbrook_town":
+		ok_all = false
+	var save_res: Dictionary = SaveManager.save_game(0, true)
+	var saved_shop: Dictionary = {}
+	var save_path := ProjectSettings.globalize_path("user://saves/slot_0.json")
+	if FileAccess.file_exists(save_path):
+		var parsed_save: Variant = JSON.parse_string(FileAccess.get_file_as_string(save_path))
+		if typeof(parsed_save) == TYPE_DICTIONARY:
+			var raw_shop: Variant = (parsed_save as Dictionary).get("town_shop", {})
+			if typeof(raw_shop) == TYPE_DICTIONARY:
+				saved_shop = raw_shop
+	var saved_owned := bool(saved_shop.get("owned", false))
+	var saved_pending := int(saved_shop.get("pending_cash", -1))
+	var saved_ledger := (saved_shop.get("ledger", []) as Array).size() if typeof(saved_shop.get("ledger", [])) == TYPE_ARRAY else -1
+	var snap := TownShopManager.serialize()
+	print("[town-shop-smoke] save ok=", bool(save_res.get("ok", false)), " owned_in_save=", saved_owned, " pending_in_save=", saved_pending, " ledger_in_save=", saved_ledger)
+	if not bool(save_res.get("ok", false)) or not saved_owned or saved_pending != 0 or saved_ledger < 1 or not bool(snap.get("owned", false)):
+		ok_all = false
+	print("[town-shop-smoke] RESULT ", "OK" if ok_all else "FAIL")
+	SaveManager.suppress_auto_save = false
+	get_tree().quit(0 if ok_all else 1)
+
+
+func _find_button_with(root: Node, needle: String) -> Button:
+	if root == null:
+		return null
+	for n in root.find_children("*", "Button", true, false):
+		var b := n as Button
+		if b != null and b.text.find(needle) >= 0 and not b.disabled:
+			return b
+	return null
+
+
+## v1.35.0 截图验收入口：--town-shop-view --shop-view=day|night|display|register
+func _setup_town_shop_view() -> void:
+	SaveManager.suppress_auto_save = true
+	TownShopManager.reset_new_game()
+	EconomyManager.money = 40000
+	TownShopManager.buy_shop()
+	var view := _arg_value("--shop-view")
+	if view == "":
+		view = "day"
+	MapRouter.request("alderbrook_town", "town_west_lane_entry")
+	await get_tree().create_timer(0.4).timeout
+	_suppress_exit_until = 0.0
+	if view == "day" or view == "night":
+		# 截图机位清掉入场提示条，免得盖住小馆屋顶
+		hud.set("_toasts", [])
+		var tb: Variant = hud.get("toast_box")
+		if tb != null and is_instance_valid(tb):
+			for ch in (tb as Node).get_children():
+				ch.queue_free()
+		if view == "night":
+			TimeManager.apply_preview(21 * 60)
+			if town_world != null and is_instance_valid(town_world) and town_world.has_method("_apply_light"):
+				town_world.call("_apply_light")
+		player.position = WorldManager.cell_to_world(Vector2i(35, 37))
+		_apply_camera(false)
+		return
+	# 室内两图：先备货上架并触发一次真实结算，再进入房间开面板
+	var now := int(TimeManager.world_minutes_total)
+	var menus := [
+		["food_cheese_bread", "fine", 8, "market"],
+		["food_tomato_soup", "prime", 6, "budget"],
+		["food_apple_pie", "good", 4, "premium"],
+		["food_apple_juice", "common", 6, "market"],
+	]
+	for i in menus.size():
+		var m: Array = menus[i]
+		InventoryManager.add_batch_to("bag", String(m[0]), int(m[2]), now - 60, "shot_kitchen", String(m[1]), false, 1.0, {})
+		var bid := ""
+		for raw in InventoryManager.batches_in("bag", String(m[0])):
+			bid = String((raw as Dictionary).get("batch_id", ""))
+		TownShopManager.place_from_bag(String(m[0]), String(m[1]), bid, String(m[3]), int(m[2]), i)
+	var cur_day := int(TimeManager.day_index)
+	TownShopManager._day_snapshots[cur_day] = {"day": cur_day, "weather": 0, "weather_name": "晴", "fair": true,
+		"festival_id": "", "festival_name": "", "events": ["广场集市日"], "date_text": TownEventsManager.date_text(cur_day)}
+	TownShopManager.settle_day(cur_day)
+	# 留一点未卖完的货继续陈列，收银台有待领与账本
+	_enter_building("town_shop")
+	await get_tree().create_timer(0.4).timeout
+	if view == "register":
+		player.position = Vector2(15.5 * 32.0, 4.5 * 32.0)
+		hud.call("open_panel", "town_shop_register")
+	else:
+		player.position = Vector2(7.5 * 32.0, 4.5 * 32.0)
+		hud.call("open_panel", "town_shop_display")
+
+
 func _run_map_smoke() -> void:
 	print("[smoke] start map=", MapRouter.current_map)
 	var ok_all := true

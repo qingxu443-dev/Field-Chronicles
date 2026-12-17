@@ -193,6 +193,8 @@ if [ "$RUN_TESTS" = 1 ]; then
   "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_android_touch.tscn
   # --- 1.34.0 新增：512×512 世界与 64×64 区块流式加载 ---
   "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_chunk_streaming.tscn
+  # --- 1.35.0 新增：村镇可购买房屋「炉边小馆」橱窗寄售 + 次日收银台结算 ---
+  "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_town_shop.tscn
 
 fi
 

@@ -150,6 +150,8 @@ func _collect(daily_report_override: Dictionary = {}) -> Dictionary:
 		"inventory": InventoryManager.serialize(),
 		"kitchen": KitchenManager.serialize(),
 		"community_kitchen": CommunityKitchenManager.serialize(),
+		# v1.35.0：炉边小馆（是否买下 / 橱窗六格 / 收银台待领 / 账本）
+		"town_shop": TownShopManager.serialize(),
 		# 村镇节庆：按年份记交了什么、发没发回礼；老档没有这块就是"今年还没赶上"
 		"festivals": FestivalManager.serialize(),
 		"orchard": OrchardManager.serialize(),
@@ -1141,7 +1143,7 @@ func validate_save_data(data: Dictionary) -> Dictionary:
 			return _res(false, CODE_DATA_INVALID, "资金字段类型错误")
 		if float(eco["money"]) < 0.0 or float(eco["money"]) > 1000000000.0:
 			return _res(false, CODE_DATA_INVALID, "资金数值越界")
-	for optional in ["containers", "room_state", "equipment", "demo_profile", "weather", "kitchen", "community_kitchen", "orchard", "batches", "npcs", "journal", "codex", "research", "pets", "market", "environment", "construction", "crafting", "workshop", "production", "world_objects", "tool_states", "hotbar", "water", "facility_operations", "daily_reports", "festivals", "breeding", "animals", "regions", "forage", "stream_world", "livestock_trade", "slaughter", "aquaculture", "statistics", "milestones", "play_session"]:
+	for optional in ["containers", "room_state", "equipment", "demo_profile", "weather", "kitchen", "community_kitchen", "town_shop", "orchard", "batches", "npcs", "journal", "codex", "research", "pets", "market", "environment", "construction", "crafting", "workshop", "production", "world_objects", "tool_states", "hotbar", "water", "facility_operations", "daily_reports", "festivals", "breeding", "animals", "regions", "forage", "stream_world", "livestock_trade", "slaughter", "aquaculture", "statistics", "milestones", "play_session"]:
 		if data.has(optional) and typeof(data[optional]) != TYPE_DICTIONARY:
 			return _res(false, CODE_DATA_INVALID, "存档数据块类型错误：%s" % optional, {"key": optional})
 	return _res(true, CODE_OK, "")
@@ -1221,6 +1223,7 @@ func apply_save_data(data: Dictionary) -> Dictionary:
 	InventoryManager.deserialize_containers(data.get("containers", {}))
 	KitchenManager.deserialize(data.get("kitchen", {}))
 	CommunityKitchenManager.deserialize(data.get("community_kitchen", {}))
+	TownShopManager.deserialize(data.get("town_shop", {}))
 	FestivalManager.deserialize(data.get("festivals", {}))
 	OrchardManager.deserialize(data.get("orchard", {}))
 	# D4：老档只有 kitchen.made_at（没有批次信息），迁移时补一条 legacy 批次，created 沿用旧记录、不伪造历史
@@ -1458,6 +1461,7 @@ func start_new_game() -> void:
 	InventoryManager.deserialize({"bag": {}, "warehouse": {}})
 	KitchenManager.reset_new_game()
 	CommunityKitchenManager.reset_new_game()
+	TownShopManager.reset_new_game()
 	OrchardManager.reset_new_game()
 	SoilManager.build_farm(WorldManager.FARM_RECT)
 	WeatherManager.roll_for_today()

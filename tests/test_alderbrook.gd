@@ -182,7 +182,7 @@ func _test_town_geometry() -> void:
 	_check("门口格不重复", dup_door.is_empty(), str(dup_door))
 	_check("所有门口格可站立", bad_door.is_empty(), str(bad_door))
 	_check("门口左右至少一侧净空", no_clear.is_empty(), str(no_clear))
-	_check("建筑数量与清单一致", ids.size() == 14, str(ids.size()))
+	_check("建筑数量与清单一致", ids.size() == 15, str(ids.size()))
 	_check("杂货铺落在商业街", String(t.call("building_at", Vector2i(47, 17))) == "bennetts_general_store",
 		String(t.call("building_at", Vector2i(47, 17))))
 	_check("工匠作坊落在工匠街北侧", String(t.call("building_at", Vector2i(10, 30))) == "artisan_workshop")

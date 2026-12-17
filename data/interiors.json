@@ -2287,5 +2287,253 @@
         "solid": false
       }
     ]
+  },
+  "town_shop": {
+    "name": "Hearth & Ladle 炉边小馆",
+    "size": [
+      20,
+      11
+    ],
+    "floor": "floor_parquet",
+    "wall_top": "wall_top_light",
+    "wall_face": "wall_face_cream",
+    "door": [
+      9,
+      10
+    ],
+    "door_sprite": "door_wood",
+    "props": [
+      {
+        "name": "wall_shelf",
+        "cell": [
+          2,
+          1
+        ],
+        "solid": false
+      },
+      {
+        "name": "wall_shelf",
+        "cell": [
+          3,
+          1
+        ],
+        "solid": false
+      },
+      {
+        "name": "wall_shelf",
+        "cell": [
+          4,
+          1
+        ],
+        "solid": false
+      },
+      {
+        "name": "wall_shelf",
+        "cell": [
+          5,
+          1
+        ],
+        "solid": false
+      },
+      {
+        "name": "window",
+        "cell": [
+          7,
+          1
+        ],
+        "solid": false
+      },
+      {
+        "name": "window_curtains",
+        "cell": [
+          11,
+          1
+        ],
+        "solid": false
+      },
+      {
+        "name": "wall_clock",
+        "cell": [
+          13,
+          1
+        ],
+        "solid": false
+      },
+      {
+        "name": "wall_sconce",
+        "cell": [
+          16,
+          1
+        ],
+        "solid": false
+      },
+      {
+        "name": "stove",
+        "cell": [
+          1,
+          3
+        ]
+      },
+      {
+        "name": "kitchen_sink",
+        "cell": [
+          2,
+          3
+        ]
+      },
+      {
+        "name": "kitchen_counter",
+        "cell": [
+          7,
+          3
+        ],
+        "action_type": "town_shop_display",
+        "action_id": "town_shop_display",
+        "prompt": "整理橱窗货架（上架 / 改价 / 取出）",
+        "text": "六格木制陈列台擦得发亮，等着摆上今天做好的菜。"
+      },
+      {
+        "name": "kitchen_counter",
+        "cell": [
+          8,
+          3
+        ]
+      },
+      {
+        "name": "kitchen_counter",
+        "cell": [
+          9,
+          3
+        ]
+      },
+      {
+        "name": "kitchen_counter",
+        "cell": [
+          10,
+          3
+        ]
+      },
+      {
+        "name": "kitchen_counter",
+        "cell": [
+          11,
+          3
+        ]
+      },
+      {
+        "name": "kitchen_counter",
+        "cell": [
+          12,
+          3
+        ]
+      },
+      {
+        "name": "dresser",
+        "cell": [
+          15,
+          3
+        ],
+        "action_type": "town_shop_register",
+        "action_id": "town_shop_register",
+        "prompt": "打开收银台（领取待收货款 / 看账本）",
+        "text": "铜铃小收银台，抽屉里压着昨日的流水。"
+      },
+      {
+        "name": "barrel",
+        "cell": [
+          18,
+          2
+        ]
+      },
+      {
+        "name": "box_wood",
+        "cell": [
+          1,
+          5
+        ]
+      },
+      {
+        "name": "table_wood",
+        "cell": [
+          5,
+          6
+        ]
+      },
+      {
+        "name": "chair_wood",
+        "cell": [
+          4,
+          6
+        ]
+      },
+      {
+        "name": "chair_wood",
+        "cell": [
+          6,
+          6
+        ]
+      },
+      {
+        "name": "rug_red",
+        "cell": [
+          5,
+          7
+        ],
+        "solid": false
+      },
+      {
+        "name": "table_wood",
+        "cell": [
+          14,
+          6
+        ]
+      },
+      {
+        "name": "chair_wood",
+        "cell": [
+          13,
+          6
+        ]
+      },
+      {
+        "name": "chair_wood",
+        "cell": [
+          15,
+          6
+        ]
+      },
+      {
+        "name": "rug_round_purple",
+        "cell": [
+          14,
+          7
+        ],
+        "solid": false
+      },
+      {
+        "name": "potted_plant",
+        "cell": [
+          17,
+          4
+        ],
+        "solid": false
+      },
+      {
+        "name": "potted_plant_dark",
+        "cell": [
+          3,
+          8
+        ],
+        "solid": false
+      },
+      {
+        "name": "doormat",
+        "cell": [
+          9,
+          9
+        ],
+        "solid": false
+      }
+    ]
   }
 }

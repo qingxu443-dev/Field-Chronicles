@@ -809,6 +809,11 @@ func _interact() -> void:
 			GameManager.request_enter("inn")
 		"town_enter_hall":
 			GameManager.request_enter("hall")
+		"town_shop_door":
+			if TownShopManager.is_owned():
+				GameManager.request_enter("town_shop")
+			else:
+				GameManager.hud.call("open_panel", "town_shop_buy")
 		"town_entry_sign":
 			GameManager.notify("路牌：往西回中央农场；东边的路还没修通")
 		"town_road_closed":

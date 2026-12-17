@@ -1,0 +1,111 @@
+{
+  "version": 1,
+  "id": "hearth_and_ladle",
+  "name": "Hearth & Ladle 炉边小馆",
+  "price": 28000,
+  "slots": 6,
+  "stack_limit": 12,
+  "tiers": {
+    "budget": {
+      "name": "实惠",
+      "desc": "薄利引流：售价 ×0.90，客流 ×1.20",
+      "price_mult": 0.9,
+      "traffic_mult": 1.2
+    },
+    "market": {
+      "name": "市价",
+      "desc": "不赚不亏的基准：售价 ×1.00，客流 ×1.00",
+      "price_mult": 1.0,
+      "traffic_mult": 1.0
+    },
+    "premium": {
+      "name": "精品",
+      "desc": "高价少客：售价 ×1.15，客流 ×0.80",
+      "price_mult": 1.15,
+      "traffic_mult": 0.8
+    }
+  },
+  "default_tier": "market",
+  "traffic": {
+    "base": 6,
+    "reputation_levels_per_guest": 2,
+    "fair_bonus": 2,
+    "festival_bonus": 4,
+    "rain_penalty": -1,
+    "storm_penalty": -2,
+    "min_guests": 3,
+    "diversity_per_category": 0.08,
+    "diversity_cap": 0.32
+  },
+  "freshness": {
+    "min_factor": 0.6,
+    "max_factor": 1.0,
+    "span": 0.4
+  },
+  "repeat_decay": 0.75,
+  "category_rules": [
+    {
+      "category": "饮品",
+      "keywords": [
+        "juice",
+        "tea",
+        "cordial"
+      ]
+    },
+    {
+      "category": "甜点",
+      "keywords": [
+        "pie",
+        "tart",
+        "cake",
+        "muffin",
+        "clafoutis",
+        "crumble",
+        "jam",
+        "strawberry_bowl",
+        "honey_pumpkin",
+        "pumpkin_mash"
+      ]
+    },
+    {
+      "category": "汤羹",
+      "keywords": [
+        "soup",
+        "stew",
+        "broth"
+      ]
+    },
+    {
+      "category": "小食",
+      "keywords": [
+        "salad",
+        "roasted",
+        "pan",
+        "fritters",
+        "stirfry",
+        "baked_potato",
+        "stuffed_pepper",
+        "platter",
+        "bacon_eggs",
+        "dried_",
+        "ground_meat",
+        "rendered_fat",
+        "sausage",
+        "steak",
+        "chops"
+      ]
+    },
+    {
+      "category": "主食",
+      "keywords": [
+        "bread",
+        "meat_pie",
+        "cheese_bread",
+        "garlic_bread"
+      ]
+    }
+  ],
+  "fallback_category": "主食",
+  "ledger_keep": 14,
+  "ledger_show": 7
+}

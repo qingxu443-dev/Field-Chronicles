@@ -236,13 +236,27 @@ const TYPE_DEFS := {
 		"ok": "",
 		"fail": "展示柜锁着",
 	},
+	"town_shop_display": {
+		"category": "functional",
+		"business": "炉边小馆六格橱窗：从背包上架成品食物、改定价档、取出橱窗存货",
+		"save": "town_shop",
+		"ok": "打开橱窗陈列台",
+		"fail": "陈列台还没归你，先买下炉边小馆",
+	},
+	"town_shop_register": {
+		"category": "functional",
+		"business": "炉边小馆收银台：查看昨日结算明细并领取待收货款",
+		"save": "town_shop",
+		"ok": "打开收银台账本",
+		"fail": "收银台还没归你，先买下炉边小馆",
+	},
 }
 
 ## 存档字段 → 允许的映射（"none" 表示不依赖存档块）
-const SAVE_FIELDS := ["calendar", "economy", "inventory", "kitchen", "community_kitchen", "soil", "buildings", "containers", "room_state", "player", "npcs", "pets", "market", "environment", "construction", "crafting", "world_objects", "none"]
+const SAVE_FIELDS := ["calendar", "economy", "inventory", "kitchen", "community_kitchen", "town_shop", "soil", "buildings", "containers", "room_state", "player", "npcs", "pets", "market", "environment", "construction", "crafting", "world_objects", "none"]
 
 ## 门在房间里自动生成；每间可进入的房都要登记在这里，check_all_rooms 会逐间体检
-const ROOM_IDS := ["house", "warehouse", "shop", "workshop", "storage", "workroom", "bakery", "inn", "hall"]
+const ROOM_IDS := ["house", "warehouse", "shop", "workshop", "storage", "workroom", "bakery", "inn", "hall", "town_shop"]
 
 ## 容器类交互点 → 真实容器 ID（其余走通用仓库面板）
 const CONTAINER_BY_ACTION := {
@@ -531,6 +545,8 @@ func _service_of(action_type: String) -> String:
 			return "KitchenManager + HUD"
 		"community_kitchen":
 			return "CommunityKitchenManager + HUD"
+		"town_shop_display", "town_shop_register":
+			return "TownShopManager + HUD"
 		"container", "grain_storage":
 			return "InventoryManager + HUD"
 		"shop", "seed_bin", "fertilizer_catalog", "ledger":
@@ -570,6 +586,8 @@ func _prerequisite_text(d: Dictionary) -> String:
 			return "设施必须是料理台或炉灶"
 		"community_kitchen":
 			return "房间必须是奥德布鲁克社区会堂；食材放在背包里，每天最多开 2 锅"
+		"town_shop_display", "town_shop_register":
+			return "房间必须是炉边小馆，且小馆已购买"
 		"container", "grain_storage":
 			return "容器已开放"
 		"fireplace":
@@ -653,6 +671,12 @@ func _validate_def(d: Dictionary, ctx: Dictionary) -> Dictionary:
 			var croom := String(ctx.get("room", d.get("room", "")))
 			if croom != "" and croom != "hall":
 				return {"ok": false, "reason": String(d.get("fail_text", "社区厨房在社区会堂里"))}
+		"town_shop_display", "town_shop_register":
+			var sroom := String(ctx.get("room", d.get("room", "")))
+			if sroom != "town_shop":
+				return {"ok": false, "reason": "这里不是炉边小馆"}
+			if not TownShopManager.is_owned():
+				return {"ok": false, "reason": String(d.get("fail_text", "先买下炉边小馆"))}
 		"pet":
 			var pid := _pet_of(d, ctx)
 			if pid == "" or not PetManager.has_pet(pid):
@@ -821,6 +845,12 @@ func _dispatch(d: Dictionary, ctx: Dictionary) -> Dictionary:
 			KitchenManager.set_facility(fac)
 			KitchenManager.collect_pending()
 			_open_panel("kitchen")
+			return _ok(d)
+		"town_shop_display":
+			_open_panel("town_shop_display")
+			return _ok(d)
+		"town_shop_register":
+			_open_panel("town_shop_register")
 			return _ok(d)
 		"community_kitchen":
 			_open_panel("community_kitchen")

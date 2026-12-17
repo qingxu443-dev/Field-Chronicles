@@ -74,6 +74,9 @@ const BUILDINGS := [
 	{"id": "cottage_west", "name": "住宅·西街", "sprite": "res://art/building_house.png",
 		"cell": [6, 19], "size": [5, 4], "door": [8, 23], "interact": "town_house_door",
 		"prompt": "敲门问问（屋里没人应）", "tint": "#f2ece0"},
+	{"id": "hearth_and_ladle", "name": "Hearth & Ladle 炉边小馆", "sprite": "res://art/building_town_shop_for_sale.png",
+		"cell": [33, 31], "size": [5, 4], "door": [35, 35], "interact": "town_shop_door",
+		"prompt": "看看待售的炉边小馆（28,000 金）", "tint": "#ffffff"},
 	{"id": "market_service_desk", "name": "市场服务台", "sprite": "res://art/building_storage.png",
 		"cell": [30, 14], "size": [4, 3], "door": [31, 17], "interact": "town_service_desk",
 		"prompt": "走到市场服务台前（公告·行情·商户）", "tint": "#d9cfae"},
@@ -107,6 +110,7 @@ var _stall_hour: int = -1
 var _solid_rects: Array = []     # 用于测试与备用出生点判定：建筑/边界的占用矩形（格）
 var _built := false
 var scene_decor: Node = null
+var _shop_sprite: Sprite2D = null
 
 
 func _ready() -> void:
@@ -117,6 +121,9 @@ func _ready() -> void:
 		TimeManager.day_started.connect(_on_day_for_stall)
 	if not TimeManager.minute_advanced.is_connected(_on_minute_for_stall):
 		TimeManager.minute_advanced.connect(_on_minute_for_stall)
+	if TownShopManager != null and not TownShopManager.shop_changed.is_connected(_on_shop_changed):
+		TownShopManager.shop_changed.connect(_on_shop_changed)
+	refresh_town_shop_visual()
 
 
 ## 换天必定重算（节庆可能就在今天）
@@ -274,13 +281,18 @@ func in_res_horizontal(c: Vector2i) -> bool:
 	return c.x >= 6 and c.x <= 43 and c.y >= 11 and c.y <= 12
 
 
+## v1.35.0：炉边巷——从工匠街东延到炉边小馆门前，让小馆临街营业。
+func in_hearth_lane(c: Vector2i) -> bool:
+	return c.x >= 11 and c.x <= 44 and c.y >= 36 and c.y <= 37
+
+
 func is_plaza(c: Vector2i) -> bool:
 	return in_square(c) or in_commercial(c)
 
 
 func is_road(c: Vector2i) -> bool:
 	return in_main_street(c) or in_artisan_lane(c) or in_artisan_link(c) \
-		or in_res_vertical(c) or in_res_horizontal(c)
+		or in_res_vertical(c) or in_res_horizontal(c) or in_hearth_lane(c)
 
 
 ## 是否可通行（供备用出生点与测试使用；建筑另算）
@@ -413,6 +425,8 @@ func _build_buildings() -> void:
 		var tint := Color(String(b.get("tint", "#ffffff")))
 		spr.modulate = tint
 		node.add_child(spr)
+		if String(b["id"]) == "hearth_and_ladle":
+			_shop_sprite = spr
 
 		# 墙体碰撞：只覆盖建筑主体（上 70%），门口一格留空，避免「贴着墙进不去」
 		var body := StaticBody2D.new()
@@ -590,6 +604,28 @@ func npc_nodes() -> Array:
 
 
 # ---------------------------------------------------------------- 环境光
+## v1.35.0：炉边小馆随购买状态切换外观与门口提示（未购=挂着待售牌子的旧屋，已购=亮灯营业小馆）
+func refresh_town_shop_visual() -> void:
+	if TownShopManager == null:
+		return
+	var is_owned := TownShopManager.is_owned()
+	if _shop_sprite != null and is_instance_valid(_shop_sprite):
+		var path := "res://art/building_town_shop_open.png" if is_owned else "res://art/building_town_shop_for_sale.png"
+		var tex := load(path) as Texture2D
+		if tex != null:
+			_shop_sprite.texture = tex
+		_shop_sprite.modulate = Color("#ffffff") if is_owned else Color(0.95, 0.95, 0.95, 1.0)
+	for it in _interact_points:
+		var p: Dictionary = it
+		if String(p.get("id", "")) == "hearth_and_ladle":
+			p["prompt"] = "进 Hearth & Ladle 炉边小馆" if is_owned else "看看待售的炉边小馆（28,000 金）"
+			p["name"] = String(p.get("name", "Hearth & Ladle 炉边小馆"))
+
+
+func _on_shop_changed() -> void:
+	refresh_town_shop_visual()
+
+
 func _apply_light() -> void:
 	if light == null:
 		return

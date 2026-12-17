@@ -11,6 +11,8 @@ var title: Label
 var body: VBoxContainer
 var mode: String = ""
 var kitchen_batch: int = 1
+var town_shop_active_slot: int = -1   # v1.35.0 炉边小馆：当前正在选菜上架的橱窗格
+var town_shop_confirm_remove: int = -1  # v1.35.0 炉边小馆：过期菜取出二次确认格
 var journal_filter: String = ""   # D8 日记筛选（空 = 全部）
 var pet_id: String = ""          # D9 当前打开的宠物
 var settings_tab: String = "音频"   # SET：当前设置分类
@@ -208,6 +210,10 @@ func open(new_mode: String) -> void:
 	# 换面板/重开面板都清掉接单确认态，避免上次的待确认订单跨面板残留
 	_market_confirm_accept = ""
 	_keep_scroll = -1
+	if new_mode != "town_shop_pick":
+		town_shop_active_slot = -1
+	if new_mode != "town_shop_display":
+		town_shop_confirm_remove = -1
 	if visible and new_mode == mode:
 		close()
 		return
@@ -292,6 +298,10 @@ func _build() -> void:
 		"pet": _build_pet()
 		"kitchen": _build_kitchen()
 		"community_kitchen": _build_community_kitchen()
+		"town_shop_buy": _build_town_shop_buy()
+		"town_shop_display": _build_town_shop_display()
+		"town_shop_pick": _build_town_shop_pick()
+		"town_shop_register": _build_town_shop_register()
 		"orchard": _build_orchard()
 		"industry": _build_industry()
 		"pause": _build_pause()
@@ -6593,6 +6603,313 @@ func _build_community_kitchen() -> void:
 	v.add_child(_section("本周社区餐桌（交给会堂公共灶台）"))
 	_append_community_orders(v, true)
 	v.add_child(_hint("社区餐食也可以留在背包里自己吃或送人；交到社区餐桌会换成金币和发布居民的好感。"))
+
+
+# ---------------------------------------------------------------- v1.35.0 炉边小馆（Hearth & Ladle）
+func _shop_btn(text: String) -> Button:
+	var b := _btn(text)
+	b.custom_minimum_size = Vector2(0, 44)
+	return b
+
+
+func _shop_back_to_display() -> void:
+	mode = "town_shop_display"
+	town_shop_active_slot = -1
+	_shop_clear_body()
+	_build()
+	_layout_frame()
+
+
+func _shop_clear_body() -> void:
+	for c in body.get_children():
+		body.remove_child(c)
+		c.queue_free()
+
+
+func _build_town_shop_buy() -> void:
+	TownShopManager.ensure_loaded()
+	title.text = "Hearth & Ladle 炉边小馆 · 待售"
+	var v := _make_scroll()
+	v.add_child(_hint("村镇南街有一间空着的旧小馆，门前挂着待售木牌。买下后，它就是你在村镇里的第一家店："
+		+ "在灶台做出成品菜，摆进六格临街橱窗，定好价位，第二天清晨自动按当日客流结算，"
+		+ "货款先存进店里的收银台，等你亲自去领。"))
+	v.add_child(_section("购房契约"))
+	v.add_child(_label("房产：Hearth & Ladle 炉边小馆（永久产权）", 18))
+	v.add_child(_label("价格：%d 金　·　一次性买断，无日租、不赊账" % TownShopManager.shop_price(), 18))
+	v.add_child(_label("你现在的钱袋：%d 金" % int(EconomyManager.money), 18))
+	v.add_child(_hint("包含：20×11 小馆室内、北墙六格陈列橱窗（每格最多 %d 份，共 %d 份）、收银台与账本。"
+		% [TownShopManager.stack_limit(), TownShopManager.stack_limit() * TownShopManager.slots_count()]))
+	v.add_child(_hint("经营口径：只收背包里做好的成品食物（生食材、材料不收）；每格只能放同菜品、同品质；"
+		+ "按成色与保鲜定价，实惠 / 市价 / 精品三档会影响客流；过期菜会在结算时自动下架记损耗。"))
+	var can_buy := not TownShopManager.is_owned() and EconomyManager.can_afford(TownShopManager.shop_price())
+	var buy_btn := _btn_wide("确认买下 · 支付 %d 金" % TownShopManager.shop_price(), func() -> void:
+		var res := TownShopManager.buy_shop()
+		GameManager.notify(String(res.get("message", "")))
+		if bool(res.get("ok", false)):
+			close()
+			GameManager.request_enter("town_shop")
+		else:
+			_rebuild())
+	buy_btn.disabled = not can_buy
+	v.add_child(buy_btn)
+	if not TownShopManager.is_owned() and not can_buy:
+		var warn := _hint("还差 %d 金。多种地、做菜或去市场卖货，攒够了再来。" % (TownShopManager.shop_price() - int(EconomyManager.money)))
+		warn.add_theme_color_override("font_color", Color("#a2543a"))
+		v.add_child(warn)
+	var back_btn := _btn_wide("先不买，回村镇看看", func() -> void: close())
+	v.add_child(back_btn)
+
+
+func _build_town_shop_display() -> void:
+	TownShopManager.ensure_loaded()
+	title.text = "炉边小馆 · 临街橱窗"
+	if not TownShopManager.is_owned():
+		body.add_child(_hint("这间小馆还没买下，先去门前看看待售木牌。"))
+		body.add_child(_btn_wide("关闭", func() -> void: close()))
+		return
+	var v := _make_scroll()
+	var pv := TownShopManager.preview_traffic()
+	var snap: Dictionary = pv.get("snap", {})
+	var top := _label("今日预估客流：约 %d 人　·　收银台待领：%d 金" % [int(pv.get("guests", 0)), TownShopManager.pending_cash], 17)
+	top.add_theme_color_override("font_color", Color("#6b4a26"))
+	v.add_child(top)
+	var tags: Array = []
+	tags.append("天气 %s" % String(snap.get("weather_name", "晴")))
+	if bool(snap.get("fair", false)):
+		tags.append("集市日 +2")
+	if String(snap.get("festival_name", "")) != "":
+		tags.append("%s +4" % String(snap.get("festival_name", "")))
+	tags.append("品类多样性 +%d%%" % int(round(float(pv.get("diversity_bonus", 0.0)) * 100.0)))
+	v.add_child(_hint("客流口径：基础 6 + 声望加成，%s；最终人数还会乘各格定价档的加权倍率。" % " · ".join(tags)))
+	v.add_child(_hint("每格只能放同菜品、同品质，最多 %d 份；从背包取出时质量按原批次走。点「选菜上架」从背包挑成品，"
+		% TownShopManager.stack_limit() + "上架后随时可改档或整格取回。明日 00:00 自动结算，过期菜会先自动下架记损耗。"))
+	for i in TownShopManager.slots_count():
+		v.add_child(_shop_slot_card(i))
+	v.add_child(_btn_wide("刷新", func() -> void: _rebuild()))
+	v.add_child(_hint("今日已结算过？账本在收银台；同一营业日只会结算一次。"))
+
+
+func _shop_slot_card(i: int) -> Control:
+	var tv := TownShopManager.tray_view(i)
+	var card := PanelContainer.new()
+	card.theme_type_variation = "SlotCard"
+	card.custom_minimum_size = Vector2(0, 60)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 6)
+	card.add_child(v)
+	if bool(tv.get("empty", true)):
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 8)
+		var lab := _label("第 %d 格　·　空（最多 %d 份）" % [i + 1, TownShopManager.stack_limit()], 16)
+		lab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(lab)
+		var pick := _shop_btn("选菜上架")
+		pick.pressed.connect(func() -> void:
+			town_shop_active_slot = i
+			town_shop_confirm_remove = -1
+			mode = "town_shop_pick"
+			_shop_clear_body()
+			_build()
+			_layout_frame())
+		row.add_child(pick)
+		v.add_child(row)
+		return card
+	var top := HBoxContainer.new()
+	top.add_theme_constant_override("separation", 8)
+	var icon := TextureRect.new()
+	icon.texture = host.call("icon_for_item", String(tv.get("item_id", "")))
+	icon.custom_minimum_size = Vector2(42, 42)
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	top.add_child(icon)
+	var info := VBoxContainer.new()
+	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	info.add_theme_constant_override("separation", 1)
+	info.add_child(_label("%s　·　%s　·　%d/%d 份" % [String(tv.get("name", "")), String(tv.get("quality_name", "")), int(tv.get("qty", 0)), int(tv.get("cap", 12))], 16))
+	var fresh_line := "单价 %d 金　·　保鲜 %d%%" % [int(tv.get("unit_price", 0)), int(tv.get("fresh_percent", 100))]
+	if int(tv.get("expired", 0)) > 0:
+		fresh_line += "　·　变质 %d 份（取出将丢弃）" % int(tv.get("expired", 0))
+	var sub := _hint(fresh_line)
+	info.add_child(sub)
+	top.add_child(info)
+	if int(tv.get("qty", 0)) < int(tv.get("cap", 12)):
+		var add_btn := _shop_btn("补货")
+		add_btn.pressed.connect(func() -> void:
+			town_shop_active_slot = i
+			town_shop_confirm_remove = -1
+			mode = "town_shop_pick"
+			_shop_clear_body()
+			_build()
+			_layout_frame())
+		top.add_child(add_btn)
+	var confirming := town_shop_confirm_remove == i
+	var rm_btn := _shop_btn("确认丢弃并取出" if confirming else "取出")
+	rm_btn.pressed.connect(func() -> void:
+		var res := TownShopManager.remove_tray(i, confirming)
+		if String(res.get("reason", "")) == "expired_confirm":
+			town_shop_confirm_remove = i
+			GameManager.notify(String(res.get("message", "")))
+			_rebuild()
+		else:
+			town_shop_confirm_remove = -1
+			GameManager.notify(String(res.get("message", "")))
+			if bool(res.get("ok", false)):
+				_rebuild())
+	top.add_child(rm_btn)
+	v.add_child(top)
+	var tier_row := HBoxContainer.new()
+	tier_row.add_theme_constant_override("separation", 6)
+	var tl := _label("定价档：", 15)
+	tier_row.add_child(tl)
+	for raw_tid in TownShopManager.tier_ids():
+		var tid := String(raw_tid)
+		var td := TownShopManager.tier_def(tid)
+		var b := _shop_btn("%s%s ×%.2f" % ["● " if tid == String(tv.get("tier", "market")) else "", String(td.get("name", tid)), float(td.get("price_mult", 1.0))])
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.disabled = tid == String(tv.get("tier", "market"))
+		var idx := i
+		var nt := tid
+		b.pressed.connect(func() -> void:
+			var rr := TownShopManager.change_tier(idx, nt)
+			GameManager.notify(String(rr.get("message", "")))
+			_rebuild())
+		tier_row.add_child(b)
+	v.add_child(tier_row)
+	var tip := _hint("客流倍率：实惠 ×1.20，市价 ×1.00，精品 ×0.80；售价基准按原价 × 品质系数 × 档位倍率。")
+	tip.add_theme_font_size_override("font_size", 12)
+	v.add_child(tip)
+	return card
+
+
+func _build_town_shop_pick() -> void:
+	TownShopManager.ensure_loaded()
+	if not TownShopManager.is_owned():
+		title.text = "炉边小馆"
+		body.add_child(_hint("还没买下炉边小馆。"))
+		body.add_child(_btn_wide("返回", func() -> void: close()))
+		return
+	var si := town_shop_active_slot
+	if si < 0 or si >= TownShopManager.slots_count():
+		si = 0
+	title.text = "选择上架菜品 · 第 %d 格" % (si + 1)
+	var tv := TownShopManager.tray_view(si)
+	var v := _make_scroll()
+	var free := int(tv.get("cap", 12)) - int(tv.get("qty", 0)) if not bool(tv.get("empty", true)) else int(tv.get("cap", 12))
+	var occ_text := "空格，可放任意成品食物"
+	if not bool(tv.get("empty", true)):
+		occ_text = "已有【%s · %s】，只能补同菜品、同品质（还可补 %d 份）" % [String(tv.get("name", "")), String(tv.get("quality_name", "")), free]
+	v.add_child(_hint("第 %d 格：%s。" % [si + 1, occ_text]))
+	var entries := TownShopManager.bag_food_entries()
+	var shown := 0
+	for raw in entries:
+		var e: Dictionary = raw
+		if free <= 0:
+			break
+		if not bool(tv.get("empty", true)):
+			if String(e.item_id) != String(tv.item_id) or String(e.quality) != String(tv.quality):
+				continue
+		shown += 1
+		var card := PanelContainer.new()
+		card.theme_type_variation = "SlotCard"
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 8)
+		card.add_child(row)
+		var icon := TextureRect.new()
+		icon.texture = host.call("icon_for_item", String(e.item_id))
+		icon.custom_minimum_size = Vector2(42, 42)
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		row.add_child(icon)
+		var info := VBoxContainer.new()
+		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		info.add_theme_constant_override("separation", 1)
+		info.add_child(_label("%s　·　%s　×%d" % [String(e.name), String(e.quality_name), int(e.count)], 16))
+		var fl := "品类：%s　·　保鲜 %d%%（剩 %.1f 小时）" % [String(e.category), int(e.fresh_percent), float(e.hours_left)] if float(e.hours_left) < 990.0 else "品类：%s　·　旧批次（无保鲜衰减）" % String(e.category)
+		info.add_child(_hint(fl))
+		row.add_child(info)
+		var n := mini(int(e.count), free)
+		var es := _shop_btn("变质，不可上架" if bool(e.expired) else "上架 %d 份" % n)
+		es.disabled = bool(e.expired) or n <= 0
+		var item_id := String(e.item_id)
+		var qual := String(e.quality)
+		var bid := String(e.batch_id)
+		var count := n
+		var slot_i := si
+		es.pressed.connect(func() -> void:
+			var r := TownShopManager.place_from_bag(item_id, qual, bid, "market", count, slot_i)
+			GameManager.notify(String(r.get("message", "")))
+			if bool(r.get("ok", false)):
+				_shop_back_to_display()
+			else:
+				_rebuild())
+		row.add_child(es)
+		v.add_child(card)
+	if shown == 0:
+		v.add_child(_hint("背包里没有能上架到这一格的成品食物。先去厨房或作坊做点菜、装进背包再来。"))
+	v.add_child(_btn_wide("返回橱窗", func() -> void: _shop_back_to_display()))
+
+
+func _build_town_shop_register() -> void:
+	TownShopManager.ensure_loaded()
+	title.text = "炉边小馆 · 收银台与账本"
+	if not TownShopManager.is_owned():
+		body.add_child(_hint("还没买下炉边小馆。"))
+		body.add_child(_btn_wide("关闭", func() -> void: close()))
+		return
+	var v := _make_scroll()
+	var top := _label("收银台待领：%d 金" % TownShopManager.pending_cash, 20)
+	top.add_theme_color_override("font_color", Color("#6b4a26"))
+	v.add_child(top)
+	v.add_child(_hint("昨日营业款先存在这里，点「全部领取」才会进钱袋；不领取没有利息，也不会丢。"))
+	var collect_btn := _btn_wide("全部领取（%d 金）" % TownShopManager.pending_cash if TownShopManager.pending_cash > 0 else "暂无可领货款", func() -> void:
+		var res := TownShopManager.collect_cash()
+		GameManager.notify(String(res.get("message", "")))
+		_rebuild())
+	collect_btn.disabled = TownShopManager.pending_cash <= 0
+	v.add_child(collect_btn)
+	v.add_child(_section("累计经营"))
+	v.add_child(_label("累计售出 %d 份　·　累计营业额 %d 金　·　钱袋现有 %d 金" % [
+		TownShopManager.total_sold, TownShopManager.total_revenue, int(EconomyManager.money)], 16))
+	v.add_child(_hint("每日 00:00 自动结算刚结束的营业日：过期菜先下架记损耗，剩余存货按客流分配卖出；"
+		+ "同一天只结一次。没上架的日子不会产生空账本。"))
+	v.add_child(_section("最近结算（近 7 个营业日）"))
+	var entries := TownShopManager.ledger_recent()
+	if entries.is_empty():
+		v.add_child(_hint("账本还是空的。在橱窗上架成品菜，过一夜再来收银台看第一笔流水。"))
+	else:
+		var idx := entries.size() - 1
+		while idx >= 0:
+			var e: Dictionary = entries[idx]
+			var head := "%s　·　客流 %d 人　·　售出 %d 份　·　入账 %d 金" % [
+				String(e.get("date_text", "第%d天" % int(e.get("day", 0)))),
+				int(e.get("guests", 0)), int(e.get("sold", 0)), int(e.get("revenue", 0))]
+			var hl := _label(head, 16)
+			hl.add_theme_color_override("font_color", Color("#6b4a26"))
+			v.add_child(hl)
+			var tags: Array = ["天气 %s" % String(e.get("weather_name", ""))]
+			if bool(e.get("fair", false)):
+				tags.append("集市日")
+			if String(e.get("festival_name", "")) != "":
+				tags.append(String(e.get("festival_name", "")))
+			tags.append("品类多样性 +%d%%" % int(round(float(e.get("diversity_bonus", 0.0)) * 100.0)))
+			v.add_child(_hint("　".join(tags)))
+			for raw in e.get("lines", []):
+				var l: Dictionary = raw
+				if int(l.get("sold", 0)) <= 0 and int(l.get("lost", 0)) <= 0:
+					continue
+				var txt := "　·　第%d格 %s（%s · %s）售 %d 份 × %d 金 = %d 金；剩 %d 份" % [
+					int(l.get("slot", 0)) + 1, String(l.get("name", "")), String(l.get("quality_name", "")),
+					String(l.get("tier_name", "")), int(l.get("sold", 0)), int(l.get("unit_price", 0)),
+					int(l.get("subtotal", 0)), int(l.get("remaining", 0))]
+				if int(l.get("lost", 0)) > 0:
+					txt += "；损耗 %d 份（按标价约 %d 金）" % [int(l.get("lost", 0)), int(l.get("lost_value", 0))]
+				v.add_child(_hint(txt))
+			if int(e.get("lost", 0)) > 0:
+				var ll := _hint("本日过期下架损耗：%d 份（约 %d 金未售出）" % [int(e.get("lost", 0)), int(e.get("lost_value", 0))])
+				ll.add_theme_color_override("font_color", Color("#a2543a"))
+				v.add_child(ll)
+			idx -= 1
+	v.add_child(_btn_wide("刷新账本", func() -> void: _rebuild()))
 
 
 func _build_town_board() -> void:
