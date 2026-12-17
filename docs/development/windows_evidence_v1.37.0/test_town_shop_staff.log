@@ -1,0 +1,210 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+[ToolStateService] 注册 5 件工具，非法 0 条
+======== 沃野纪事 看店学徒测试（v1.37.0）========
+--- 配置定义
+  [PASS] 配置版本 v3
+  [PASS] staff 配置存在
+  [PASS] staff id=apprentice
+  [PASS] 学徒名含小满
+  [PASS] 雇佣费 9800
+  [PASS] 日薪 160
+  [PASS] 默认上架档 market
+  [PASS] 说明文案非空
+  [PASS] 初始未雇佣
+--- 雇佣限制
+  [PASS] 未买房不能雇佣
+  [PASS] 未买房拒绝不扣钱
+  [PASS] 差 1 金不能雇佣
+  [PASS] 差 1 金不扣钱不置位
+  [PASS] 正好 9800 可雇佣
+  [PASS] 雇佣扣款 9800
+  [PASS] 重复雇佣拒绝 already_hired
+  [PASS] 重复雇佣不扣钱
+--- 自动代收与日薪
+  [PASS] 未雇佣 routine 拒绝
+  [PASS] 未雇佣不动待领
+  [PASS] 代收成功 ok
+  [PASS] 待领 500 扣日薪 160 后清零
+  [PASS] 净额 340 进钱袋
+  [PASS] 累计代收/日薪记录
+  [PASS] 待领正好 160：全扣日薪，待领清零
+  [PASS] 待领正好 160：钱袋不变
+  [PASS] 待领 100 不足日薪：暂不代收
+  [PASS] 待领不足不扣日薪不进钱
+  [PASS] 累计到 250 后次年代收
+  [PASS] 累计代收 430 / 日薪 480
+  [PASS] 待领为 0 不扣日薪
+  [PASS] 不带日期可执行并扣日薪
+--- 同日幂等
+  [PASS] 第 5 天首次执行成功
+  [PASS] 同一天第二次跳过
+  [PASS] 同日跳过不代收不补货
+  [PASS] 次日恢复执行
+--- 自动补货基础
+  [PASS] 空格自动上架 3 份
+  [PASS] 落在第 1 格
+  [PASS] 新格按市价档上架
+  [PASS] 累计自动补货 3 份
+  [PASS] 同菜同品质优先补已有格
+  [PASS] 补齐不占新格
+  [PASS] 补齐不改已有档位
+  [PASS] 不同品质落到空格
+  [PASS] 原格品质不变
+  [PASS] 品质分离补货合计 3
+--- 补货优先级与过期跳过
+  [PASS] 只剩一空格时只补 3 份
+  [PASS] 快过期批次优先进入空格
+  [PASS] 较新鲜批次留在背包
+  [PASS] 过期菜不自动上架
+  [PASS] 过期菜仍在背包未消失
+--- 跨格、满店与 8 格
+  [PASS] 20 份同菜跨两格上架
+  [PASS] 跨格合计 20 且累计 20
+  [PASS] 余下 4 格仍空
+  [PASS] 背包已清空
+  [PASS] 满店补货 0 份
+  [PASS] 满店背包原样保留
+  [PASS] 大橱窗 8 格全部补满
+  [PASS] 8 格各 2 份
+--- 品质/档位保持
+  [PASS] 已有 premium 格补齐后仍 premium
+  [PASS] 已有 budget 格补齐后仍 budget
+  [PASS] 品质保持 fine/good
+--- 日切联动
+  [PASS] 未雇工日切仍结算
+  [PASS] 未雇工不代收不补货
+  [PASS] 日切已结算且售出>0
+  [PASS] 学徒自动代收待领清零
+  [PASS] 净额=营业额-日薪进钱袋
+  [PASS] 结算后自动补 4 份汤
+  [PASS] 记录 last_staff_day=1
+  [PASS] 同日重复 day_started 不重复补货
+  [PASS] 待领不足时仍可自动补货
+  [PASS] 待领不足时不扣日薪
+--- 存档往返
+  [PASS] 序列化含 staff_hired=true
+  [PASS] 序列化含累计代收/日薪/补货
+  [PASS] 序列化含 last_staff_day=3
+  [PASS] 重置后内存未雇佣
+  [PASS] 读档恢复已雇佣
+  [PASS] 读档恢复三项累计
+  [PASS] 读档恢复 last_staff_day
+  [PASS] 读档恢复 8 格与自动补货库存
+  [PASS] 读档后同日仍跳过
+  [PASS] 二次序列化 staff 字段一致
+--- 旧档兼容与脏数据清洗
+  [PASS] 旧档默认未雇佣
+  [PASS] 旧档 staff 累计为 0 且 last_staff_day=-1
+  [PASS] 旧档可照常手动领取
+  [PASS] 非 bool staff_hired 清洗为 false
+  [PASS] 负累计清洗为 0
+  [PASS] int last_staff_day 保留
+  [PASS] 合法 staff_hired=true 保留
+  [PASS] 脏累计/日期回落安全默认
+--- 新游戏重置
+  [PASS] 重置清空雇佣状态
+  [PASS] 重置清空学徒累计
+  [PASS] 重置清空 last_staff_day
+  [PASS] 重置后未雇佣 routine 拒绝
+  [PASS] 重置后序列化 staff_hired=false
+-------------------------------------
+  [PASS] 配置版本 v3
+  [PASS] staff 配置存在
+  [PASS] staff id=apprentice
+  [PASS] 学徒名含小满
+  [PASS] 雇佣费 9800
+  [PASS] 日薪 160
+  [PASS] 默认上架档 market
+  [PASS] 说明文案非空
+  [PASS] 初始未雇佣
+  [PASS] 未买房不能雇佣
+  [PASS] 未买房拒绝不扣钱
+  [PASS] 差 1 金不能雇佣
+  [PASS] 差 1 金不扣钱不置位
+  [PASS] 正好 9800 可雇佣
+  [PASS] 雇佣扣款 9800
+  [PASS] 重复雇佣拒绝 already_hired
+  [PASS] 重复雇佣不扣钱
+  [PASS] 未雇佣 routine 拒绝
+  [PASS] 未雇佣不动待领
+  [PASS] 代收成功 ok
+  [PASS] 待领 500 扣日薪 160 后清零
+  [PASS] 净额 340 进钱袋
+  [PASS] 累计代收/日薪记录
+  [PASS] 待领正好 160：全扣日薪，待领清零
+  [PASS] 待领正好 160：钱袋不变
+  [PASS] 待领 100 不足日薪：暂不代收
+  [PASS] 待领不足不扣日薪不进钱
+  [PASS] 累计到 250 后次年代收
+  [PASS] 累计代收 430 / 日薪 480
+  [PASS] 待领为 0 不扣日薪
+  [PASS] 不带日期可执行并扣日薪
+  [PASS] 第 5 天首次执行成功
+  [PASS] 同一天第二次跳过
+  [PASS] 同日跳过不代收不补货
+  [PASS] 次日恢复执行
+  [PASS] 空格自动上架 3 份
+  [PASS] 落在第 1 格
+  [PASS] 新格按市价档上架
+  [PASS] 累计自动补货 3 份
+  [PASS] 同菜同品质优先补已有格
+  [PASS] 补齐不占新格
+  [PASS] 补齐不改已有档位
+  [PASS] 不同品质落到空格
+  [PASS] 原格品质不变
+  [PASS] 品质分离补货合计 3
+  [PASS] 只剩一空格时只补 3 份
+  [PASS] 快过期批次优先进入空格
+  [PASS] 较新鲜批次留在背包
+  [PASS] 过期菜不自动上架
+  [PASS] 过期菜仍在背包未消失
+  [PASS] 20 份同菜跨两格上架
+  [PASS] 跨格合计 20 且累计 20
+  [PASS] 余下 4 格仍空
+  [PASS] 背包已清空
+  [PASS] 满店补货 0 份
+  [PASS] 满店背包原样保留
+  [PASS] 大橱窗 8 格全部补满
+  [PASS] 8 格各 2 份
+  [PASS] 已有 premium 格补齐后仍 premium
+  [PASS] 已有 budget 格补齐后仍 budget
+  [PASS] 品质保持 fine/good
+  [PASS] 未雇工日切仍结算
+  [PASS] 未雇工不代收不补货
+  [PASS] 日切已结算且售出>0
+  [PASS] 学徒自动代收待领清零
+  [PASS] 净额=营业额-日薪进钱袋
+  [PASS] 结算后自动补 4 份汤
+  [PASS] 记录 last_staff_day=1
+  [PASS] 同日重复 day_started 不重复补货
+  [PASS] 待领不足时仍可自动补货
+  [PASS] 待领不足时不扣日薪
+  [PASS] 序列化含 staff_hired=true
+  [PASS] 序列化含累计代收/日薪/补货
+  [PASS] 序列化含 last_staff_day=3
+  [PASS] 重置后内存未雇佣
+  [PASS] 读档恢复已雇佣
+  [PASS] 读档恢复三项累计
+  [PASS] 读档恢复 last_staff_day
+  [PASS] 读档恢复 8 格与自动补货库存
+  [PASS] 读档后同日仍跳过
+  [PASS] 二次序列化 staff 字段一致
+  [PASS] 旧档默认未雇佣
+  [PASS] 旧档 staff 累计为 0 且 last_staff_day=-1
+  [PASS] 旧档可照常手动领取
+  [PASS] 非 bool staff_hired 清洗为 false
+  [PASS] 负累计清洗为 0
+  [PASS] int last_staff_day 保留
+  [PASS] 合法 staff_hired=true 保留
+  [PASS] 脏累计/日期回落安全默认
+  [PASS] 重置清空雇佣状态
+  [PASS] 重置清空学徒累计
+  [PASS] 重置清空 last_staff_day
+  [PASS] 重置后未雇佣 routine 拒绝
+  [PASS] 重置后序列化 staff_hired=false
+======== 看店学徒通过 94 / 失败 0 ========
+WARNING: 8 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)
+ERROR: 2 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)

@@ -1,0 +1,1227 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Alderbrook 七份规格 → 开发流水线（v1.33.0 实装对照）</title>
+<style>
+  :root{
+    --ink:#1A1B1C; --sub:#6B7280; --line:#E4E3DD; --bg:#F4F3EE; --card:#FFFFFF;
+    --green:#4E8C5A; --greenBg:#E8F3EA; --amber:#B4762B; --amberBg:#FBF0DE;
+    --blue:#3F6E8C; --blueBg:#E6F0F5; --grey:#8A8A82; --greyBg:#EFEEE8;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;padding:16px;background:var(--bg);color:var(--ink);
+       font-family:'PingFang SC','Roboto','Segoe UI',Arial,sans-serif;font-size:14px;line-height:1.6;}
+  .wrap{max-width:900px;margin:0 auto;}
+  h1{font-size:20px;margin:0 0 4px;}
+  .lede{color:var(--sub);font-size:13px;margin:0 0 18px;}
+  h2{font-size:16px;margin:26px 0 6px;padding-left:9px;border-left:3px solid var(--green);}
+  .cap{color:var(--sub);font-size:12px;margin:0 0 10px;}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin:10px 0;}
+  .flow{display:flex;flex-direction:column;gap:0;}
+  .node{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#fff;}
+  .node .t{font-weight:600;font-size:14px;}
+  .node .d{color:var(--sub);font-size:12px;margin-top:2px;}
+  .arrow{align-self:center;color:#B9B7AE;font-size:13px;line-height:1;padding:4px 0;}
+  .row{display:flex;flex-wrap:wrap;gap:10px;}
+  .row > .node{flex:1 1 210px;min-width:0;}
+  .tag{display:inline-block;font-size:11px;padding:1px 7px;border-radius:99px;margin-left:6px;vertical-align:1px;}
+  .ok{background:var(--greenBg);color:var(--green);}
+  .wip{background:var(--amberBg);color:var(--amber);}
+  .todo{background:var(--greyBg);color:var(--grey);}
+  .skip{background:var(--blueBg);color:var(--blue);}
+  table{width:100%;border-collapse:collapse;font-size:12.5px;}
+  th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top;}
+  th{color:var(--sub);font-weight:600;font-size:12px;}
+  code{background:#F1F0EA;padding:1px 4px;border-radius:4px;font-size:12px;}
+  .lane{border-left:2px dashed #D8D6CC;padding-left:12px;margin-left:6px;}
+  .kpi{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 0;}
+  .kpi div{flex:1 1 96px;min-width:0;background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 10px;}
+  .kpi b{display:block;font-size:18px;}
+  .kpi span{color:var(--sub);font-size:11.5px;}
+  .note{font-size:12px;color:var(--sub);margin-top:8px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>Alderbrook：七份规格 → 开发流水线</h1>
+<p class="lede">把《世界地图与区域扩建总规划 1.0》和 01～06 六份子规格，拆成一条可验收的阶段流水线，并标出 v1.12.0 的真实实装位置。<br>
+节点与数字全部来自本仓库代码与 <code>data/*.json</code>，不是文档复述。</p>
+
+<div class="kpi">
+  <div><b>7</b><span>份规格</span></div>
+  <div><b>2</b><span>张室外地图</span></div>
+  <div><b>14</b><span>村镇实体</span></div>
+  <div><b>3</b><span>村镇常驻 NPC</span></div>
+  <div><b>26</b><span>验收矩阵条目</span></div>
+  <div><b>93</b><span>测试套 / 0 失败</span></div>
+</div>
+
+<h2>一、规格怎么落到代码：七份文档 → 四个系统边界</h2>
+<p class="cap">每份文档只在一个边界里说话，跨边界的部分统一由 05 的契约承接——这样 01～04 改内容不会互相打破。</p>
+
+<div class="card flow">
+  <div class="row">
+    <div class="node"><div class="t">总规划<span class="tag ok">已实装</span></div>
+      <div class="d">定地图身份、尺寸、入口/出口、分区。产出 <code>data/maps.json</code>：central_farm 80×60、alderbrook_town 64×48。</div></div>
+    <div class="node"><div class="t">05 接口契约<span class="tag ok">已实装</span></div>
+      <div class="d">定 MapDefinition / WorldLocation / 错误码 / 切换事务。是其余五份的公共底座。</div></div>
+  </div>
+  <div class="arrow">▼</div>
+  <div class="row">
+    <div class="node"><div class="t">01 NPC 与社会结构</div><div class="d">3 名村镇 NPC + 室外日程 → <code>npcs.json</code> 的 town_schedule</div></div>
+    <div class="node"><div class="t">02 建筑与交互</div><div class="d">8 个规格场所 → 14 个实体（含附属体/街道家具）</div></div>
+    <div class="node"><div class="t">03 商业与经济</div><div class="d">只定落点，价格权威仍是《07》与 MarketManager</div></div>
+    <div class="node"><div class="t">04 公告与事件</div><div class="d">公告栏只做入口，接单走市场面板二次确认</div></div>
+  </div>
+  <div class="arrow">▼</div>
+  <div class="node" style="background:var(--greenBg);border-color:#C9DFCE;">
+    <div class="t">06 开发任务、测试矩阵与平台验收</div>
+    <div class="d">把上面四份的产出收成 A0～A7 阶段门 + 26 条矩阵 + PC/Android 双端走查。</div>
+  </div>
+</div>
+
+<h2>二、A0～A7 流水线：每一关的放行条件</h2>
+<p class="cap">绿色=已通过并有测试证据；蓝色=受环境限制、按 06 §5 口径登记为待真机；灰=未开始。没有“半绿”。</p>
+
+<div class="card">
+  <div class="lane flow">
+    <div class="node"><div class="t">A0 基线核对<span class="tag ok">通过</span></div>
+      <div class="d">锁定 80×60 农场、v29 存档、92 套测试全绿，作为改动前基线。</div></div>
+    <div class="arrow">▼</div>
+    <div class="node"><div class="t">A1 32px 美术样板<span class="tag ok">通过（走复用路线）</span></div>
+      <div class="d">素材包只拿到清单与授权文本、拿不到 PNG 本体，因此不改画风：复用现有 32px 原生图集，建筑 1:1 像素映射，不做缩放。</div></div>
+    <div class="arrow">▼</div>
+    <div class="node"><div class="t">A2 多地图基建<span class="tag ok">通过</span></div>
+      <div class="d">MapRegistry + MapRouter + WorldManager 多图感知 + 存档 v30。切换是事务式的：校验→锁输入→记来源→卸载表现→加载→校验出生点→恢复相机/UI→解锁，失败回滚。</div></div>
+    <div class="arrow">▼</div>
+    <div class="node"><div class="t">A3 村镇 blockout<span class="tag ok">通过</span></div>
+      <div class="d">64×48 独立场景：主街横贯、市场广场居中、工匠街西南、商业街东、住宅街与会堂北；四面硬边界，玩家走不出地图。</div></div>
+    <div class="arrow">▼</div>
+    <div class="node"><div class="t">A4 NPC 与公共交互<span class="tag ok">通过</span></div>
+      <div class="d">门外 1.6 格内取最近交互点；一个柜台只触发一个动作（对话与交易不同格）；未开放的门明确提示“未开放”，不放假按钮。</div></div>
+    <div class="arrow">▼</div>
+    <div class="node"><div class="t">A5 首个商业闭环<span class="tag ok">通过</span></div>
+      <div class="d">Bennett 杂货铺复用既有 shop 室内与同一套库存/资金：买→卖→订单接取→交付→幂等发奖，全程只有一套价格。</div></div>
+    <div class="arrow">▼</div>
+    <div class="node"><div class="t">A6 公告最小内容<span class="tag ok">通过</span></div>
+      <div class="d">公告栏 4 类卡片：村镇通知（真实营业/时钟/天气）、公开订单、集市预告（7 天一循环，纯时间驱动）、服务台指引。</div></div>
+    <div class="arrow">▼</div>
+    <div class="node" style="background:var(--blueBg);border-color:#C9DCE6;"><div class="t">A7 性能回归与双平台验收<span class="tag skip">PC 通过 / Android 待真机</span></div>
+      <div class="d">93 套自动化 0 失败；连续 30 次往返切图无节点增长、NPC 反复刷新子节点数恒定。<br>
+      本机无 Android 设备且软件渲染截图会卡死，真机走查按 06 §5 写明“待 Android 真机验收”，不伪造通过。</div></div>
+  </div>
+</div>
+
+<h2>三、切图事务：9 步与 7 个错误码</h2>
+<p class="cap">这是 05 契约的核心。任何一步不成立都必须回滚到来源地图，不允许“半切过去”。</p>
+
+<div class="card flow">
+  <div class="row">
+    <div class="node"><div class="t">① 目标地图存在？</div><div class="d">否则 <code>MAP_NOT_FOUND</code></div></div>
+    <div class="node"><div class="t">② 地图已开放？</div><div class="d">否则 <code>MAP_LOCKED</code></div></div>
+    <div class="node"><div class="t">③ 入口存在？</div><div class="d">否则 <code>ENTRY_NOT_FOUND</code></div></div>
+  </div>
+  <div class="arrow">▼</div>
+  <div class="row">
+    <div class="node"><div class="t">④ 锁输入 / 记来源</div><div class="d">重入直接拒：<code>TRANSITION_ALREADY_RUNNING</code></div></div>
+    <div class="node"><div class="t">⑤ 卸载表现节点</div><div class="d">只 hide + 停 process，节点驻留复用，切回不重建</div></div>
+    <div class="node"><div class="t">⑥ 加载并激活目标</div><div class="d">失败 <code>SCENE_LOAD_FAILED</code></div></div>
+  </div>
+  <div class="arrow">▼</div>
+  <div class="row">
+    <div class="node"><div class="t">⑦ 校验出生点</div><div class="d">入口格→四邻→默认入口→3×3 逐个回退，全不行 <code>SPAWN_BLOCKED</code></div></div>
+    <div class="node"><div class="t">⑧ 恢复相机/UI/音频</div><div class="d">按地图尺寸重设边界；环境音走 active_profile()</div></div>
+    <div class="node"><div class="t">⑨ 解锁 + 抑制出口</div><div class="d">1.2 秒内不再触发出口，避免站门口来回弹</div></div>
+  </div>
+  <div class="note">存档写 <code>world_location{map_id,x,y,entry_id}</code>；坐标越界时 <code>SAVE_LOCATION_INVALID</code> → 回到该图安全出生点。v29→v30 迁移幂等。</div>
+</div>
+
+<h2>四、委托状态机与“公告栏不是权威”</h2>
+<p class="cap">04 文档最容易做错的一点：公告栏若直接改状态，就会出现第二套业务真相。</p>
+
+<div class="card">
+  <div class="flow" style="gap:0;">
+    <div class="node" style="text-align:center;"><div class="t">AVAILABLE</div><div class="d">公告栏/订单板可见，只读</div></div>
+    <div class="arrow">▼ 在市场服务台二次确认</div>
+    <div class="node" style="text-align:center;background:var(--blueBg);"><div class="t">ACCEPTED / IN_PROGRESS</div><div class="d">接单成功；状态由 MarketManager 唯一持有</div></div>
+    <div class="arrow">▼ 交付（幂等：同一 tx 只结算一次）</div>
+    <div class="row">
+      <div class="node" style="text-align:center;background:var(--greenBg);"><div class="t">COMPLETED</div><div class="d">发奖且只发一次</div></div>
+      <div class="node" style="text-align:center;background:var(--amberBg);"><div class="t">EXPIRED</div><div class="d">过期不可再接；不锁核心功能</div></div>
+      <div class="node" style="text-align:center;background:var(--greyBg);"><div class="t">CANCELLED</div><div class="d">玩家主动放弃</div></div>
+    </div>
+  </div>
+</div>
+
+<h2>五、26 条矩阵条目落在哪</h2>
+<p class="cap">自动化覆盖 24 条；2 条只有真机能验，已按 SKIP 显式登记，不计入通过数。INT 组在 v1.13.0 扩到 003。</p>
+
+<div class="card">
+<table>
+  <tr><th>组</th><th>条目</th><th>验法</th><th>结果</th></tr>
+  <tr><td>MAP</td><td>001～007 注册表/尺寸/入口/出口/回退/失败回滚/重入</td><td>MapRegistry + MapRouter 真实调用</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>SAVE</td><td>001～003 v29→v30 / 坏坐标兜底 / 幂等</td><td>SaveManager 迁移链</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>NPC</td><td>001～003 日程在场/锚点/对话不换人</td><td>NpcManager.town_*</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>INT</td><td>001～003 单点单动作 / 进出室内 / 村镇三间房可进可出</td><td>TownWorld.get_nearest_interactable + InteractionRouter.check_room</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>MKT</td><td>001～004 买卖/失败不扣款/幂等/缺货预算</td><td>MarketManager 真实结算</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>EVT</td><td>001～003 过期不可接/只发一次奖/时间驱动预告</td><td>orders_view + day_index</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>REG</td><td>001～002 农场回归 / 切图不动土壤建筑作物</td><td>切图前后计数比对</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>PERF</td><td>001 切图与刷新不涨节点</td><td>20 次刷新子节点数恒定</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>PERF</td><td>002 Android 首次加载</td><td>需真机</td><td><span class="tag skip">待真机</span></td></tr>
+  <tr><td>走查</td><td>PC / Android 九步全流程</td><td>PC 已记录；Android 需真机</td><td><span class="tag skip">部分待真机</span></td></tr>
+</table>
+<div class="note">合计断言 154 条（<code>tests/test_alderbrook.gd</code>，v1.13.0 起含 INT-003 村镇室内组），全仓 94 套测试 0 失败。</div>
+</div>
+
+<h2>六、这一版刻意没做的事（避免假数据）</h2>
+<div class="card">
+  <table>
+    <tr><th>项</th><th>为什么不做</th><th>后果</th></tr>
+    <tr><td>Bennett 独立商户账户</td><td>依赖《07》M2 商户系统，首期做两套账就是假数据</td><td>复用现有 shop 库存与资金，只有一个价格源</td></tr>
+    <tr><td>给 3 名新 NPC 画立绘</td><td>无美术资源；临时用现有 3 张村民立绘染色</td><td>代码与说明里都标注为临时外观</td></tr>
+    <tr><td>改许禾的显示名</td><td>01 文档列为“待决事项，不得擅改”</td><td>保持“许禾”不变</td></tr>
+    <tr><td>Thomas Cooper 进村镇</td><td>文档只把 Bennett 指为村镇商户，Cooper 是农场工匠</td><td>两者 ID 严格分开，不合并</td></tr>
+    <tr><td>集市日的经济加成</td><td>会造出第二套价格规则</td><td>只做时间预告，不加成</td></tr>
+  </table>
+</div>
+
+<h2>七、v1.13.0 增量：村镇三扇“未开放”的门接进真实系统</h2>
+<p class="cap">这一版只做一件有边界的事：把面包房 / 旅店 / 会堂从“外观 + 假提示”变成可进入的室内。原则是不新造第二套业务系统。</p>
+
+<div class="card flow">
+  <div class="row">
+    <div class="node"><div class="t">① 数据层<span class="tag ok">已做</span></div>
+      <div class="d"><code>data/interiors.json</code> 新增 bakery 20×11 / inn 20×11 / hall 22×12，地板、墙、门、道具全由 json 驱动；房间 keys 现为 9 个。</div></div>
+    <div class="node"><div class="t">② 路由层<span class="tag ok">已做</span></div>
+      <div class="d">新增 <code>bakery_counter</code> / <code>inn_bed</code> / <code>town_notice</code> 三个交互类型，并登记进 <code>ROOM_IDS</code>，让 <code>check_room</code> 逐间体检。</div></div>
+  </div>
+  <div class="arrow">▼</div>
+  <div class="row">
+    <div class="node"><div class="t">③ 村镇门<span class="tag ok">已做</span></div>
+      <div class="d"><code>town_world.gd</code> 的 BUILDINGS 表三处 interact 改成 <code>town_enter_bakery / town_enter_inn / town_enter_hall</code>。</div></div>
+    <div class="node"><div class="t">④ 玩家分支<span class="tag ok">已做</span></div>
+      <div class="d"><code>player.gd</code> 三个分支走 <code>GameManager.request_enter</code>，与杂货铺同一条进屋链路。</div></div>
+  </div>
+  <div class="arrow">▼</div>
+  <div class="row">
+    <div class="node" style="background:var(--greenBg);border-color:#C9DFCE;"><div class="t">面包房 = 借用烤炉</div>
+      <div class="d">走 <code>KitchenManager</code> + 厨房面板，同一套料理与品质规则；不新注册商户，避免和 <code>grain_exchange</code> 两套账。</div></div>
+    <div class="node" style="background:var(--greenBg);border-color:#C9DFCE;"><div class="t">旅店 = 付费住一晚</div>
+      <div class="d">房费常量 25 金，<strong>校验阶段先判余额</strong>，钱不够直接拒、不推进时间；通过后 <code>sleep_until_morning</code> + 体力重置 + 自动存档。</div></div>
+    <div class="node" style="background:var(--greenBg);border-color:#C9DFCE;"><div class="t">会堂 = 同一份公告</div>
+      <div class="d">公告墙直接开 <code>town_board</code> 面板，与广场公告栏同一份数据，不产生第二个真相源。</div></div>
+  </div>
+</div>
+
+<div class="card">
+<table>
+  <tr><th>验证点</th><th>验法</th><th>结果</th></tr>
+  <tr><td>三扇门命中正确目标</td><td>门口格 <code>get_nearest_interactable</code></td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>三间房能进、出来仍在村镇</td><td><code>--map-smoke</code> 逐间 enter/leave</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>三间房自体检（门/地板/墙/道具）</td><td><code>InteractionRouter.check_room</code></td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>旅店钱不够被拒且不推进时间</td><td>INT-003 断言</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>旅店扣 25 金、次日 06:00 醒、日期 +1</td><td>INT-003 断言</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>在别处不能睡旅店床</td><td>room 不匹配时拒绝</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>跑测试不覆盖玩家存档</td><td>新增 <code>SaveManager.suppress_auto_save</code></td><td><span class="tag ok">通过</span></td></tr>
+</table>
+</div>
+
+<h2>八、这一版仍然没做的（不是漏，是边界）</h2>
+<div class="card">
+  <table>
+    <tr><th>项</th><th>为什么</th></tr>
+    <tr><td>三间房的常驻店主 NPC</td><td>NPC 在场时间归 01 契约，改日程要连带改名册与锚点，不在本版范围</td></tr>
+    <tr><td>Bennett 附属体与三栋住宅开门</td><td>文档允许“明确未开放”；它们是外观与仓库，没有室内规格</td></tr>
+    <tr><td>M2 村镇独立商户账户</td><td>依赖《07》M2 商户系统落地，先做就是第二套账</td></tr>
+    <tr><td>M3 完整村镇加工链</td><td>本版只到“能在面包房用烤炉”，产出与收购仍走既有系统</td></tr>
+  </table>
+</div>
+
+<h2>九、v1.14.0：M2 村镇商户账户</h2>
+<p class="cap">上一版说“Bennett 没有独立商户账户”，其实底层账本早就有（每商户一套库存与资金），缺的是这家店本身和“进哪扇门对应哪家店”。</p>
+
+<div class="card flow">
+  <div class="row">
+    <div class="node"><div class="t">① 商户注册<span class="tag ok">已做</span></div>
+      <div class="d"><code>market.json</code> 新增 <code>bennetts_general_store</code>：13 → 8 项日用杂货，独立资金 18000。</div></div>
+    <div class="node"><div class="t">② 营业档案<span class="tag ok">已做</span></div>
+      <div class="d"><code>merchants.json</code> 新增该店 profile：班尼特当班 420–1140 分钟、服务容量 2、补货预算 12000。</div></div>
+  </div>
+  <div class="arrow">▼</div>
+  <div class="node"><div class="t">③ 入口映射搬到配置<span class="tag ok">已做</span></div>
+    <div class="d">每个商户带 <code>entry{map_id, room}</code>；同一间 <code>shop</code> 室内在农场是种子店、在村镇是杂货铺。<code>MarketManager.shop_for_entry()</code> / <code>enter_shop_for()</code> 负责查表，玩家脚本不再写死店名。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node" style="background:var(--greenBg);border-color:#C9DFCE;"><div class="t">④ 真实门链路验证</div>
+    <div class="d">冒烟不再直接调 <code>_enter_building</code>，改成 <code>player._interact()</code>，走“门口目标 → 定商户 → 进屋”完整链路；输出 <code>shop after town door=bennetts_general_store</code>。</div></div>
+</div>
+
+<div class="card">
+<table>
+  <tr><th>验证点</th><th>验法</th><th>结果</th></tr>
+  <tr><td>商户已注册、可切换、店名正确</td><td>shop_ids / shop_name</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>独立库存：两店各自记账</td><td>stock_of 比对</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>独立资金：买一次只动当前店</td><td>shop_funds 比对</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>跨店不串账</td><td>在杂货铺买盐，种子店资金与库存不变</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>同 tx 不重复成交</td><td>重复 tx_id 返回缓存</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>营业时段：凌晨拒、白天开</td><td>shop_status + buy</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>存档往返仍指向杂货铺</td><td>serialize → reset → deserialize</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>老档按配置初始化新商户（幂等）</td><td>slim 存档去掉该店后两次读入</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>入口映射：农场→种子店、村镇→杂货铺、无映射不乱切</td><td>shop_for_entry / enter_shop_for</td><td><span class="tag ok">通过</span></td></tr>
+</table>
+<div class="note">新增 <code>tests/test_market_bennett.gd</code> 38 条断言；全仓 94 套测试 0 失败。</div>
+</div>
+
+<h2>十、特意没开的口子</h2>
+<div class="card">
+  <table>
+    <tr><th>项</th><th>为什么</th></tr>
+    <tr><td>在杂货铺买成品面包 / 面粉 / 果酱</td><td>全局经济目录里这些 <code>buyable=false</code>——想吃就自己做，是这款农业模拟的核心。开口子会让所有商户都能卖成品，等于改游戏设计，不是修 bug</td></tr>
+    <tr><td>让杂货铺兼收农产品</td><td>收购权威已经是集市收购站 <code>grain_exchange</code>；再加一个收购方就是两套价</td></tr>
+    <tr><td>村镇商铺的独立室内装修</td><td>本版只切商户与账本，室内外观仍复用 shop 房间</td></tr>
+  </table>
+</div>
+
+<h2>十一、v1.15.0：M3 加工品落点 + 堵住一个吃钱漏洞</h2>
+<p class="cap">这一版做的是“烤出来的东西能卖进店”，过程中发现并修了一个真实经济漏洞。</p>
+
+<div class="card flow">
+  <div class="node" style="background:#FBF0DE;border-color:#EBDCC0;">
+    <div class="t">先修漏洞：卖货会被吞</div>
+    <div class="d">改之前，往一家店的收货架卖 60 个鸡蛋（架子从 18 到上限 36），实际只入账 18 个，剩下 42 个<b>凭空消失</b>，但玩家拿到 60 个的钱。等于可以无限刷钱。修法：卖出前算剩余位置，不够就整笔取消，不扣货、不给钱。</div>
+  </div>
+  <div class="arrow">▼</div>
+  <div class="row">
+    <div class="node"><div class="t">收购位与卖货架分开</div>
+      <div class="d">账本条目加 <code>side:"sell_only"</code>：只收不卖的物品不进 <code>shop_items()</code>，避免店里出现“点了买不了”的假按钮。</div></div>
+    <div class="node"><div class="t">补货跳过收购位</div>
+      <div class="d"><code>restock</code> 不再把收购位补满，也不再为它写“未配置补货量”的失败记录。</div></div>
+  </div>
+  <div class="arrow">▼</div>
+  <div class="node" style="background:var(--greenBg);border-color:#C9DFCE;"><div class="t">班尼特杂货铺收货架上架</div>
+    <div class="d">面包 24 / 面粉 30 / 果酱 12 / 草莓酱 10 / 奶酪面包 8 / 苹果派 8。玩家把烤好的东西卖进来，店里收货架有上限，卖满就停。</div></div>
+</div>
+
+<div class="card">
+<table>
+  <tr><th>验证点</th><th>验法</th><th>结果</th></tr>
+  <tr><td>收购位不出现在卖货架</td><td>shop_items 含鸡蛋、不含面包</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>卖加工品进商户账</td><td>货架 +4、商户资金 −、玩家 +、背包 −</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>钱货对等</td><td>商户减少额 == 玩家增加额</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>收货架满了整笔拒绝</td><td>超出剩余位置：背包/钱/商户资金全不变</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>正好填满可成交，满仓后一个也进不来</td><td>分两次卖</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>补货不占收购位、不写假失败记录</td><td>restock_all(true) 前后比对</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>买卖两侧资金守恒</td><td>玩家 + 商户资金总额前后相等</td><td><span class="tag ok">通过</span></td></tr>
+</table>
+<div class="note">新增 <code>tests/test_market_m3_chain.gd</code> 27 条断言；全仓 95 套测试 0 失败。</div>
+</div>
+
+<h2>十二、这一版的边界</h2>
+<div class="card">
+  <table>
+    <tr><th>项</th><th>为什么</th></tr>
+    <tr><td>未登记商品仍可卖（不入商户账）</td><td>改它会拒绝掉既有全部“卖作物给种子店”的路径，属另一套经济改动，不在本版范围；村镇的收购点已用收货架管住</td></tr>
+    <tr><td>作坊与木器铺的加工产出</td><td>本版只打通“厨房熟菜 → 杂货铺”，作坊线仍走 crafting 既有链路</td></tr>
+    <tr><td>收购价与卖价的价差设计</td><td>价格仍由 EconomyManager 统一给，本版不引入第二套定价</td></tr>
+  </table>
+</div>
+
+<h2>十三、v1.16.0：成品品质闭环（KX-10 品质支）</h2>
+<p class="cap">动手前先查了一遍：熟练度（1–5 级、满级每锅多出一份、耗时八折）和图鉴都已经能用，物品品质系统（六档、保质期系数、排序）也早就在——<b>缺的只是做菜这一步没把品质传下去</b>，所以熟菜永远是“未定”。这一版补的是这一环，不是重做系统。</p>
+
+<div class="card flow">
+  <div class="node" style="background:#FBF0DE;border-color:#EBDCC0;">
+    <div class="t">缺口定位</div>
+    <div class="d">厨房两处入库都调 <code>add_batch_to(cid, item, n, t, "cook")</code>，第五个参数之后就是 quality，一直用默认值。作物收获是带品质的，一旦做成菜，品质就归零变“未定”。</div>
+  </div>
+  <div class="arrow">▼</div>
+  <div class="row">
+    <div class="node"><div class="t">开工时定品质（不是出锅时）</div>
+      <div class="d">材料在点“做”的瞬间就被扣掉，出锅时背包里已经查不到原料品质了。所以品质在 <code>craft()</code> 里算好，写进任务字典 <code>"quality"</code>，出锅时照抄。</div></div>
+    <div class="node"><div class="t">木桶效应取最差原料</div>
+      <div class="d">一道菜用多种材料时取<b>最差</b>那一样：好土豆配廉价黄油，成不了完美品。未定级原料按“普通”算，不白送也不倒扣。</div></div>
+  </div>
+  <div class="arrow">▼</div>
+  <div class="node" style="background:var(--greenBg);border-color:#C9DFCE;"><div class="t">确定性公式，无随机数</div>
+    <div class="d">档位 = min(原料档 + 熟练加成, 2 + 熟练等级)。原料档 common=1…perfect=5；熟练 Lv.3 加 1 档、Lv.5 再加 1 档；上限随熟练度长——没做过的人最多“优良”，满级配完美原料才出“完美”。同样的料、同样的熟练度，永远出同样的结果。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node"><div class="t">品质进价：卖出按背包最好那一档</div>
+    <div class="d"><code>InventoryManager.quality_price_factor()</code>：优良 1.10 / 精致 1.22 / 卓越 1.36 / 完美 1.50，未定级与普通都是 1.00。乘数走 <code>quote()</code> 的 <code>extra["quality_mult"]</code>，不新增定价路径，也不越过 ±60% 的日内价格带。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node" style="background:#F1F5F9;border-color:#D8DEE6;"><div class="t">台面暂存也不丢品质</div>
+    <div class="d">设备取货口放不下时会先搁台面，新增 <code>pending_quality</code> 记住每样成品的档位，回厨房领取时按原档入包，不再降级成“未定”。</div></div>
+</div>
+
+<div class="card">
+<table>
+  <tr><th>验证点</th><th>验法</th><th>结果</th></tr>
+  <tr><td>没做过：普通料出普通、完美料最多优良</td><td>熟练 0 下 quality_for 两档</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>未定级原料按普通算</td><td>UNKNOWN 入参</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>Lv.3 +1 档、Lv.5 +2 档且封顶完美</td><td>熟练 3 / 5 两组</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>多材料取最差品质</td><td>完美土豆 + 普通黄油 → 普通</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>做菜成品真的带上品质</td><td>craft → 推进时间 → 取货，比对任务与背包</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>完美品质卖价高于普通</td><td>同物同店两次报价</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>未定级与不传品质同价（旧行为不变）</td><td>quality_mult=1.0 对照</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>实际卖出按最好品质多拿钱</td><td>背包放完美果酱后 sell</td><td><span class="tag ok">通过</span></td></tr>
+</table>
+<div class="note">新增 <code>tests/test_kitchen_quality.gd</code> 24 条断言（含 3 条存档往返）；全仓 96 套测试 0 失败，<code>--map-smoke</code> 输出 <code>RESULT OK</code>。</div>
+</div>
+
+<h2>十四、这一版的边界</h2>
+<div class="card">
+  <table>
+    <tr><th>项</th><th>为什么</th></tr>
+    <tr><td>卖出按“背包里最好那一档”计价</td><td>背包是混批次的，逐份拆价会让一次卖 10 个的操作退化成 10 次询价；先按最高档统一报，是偏宽松但可解释的取舍。要严格按批次算，得改卖货 UI 的整笔成交模型</td></tr>
+    <tr><td>作坊 / 木器铺的加工产出不带品质</td><td>本版只接厨房产线；作坊走 crafting 链路，品质规则要先定（是否吃熟练度）再动</td></tr>
+    <tr><td>品质暂不影响收购位的收购价上限</td><td>收购位已有自己的收购价来源，两套叠加会重复计价</td></tr>
+    <tr><td>Android 真机走查</td><td>本机没有可用设备，历版一律如实写“待真机验收”，不伪造通过</td></tr>
+  </table>
+</div>
+
+<h2>十五、v1.17.0：作坊加工也吃熟练度</h2>
+<p class="cap">厨房那一套跑通后，按"作坊同样吃熟练度"的决定把规则接过去，重点是别接成第二套数值。</p>
+
+<div class="card flow">
+  <div class="node"><div class="t">同一组门槛，同一条曲线</div>
+    <div class="d">作坊按"做成几锅"升熟练度：过 3 / 8 / 16 / 30 锅各升一级，做过第一锅就有 1 级，满级 5。与厨房共用一个常数表；测试里有一条交叉断言，同一组熟练度与原料必须算出同一档位，谁改了一边忘了另一边就会红。</div></div>
+  <div class="arrow">▼</div>
+  <div class="row">
+    <div class="node"><div class="t">开工定档，收工分堆</div>
+      <div class="d">材料在点开工时被扣走，所以品质在那之前算好写进任务；收工时同物品不同档位分成两条，领取时各按各的档位入包。</div></div>
+    <div class="node"><div class="t">取料两处都要看</div>
+      <div class="d">作坊取料是"背包优先、仓库其次"，所以算原料成色时两边都查——只看背包会把放在仓库的好料误判成"未定级"。</div></div>
+  </div>
+  <div class="arrow">▼</div>
+  <div class="node" style="background:var(--greenBg);border-color:#C9DFCE;"><div class="t">能卖的加工品直接涨价</div>
+    <div class="d">磨面粉、凿石砖、炼铁锭是可卖品，品质拉价 ×1.00–×1.50；木板、木料、木箱、木凳在目录里 <code>sellable=false</code>，是生产资料与家具，品质的作用是<b>传给下游</b>：完美木板做木箱，没做过的人只能出"优良"，满级才出"完美"。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node" style="background:#F1F5F9;border-color:#D8DEE6;"><div class="t">建造也读成色（同版顺带）</div>
+    <div class="d">交料时记下这张施工单所用材料的<b>最差</b>成色，完工写进建筑配置，耐久上限按 1.00–1.35 放大。未定级材料倍率为 1.0，老档已有上限不被覆盖——旧房子不会因为这次改动一夜变脆。</div></div>
+</div>
+
+<div class="card">
+<table>
+  <tr><th>验证点</th><th>验法</th><th>结果</th></tr>
+  <tr><td>两侧公式不许分叉</td><td>同熟练度 + 同原料，厨房与作坊逐组比对</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>熟练度按锅数成长</td><td>1 / 3 / 8 / 16 / 30 锅五档</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>开工定档、收工带档、领取不丢档</td><td>全链路取货后查背包批次</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>不同品质分成两条，同品质合并</td><td>连续投两次不同档</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>品质往上游传：完美木板出木箱</td><td>熟练 0 出"优良"、满级出"完美"</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>存档往返保留熟练度与成品档位</td><td>序列化 → 清空 → 反序列化</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>建造耐久按成色放大</td><td>完美材料 100 → 135</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>未定级材料与老档行为不变</td><td>基础值不变、已有上限不被覆盖</td><td><span class="tag ok">通过</span></td></tr>
+</table>
+<div class="note">新增 <code>tests/test_craft_quality.gd</code>（34 条）与 <code>tests/test_build_quality.gd</code>（26 条）；全仓 98 套测试 0 失败。</div>
+</div>
+
+<h2>十六、这一版的边界</h2>
+<div class="card">
+  <table>
+    <tr><th>项</th><th>为什么</th></tr>
+    <tr><td>作坊没有"多做一份 / 耗时打折"</td><td>那是灶台的锅数逻辑；作坊是排队加工，一条任务出一份。本版只对齐品质，不搬产能规则</td></tr>
+    <tr><td>品质不影响外观</td><td>耐久是能算的收益，外观要另做一套美术资源，不在程序侧决定</td></tr>
+    <tr><td>建材仍不可卖</td><td>木料木板是生产资料，买得到卖不掉是设计，不是缺功能</td></tr>
+    <tr><td>Android 真机走查</td><td>本机无可用设备，历版一律写"待真机验收"</td></tr>
+  </table>
+</div>
+
+<h2>十七、v1.19.0：品质回流到玩家自己身上</h2>
+<p class="cap">前三版（v1.16 厨房 / v1.17 作坊 / v1.18 建造）品质都只兑现在"卖多少钱""撑多久"。这一版让它兑现成"你睡得好不好"——品质第一次有了直接作用于玩家的出口。</p>
+
+<div class="card flow">
+  <div class="node"><div class="t">一件家具值多少舒适度</div>
+    <div class="d">基础分 = 售价 ÷ 60，四舍五入后夹在 1–10 之间（贵的东西天然更舒服）；再乘<b>同一套</b>品质倍率 1.00 / 1.08 / 1.15 / 1.25 / 1.50。不另造一张"舒适度表"——同一件东西不该有两套"好不好"。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node"><div class="t">摆下去的那一刻定档</div>
+    <div class="d">从背包里摆家具时，取那一堆的成色写进房间条目。老存档里已经摆好的家具没有这个字段，按"未定级"读（倍率 1.0）——旧屋子不会因为这次改动一夜变差。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node"><div class="t">房间求和，封顶 100，分五档</div>
+    <div class="d">简陋 0–19（+0）／朴素 20–44（+0）／舒适 45–69（+5）／雅致 70–89（+10）／考究 90–100（+15）。九件家具全按普通成色买齐合计 52 分，只到"舒适"；全换完美是 78 分，到"雅致"；上"考究"必须在九件之外再加一张床或沙发——<b>买齐只是及格线</b>。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node" style="background:var(--greenBg);border-color:#C9DFCE;"><div class="t">睡一觉，结算当天上限</div>
+    <div class="d">在自己家床上睡：上限 = 100 + 卧室档位加成，然后回满。旅店那张床（25 金）只回满、不给加成——"住自己家"和"住店"第一次有了数值差。全家共餐仍是当天现挣的 +10（最多叠到 20），睡醒清零；两条共用一个 20 的口子，不会叠成无限精力。</div></div>
+</div>
+
+<div class="card">
+<table>
+  <tr><th>验证点</th><th>验法</th><th>结果</th></tr>
+  <tr><td>空房间基线不变</td><td>0 分 / 简陋 / 无加成 / 文案说明还空着</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>单件折算正确</td><td>木凳 60→1、木床 460→8、完美木凳 1.5</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>品质越高越舒服</td><td>同件家具五档倍率单调</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>累加与封顶</td><td>两件相加；20 件完美仍封 100</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>十档边界</td><td>0 / 19 / 20 / 44 / 45 / 69 / 70 / 89 / 90 / 100</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>摆家具写入成色</td><td>完美木凳摆进屋里后读到 perfect，分数 2</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>老档缺字段不阻塞</td><td>无 quality 的床仍算 8 分</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>脏档条目不炸</td><td>数组里混进字符串时跳过，分数仍 8</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>睡觉按卧室加成</td><td>雅致卧室 → 上限 110 且回满</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>加成不越 20</td><td>强制 20 后再睡仍 ≤120</td><td><span class="tag ok">通过</span></td></tr>
+</table>
+<div class="note">新增 <code>tests/test_room_comfort.gd</code>（34 条）；全仓 99 套测试串行回归，逐套结果见交付包 <code>测试证据.txt</code>。</div>
+</div>
+
+<h2>十八、这一版的边界</h2>
+<div class="card">
+  <table>
+    <tr><th>项</th><th>为什么</th></tr>
+    <tr><td>只有农舍卧室参与结算</td><td>精力是"睡觉"的产物，只有一个卧室说得通；作坊、仓库、村镇房间各自有分数，但不影响精力</td></tr>
+    <tr><td>家具不能拆回、不能卖</td><td>沿用既有行为：摆下去就固定在屋里，所以成色在"摆"的那一刻定型</td></tr>
+    <tr><td>舒适度不外溢到声望 / 售价</td><td>本版只做睡眠出口；再叠加别的收益会让"摆家具"变成刷分手段</td></tr>
+    <tr><td>建造品质不二次叠加</td><td>家具是买来的不是盖的，一件家具被两套品质规则各算一遍就说不清了</td></tr>
+    <tr><td>Android 真机走查</td><td>本机无可用设备，仍写"待真机验收"，不伪造通过</td></tr>
+  </table>
+</div>
+
+<h2>十九、v1.20.0：委托按成色收货</h2>
+<p class="cap">前四版品质都是"多给你点什么"（卖价、耐久、精力）。这一版第一次出现"因为你东西不够好，所以不收"——玩家终于会撞上品质这道墙。</p>
+
+<div class="card flow">
+  <div class="node"><div class="t">委托多一个字段</div>
+    <div class="d"><code>quality_req: {"bread": "fine"}</code> 与 <code>deliver</code> 的数量配对。没写这个字段的委托，行为一个字都不变——老存档、老委托零影响。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node"><div class="t">判定只看背包批次的真实档位</div>
+    <div class="d">把背包里该物品所有批次按档位过滤，<code>rank ≥ 门槛</code> 的数量够不够交付数。没接批次记录的旧库存按"未定级"算，<b>不能冒充好货</b>——这条是刻意的：旧库存不该凭空变成精致面包。</div></div>
+  <div class="arrow">▼</div>
+  <div class="row">
+    <div class="node" style="background:#FDECEC;border-color:#E7C4C4;"><div class="t">不够就拒，一个不扣</div>
+      <div class="d">返回 <code>QUEST_QUALITY_SHORT</code>，提示写成"要精致以上，包里够档的只有 2"。物品、状态、奖励全都不动。</div></div>
+    <div class="node" style="background:var(--greenBg);border-color:#C9DFCE;"><div class="t">够了就只扣达标的那几份</div>
+      <div class="d">达标批次里<b>从最低档开始扣</b>：交一单"精致就够"的货，不会把你压箱底的完美品吃掉。低档货原封不动留在包里。</div></div>
+  </div>
+  <div class="arrow">▼</div>
+  <div class="node"><div class="t">对话天然做成色引导</div>
+    <div class="d">交付对话的触发条件是 <code>quest_ready</code>，而这个函数现在也看成色。所以货不够好时玩家根本进不了交付分支，只会听到催促：「三份，成色要精致以上。数量凑够但成色不够，我这边也过不了账。」</div></div>
+</div>
+
+<div class="card">
+<table>
+  <tr><th>新委托</th><th>要什么</th><th>给什么</th></tr>
+  <tr><td>埃莉诺 · 给村镇早市供三份好面包</td><td>面包 ×3，<b>精致</b>以上</td><td>180 金 · 声望 +12</td></tr>
+  <tr><td>托马斯·班尼特 · 要两瓶上等果酱</td><td>果酱 ×2，<b>卓越</b>以上</td><td>220 金 · 声望 +10</td></tr>
+</table>
+<div class="note">两件都是村镇 NPC 委托：对话接取、对话交付，不进"家里托付"面板。托马斯的"卓越"要求实际需要中段熟练度 + 不太差的原料，是这版最硬的一档。</div>
+</div>
+
+<div class="card">
+<table>
+  <tr><th>验证点</th><th>验法</th><th>结果</th></tr>
+  <tr><td>门槛字段与对话挂载</td><td>委托有 quality_req；offer / done / nudge 三条对话在表里</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>真实对话路径能接到单</td><td>和埃莉诺、托马斯说话时先弹接委托的那条</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>数量够成色不够必须拒</td><td>3 份普通面包 → QUEST_QUALITY_SHORT 且不扣</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>拒绝时状态不变</td><td>仍在进行中，可换好料再来</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>部分够时说清差多少</td><td>2 精致 + 2 普通 → 提示"只有 2"</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>达标交付只扣达标批次</td><td>3 精致 + 1 普通 → 交完只剩普通 1</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>先扣低档，完美品不动</td><td>3 精致 + 2 完美 → 交完完美仍是 2</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>无门槛委托行为不变</td><td>玉米委托照旧可交可结</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>未定级库存不算好货</td><td>未定级玉米对"普通以上"计数为 0</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>图鉴最高成色只升不降</td><td>写 2 → 写 1 仍是 2 → 写 5 变 5</td><td><span class="tag ok">通过</span></td></tr>
+</table>
+<div class="note">新增 <code>tests/test_quest_quality.gd</code>（35 条）；全仓 100 套串行回归，逐套结果见交付包 <code>测试证据.txt</code>。</div>
+</div>
+
+<h2>二十、这一版的边界</h2>
+<div class="card">
+  <table>
+    <tr><th>项</th><th>为什么</th></tr>
+    <tr><td>只校验背包</td><td>交付一直只扣背包；仓库里的好货要先拿进包，规则保持单一</td></tr>
+    <tr><td>奖励不按成色浮动</td><td>达标就按固定价给。做溢价要另设一套报价规则，不该顺手加</td></tr>
+    <tr><td>村镇委托不进家里面板</td><td>那是主线视图；村镇委托走对话接取与交付</td></tr>
+    <tr><td>Android 真机走查</td><td>本机无可用设备，仍写"待真机验收"，不伪造通过</td></tr>
+  </table>
+</div>
+
+<h2>二十一、v1.21.0：面包房借炉与跨地图一致性（KX-10 收口）</h2>
+<p class="cap">品质在农场里已经闭环，最后一块拼图在村镇：面包房之前借的是"料理台"，烤炉菜根本出不来；真要给烤炉，又会撞上"必须自己扩建"的门槛——可人家的砖炉明明砌在墙里。</p>
+
+<div class="card flow">
+  <div class="node"><div class="t">借的是设备，不是资产</div>
+    <div class="d"><code>KitchenManager.set_facility(fid, borrowed)</code>：进面包房就是 <code>oven</code> 且标为借用。<code>is_built()</code> 对借用的设备直接放行——<b>不需要玩家扩建</b>。借炉状态是"当前站在哪间屋子"的派生数据，<b>不写进存档</b>。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node"><div class="t">出门就还</div>
+    <div class="d">离开室内（<code>exit</code>）或打开自家厨房，借用状态立刻清空。自家厨房仍按 <code>slots_bonus</code> 判定——去过一趟村里不会白得一台烤炉。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node"><div class="t">面板里换设备不能把炉子点没</div>
+    <div class="d">设备切换按钮改走 <code>switch_facility()</code>：原来借的就是这台、换的还是这台，借用保留；点到别的设备才算还回去。这是自检时抓出来的一个坑——旧写法一点"烤炉"就把借用清掉，面板立刻回退到料理台。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node" style="background:var(--greenBg);border-color:#C9DFCE;"><div class="t">品质规则一个字没改</div>
+    <div class="d">面包房烤出来的东西和自家一样按原料成色 + 熟练度定档，落在 <code>kitchen_oven_out</code>；存档往返后数量与档位都不变。同一个容器，所以"在面包房做的、回家到烤炉前也能收"——这是既有设计，本版没有拆成两套。</div></div>
+</div>
+
+<div class="card">
+<table>
+  <tr><th>验证点</th><th>验法</th><th>结果</th></tr>
+  <tr><td>没扩建时烤炉不可用</td><td>未扩建 → <code>is_built("oven")</code> 假，开工被拒</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>借用后免扩建可开工</td><td>set_facility("oven", true) → 可开工</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>借的只是烤炉</td><td>is_borrowed("counter") 为假</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>面板切同一台不掉借用</td><td>switch_facility("oven") 后仍是借的</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>面包房里真能出一炉</td><td>占工位 → 快进 60 分 → 成品进烤炉取货口</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>成品带品质不是未定级</td><td>出菜后读批次档位 ≥ 普通</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>出门还炉、开自家厨房清借用</td><td>clear_borrowed / set_facility 后回落</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>存档往返品质不丢</td><td>容器序列化 → 清空 → 读档，数量与档位一致</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>借炉状态不入档</td><td>厨房存档键里没有 borrowed 字段</td><td><span class="tag ok">通过</span></td></tr>
+</table>
+<div class="note">新增 <code>tests/test_cross_map_quality.gd</code>（24 条）；全仓 101 套串行回归，逐套结果见交付包 <code>测试证据.txt</code>。</div>
+</div>
+
+<h2>二十二、KX-10 收口：品质的六条路径</h2>
+<div class="card">
+<table>
+  <tr><th>环节</th><th>版本</th><th>品质怎么兑现</th></tr>
+  <tr><td>厨房产出</td><td>v1.16</td><td>成品带档位，卖价 ×1.00–1.50</td></tr>
+  <tr><td>作坊加工</td><td>v1.17</td><td>同一套熟练度与公式，成品分堆不丢档</td></tr>
+  <tr><td>建造</td><td>v1.18</td><td>材料成色 → 耐久上限 ×1.00–1.35</td></tr>
+  <tr><td>居住</td><td>v1.19</td><td>家具成色 → 房间舒适度 → 睡醒精力上限</td></tr>
+  <tr><td>委托</td><td>v1.20</td><td>数量够、成色不够就交不掉；只扣达标批次</td></tr>
+  <tr><td>跨地图</td><td>v1.21</td><td>面包房借炉，品质与存档在村落地图同样成立</td></tr>
+</table>
+<div class="note">边界：借炉只对面包房开放；不写回 <code>slots_bonus</code>；取货口仍是全局共用（未拆两套）；Android 真机九步走查待验。下一阶段回到内容量与 Android 实机验收，不再往品质上加路径。</div>
+</div>
+
+<h2>二十三、v1.22.0：秋收节——游戏里第一件"过时不候"的事</h2>
+<p class="cap">品质线收口后回到内容。Alderbrook 04 号规格里节庆是一整块，这版先把最小的那条链跑实：<b>当天限定 → 场景里出现 → 交份例 → 开席给回礼 → 今年不再办</b>。</p>
+
+<div class="card flow">
+  <div class="node"><div class="t">一天、一个时段</div>
+    <div class="d">秋季第 14 天（季节共 14 天，即秋末），08:00–18:59。判定只看 <code>TimeManager.season / day / total_minutes</code>，没有第二套日历。收摊以后当天不能补交。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node"><div class="t">摊位在场景里，不在菜单里</div>
+    <div class="d"><code>town_world.refresh_festival_stall()</code> 在换天与每个整点重算：有摊就生成一个金色摊位与 <code>festival_stall</code> 交互点，收摊就一起撤掉。玩家错过的时候，广场上确实是空的。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node"><div class="t">份例带成色门槛</div>
+    <div class="d">南瓜 ×3（无门槛）＋ 奶油奶酪面包 ×2（<b>精致以上</b>）。判定与扣除复用委托那套 <code>quality_count_at_least</code> / <code>remove_at_least</code>：低档面包不算数，也不会被当作祭品扣走。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node" style="background:var(--greenBg);border-color:#C9DFCE;"><div class="t">开席、记账、跨年重置</div>
+    <div class="d">两样齐了自动发回礼（300 金 + 声望 +15 + 蜂蜜 ×3），并把这一年的节庆标为已开席；再交会被拒。进度按 <code>year</code> 分桶存，年份 +1 就自动重开——不用手工清状态。</div></div>
+</div>
+
+<div class="card">
+<table>
+  <tr><th>验证点</th><th>验法</th><th>结果</th></tr>
+  <tr><td>只有当天才有摊</td><td>前一天 / 换季节都不算，当天才算</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>时段边界</td><td>07:59 未开 / 08:00 开 / 18:59 开 / 19:00 收且摊位消失</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>数量不够拒收且不扣</td><td>1 个南瓜交 3 份的量 → SHORT</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>成色不够拒收且不扣</td><td>普通面包 → 提示要精致；低档货留着</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>交齐开席发回礼</td><td>钱 +300、蜂蜜到包、消息含"回礼"</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>今年只能办一次</td><td>再交 → FESTIVAL_DONE</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>跨年自动重开</td><td>year+1 后可重新交</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>存档往返</td><td>进度与年份状态保留</td><td><span class="tag ok">通过</span></td></tr>
+</table>
+<div class="note">新增 <code>tests/test_festival.gd</code>（41 条）；全仓 102 套串行回归，逐套结果见交付包 <code>测试证据.txt</code>。</div>
+</div>
+
+<h2>二十四、这一版的边界</h2>
+<div class="card">
+  <table>
+    <tr><th>项</th><th>为什么</th></tr>
+    <tr><td>只做了秋收节一个</td><td>表结构支持多节庆（按 season/day 各排），先跑实一条链再铺第二个</td></tr>
+    <tr><td>没有节庆专用台词</td><td>要加得先做"节庆对话插队"，属于 04 号规格的另一块</td></tr>
+    <tr><td>回礼不发纪念品</td><td>新物品要配图标与图鉴，不为一件装饰品牵出美术改动</td></tr>
+    <tr><td>摊位不挡路</td><td>村镇街道窄，和 NPC 一样不生成碰撞</td></tr>
+    <tr><td>Android 真机走查</td><td>本机无可用设备，仍写"待真机验收"</td></tr>
+  </table>
+</div>
+
+<h2>二十五、v1.23.0：酸菜与豆制品——把"只能生卖"的两个空档补上</h2>
+<p class="cap">上一版收尾时点出：卷心菜和大豆种得出来、卖得掉，但没有任何加工用途。这一版各补一条链，全部挂在已有设备上，不新增建筑。</p>
+
+<div class="card flow">
+  <div class="node"><div class="t">卷心菜 → 腌渍缸 → 酸菜</div>
+    <div class="d">4 菜 + 1 盐，300 分钟，出 3 份酸菜 + 1 份堆肥。与腌胡萝卜、腌番茄同缸同规则，成色全继承。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node"><div class="t">大豆 → 磨坊 → 豆浆 → 点卤 → 豆腐</div>
+    <div class="d">5 豆磨 4 浆（90 分），4 浆 + 1 盐点卤出 3 块豆腐 + 豆渣堆肥（90 分）。豆浆只给 24 小时耐储，攒不住，逼你当天走完。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node"><div class="t">18 种作物补登经济目录</div>
+    <div class="d">新增的 17 种加大豆以前"能卖但不入账"，现在每样有挂牌价；<code>crop_onion</code> 之类不再是目录外孤儿。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node" style="background:var(--greenBg);border-color:#C9DFCE;"><div class="t">两条委托接住销路</div>
+    <div class="d">米尔斯收 3 份精致以上酸菜（260 金 / 声望 14），托马斯收 3 块优良以上豆腐（240 金 / 声望 12）。质量门槛继续复用委托那套，普通货不算数也不被扣。</div></div>
+</div>
+
+<div class="card">
+<table>
+  <tr><th>验证点</th><th>验法</th><th>结果</th></tr>
+  <tr><td>三条配方数据</td><td>设备/投入/产出/时长/电费逐项断言</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>缺料与缺钱</td><td>缺盐/缺豆/缺浆/没钱四路都拒且不扣料</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>酸菜闭环</td><td>扣 12 金 → 3 酸菜 + 1 堆肥 → 优品出优品</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>磨浆与点卤</td><td>4 浆入包、3 豆腐出包、豆渣堆肥各 1</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>一座磨坊跑两道</td><td>先磨浆后点卤，两批都成</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>经济目录</td><td>29 种作物全在目录、三件新品可卖且有价</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>两条委托</td><td>门槛 fine/good、普通品拒、达标收走且留普通品</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>图标</td><td>三件新品在 item_icons 有坐标（32px 图为新绘）</td><td><span class="tag ok">通过</span></td></tr>
+</table>
+<div class="note">新增 <code>tests/test_soy_cabbage.gd</code>（88 条）；两处既有数量断言随内容同步（腌渍 2→3、磨坊 3→5）；全仓 103 套串行回归。</div>
+</div>
+
+<h2>二十六、这一版的边界</h2>
+<div class="card">
+  <table>
+    <tr><th>项</th><th>为什么</th></tr>
+    <tr><td>没加新菜谱</td><td>酸菜与豆腐是加工品，能卖能交委托；进厨房要新食物图标与图鉴条目，留给下一版</td></tr>
+    <tr><td>点卤用盐</td><td>现实用卤水/石膏，这里 salt 是通用辅料，不再注册第三种凝结剂</td></tr>
+    <tr><td>豆浆只存 24 小时</td><td>刻意设成中途品，避免攒豆浆当存钱罐</td></tr>
+    <tr><td>三张图标是程序化绘制</td><td>按现有平面色块风格画，正式美术替换时它们是第一顺位</td></tr>
+    <tr><td>Android 真机走查</td><td>本机无可用设备，仍写"待真机验收"</td></tr>
+  </table>
+</div>
+
+<h2>二十七、v1.24.0：酸菜炖猪肉与豆腐鱼汤——把两条链端上桌</h2>
+<p class="cap">v1.23.0 把酸菜和豆腐做出来了，但它们是"只能卖、只能交委托"的加工品。这一版给每条链补一道厨房菜，闭环才算真的走完。</p>
+
+<div class="card flow">
+  <div class="node"><div class="t">卷心菜 → 酸菜 → 酸菜炖猪肉</div>
+    <div class="d">汤锅：酸菜×2 + 猪肉×2 + 盐×1，45 分钟，上桌 3 人份，标价 168，耐储 36 小时。收过卷心菜自动学会。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node"><div class="t">大豆 → 豆浆 → 豆腐 → 豆腐鱼汤</div>
+    <div class="d">汤锅：豆腐×1 + 鱼柳×2 + 洋葱×1 + 盐×1，40 分钟，上桌 3 人份，标价 236，耐储 24 小时。收过大豆自动学会。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node"><div class="t">成色照旧从原料传下来</div>
+    <div class="d">两道菜都开了 <code>quality_inherit</code>，多材料取最差的那一样；测试里顺手钉住了"盐是普通货就压到普通"这条旧规则，防止以后被误改。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node" style="background:var(--greenBg);border-color:#C9DFCE;"><div class="t">两张新图标</div>
+    <div class="d">砂锅炖菜与奶白鱼汤各画一张 32px 图，按现有平面色块风格合成进 <code>art/item_icons.png</code>，坐标写进 <code>item_icons.json</code>。</div></div>
+</div>
+
+<div class="card">
+<table>
+  <tr><th>验证点</th><th>验法</th><th>结果</th></tr>
+  <tr><td>两道菜的数据</td><td>设备/投入/时长/份数/标价/耐储/解锁键逐项断言</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>收过才学会</td><td>开局未解锁；收卷心菜只解酸菜炖猪肉，收大豆只解豆腐鱼汤</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>缺料拒绝且不扣料</td><td>空手拒、缺盐拒、酸菜不扣</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>汤锅真做出来</td><td>45/40 分钟后取货口有成品、进背包、原料被吃掉</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>成色继承</td><td>精致原料出精致；盐普通则整锅普通</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>图标坐标</td><td>两道菜在 item_icons 表里有位置</td><td><span class="tag ok">通过</span></td></tr>
+</table>
+<div class="note">新增 <code>tests/test_kitchen_stew.gd</code>（42 条）；三条既有断言随内容同步：配方总数 62→64（两处）、汤锅菜数 8→10；全仓 104 套串行回归。</div>
+</div>
+
+<h2>二十八、这一版的边界</h2>
+<div class="card">
+  <table>
+    <tr><th>项</th><th>为什么</th></tr>
+    <tr><td>只加了两道汤锅菜</td><td>酸菜、豆腐各配一道下游菜；更多做法留给下一轮</td></tr>
+    <tr><td>新菜没进经济目录</td><td>62 道家常菜里 56 道都不在目录，靠厨房卖价与家庭餐桌体现价值</td></tr>
+    <tr><td>盐普通就压成普通</td><td>沿用 v1.16 的"最差材料说话"，这一版只钉住不改</td></tr>
+    <tr><td>两张图标是程序化绘制</td><td>按现有平面色块风格，正式美术替换时优先</td></tr>
+    <tr><td>Android 真机走查</td><td>本机无可用设备，仍写"待真机验收"</td></tr>
+  </table>
+</div>
+
+
+<h2>二十九、v1.25.0：把"永远学不会的菜"接回流程</h2>
+<p class="lede">v1.24.0 查出 8 道菜没有解锁入口；这一版顺着同一条线索又查出 11 道果园菜——它们的 harvest 列表写的是植物 id（apple/pear…），可果园采收从来没通知过厨房。两拨加起来 19 道菜"摆在灶台上，玩家一辈子学不会"。</p>
+
+<div class="card flow">
+  <div class="node"><div class="t">收鸡蛋 → 学会培根煎蛋</div>
+    <div class="d">母鸡收蛋（<code>AnimalManager.collect</code>）把实际收进包的鸡蛋数报给 <code>KitchenManager.note_harvest("egg", n)</code>。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node"><div class="t">屠宰出肉 → 学会红烧肉 / 肉馅 / 熬猪油</div>
+    <div class="d">屠宰场出肉（<code>SlaughterService.run_once</code>）报 <code>note_harvest(meat, n)</code>：猪肉第一次进仓库就解锁三道猪肉菜。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node"><div class="t">果园采果 → 学会苹果派 / 梨挞 / 果汁等 11 道</div>
+    <div class="d"><code>OrchardManager.harvest</code> 按植物 id 上报（apple/pear/cherry/plum/blueberry/raspberry），与 recipes.json 里写了几年的 harvest 键终于对上。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node"><div class="t">研究奖励：灶头家常肉菜 → 小炒肉 + 鸡汤</div>
+    <div class="d">前置：厨房与食材搭配。证据：收过生菜、胡萝卜各 1 次。样本：猪肉×1、鸡蛋×1（走库存事务，不足不扣）。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node"><div class="t">研究奖励：慢火炖焖 → 炖羊肉 + 红烧牛肉</div>
+    <div class="d">前置：灶头家常肉菜。证据：土豆收过 2 次。样本：羊肉×1、牛肉×1。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node" style="background:var(--greenBg);border-color:#C9DFCE;"><div class="t">未解锁提示说清差在哪</div>
+    <div class="d"><code>KitchenManager.unlock_hint()</code> 分三种：作物 / 果园果实 →「先收一次 苹果」；畜产 →「先得到一次 猪肉」；研究菜 →「完成研究「慢火炖焖」后学会」。</div></div>
+</div>
+
+<div class="card">
+<table>
+  <tr><th>验证点</th><th>验法</th><th>结果</th></tr>
+  <tr><td>64 道菜每道都有解锁入口</td><td>initial / harvest 非空且 id 合法 / 能反查到研究项目，缺一个就红</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>收蛋真解锁</td><td>买鸡 → 收 2 个蛋 → 培根煎蛋解锁，别的猪肉菜仍锁着</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>屠宰真解锁</td><td>送宰一头猪 → 仓库进 8 份猪肉 → 红烧肉 / 肉馅 / 熬猪油解锁</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>果园真解锁</td><td>买果园地 → 栽苹果 → 长熟采下 → 苹果派 / 苹果汁解锁，梨挞仍锁着</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>研究真解锁并扣样本</td><td>缺证据拒绝 → 齐了开工 → 食谱解锁、样本各扣 1、知识进图鉴、重复开工被拒</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>提示文案</td><td>四种锁定菜各验一句原文</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>存读档</td><td>畜产累计（pork=3）与解锁状态读档后都在</td><td><span class="tag ok">通过</span></td></tr>
+</table>
+<div class="note">新增 <code>tests/test_meat_unlock.gd</code>（69 条）；配方总数不变仍是 64 道；全仓 105 套串行回归。</div>
+</div>
+
+<h2>三十、这一版顺手修的三处工程问题</h2>
+<div class="card">
+<table>
+  <tr><th>问题（来自 CI 截图与干净检出复现）</th><th>根因</th><th>修法</th></tr>
+  <tr><td>Linux CI 的 ui_smoke：装修后提示条还是「[E] 离开这间屋」（124 过 / 1 挂）</td><td>提示条只在玩家 <code>_physics_process</code> 里刷新，点完「装修」要等下一次物理帧；headless 帧序一错就慢半拍</td><td>进/出装修时立刻调 <code>player.refresh_prompt_now()</code>，提示条同步换字（玩家点下去马上看到，也消除测试竞态）</td></tr>
+  <tr><td>Linux 日志一开头 FacilityInstance / ProfileProgress 等全局类解析失败</td><td>新鲜检出没有 <code>.godot</code> 类缓存，bootstrap 先跑 <code>-s tools/gen_assets.gd</code> 再 <code>--import</code>，独立脚本引用 class_name 即整片报错</td><td><code>bootstrap.sh</code> / <code>bootstrap.ps1</code> 都改成先 <code>--import</code> 建缓存，再生成占位美术，最后再导一次（CI 的 Windows job 里同一段顺序因令牌没有 workflow 权限未改；它原本不校验生成日志，不影响通过）</td></tr>
+  <tr><td>CI 只跑了 71 套，本地全量是 104 套</td><td><code>bootstrap.sh</code> 测试清单多年没跟上，新套件（1.22 秋收节、1.23 酸菜豆制品、1.24 汤锅菜…）全都没进 CI</td><td>清单补齐 41 套（含本版新测试）共 112 条命令，CI Linux headless 从此等于全量回归</td></tr>
+  <tr><td>CURRENT_STATE.md 里出现过期数字（v26 / 62 道 / 99 套 / 1.3.0 安装包）</td><td>历次发版只追加版本历史，没回头改表格</td><td>逐项改成当前事实：v30 / 44 张表 / 64 道 / 105 套 / 1.25.0 APK</td></tr>
+</table>
+</div>
+
+<h2>三十一、这一版的边界</h2>
+<div class="card">
+  <table>
+    <tr><th>项</th><th>说明</th></tr>
+    <tr><td>只补解锁入口，不动数值</td><td>19 道菜的价格、配方、设备归属一个没改；只让它们"学得会"</td></tr>
+    <tr><td>研究样本是真消耗</td><td>两个新研究要交猪肉/鸡蛋/羊肉/牛肉各 1，走既有库存事务；屠宰与收蛋都不会凭空给</td></tr>
+    <tr><td>bootstrap 清单靠人工同步</td><td>这一版已补齐并写清，但今后新增套件仍要记得往 <code>tools/bootstrap.sh</code> 里加一行</td></tr>
+    <tr><td>Windows CI 没跑全量</td><td>Windows job 仍是 19 套核心 + 启动冒烟 + 日报/ARTGEN，全量在 Linux headless 上跑</td></tr>
+    <tr><td>Android 真机走查</td><td>本机无可用设备，仍写"待真机验收"</td></tr>
+  </table>
+</div>
+
+<h2>三十二、v1.26.0：温室与地窖从“图纸上”搬进游戏</h2>
+<p class="lede">玩家截图里规划桌的温室、地窖、木工区都挂着“尚未解锁：先完成 工坊 / 东厢扩建”。查代码发现：温室与地窖的逻辑早就写好、测试也早就在跑（test_greenhouse 37、test_cellar 40），只是演示档没预置前置工程，温室在农场地上也没画出来——等于“有功能、没入口、看不见”。</p>
+
+<div class="card flow">
+  <div class="node"><div class="t">① 演示档预置已完工</div>
+    <div class="d"><code>demo_save_builder</code> 落一栋工坊 (35,18) + 东厢 Lv1 + W1/W2/W3 完工记录 + 温室 <code>Rect2i(9,10,6,4) · 12℃</code> + 地窖记录，最后 <code>ConstructionManager.reconcile()</code> 对齐；进游戏规划桌就是“已建成”。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node"><div class="t">② 温室在田里看得见</div>
+    <div class="d">新增 <code>scripts/world/greenhouse_overlay.gd</code>：只读 <code>SoilManager.greenhouse_rect</code>，画半透明玻璃罩 + 每格细线 + 四角立柱 + 「温室 6×4 · 12℃ 托底」标签；<code>SoilManager</code> 新增 <code>greenhouse_changed</code> 信号，建好 / 读档自动重绘，<code>farm_world</code> 把它挂在 <code>LandOverlay</code> 同一层。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node"><div class="t">③ 地窖沿用既有容器与交互</div>
+    <div class="d"><code>house_cellar</code>（24 格、保鲜系数 0.35、<code>requires_construction: house_cellar</code>）与室内交互点 <code>cellar_storage</code> 不动；预置完工记录后东厢屋里直接能开。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node" style="background:var(--greenBg);border-color:#C9DFCE;"><div class="t">④ 数值口径写死，不再挂“待平衡参数”</div>
+    <div class="d">construction_projects.json 里温室（4×6 格、12℃ 托底）、地窖（24 格、0.35 倍保鲜）、木工区 / 石材区 / 金属区 desc 去掉“待平衡参数”，按已实装数值写清。</div></div>
+</div>
+
+<h2>三十三、v1.26.0：采铁场开放 + 铁链端到端打通</h2>
+<p class="lede">截图二里采铁场写着“暂未开放：熔炼线（熔炉与铁锭配方）尚未实装”。实际核对：熔炼线（W3 金属区、<code>workshop_smelt_iron</code> 2 矿石 → 1 铁锭 60 分钟、三件工具的精钢档）早就实装并有测试，只是采铁场 <code>enabled:false</code>，玩家永远拿不到矿石。</p>
+
+<div class="card flow">
+  <div class="node"><div class="t">采铁场开放：<code>enabled: true</code></div>
+    <div class="d">首座 2400 金、每多一座涨五成（向上取整 50）；升级 1600 / 2400；日产 <b>0.5 / 1.0 / 2.0</b> 块；库存上限 7 / 28 / 84；建筑实体 <code>industry_iron_mine</code> 4×4（素材原有）。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node"><div class="t">日结 → 现场领取 → 进背包</div>
+    <div class="d">仍走 <code>IndustryManager.settle_day</code>（挂 <code>TimeManager.day_settled</code>）与 <code>claim()</code>（进背包），不新增第二套产出逻辑。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node"><div class="t">W3 金属区炼铁锭</div>
+    <div class="d"><code>workshop_smelt_iron</code>：铁矿石×2 → 铁锭×1，60 分钟，需工坊 W3 与工坊建筑在线（既有 <code>CraftingManager</code> 队列，不另开接口）。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node"><div class="t">铁锭换精钢工具</div>
+    <div class="d">锄头 / 剪刀：铁锭×2 + 木板×1 + 120–140 金；镰刀：铁锭×3 + 木板×1 + 140 金；均需工坊 W3，耐久 100/60 → 180/110。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node" style="background:var(--greenBg);border-color:#C9DFCE;"><div class="t">防“盖在田里”：两处护栏</div>
+    <div class="d"><code>IndustryManager.check_placement</code> 新增温室占地判定；演示档 <code>_find_industry_spot</code> 跳过老农场（整块是田），按 东岸 C → 南坡 A/B 顺序找合法 4×4 空地，采铁场落在 (54,41) 并预垫 3 天产出。</div></div>
+</div>
+
+<div class="card">
+<table>
+  <tr><th>验证点</th><th>验法</th><th>结果</th></tr>
+  <tr><td>采铁场可买</td><td>is_enabled 为真、无 disabled_reason、买完扣 2400</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>日结与领取</td><td>8 天攒 4 块 → claim 4 块进背包；空场地领不到</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>炼铁门槛</td><td>没工坊被拦 → 工坊 W3 后解锁；开工即扣 2 矿；59 分钟未出、60 分钟出锅</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>精钢工具</td><td>两炉铁锭 + 木板 → 锄头升精钢档、耐久上限 180、铁锭扣光</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>存读档</td><td>站点、库存、工坊等级、工具档位读档后都在</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>老断言同步</td><td>test_industry 第 7 段从“必须拒绝购买”改为“已开放可买 + 日结 + 领取”</td><td><span class="tag ok">通过</span></td></tr>
+</table>
+<div class="note">新增 <code>tests/test_iron_chain.gd</code>（47 条）；<code>tests/test_industry.gd</code> 56 条。</div>
+</div>
+
+<h2>三十四、v1.26.0：04 号规格首期——村镇日常随机事件与公告栏周期刷新</h2>
+<p class="lede">04 号规格要求公告栏展示 2–4 类卡片：村镇通知、已开放市场订单、活动预告、已完成委托反馈；事件由世界时间 / 季节 / 天气触发；不把随机闲聊伪装成有奖励任务，纯氛围活动标明无奖励；不设每日打卡；公告栏只是信息入口。</p>
+
+<div class="card flow">
+  <div class="node"><div class="t">TownEventsManager（新增 autoload，不占存档）</div>
+    <div class="d">全部按 <code>TimeManager.day_index</code> 确定性派生：同一天读档、重进、跨设备结果一致；没有任务与奖励，因此不存在重复领奖。<code>data/town_events.json</code> + <code>data/town_notices.json</code> 驱动。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node"><div class="t">集市日：每 7 天一次，真的改价格区间</div>
+    <div class="d">头集在 day_index=2（第 3 天），此后每 7 天。平日日浮动 ±8%，集市日 ±14%（<code>EconomyManager._day_factor</code> 改读 <code>TownEventsManager.day_span()</code>）；集市日当天不再叠随机事件。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node"><div class="t">随机事件池 7 条，至多 1 条/天</div>
+    <div class="d">按“事件 id + 日期”哈希抽取，先氛围后价格：雨天慢集（雨天必中）/ 换种小集 / 邻里换工 / 围炉夜话 / 修整村道 → 纯氛围、标注“无奖励”；行商收菜 → 农产品收购 +10%；河鲜贩子 → 鱼类收购 +15%。<code>EconomyManager.quote()</code> 乘入 <code>price_mult</code> 并回传 <code>event</code> 字段。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node"><div class="t">周期通知 + 过期</div>
+    <div class="d">4 条模板按 period/offset 轮换，每条带发布者、发布日、有效期、状态（进行中 / 已过期）、相关地点；过期后保留 1–2 天并标“已过期，不再接受办理”，随后下架。动态通知：秋收节前 3 天与当天、当前日期下雨时。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node" style="background:var(--greenBg);border-color:#C9DFCE;"><div class="t">公告栏面板五段 + 刷新按钮</div>
+    <div class="d">① 今日村镇动态（事件 + 真实效果 + 氛围事件标明无奖励）→ ② 村镇通知（进行中/已过期）→ ③ 已开放的市场订单（既有）→ ④ 广场活动预告（集市 + 节庆倒计时）→ ⑤ 近期委托反馈（只列真实 <code>NpcManager.quest_state</code> 里 COMPLETED 的最近 3 条）；每天清晨 <code>day_started</code> 提示一句今日动态。</div></div>
+</div>
+
+<div class="card">
+<table>
+  <tr><th>验证点</th><th>验法</th><th>结果</th></tr>
+  <tr><td>确定性</td><td>同一 (日, 季, 天气) 重复调用事件 id 完全一致；调用不改资金、不推日期</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>集市日</td><td>第 2/9/16 天是集市；平日浮动落 0.92–1.08，集市日落 0.86–1.14 且更宽</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>天气与氛围</td><td>雨天/雷雨必出雨天慢集且标“无奖励”；晴天不出</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>价格事件</td><td>行商收菜日农产品 sell 乘数 1.10 / buy 1.0 / 鱼 1.0；鱼贩日鱼 1.15；quote 回传 event 字段</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>通知周期</td><td>发布日→进行中→过期保留→下架四段状态齐全；字段齐全；节庆/雨天动态通知正确</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>公告栏 UI</td><td>五段标题 + 刷新按钮都在；集市日/价格事件/氛围无奖励/过期标记/委托空状态与已完成反馈逐句核对</td><td><span class="tag ok">通过</span></td></tr>
+</table>
+<div class="note">新增 <code>tests/test_town_events.gd</code>（89 条）；存档版本仍为 30，没有新增存档字段。</div>
+</div>
+
+<h2>三十五、v1.27.0：P6 村镇 NPC 专属立绘 + 图集 region 坐标修复</h2>
+<p class="lede">此前埃莉诺 / 迈尔斯 / 托马斯复用许禾、父亲、工匠的立绘再叠 <code>modulate</code> 染色；更严重的是 <code>town_world</code> 把 <code>interior.json</code> 里的像素坐标又乘了一次 32，region 落到 384×288 图集外，城镇 NPC 实际取不到图。这一版三张立绘各画各的，并让渲染直接吃独立贴图。</p>
+<div class="card flow">
+  <div class="node"><div class="t">三张 32×32 独立贴图</div>
+    <div class="d"><code>art/npc_eleanor.png</code>（赭红短发 + 酒红短外套 + 奶油白衬领 + 账本）、<code>art/npc_miles.png</code>（深蓝短檐帽 + 赭黄马甲 + 行情本）、<code>art/npc_thomas.png</code>（花白鬓角 + 灰胡须 + 扁帽 + 米色围裙）；与图集 NPC 帧同布局同接地影，脚本 <code>tools/art_generation/gen_town_npcs.py</code> 生成。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node"><div class="t">数据与清单</div>
+    <div class="d"><code>data/npcs.json</code> 三个 sprite 键改为 <code>npc_eleanor</code> / <code>npc_miles</code> / <code>npc_thomas</code>；<code>data/art_manifest.json</code> 追加 3 条 <code>status: approved</code>（source_package <code>ARTGEN town_npcs 1.0.0</code>，note 记 SHA-256）。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node" style="background:var(--greenBg);border-color:#C9DFCE;"><div class="t">town_world 渲染修复</div>
+    <div class="d"><code>_make_npc_sprite</code> 先查 <code>res://art/&lt;key&gt;.png</code>，存在则直接整张画、不启用 region、不再染色；回退图集时把 region 改为像素坐标原值 <code>Rect2(rc[0], rc[1], 32, 32)</code>，不再乘 T。</div></div>
+</div>
+<div class="card">
+<table>
+  <tr><th>验证点</th><th>验法</th><th>结果</th></tr>
+  <tr><td>专属键与文件</td><td>三人 sprite 键各不同；三条 PNG 存在、32×32、带 alpha、像素互不相同且不同于旧复用帧</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>TownWorld 实载</td><td>实例化后 3 个节点，均 Sprite2D、texture 为专属 PNG、region_enabled=false、modulate 白</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>旧断言</td><td>test_alderbrook / test_art_assets / test_npc_identity 全部保持通过</td><td><span class="tag ok">通过</span></td></tr>
+</table>
+<div class="note">新增 <code>tests/test_town_npc_art.gd</code>（47 条）。</div>
+</div>
+
+<h2>三十六、v1.27.0：演示存档「满声望」跨设备可带入</h2>
+<p class="lede">账号级档案 <code>user://profile.json</code> 不随 <code>.fcsave</code> 走，别人导入演示档后声望仍 1 级、衣柜里工匠套与庆典套照样锁着。这一版把演示快照放进存档本身，读档时合入本机档案。</p>
+<div class="card flow">
+  <div class="node"><div class="t">写档：快照嵌入槽位</div>
+    <div class="d"><code>demo_save_builder._embed_demo_profile</code> 在 <code>SaveManager.save_game</code> 之后把 <code>demo_profile{schema:1, xp:6000, cosmetics:[cos_artisan, cos_festival]}</code> 写回槽位 JSON；<code>tools/make_demo_save</code> 打包成 <code>.fcsave</code> 时自动带上。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node"><div class="t">读档：在房间状态之前合入</div>
+    <div class="d"><code>SaveManager.apply_demo_profile</code> 只补不扣：当前 XP 低于快照就补差值（来源 <code>demo_snapshot</code>），逐个解锁外观，随后 <code>ReputationManager.sync_level()</code> + <code>save_now()</code>；必须在 <code>RoomStateManager.deserialize</code> 之前调用，否则存档里穿着的声望套装会先被判锁定回退成工装。重复读档 <code>xp_added=0</code>，普通存档无此块完全不触碰档案。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node"><div class="t">校验与兼容</div>
+    <div class="d"><code>validate_save_data</code> 的可选块列表加入 <code>demo_profile</code>（须为字典）；<code>SAVE_VERSION</code> 仍为 30，不升档版。</div></div>
+</div>
+<div class="card">
+<table>
+  <tr><th>验证点</th><th>验法</th><th>结果</th></tr>
+  <tr><td>空档案合入</td><td>reset 后 1 级无套装 → apply → 6000 XP / 10 级 / 两套解锁 / 衣柜判定通过</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>幂等与防扣</td><td>二次 apply 不补经验；更低 XP 快照不扣经验；空快照安全返回</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>普通档隔离</td><td>新档保存再读取后仍 0 经验 1 级</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>套装可穿</td><td>apply 后 set_outfit_ex(3/4) 成功，贴图为 <code>player_artisan.png</code> / <code>player_festival.png</code></td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>真实文件与导入</td><td>解包 <code>field_chronicles_demo.fcsave</code> 确认 version 1.27.0 且含 demo_profile；写进槽位后 load_game 新档案直接 10 级</td><td><span class="tag ok">通过</span></td></tr>
+</table>
+<div class="note">新增 <code>tests/test_demo_profile.gd</code>（39 条）；演示档重生成（1.27.0，269→277 KB 级）。</div>
+</div>
+
+<h2>三十七、v1.27.0：04 号规格二期——周期性居民委托与过期</h2>
+<p class="lede">首期只做了公告栏与日常事件；委托侧仍缺「按周期轮换、带期限、过期就收口」的居民委托模板。二期补上模板表、按世界日派生的实例 id、过期状态机与埃莉诺的对话入口。</p>
+<div class="card flow">
+  <div class="node"><div class="t">模板表 data/town_commissions.json</div>
+    <div class="d"><code>plaza_supplies</code>：发布者埃莉诺·惠特克，交纳 8 份已注册物品 <code>timber</code>，奖励 90 金 + 关系 +6，周期 7 天，期限 5 天；物品与奖励全部取自现有注册表/经济口径，不新造物品。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node"><div class="t">NpcManager 周期实例</div>
+    <div class="d"><code>resolve_quest_ref("cycle:plaza_supplies")</code> → <code>cycle_plaza_supplies_&lt;day/7&gt;</code>；<code>cycle_quest_def</code> 复制模板并补 <code>start_day</code> / <code>deadline_day(block*7+4)</code> / <code>kind=town_cycle</code>；<code>quest_state_of</code> 没接过：当期且未过期→AVAILABLE，过期或旧周期→EXPIRED。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node"><div class="t">接取 / 交付 / 每日过期</div>
+    <div class="d"><code>accept_quest</code> 过期实例返回 <code>QUEST_EXPIRED</code> 并落 EXPIRED 状态；<code>deliver_quest</code> 对 EXPIRED / CANCELLED 直接拒绝，不扣物品不发奖；<code>_on_day_started(day)</code> 调 <code>_expire_cycle_quests</code> 把已接但超期的实例标 EXPIRED 并发 <code>quest_changed</code>；<code>deliverable_quests</code> 把当期可交实例列进 NPC 面板。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node" style="background:var(--greenBg);border-color:#C9DFCE;"><div class="t">对话入口（埃莉诺 +3 条）</div>
+    <div class="d"><code>eleanor_plaza_offer</code>（106，首访完成后且当前期可接，选项走 <code>accept_quest cycle:plaza_supplies</code>，repeat always 以便每周重新出单）/ <code>eleanor_plaza_nudge</code>（105，已接未交催促）/ <code>eleanor_plaza_done</code>（107，可交时结算）。条件与效果里的 <code>cycle:</code> 引用统一由 <code>resolve_quest_ref</code> 解析。</div></div>
+</div>
+<div class="card">
+<table>
+  <tr><th>验证点</th><th>验法</th><th>结果</th></tr>
+  <tr><td>模板与解析</td><td>字段齐全；day0→_0、day7→_1；day0/4 可接、day5 过期、day7 新期可接；deadline/start_day 正确</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>对话接取</td><td>首访未完成不刷周期 offer；标记首访后优先级高于面包委托；选择接受→ACCEPTED；重复接取 QUEST_TAKEN；接后切催促</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>交付与防重</td><td>无料 QUEST_SHORT 不扣钱不扣好感；10 木料交 8 剩 2，金币 +90、好感 +6、状态 COMPLETED；再交 QUEST_DONE 不重复发钱发料</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>过期收口</td><td>day8 接、day12 跨 deadline 标 EXPIRED；quest_ready=false；旧实例不能重接；带 8 料交付被拒 QUEST_EXPIRED 且料钱好感不动；day14 第 2 期可接</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>存档往返</td><td>serialize/deserialize 保留 ACCEPTED 与 COMPLETED，读档后可继续交付</td><td><span class="tag ok">通过</span></td></tr>
+</table>
+<div class="note">新增 <code>tests/test_town_commission.gd</code>（62 条）；数据表 46→47 张。</div>
+</div>
+
+<h2>三十八、v1.28.0：三名居民周常委托 + 公告栏/委托面板接入</h2>
+<p class="lede">v1.27 只有埃莉诺一条广场物资周常；这一版把周常扩到三名常驻村镇 NPC 各一条，并让玩家在公告栏和委托面板（J）就能看到本周委托的发布者、需求、报酬、期限、状态与接取地点。</p>
+<div class="card flow">
+  <div class="node"><div class="t">模板扩到 3 条（data/town_commissions.json）</div>
+    <div class="d"><code>plaza_supplies</code> 埃莉诺：木料×8 → 90 金 + 好感 6；<code>market_shed</code> 迈尔斯：木板×4 → 110 金 + 好感 6；<code>pantry_eggs</code> 托马斯：鸡蛋×6 → 160 金 + 好感 6。三条都 7 天一轮、5 天期限，交付物 <code>timber</code> / <code>plank</code> / <code>egg</code> 均已注册，奖励走既有金币 + 关系接口。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node"><div class="t">对话入口与过期反馈（+9 条）</div>
+    <div class="d">迈尔斯、托马斯各补 offer / nudge / done / expired；埃莉诺补 expired。offer 条件挂各自 <code>dialogue_done</code>（<code>eleanor_first_visit</code> / <code>miles_hint</code> / <code>bennett_welcome</code>），所以未完成开场前仍先弹原有静态委托（test_quest_quality 的旧断言不破）；完成后优先出周常。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node"><div class="t">只读汇总接口</div>
+    <div class="d"><code>NpcManager.cycle_quests_current()</code> 返回当期三条实例的发布者、<code>deliver_text</code>、奖励、状态、ready、起止日；<code>deliver_text()</code> 用 <code>InventoryManager.item_name</code> 拼交付清单。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node" style="background:var(--greenBg);border-color:#C9DFCE;"><div class="t">公告栏 + 委托面板展示</div>
+    <div class="d">公告栏在「村镇通知」后新增「本周居民委托」区：状态（可接/进行中/可交付/本周已完成/已过期）、发布者、需求、报酬、期限、剩余天数、接取地点；委托面板（J）新增「村镇周期委托」区：接取地点、备齐提示、完成后提示下一轮刷新天数。</div></div>
+</div>
+<div class="card">
+<table>
+  <tr><th>验证点</th><th>验法</th><th>结果</th></tr>
+  <tr><td>模板与解析</td><td>3 条模板覆盖 3 名不同 NPC、标题不重复、交付物均已注册；day0/4 可接、day5 过期、day7 切期</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>对话门控</td><td>未完成开场时埃莉诺仍弹面包 offer、托马斯仍弹果酱 offer、迈尔斯不弹周常；开场+静态委托清掉后三人各自弹周常 offer，接受后切催促</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>三条分别交付</td><td>缺货 QUEST_SHORT 不扣钱；备齐后对话交付成功、金币按模板增加、只扣需求数、好感 +6、状态 COMPLETED；重复交付 QUEST_DONE 不再发钱发料</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>过期反馈与跨期</td><td>day8 接、day12 标 EXPIRED；quest_ready=false；过期交付 QUEST_EXPIRED 不扣料不发钱；对话播 expired；旧实例不能重接；day14 新一期可接</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>存档往返</td><td>同时接两条周期委托 → serialize/deserialize → 两条仍 ACCEPTED 且可交付；完成后读档仍 COMPLETED</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>UI 文本</td><td>公告栏含「本周居民委托」、三条标题、三种交付文本、发布者、可接/可交付/进行中；委托面板含「村镇周期委托」、已备齐提示、期限至、本周已完成</td><td><span class="tag ok">通过</span></td></tr>
+</table>
+<div class="note">新增 <code>tests/test_town_commission_wave2.gd</code>（208 条）；既有 test_town_commission 62 条、test_quest_quality 35 条、test_soy_cabbage 88 条、test_town_events 89 条保持通过。</div>
+</div>
+
+<h2>三十九、v1.29.0：套装可组合图层（5 部位混搭 + 单层穿脱）</h2>
+<p class="lede">v1.28 时两套声望套装还是整张 128×128 图集；这一版保留整装预设兼容旧档，同时把每套拆成帽子 / 上装 / 围裙·内搭 / 下装 / 鞋 5 个图层，衣柜里可跨套混搭、单独脱掉某一层，也可一键点整装卡片回到整套。</p>
+<div class="card flow">
+  <div class="node"><div class="t">美术：整装不变，另出图层 + 中性底模</div>
+    <div class="d"><code>tools/art_generation/gen_reputation_outfits.py</code> 保持 <code>player_artisan.png</code> / <code>player_festival.png</code> 字节不变，另生成 <code>art/player_layer_base.png</code>（头/手臂/素色内衣/素裤/赤脚）与 2×5 张 <code>art/outfit_{artisan,festival}_{hat,top,apron,bottom,shoes}.png</code>；全部 128×128、4×4 帧、帧序与整装一致；<code>art_manifest</code> 追加 11 条 approved（82→93）。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node"><div class="t">状态：整装预设 + 混搭层并存</div>
+    <div class="d"><code>RoomStateManager</code>：<code>layer_mode=false</code> 时行为与旧版完全一致；点任一部位/全部脱掉进入混搭，先把当前整装的 5 件拆进 <code>worn_layers</code> 再改目标格；<code>set_layer_ex(slot, suit|"")</code> 未解锁返回 <code>locked</code>，未知部位/套装/非图层套装分别拒绝；<code>clear_layers()</code> 五层全空只剩底模；点整装卡片或衣柜循环退出混搭并清空图层。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node"><div class="t">渲染：底模 + 最多 5 层同步帧</div>
+    <div class="d"><code>player.gd</code> 固定 5 个叠加 <code>Sprite2D</code> 槽位，混搭时主贴图切中性底模，按 <code>下装→鞋→上装→围裙·内搭→帽子</code> 顺序挂图层贴图并跟随 <code>facing</code> / 行走帧同步（不翻转）；整装模式主贴图仍直接切 <code>player_artisan/festival.png</code>。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node" style="background:var(--greenBg);border-color:#C9DFCE;"><div class="t">衣柜 UI：合成预览 + 逐部位按钮</div>
+    <div class="d">衣柜面板新增「套装图层（混搭）」：68×68 当前造型合成预览（整装=整图+染色；混搭=底模+已穿层）、当前造型摘要、每个部位「不穿 / 工匠 / 庆典」三个按钮（当前选中打 ✓，未解锁标「（未解锁）」点击提示解锁条件）、「全部脱掉」；顶部整装卡片照旧。</div></div>
+</div>
+<div class="card">
+<table>
+  <tr><th>验证点</th><th>验法</th><th>结果</th></tr>
+  <tr><td>图层规格</td><td>5 部位贴图（两套共 10 张）+ 底模均 128×128；每张 16 帧都有像素；帽子只在第 0–6 行、上装 14–24、围裙/内搭 13–24、下装 25–28、鞋仅第 29 行</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>解锁门槛</td><td>档案为空时穿工匠/庆典图层返回 locked 带 Lv.5/Lv.10 提示且不改变外观；未知部位/套装/基础外观分别拒绝</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>从整装切入混搭</td><td>整装工匠点「帽子·不穿」→ 进入混搭，其余 4 件保留工匠，路径按 下装→鞋→上装→围裙 排序，摘要不含帽子；穿回后仍混搭</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>跨套混搭</td><td>两套解锁后：庆典整装改工匠帽+工匠围裙，路径/摘要交错正确；重复选同一件 changed=false；换回庆典即更新</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>单脱与全脱</td><td>clear_layers 五层空、路径空、摘要「全部脱下（素色内衣）」、底模不变；再只穿一双鞋成功且只叠 1 层</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>整装重置</td><td>混搭态点整装工匠卡 → 退出混搭、整装贴图回来；混搭态循环换装 → 下一套整装而不是卡在 custom_outfit</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>存档往返与坏档</td><td>混搭存档写入 layer_mode/layers 并完整读回；旧档无字段按整装读；换设备锁定部件/未知套装/未知部位读档剔除；坏 layers 结构不崩</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>玩家叠层</td><td>混搭时主贴图切 <code>player_layer_base.png</code>、5 层 sprite 贴图顺序正确、4×4 帧位置对齐、换朝向帧号同步不翻转；全脱只剩底模；回整装隐藏叠层</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>衣柜面板</td><td>含「套装图层（混搭）」、10 个部件名、整装/混搭摘要、混搭计数、全部脱掉；未解锁标「（未解锁）」且点击被拒</td><td><span class="tag ok">通过</span></td></tr>
+</table>
+<div class="note">新增 <code>tests/test_outfit_layers.gd</code>（228 条）；旧衣柜 36 条、室内状态 85 条、装备 118 条、演示档 39 条、美术素材 84 条保持通过。</div>
+</div>
+
+<h2>四十、v1.30.0：P6 B5 水肥与加工设施正式美术（10 个占位图清零）</h2>
+<p class="lede">建筑表里最后 10 个还在用 <code>art/water_placeholders/</code> 的设施——水泵、水箱、洒水器、管道、水阀、播种机、收割机、磨坊、果酱作坊、干燥机——这一版全部换成正式像素图，尺寸与占地不变，旧占位文件保留给 ARTGEN 预览生成器当回归基线。</p>
+<div class="card flow">
+  <div class="node"><div class="t">生成器：tools/art_generation/gen_facilities_b5.py</div>
+    <div class="d">按占地直出 10 张：1×1 设施 32×32、2×2 设施 64×64；全部透明底，P6 五阶配色，左上受光/右下压暗；水泵手摇柄与水珠、水箱液位窗与红阀、洒水器三嘴水弧、管道法兰与观察窗、水阀红手轮、播种机种箱与开沟盘、收割机割台拨禾轮、磨坊石磨与面袋、果酱坊铜锅与果筐、干燥机三层晾架与太阳招牌各自有独立轮廓。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node"><div class="t">数据切换：buildings.json + art_manifest.json</div>
+    <div class="d"><code>buildings.json</code> 10 处 <code>sprite</code> 改指 <code>res://art/building_&lt;id&gt;.png</code>，全表 35 条不再出现 <code>water_placeholders/</code>；<code>art_manifest.json</code> 对应 10 条 <code>art.facility.*</code> 同步路径、来源与 SHA-256（approved 仍 93 条）；占位 PNG 与 README 不删。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node" style="background:var(--greenBg);border-color:#C9DFCE;"><div class="t">对照图与验收</div>
+    <div class="d">改前/改后并排图存 <code>docs/development/screenshots/p6_b5_facilities_before_after_20261217.png</code>；新增 <code>tests/test_p6_facilities.gd</code>（145 条）守 10 个设施路径、尺寸、透明四角、不透明占比 18%–85%、≥10 色、清单 SHA-256 与占位基线；<code>test_art_assets</code> 84 条 0 失败。</div></div>
+</div>
+<div class="card">
+<table>
+  <tr><th>验证点</th><th>验法</th><th>结果</th></tr>
+  <tr><td>占位清零</td><td>buildings.json 35 条逐条检查 sprite 路径，无任何 <code>water_placeholders/</code>；10 个设施 id 各自指向 <code>res://art/building_&lt;id&gt;.png</code></td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>尺寸与占地</td><td>每个设施 PNG 宽高 == buildings.json 的 size×32（32×32 或 64×64）</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>像素底线</td><td>10 张图四角 alpha 为 0；不透明占比 25.5%–67.2%；不透明颜色数 12–79（均 ≥10）</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>清单同步</td><td>art.facility.* 10 条 path 指向新图、status approved、note 含当前 SHA-256 与「P6 B5」</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>基线保留</td><td>water_placeholders 旧 10 张占位图 + README + windmill/water_wheel 占位图均仍在，ARTGEN 固定 seed 回归仍读到 12 帧预览</td><td><span class="tag ok">通过</span></td></tr>
+</table>
+<div class="note">新增 <code>tests/test_p6_facilities.gd</code>（145 条）；<code>test_art_assets</code> 84 条、<code>test_outfit_layers</code> 228 条、<code>test_artgen_generators.gd</code> 的基础设施段保持通过；全量 113 套 0 失败。</div>
+</div>
+
+<h2>四十一、v1.31.0：P6 B6 畜牧 / 加工 / 动力建筑正式美术 + ARTGEN 旧断言校准</h2>
+<p class="lede">B5 清掉占位图后，农场里还剩 12 座重要功能建筑停留在旧版像素图——鸡舍、牛棚、羊圈、猪圈、屠宰场、皮骨作坊、织机、腌渍缸、风车、水轮、自动照料台、堆肥箱。这一版统一重画，并修掉瓦顶顶边的一条超宽亮线（B5 的 3 张瓦顶一起重出）。</p>
+<div class="card flow">
+  <div class="node"><div class="t">生成器：tools/art_generation/gen_buildings_b6.py</div>
+    <div class="d">复用 B5 栅格与五阶配色辅助，按原占地直出 12 张透明底贴图（2×2 为 64×64，3×2 为 96×64，3×3 为 96×96）：鸡舍坡道与产蛋箱、牛棚双开门与青贮塔、羊圈矮栏与饲料槽、猪圈泥地水洼、屠宰场雨棚与挂肉钩、皮骨作坊晾皮架与鞣制桶、织机经线与布卷、腌渍缸木架与陶罐、风车四叶帆、水轮辐条与轮叶、自动照料台料槽水槽、堆肥箱三格木框与嫩芽。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node"><div class="t">清单同步：art_manifest.json 93 → 95 条 approved</div>
+    <div class="d">12 条建筑条目更新来源、note 与当前 SHA-256；补齐原先缺失的 <code>art.building.sheep_pen</code> / <code>art.building.pig_pen</code>；B5 三张瓦顶（磨坊/果酱作坊/干燥机）因顶边修复重出并同步 SHA-256；<code>buildings.json</code> 路径与占地全部不变。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node" style="background:var(--greenBg);border-color:#C9DFCE;"><div class="t">对照图与验收</div>
+    <div class="d">12 座改前/改后并排图存 <code>docs/development/screenshots/p6_b6_buildings_before_after_20261217.png</code>；新增 <code>tests/test_p6_buildings_b6.gd</code>（181 条）；顺手把 <code>test_artgen_generators.gd</code> 里 8 条落后于实际产出的数量断言校准到 21 栋 / 136 帧 / 256×544，ARTGEN 脚本 41 条全过。</div></div>
+</div>
+<div class="card">
+<table>
+  <tr><th>验证点</th><th>验法</th><th>结果</th></tr>
+  <tr><td>路径与占地</td><td>12 个 id 在 buildings.json 指向 <code>res://art/building_&lt;id&gt;.png</code>，占地保持 2×2/3×2/3×3，全表仍 35 条</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>尺寸与底色</td><td>12 张 PNG 宽高 == 占地×32；四角透明；不透明占比 28.3%–73.4%；颜色数 14–76（均 ≥10）</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>清单同步</td><td>approved 95 条且无重复 id；12 条 B6 note 含当前 SHA-256 与「P6 B6」；B5 3 条瓦顶 note 同步新 SHA-256</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>ARTGEN 校准</td><td>建筑图集 3 列 7 行 / 480×896 / 21 帧；物品图标 8 列 17 行 / 256×544 / 136 帧；脚本 41 passed / 0 failed</td><td><span class="tag ok">通过</span></td></tr>
+</table>
+<div class="note">新增 <code>tests/test_p6_buildings_b6.gd</code>（181 条）；<code>test_p6_facilities</code> 145 条、<code>test_art_assets</code> 84 条保持通过；全量 114 套 0 失败。</div>
+</div>
+
+<h2>四十二、v1.32.0：社区厨房 + 社区餐桌周常</h2>
+<p class="lede">此前“社区厨房 / 社区餐食采购”只写在规格和交付说明的未完成项里。这一版把社区会堂的公共灶台真正开放：不用扩建自家厨房，带着背包食材就能做 3 道大锅餐食；每周还会贴出 2 条社区餐桌餐食单，交餐换金币与居民好感，补上“种植 → 烹饪 → 社区交付 → 金币 / 好感”的闭环。</p>
+<div class="card flow">
+  <div class="node"><div class="t">交互与数据：CommunityKitchenManager + data/community_kitchen.json</div>
+    <div class="d">社区会堂公告墙旁新增 <code>hall_community_kitchen</code> 公共灶台（<code>kitchen_counter</code> + <code>stove</code> 布景），交互打开 <code>community_kitchen</code> 面板。3 道公共食谱：社区大锅炖菜（番茄2+胡萝卜2+土豆2 → 2 份）、社区蜂蜜面包（小麦3+鸡蛋1 → 2 份）、社区豌豆浓汤（豌豆3+洋葱1 → 2 份）；社区餐食以真实物品注册进统一物品表（类型 food，48 小时保鲜）。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node"><div class="t">每日 2 锅份额 + 背包满整锅回滚</div>
+    <div class="d">公共灶台不吃自家设施与柴火：每锅从背包扣食材、成品直接进背包；每天最多 2 锅，跨日清晨重置。扣料后若背包放不下成品，已扣食材全部退回、不占当日份额，不会“材料没了菜也没了”。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node" style="background:var(--greenBg);border-color:#C9DFCE;"><div class="t">社区餐桌周常（2 条）+ 存档</div>
+    <div class="d"><code>community_stew_table</code>：炖菜×4 → 180 金 + 埃莉诺好感 6；<code>community_bread_table</code>：蜂蜜面包×4 → 210 金 + 托马斯好感 5。均 7 天一轮、5 天期限，过期拒交且不扣餐食，下一轮自动刷新；交付用 <code>NpcManager.apply_relationship_event</code> 唯一事件结算好感。存档追加可选 <code>community_kitchen</code> 块（当日份额、累计送出、订单记录），<code>SAVE_VERSION</code> 仍为 30；公告栏与委托面板（J）各加「社区餐桌周常」只读区，社区厨房面板可一键交付。</div></div>
+</div>
+<div class="card">
+<table>
+  <tr><th>验证点</th><th>验法</th><th>结果</th></tr>
+  <tr><td>公共灶台可玩</td><td>会堂 <code>hall_community_kitchen</code> 在房间内校验通过，面板显示 3 道公共食谱与 2 条社区餐桌订单，按钮可制作/交付</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>份额与回滚</td><td>每日 2 锅，第 3 锅被拒且不扣料；背包满时整锅回滚，不占份额；跨日后恢复 2 锅</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>周常结算</td><td>没餐食/过期/重复交付都被拒且不扣钱不扣料；交付正确加金币与 NPC 好感；第 7 天进入下一轮刷新</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>存档兼容</td><td>总存档含 <code>community_kitchen</code> 块并保留份额/累计/订单；旧档缺块按空状态安全读入</td><td><span class="tag ok">通过</span></td></tr>
+</table>
+<div class="note">新增 <code>tests/test_community_kitchen.gd</code>（157 条）并进 bootstrap（121→122 条命令）；版本升 1.32.0 / code 1320；演示档重生成（1.32.0）；全量 115 套 0 失败。</div>
+</div>
+
+<h2>四十三、v1.33.0：P6 B7 场景细节 + Android 触屏收尾</h2>
+<p class="lede">上一版遗留下来的两条收尾线一起做掉：世界里的果园/畜牧区有了围栏、标牌、路灯、稻草人与按季切换的收获装饰，天黑会自动亮灯；Android 端把触摸点按、滑动、面板居中、恢复全屏和按键外观统一收口。</p>
+<div class="card flow">
+  <div class="node"><div class="t">P6 B7：10 张场景细节贴图 + data/scene_decor.json</div>
+    <div class="d"><code>gen_scene_decor_b7.py</code> 生成围栏横/竖段、路灯、畜牧标牌、草垛、稻草人、收获篮、南瓜堆、果园木箱与夜景光晕；<code>art_manifest</code> 新增 10 条 approved（95→105）。农场围栏 <code>[54,27,22,14]</code> 留入口，农场 9 盏 + 村镇 12 盏路灯。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node"><div class="t">SceneDecor：季节切换 + 夜晚光晕</div>
+    <div class="d"><code>scripts/world/scene_decor.gd</code> 纯装饰挂到世界 <code>entities</code> 参与 y-sort；买下果园才出现果园木箱，换季刷新收获装饰；18:00 起亮、21:00 全亮、5:00 起熄、7:00 全灭，加法混合光晕覆盖路灯与建筑窗口；不参与碰撞、不产物品、不进存档。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node" style="background:var(--greenBg);border-color:#C9DFCE;"><div class="t">Android 触屏收尾</div>
+    <div class="d"><code>input_manager</code> 改为松手且未拖动（≤16px）且时长 ≤450ms 才算点按，点按先 <code>aim_at_screen_pos()</code> 再使用工具；原生触屏普通世界忽略模拟鼠标、放置/装修放行；面板打开清虚拟摇杆与按住状态。主面板与日报按实际尺寸居中，<code>apply_android_fullscreen()</code> 在启动和回前台时重应用；触屏键统一 3px 描边、5px 落影、26% 圆角。</div></div>
+</div>
+<div class="card">
+<table>
+  <tr><th>验证点</th><th>验法</th><th>结果</th></tr>
+  <tr><td>B7 贴图与清单</td><td>10 张 PNG 尺寸/透明底/非空校验，清单 105 条 approved 与 SHA-256 一致</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>B7 摆放与夜景</td><td>围栏格数/入口、9+12 盏路灯、季节筛选、果园开关、夜色强度曲线、光晕数量与透明度、换地/换季重建</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>触屏防误触</td><td>轻点松手触发一次 use_tool，滑动与长按不触发；触点先换算世界格再使用；放置/装修仍收模拟鼠标</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>菜单居中与控件</td><td>8 个主面板居中且不超视口 95%×92%；日报 1600×720 居中对称；按钮样式统一且阻挡世界点击；面板打开清输入</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>数据契约</td><td>调试参数 <code>--night</code> 改走 <code>TimeManager.apply_preview</code>，不直接写累计分钟</td><td><span class="tag ok">通过</span></td></tr>
+</table>
+<div class="note">新增 <code>test_scene_decor_b7</code>（39 条）与 <code>test_android_touch</code>（51 条）并进 bootstrap（122→124 条命令）；版本升 1.33.0 / code 1330；演示档重生成（1.33.0）；全量 117 套 0 失败；B7 验收截图归档 <code>docs/development/screenshots/v1.33.0_b7_*.png</code>。</div>
+</div>
+
+<h2>四十四、v1.34.0：512×512 世界与 64×64 区块流式加载</h2>
+<p class="lede">路线图上最大的技术遗留落地：新增第 3 张地图「南境荒野」（512×512 格），按 64×64 切成 8×8 共 64 块，走到哪里只加载周围最多 3×3=9 块，离开地图整图卸载；采集过的树石与走过的区块写进存档，重载不复活。</p>
+<div class="card flow">
+  <div class="node"><div class="t">数据与生成：ChunkGenerator + StreamWorldState</div>
+    <div class="d"><code>scripts/world/chunk_generator.gd</code> 纯数据 <code>RefCounted</code>，固定 <code>GEN_SEED=20261217</code>，地形/装饰/树石按格坐标+seed 确定性生成并单 Chunk 缓存；主路南北/东西跨河自动木桥，自然河流与 5 个椭圆湖塘（水格实心），按林/草甸/高地/草地四生态区混合；采集物复用 <code>WorldObjectManager.LOOT</code>。优化后全图 64 块压力遍历 2195ms。新增 autoload <code>StreamWorldState</code>（<code>cleared</code>/<code>visited</code>），存档追加可选 <code>stream_world</code> 块，<code>SAVE_VERSION</code> 仍 30，旧档缺块按空状态读入。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node"><div class="t">流式世界：StreamWorld（LOAD_RADIUS=1）</div>
+    <div class="d"><code>scripts/world/stream_world.gd</code>：<code>activate(cell)</code>/<code>deactivate()</code>/<code>sync_to_cell(cell,force)</code>/<code>unload_all()</code>；每个 Chunk 子节点持 Terrain/Decor 两个 <code>TileMapLayer</code>（地形层带水体碰撞），树石 <code>StaticBody2D</code> 挂 y-sort 的 <code>entities</code>；提供 <code>is_walkable</code>/<code>nearest_object</code>/<code>harvest_object</code>/<code>refresh_all_visuals</code>/<code>stats</code>；采集写状态，重载跳过已清理格，未改动内容按 seed 恢复；切离地图 loaded=0。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node" style="background:var(--greenBg);border-color:#C9DFCE;"><div class="t">地图入口、总览与验收入口</div>
+    <div class="d"><code>data/maps.json</code> 新增 <code>south_wilds</code>（builder <code>stream</code>，512×512，<code>chunk_size:64</code>）；入口 <code>wilds_north_trail [256,12]</code>、出口 <code>[255,4]/[256,4]</code>；农场新增 <code>farm_south_trail [4,57]</code> 与出口 <code>[4,58]/[5,58]</code> 双向连通。<code>main.gd</code> 接入流式切换与按 <code>MapRegistry.size_of</code> 判定落点越界；<code>map_view.gd</code> 重写为三图总览，荒野用 8×8 Chunk 概览着色、主路/林道示意、黄框标当前加载窗口。新增 <code>--stream-smoke</code> 与 <code>--stream-view</code>（可配 <code>--stream-center/--stream-river/--stream-forest</code>）截图机位。</div></div>
+</div>
+<div class="card">
+<table>
+  <tr><th>验证点</th><th>验法</th><th>结果</th></tr>
+  <tr><td>注册表与规模契约</td><td>三张地图、荒野 512×512 与 8×8=64 块、双向出口格与入口格一致、ChunkSize=64</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>生成器确定性</td><td>同 seed 两次生成一致；主路可走、水格不可走、树石数量与生态区分布稳定</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>流式窗口裁剪</td><td>北口初始 3×2=6 块、中段 3×3=9 块、东南角 2×2=4 块，越界 Chunk 不创建节点</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>卸载与数据保留</td><td><code>deactivate</code> 整图卸载 loaded=0 且 visited 19 块保留；采集后卸载重载不复活，未采大树按 seed 恢复</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>存档往返</td><td><code>StreamWorldState</code> serialize/deserialize 一致；真实 SaveManager 槽位 2 存读档后 cleared/visited 恢复；旧档缺块安全</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>全图压力遍历</td><td>遍历 64 块共 2195ms，加载 176 次/卸载 172 次，峰值同时加载 9 块，总耗时 &lt;20s，节点无泄漏</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>主场景冒烟</td><td><code>--stream-smoke</code> RESULT OK：北口 6 块/24576 格/245 对象 → 中段 9 块/36864 格/502 对象 → 采集 stone×1 重载 cleared=true → 回农场 stream_loaded=0</td><td><span class="tag ok">通过</span></td></tr>
+</table>
+<div class="note">新增 <code>tests/test_chunk_streaming.gd/.tscn</code>（110 条），<code>test_alderbrook</code> 地图断言 2→3（158 条）；bootstrap 124→125 条命令；版本升 1.34.0 / code 1340；演示档重生成（1.34.0）；全量 118 套 0 失败、<code>ui_smoke</code> 125/0；验收截图归档 <code>docs/development/screenshots/v1.34.0_stream_*.png</code>。</div>
+</div>
+
+<h2>四十五、v1.35.0：村镇可购买房屋「炉边小馆」橱窗寄售 + 次日收银台</h2>
+<p class="lede">村镇炉边巷开出待售小馆「Hearth &amp; Ladle 炉边小馆」：花 28,000 金一次买断，把背包里的成品菜摆进 6 格临街橱窗，按三档定价迎接每日模拟客流；次日 00:00 自动结算，营业额先存进收银台，玩家亲自回店点「全部领取」才进钱袋。</p>
+<div class="card flow">
+  <div class="node"><div class="t">买房与场景：村镇外景 + 炉边小馆室内</div>
+    <div class="d"><code>town_world.gd</code> 的 <code>BUILDINGS</code> 新增 <code>hearth_and_ladle</code>（<code>cell [33,31]</code>、5×4、门 <code>[35,35]</code>、<code>interact=town_shop_door</code>），并新增横向道路 <code>in_hearth_lane</code>（<code>x 11..44, y 36..37</code>）把工匠街东延到小馆门前；未购/已购切换 <code>building_town_shop_for_sale/open.png</code> 并刷新交互提示。<code>data/interiors.json</code> 新增 20×11 房间 <code>town_shop</code>（门 <code>[9,10]</code>），内设橱窗陈列台 <code>town_shop_display [7,3]</code> 与收银台 <code>town_shop_register [15,3]</code>。<code>player.gd</code> 的 <code>_interact</code> 对未购弹购买面板、已购直接进店。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node"><div class="t">橱窗陈列：6 格 × 12 份、批次保鲜继承、三档定价</div>
+    <div class="d">新增 autoload <code>TownShopManager</code>（<code>scripts/systems/town_shop_manager.gd</code>）与配置 <code>data/town_shop.json</code>：房价 28,000 金（<code>EconomyManager.spend</code>，二次购买返回 <code>already_owned</code> 不扣钱）；只收 <code>type=food</code> 且单价 &gt;0 的成品菜，每格同菜品同品质最多 12 份，支持自动找格或指定格补货，过期菜拒绝上架；取出整格退回背包并保留原品质与批次，含过期批次需确认后丢弃，背包满则整次拒绝且不动橱窗。<code>InventoryManager.remove_batch_from()</code> 按 <code>batch_id</code> 精确扣减。三档定价：实惠 ×0.90 / 客流 ×1.20，市价 ×1.00 / ×1.00，精品 ×1.15 / ×0.80；单价 = <code>round(菜品价 × 品质系数 × 档位倍率)</code>，最低 1 金。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node"><div class="t">次日 00:00 自动结算：天气/集市/节庆/多样性客流 + 品质保鲜权重 + 损耗</div>
+    <div class="d"><code>_on_day_started(day_index)</code> 先记当日快照再幂等结算上一营业日：基础客流 <code>6 + floor(声望等级/2)</code>，集市日 +2、节庆日 +4、小雨 −1、暴雨 −2，下限 3；乘各格在架份数的档位客流加权均值，再乘多样性加成（品类数每多一类 +8%，上限 +32%；按配置关键字分饮品/甜点/汤羹/小食/主食五类）。过期下架记 <code>lost/lost_value</code>；余货按 <code>品质价系数 × 批次保鲜系数 × 0.75^同菜品此前格数</code> 用最大余数法分配客人，每客 1 份，同批次先卖最早 <code>created</code>；未卖完留架，<code>pending_cash</code> 累计，账本保留 14 条（界面显示近 7 条营业日逐菜明细），无库存不写空账本，重复日切不会二次结算。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node" style="background:var(--greenBg);border-color:#C9DFCE;"><div class="t">收银台、存档与四个新面板</div>
+    <div class="d"><code>collect_cash()</code> 把 <code>pending_cash</code> 全量 <code>EconomyManager.earn(amount,"town_shop_cash")</code> 进钱袋并清零，非测试且在世界中立即落档；不领取无利息、不设上限。存档新增 <code>town_shop</code> 块（<code>SAVE_VERSION</code> 仍 30），<code>serialize/deserialize</code> 全字段严格清洗：<code>owned</code> 严格 bool、<code>trays</code> 固定 6 格、非法菜品重置、坏批次截断 12、<code>keeping</code> clamp 0.2..5、账本白名单清洗并 trim，旧档缺块按未购 6 空格读入。界面新增购买、橱窗陈列、选菜上架、收银台账本四面板，按钮最小触控高度 44px，沿用居中滚动面板。</div></div>
+</div>
+<div class="card">
+<table>
+  <tr><th>验证点</th><th>验法</th><th>结果</th></tr>
+  <tr><td>买房与场景</td><td>购屋扣 28000、余额不足/二次购买拒绝不扣钱；建筑 5×4 不重叠、炉边巷连工匠街、门口可走；室内 <code>InteriorWorld.build</code> 与路由校验通过</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>上架与取出</td><td>12 份封顶、同菜同品质可补、生食材/品质不符/越界格/过期菜拒绝、背包满整次拒绝且橱窗不动、过期取出需确认并丢弃</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>三档定价与客流</td><td>三档价格公式与改档、基础/集市/小雨/暴雨/节庆/最低 3 客、档位加权混合、四品类 +24%、同菜品多格衰减</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>日切结算与损耗</td><td>售出/收入/待领/未卖留架/累计、过期损耗、幂等、无库存不记空账、<code>_on_day_started</code> 自动结算、账本 7 条显示</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>收银台与存档</td><td>领取金币一次到账/二次无效；序列化往返、旧档缺块、越界清洗、新游戏重置；真实存档文件写入 <code>town_shop.owned/pending/ledger</code></td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>主场景冒烟</td><td><code>--town-shop-smoke</code> RESULT OK：门口弹购买面板 → 扣款进店 → 选菜上架 6 份 → 日切结算待领 456 → 收银台领取金币 2000→2456 → 回村镇 → 存档 <code>owned_in_save=true / pending=0 / ledger=1</code></td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>实机截图</td><td><code>--town-shop-view --shop-view=day|night|display|register --shot</code> 归档 4 张 1280×720 画面</td><td><span class="tag ok">通过</span></td></tr>
+</table>
+<div class="note">新增 <code>tests/test_town_shop.gd/.tscn</code>（100 条），<code>test_alderbrook</code> 建筑数量断言 14→15（158 条）；bootstrap 125→126 条命令；版本升 1.35.0 / code 1350；演示档重生成（1.35.0）；全量 119 套 0 失败、<code>ui_smoke</code> 125/0；验收截图归档 <code>docs/development/screenshots/v1.35.0_town_shop_*.png</code>。</div>
+</div>
+
+<h2>四十六、v1.36.0：炉边小馆升级（大橱窗 / 暖灯招牌 / 堂食角）</h2>
+<p class="lede">买下炉边小馆后，陈列台多了「小馆升级」入口：三项一次买断、任意顺序生效的升级，让 6 格橱窗继续扩成 8 格，让客流和菜品多样性有再投资的空间。</p>
+<div class="card flow">
+  <div class="node"><div class="t">升级数据与购买：<code>data/town_shop.json</code> v2 + <code>TownShopManager</code></div>
+    <div class="d">新增 <code>upgrades</code> 与 <code>upgrade_order</code>：<code>big_window</code> 大橱窗 8,800 金（<code>slot_bonus=2</code>，6→8 格、总容量 72→96 份）、<code>signboard</code> 暖灯招牌 4,800 金（客流 <code>traffic_mult=1.15</code>）、<code>dining_corner</code> 堂食角 6,600 金（多样性每类 +0.04、上限 +0.16，即 8%→12% / 32%→48%）。新增 <code>upgrade_ids/upgrade_def/upgrade_owned/upgrade_cost/upgrade_name/owned_upgrades/buy_upgrade</code>；未买房 <code>not_owned</code>、未知升级 <code>unknown_upgrade</code>、余额不足 <code>not_enough_money</code>、重复购买 <code>already_owned</code> 均拒绝且不扣钱；成功走 <code>EconomyManager.spend(cost,"town_shop_upgrade:&lt;id&gt;")</code> 并广播 <code>shop_changed</code>。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node"><div class="t">动态橱窗与结算口径</div>
+    <div class="d"><code>slots_count()</code> = 配置 6 格 + 已购大橱窗的 <code>slot_bonus</code>；买下大橱窗立即追加空 tray，旧 6 格库存保留，新格可指定上架或自动找格补位。招牌倍率在「基础 + 声望/天气/集市/节庆，下限 3」之后乘一次（空店预估与有库存结算一致，不随预览叠乘）；堂食角把 <code>per_category</code> 与 <code>div_cap</code> 分别加 <code>0.04/0.16</code>，只影响多样性乘数。第 7/8 格参与日切结算与账本。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node" style="background:var(--greenBg);border-color:#C9DFCE;"><div class="t">升级面板、存档与验证</div>
+    <div class="d"><code>ui_panels.gd</code> 新增 <code>town_shop_upgrade</code>（当前格数/容量/钱袋/升级后预估客流 + 三张升级卡，已购绿色「已生效」，余额不足禁用提示差额），<code>town_shop_display</code> 顶部加「小馆升级」入口并显示已升级列表。<code>serialize/deserialize</code> 在 <code>town_shop</code> 块追加 <code>upgrades</code> 三键 bool 快照并做白名单清洗：旧档缺字段按未升级 6 格；开大橱窗少格自动补齐、未开多格截断到 6；<code>SAVE_VERSION</code> 仍 30。<code>--town-shop-smoke</code> 加入升级购买链路并校验落盘 <code>signboard_in_save=true</code>；<code>--town-shop-view --shop-view=upgrade --shot</code> 出升级面板截图。</div></div>
+</div>
+<div class="card">
+<table>
+  <tr><th>验证点</th><th>验法</th><th>结果</th></tr>
+  <tr><td>升级定义与购买限制</td><td>三项 id/名称/费用 8800·4800·6600、效果参数；未购房/未知升级/差 1 金/重复购买都拒绝且不扣钱；正好 8800 可买</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>大橱窗</td><td>6→8 格、trays 同步 8 格、第 7/8 格可上架与自动找格、扩容保留旧格库存、总容量 96 份</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>暖灯招牌</td><td>空店 6→7 客（6×1.15=6.9 四舍五入）、有库存 adjusted 仍 6.9、不随重复预览叠乘</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>堂食角</td><td>5 品类 0.32→0.48、3 品类 0.16→0.24；只改多样性不改基础客流</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>任意顺序与总价</td><td>三种购买顺序均三项全有、8 格、总花费 20200 金</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>扩容后结算</td><td>第 7/8 格菜参与日切结算、账本线含 slot 6/7、收入进 pending_cash</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>存档与旧档</td><td>serialize/deserialize 升级与 8 格库存往返一致；旧档无 upgrades 按 6 格未升级；非 bool/未知键清洗；缺格补齐/多格截断；新游戏重置</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>主场景冒烟与截图</td><td><code>--town-shop-smoke</code> RESULT OK（含升级面板买暖灯招牌 14000→9200、落盘 <code>signboard_in_save=true</code>）；<code>--town-shop-view --shop-view=upgrade --shot</code> 归档 1280×720 截图</td><td><span class="tag ok">通过</span></td></tr>
+</table>
+<div class="note">新增 <code>tests/test_town_shop_upgrades.gd/.tscn</code>（95 条）；bootstrap 126→127 条命令；版本升 1.36.0 / code 1360；演示档重生成（1.36.0）；全量 120 套见 <code>测试证据.txt</code>；验收截图 <code>docs/development/screenshots/v1.36.0_town_shop_upgrade.png</code>。Windows 本机复验通过（2026-12-17 Windows 11 + Godot 4.7.2：test_town_shop_upgrades 95/0、test_town_shop 100/0、test_alderbrook 158/0、ui_smoke 125/0、两个冒烟 OK、真实窗口升级面板截图 <code>v1.36.0_town_shop_upgrade_windows.png</code>，日志归档 <code>docs/development/windows_evidence_v1.36.0/</code>）；CI Windows 核心 22 套（提交 1c7b352）。</div>
+</div>
+
+
+<h2>四十七、v1.37.0：看店学徒（清晨自动代收 / 自动补货）</h2>
+<p class="lede">小馆开起来之后，每天清晨多了一个省心的选择：花 9,800 金雇一位看店学徒，她会在每天营业日切换时先扣掉 160 金日薪、把昨日营业款代收进钱袋，再把背包里的成品菜按「过期最后、先过期先上」自动补进橱窗。</p>
+<div class="card flow">
+  <div class="node"><div class="t">学徒配置与雇佣：<code>data/town_shop.json</code> v3 + <code>TownShopManager</code></div>
+    <div class="d">新增 <code>staff</code> 块：<code>id=apprentice</code>、<code>name=看店学徒 · 小满</code>、<code>hire_cost=9800</code>、<code>daily_wage=160</code>、<code>default_tier=market</code>。新增 <code>staff_def/staff_name/staff_hire_cost/staff_daily_wage/staff_desc/staff_default_tier/hire_staff/run_staff_routine/_staff_auto_restock</code>。雇佣校验未购房 <code>not_owned</code>、已雇 <code>already_hired</code>、余额不足 <code>not_enough_money</code>；成功 <code>EconomyManager.spend(9800,"town_shop_hire:apprentice")</code> 并广播 <code>shop_changed</code>。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node"><div class="t">每日清晨代收与自动补货</div>
+    <div class="d"><code>_on_day_started</code> 在 <code>settle_day(day_index-1)</code> 之后，若 <code>owned and staff_hired</code> 调 <code>run_staff_routine(day_index)</code>：未雇 <code>not_hired</code>；同日重复 <code>already_ran</code>；待领为 0 不扣薪；待领 &lt;160 返回 <code>collect_skipped="pending_below_wage"</code> 且保留累计；待领 ≥160 扣 160 日薪、净额走 <code>EconomyManager.earn(net,"town_shop_staff_collect")</code>，累计代收/日薪并广播 <code>cash_collected</code>。随后总是执行 <code>_staff_auto_restock</code>：背包成品按「过期最后、<code>hours_left</code> 升序、<code>item_id|quality|batch_id</code>」排序，跳过过期；逐批 <code>_find_tray_for(item_id,quality,-1)</code> + <code>place_from_bag(..., default_tier, -1, target)</code>，优先补齐同菜同品质未满格，再找空格，新格按市价档，保留已有格档位。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node" style="background:var(--greenBg);border-color:#C9DFCE;"><div class="t">看店学徒面板、存档与验证</div>
+    <div class="d"><code>ui_panels.gd</code> 注册 <code>town_shop_staff</code> 面板：显示钱袋/状态、学徒说明、雇佣费 9800 与日薪 160、自动补货规则；未雇佣显示「雇佣学徒 · 支付 9800 金」及差额提示，已雇佣显示绿色「已上岗」与累计代收/日薪/补货，底部「返回橱窗」。陈列台顶部新增「看店学徒」入口（与「小馆升级」「刷新」并排），收银台顶部提示自动代收。<code>serialize/deserialize</code> 在 <code>town_shop</code> 块追加 <code>staff_hired</code>、<code>staff_total_collected</code>、<code>staff_total_wages</code>、<code>staff_total_restocked</code>、<code>last_staff_day</code> 并做 bool/int 清洗（旧档缺字段按未雇佣），<code>SAVE_VERSION</code> 仍 30。<code>--town-shop-smoke</code> 加入「陈列台 → 看店学徒 → 雇佣（22200→12400）→ 上架 → 放背包 → 日切 → 校验 pending=0 / 日薪 160 / 补货 5 / 钱 12696 → 存档校验」；<code>--town-shop-view --shop-view=staff --shot</code> 出学徒面板截图。</div></div>
+</div>
+<div class="card">
+<table>
+  <tr><th>验证点</th><th>验法</th><th>结果</th></tr>
+  <tr><td>学徒配置与雇佣限制</td><td>id/名称/雇佣费 9800/日薪 160/默认档位 market；未购房、差 1 金、重复雇佣均拒绝且不扣钱；正好 9800 可雇</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>自动代收</td><td>待领 500→扣 160 净 340；正好 160 净 0；待领 100 不足日薪保留累计，累计到 250 后扣 160 净 90；待领 0 不扣薪；无日期/未雇返回对应状态</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>同日幂等与日切联动</td><td>同日重复调用不重复扣薪代收；未雇日切不触发；已雇日切先结算再代收并补货；低营业额不足以发薪仍执行补货；重复 day_started 不重复</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>自动补货</td><td>空格按市价上架、补齐同菜同品质未满格、不同品质分格、保留已有格档位、快过期优先、过期跳过、20 份跨两格 12+8、满店与 8 格大橱窗全满保留</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>存档与重置</td><td>雇用状态与累计值往返一致；旧档缺字段按未雇；bool/int 脏数据清洗；新游戏清零</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>主场景冒烟与截图</td><td><code>--town-shop-smoke</code> RESULT OK（雇佣 22200→12400；日切后 pending=0、ledger≥1、日薪 160、补货 5、钱 12696；存档 staff_hired=true / wages=160 / restocked=5）；<code>--town-shop-view --shop-view=staff --shot</code> 归档 1280×720 截图</td><td><span class="tag ok">通过</span></td></tr>
+</table>
+<div class="note">新增 <code>tests/test_town_shop_staff.gd/.tscn</code>（94 条），<code>test_town_shop_upgrades</code> 版本断言随配置 v3 更新（95 条）；bootstrap 127→128 条命令；版本升 1.37.0 / code 1370；演示档重生成（1.37.0）；全量 120 套见 <code>测试证据.txt</code>；验收截图 <code>docs/development/screenshots/v1.37.0_town_shop_staff.png</code>。Windows 本机复验通过（2026-12-17 Windows 11 + Godot 4.7.2：test_town_shop_staff 94/0、test_town_shop 100/0、test_town_shop_upgrades 95/0、test_alderbrook 158/0、ui_smoke 125/0、两个冒烟 OK、真实窗口学徒面板截图 <code>v1.37.0_town_shop_staff_windows.png</code>，日志归档 <code>docs/development/windows_evidence_v1.37.0/</code>）；CI Windows 核心 23 套（提交 e8626f4）。</div>
+</div>
+
+<h2>四十八、这一版的边界</h2>
+<div class="card">
+  <table>
+    <tr><th>项</th><th>说明</th></tr>
+    <tr><td>公告栏仍是信息入口</td><td>订单在 MarketManager、节庆在 FestivalManager、委托在 NpcManager 结算；公告栏只读它们，不改业务状态</td></tr>
+    <tr><td>事件只做价格乘数与通报</td><td>随机事件不叠多层、不产物品、不发奖；同一天至多 1 条随机事件，集市日不叠随机事件</td></tr>
+    <tr><td>温室可视层只画罩与格线</td><td>不渲染室内透视与家具，跨季/温度托底仍读 <code>SoilManager</code> 原逻辑</td></tr>
+    <tr><td>地块与建筑底层规则未改</td><td>产业设施仍不能压建筑/压地块边界；只在 check_placement 补了温室占地判定，演示档选地避开老农场</td></tr>
+    <tr><td>Windows CI 没跑全量</td><td>Windows job 跑核心套件（23 套，已含 <code>test_town_shop</code>、<code>test_town_shop_upgrades</code>、<code>test_town_shop_staff</code>、<code>test_alderbrook</code>）+ 启动冒烟 + 日报/ARTGEN，全量仍在 Linux headless 上跑</td></tr>
+    <tr><td>Android 真机走查</td><td>本机无可用设备，仍写“待真机验收”</td></tr>
+    <tr><td>NPC 周期委托仍 3 条，社区餐桌周常独立 2 条</td><td><code>NpcManager</code> 三名村镇 NPC 的周常模板与对话门控保持不变；社区餐食采购由 <code>CommunityKitchenManager</code> 独立派生 2 条周常（7 天一轮 / 5 天期限），在社区厨房面板交付、公告栏与委托面板只读展示；社区厨房不改变家用 7 台厨房设备与 64 道食谱</td></tr>
+    <tr><td>套装图层仅限两套声望套装</td><td>两套套装的 5 个部位（帽子/上装/围裙·内搭/下装/鞋）可混搭、可单脱；基础三套（工装/厚外套/旧背心）仍是整身染色预设</td></tr>
+    <tr><td>P6 B6 建筑仍是程序化像素图</td><td>12 座畜牧/加工/动力建筑已统一重画并同步清单，但仍是脚本像素画与人工调校，不是外包手绘；羊圈/猪圈清单条目为本版补齐</td></tr>
+    <tr><td>P6 B5 设施仍是程序化像素图</td><td>10 个水肥/加工设施已换正式图，但仍是脚本像素画与人工调校，不是外包手绘；旧占位图仅作 ARTGEN 回归基线保留，不再被建筑表引用</td></tr>
+    <tr><td>NPC 立绘仍是程序化像素图</td><td>三张 32×32 与图集同风格，能区分轮廓与配色，但不是外包手绘</td></tr>
+    <tr><td>B7 场景装饰纯视觉</td><td>围栏/路灯/稻草人/草垛/收获装饰不改碰撞、土地判定与存档；夜色光晕只做表现层，不改时间/作物数值</td></tr>
+    <tr><td>触屏判定不改 PC 操作</td><td>桌面仍走鼠标键盘；原生触屏只在放置/装修放行模拟鼠标；Android 真机尚未点按验收</td></tr>
+    <tr><td>演示档快照只管声望与外观</td><td>demo_profile 只补 XP 与化妆品解锁，不覆盖本机已有更高等级或已解锁外观</td></tr>
+    <tr><td>南境荒野只有地形与可采集树石</td><td>没有 NPC、建筑、任务或新物品；采集产物沿用 <code>WorldObjectManager.LOOT</code> 既有木料/石料等</td></tr>
+    <tr><td>流式加载窗口固定半径 1</td><td>最多同时加载 3×3=9 块，走出窗口即卸载远处 Chunk；窗口内已采集状态从 <code>StreamWorldState</code> 恢复，不保留动态实体（暂无此类实体）</td></tr>
+    <tr><td>荒野总览是 8×8 Chunk 概览</td><td>用块着色 + 主路/林道示意 + 加载窗口黄框，不逐格绘制全部 262144 格，逐格细节在世界里看</td></tr>
+    <tr><td>地图配置 <code>maps.json</code> 被整体重排</td><td>数组改为多行格式，功能等价，diff 较大</td></tr>
+    <tr><td>炉边小馆为模拟客流结算</td><td>不生成真实进店顾客与逐个 NPC 购买动画；每日 00:00 按天气/集市/节庆/品类多样性/档位/品质/保鲜权重一次性模拟并落账</td></tr>
+    <tr><td>小馆货架只收成品菜</td><td>上架要求 <code>type=food</code> 且单价 &gt;0，每格只能同菜品同品质，最多 12 份；生食材、过期菜拒绝上架，含过期批次整格取出需确认丢弃</td></tr>
+    <tr><td>三档定价与多格衰减是固定口径</td><td>实惠 0.90/客流 1.20、市价 1.00/1.00、精品 1.15/0.80；同菜品第二格起权重 ×0.75 递减；账本保留 14 条，界面展示近 7 个营业日</td></tr>
+    <tr><td>收银台不产生利息</td><td>待领营业额不领取不丢也不生息；无库存的营业日不写空账本，空柜不会产生负收入</td></tr>
+    <tr><td>村镇新增炉边巷并改动建筑数量</td><td>为让小馆临街，新增横向道路 <code>in_hearth_lane</code>（x 11..44, y 36..37）与工匠街连通；村镇建筑 14→15，测试与流程图同步更新</td></tr>
+    <tr><td>小馆升级只改数值与面板</td><td>三项升级一次买断、固定数值、不可退款或叠层；大橱窗只加格不改单格 12 份限制，招牌只乘一次客流，堂食角只改多样性加成；不新增升级建筑贴图或顾客进店动画（雇工由 v1.37.0 看店学徒单独实现）</td></tr>
+    <tr><td>小馆建筑仍是程序化像素图</td><td><code>building_town_shop_for_sale/open.png</code>（160×128）沿用现有建筑像素风格绘制，不是外包手绘</td></tr>
+    <tr><td>炉边小馆不改变既有经济系统</td><td>卖菜收入单独走 <code>town_shop_cash</code> 流水；不影响市场订单、社区厨房、节庆摊位与每日随机事件的价格乘数</td></tr>
+    <tr><td>看店学徒只做清晨代收与补货</td><td>学徒不是实时 NPC：不生成进店动画，不替代手动上架/领取；待领不足 160 金时不扣薪也不代收，余额继续累计；同日只执行一次；自动补货只收背包成品菜，跳过过期批次，新格默认市价档，不改变已有格档位与促销/定价规则；不新增正式手绘贴图</td></tr>
+  </table>
+</div>
+
+<p class="note">口径：本页所有数字取自 v1.37.0（code 1370）仓库与测试输出，随版本变化以代码为准；本页为结构示意，不是美术稿。</p>
+
+</div>
+</body>
+</html>

@@ -1,0 +1,10 @@
+Windows 11 本机复验 v1.37.0（2026-12-17）
+Godot 4.7.2 Headless/GUI, 隔离 APPDATA
+test_town_shop_staff: 94/0 EXIT=0
+test_town_shop: 100/0 EXIT=0
+test_town_shop_upgrades: 95/0 EXIT=0
+test_alderbrook: 158/0 EXIT=0
+ui_smoke: 125/0 EXIT=0
+--town-shop-smoke: RESULT OK EXIT=0
+--map-smoke: RESULT OK EXIT=0
+GUI --town-shop-view --shop-view=staff --shot: EXIT=0, v1.37.0_town_shop_staff_windows.png

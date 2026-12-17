@@ -1,0 +1,40 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+[ToolStateService] 注册 5 件工具，非法 0 条
+[提示] 父亲在农舍，说有事要交代你（按 J 看家里托付）
+[smoke] start map=central_farm
+[提示] 前面是东面山坡，得先探索河岸滩地
+[map] 开始切换 central_farm → alderbrook_town(town_west_lane_entry)
+[提示] 到了奥德布鲁克
+[map] 场景已激活：alderbrook_town（落点 (4, 24)）
+[map] 切换成功 → alderbrook_town(town_west_lane_entry)
+[smoke] after east step map=alderbrook_town cell=(4, 24)
+[smoke] nearest target=town_enter_shop id=bennetts_general_store
+[smoke] map still=alderbrook_town
+[提示] 进入种子商店
+[smoke] inside=shop wall_visible=false
+[提示] 回到奥德布鲁克
+[smoke] back outside map=alderbrook_town cell=(48, 19)
+[smoke] shop after town door=bennetts_general_store
+[提示] 进入Briar & Loaf 面包房
+[smoke] enter bakery inside=bakery
+[提示] 回到奥德布鲁克
+[smoke] leave bakery map=alderbrook_town cell=(54, 16)
+[提示] 进入Fox & Thistle 旅店
+[smoke] enter inn inside=inn
+[提示] 回到奥德布鲁克
+[smoke] leave inn map=alderbrook_town cell=(57, 23)
+[提示] 进入奥德布鲁克社区会堂
+[smoke] enter hall inside=hall
+[提示] 回到奥德布鲁克
+[smoke] leave hall map=alderbrook_town cell=(26, 12)
+[map] 开始切换 alderbrook_town → central_farm(farm_east_lane)
+[提示] 到了中央农场
+[map] 场景已激活：central_farm（落点 (52, 24)）
+[map] 切换成功 → central_farm(farm_east_lane)
+[smoke] back farm map=central_farm cell=(52, 24)
+[smoke] RESULT OK
+WARNING: 4 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)
+ERROR: 1 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)
