@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Alderbrook 七份规格 → 开发流水线（v1.32.0 实装对照）</title>
+<title>Alderbrook 七份规格 → 开发流水线（v1.33.0 实装对照）</title>
 <style>
   :root{
     --ink:#1A1B1C; --sub:#6B7280; --line:#E4E3DD; --bg:#F4F3EE; --card:#FFFFFF;
@@ -1054,7 +1054,31 @@
 <div class="note">新增 <code>tests/test_community_kitchen.gd</code>（157 条）并进 bootstrap（121→122 条命令）；版本升 1.32.0 / code 1320；演示档重生成（1.32.0）；全量 115 套 0 失败。</div>
 </div>
 
-<h2>四十三、这一版的边界</h2>
+<h2>四十三、v1.33.0：P6 B7 场景细节 + Android 触屏收尾</h2>
+<p class="lede">上一版遗留下来的两条收尾线一起做掉：世界里的果园/畜牧区有了围栏、标牌、路灯、稻草人与按季切换的收获装饰，天黑会自动亮灯；Android 端把触摸点按、滑动、面板居中、恢复全屏和按键外观统一收口。</p>
+<div class="card flow">
+  <div class="node"><div class="t">P6 B7：10 张场景细节贴图 + data/scene_decor.json</div>
+    <div class="d"><code>gen_scene_decor_b7.py</code> 生成围栏横/竖段、路灯、畜牧标牌、草垛、稻草人、收获篮、南瓜堆、果园木箱与夜景光晕；<code>art_manifest</code> 新增 10 条 approved（95→105）。农场围栏 <code>[54,27,22,14]</code> 留入口，农场 9 盏 + 村镇 12 盏路灯。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node"><div class="t">SceneDecor：季节切换 + 夜晚光晕</div>
+    <div class="d"><code>scripts/world/scene_decor.gd</code> 纯装饰挂到世界 <code>entities</code> 参与 y-sort；买下果园才出现果园木箱，换季刷新收获装饰；18:00 起亮、21:00 全亮、5:00 起熄、7:00 全灭，加法混合光晕覆盖路灯与建筑窗口；不参与碰撞、不产物品、不进存档。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node" style="background:var(--greenBg);border-color:#C9DFCE;"><div class="t">Android 触屏收尾</div>
+    <div class="d"><code>input_manager</code> 改为松手且未拖动（≤16px）且时长 ≤450ms 才算点按，点按先 <code>aim_at_screen_pos()</code> 再使用工具；原生触屏普通世界忽略模拟鼠标、放置/装修放行；面板打开清虚拟摇杆与按住状态。主面板与日报按实际尺寸居中，<code>apply_android_fullscreen()</code> 在启动和回前台时重应用；触屏键统一 3px 描边、5px 落影、26% 圆角。</div></div>
+</div>
+<div class="card">
+<table>
+  <tr><th>验证点</th><th>验法</th><th>结果</th></tr>
+  <tr><td>B7 贴图与清单</td><td>10 张 PNG 尺寸/透明底/非空校验，清单 105 条 approved 与 SHA-256 一致</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>B7 摆放与夜景</td><td>围栏格数/入口、9+12 盏路灯、季节筛选、果园开关、夜色强度曲线、光晕数量与透明度、换地/换季重建</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>触屏防误触</td><td>轻点松手触发一次 use_tool，滑动与长按不触发；触点先换算世界格再使用；放置/装修仍收模拟鼠标</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>菜单居中与控件</td><td>8 个主面板居中且不超视口 95%×92%；日报 1600×720 居中对称；按钮样式统一且阻挡世界点击；面板打开清输入</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>数据契约</td><td>调试参数 <code>--night</code> 改走 <code>TimeManager.apply_preview</code>，不直接写累计分钟</td><td><span class="tag ok">通过</span></td></tr>
+</table>
+<div class="note">新增 <code>test_scene_decor_b7</code>（39 条）与 <code>test_android_touch</code>（51 条）并进 bootstrap（122→124 条命令）；版本升 1.33.0 / code 1330；演示档重生成（1.33.0）；全量 117 套 0 失败；B7 验收截图归档 <code>docs/development/screenshots/v1.33.0_b7_*.png</code>。</div>
+</div>
+
+<h2>四十四、这一版的边界</h2>
 <div class="card">
   <table>
     <tr><th>项</th><th>说明</th></tr>
@@ -1069,11 +1093,13 @@
     <tr><td>P6 B6 建筑仍是程序化像素图</td><td>12 座畜牧/加工/动力建筑已统一重画并同步清单，但仍是脚本像素画与人工调校，不是外包手绘；羊圈/猪圈清单条目为本版补齐</td></tr>
     <tr><td>P6 B5 设施仍是程序化像素图</td><td>10 个水肥/加工设施已换正式图，但仍是脚本像素画与人工调校，不是外包手绘；旧占位图仅作 ARTGEN 回归基线保留，不再被建筑表引用</td></tr>
     <tr><td>NPC 立绘仍是程序化像素图</td><td>三张 32×32 与图集同风格，能区分轮廓与配色，但不是外包手绘</td></tr>
+    <tr><td>B7 场景装饰纯视觉</td><td>围栏/路灯/稻草人/草垛/收获装饰不改碰撞、土地判定与存档；夜色光晕只做表现层，不改时间/作物数值</td></tr>
+    <tr><td>触屏判定不改 PC 操作</td><td>桌面仍走鼠标键盘；原生触屏只在放置/装修放行模拟鼠标；Android 真机尚未点按验收</td></tr>
     <tr><td>演示档快照只管声望与外观</td><td>demo_profile 只补 XP 与化妆品解锁，不覆盖本机已有更高等级或已解锁外观</td></tr>
   </table>
 </div>
 
-<p class="note">口径：本页所有数字取自 v1.32.0（code 1320）仓库与测试输出，随版本变化以代码为准；本页为结构示意，不是美术稿。</p>
+<p class="note">口径：本页所有数字取自 v1.33.0（code 1330）仓库与测试输出，随版本变化以代码为准；本页为结构示意，不是美术稿。</p>
 
 </div>
 </body>

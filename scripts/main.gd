@@ -23,11 +23,18 @@ var _exit_check_accum := 0.0
 var _suppress_exit_until := 0.0
 
 
+## Android 全屏收尾：启动时与从后台回来时都重新请求一次全屏；
+## 部分机型切后台再回来会退出沉浸态，导致状态栏/导航栏重新压住游戏画面。
+func apply_android_fullscreen() -> void:
+	if not OS.has_feature("android"):
+		return
+	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
+
+
 func _ready() -> void:
 	randomize()
-	# 安卓：尽量让游戏铺满整块屏幕（内容仍会按安全区让开刘海和系统栏）
-	if OS.has_feature("android"):
-		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
+	# 安卓：全屏铺满（内容仍会按安全区让开刘海和系统栏）
+	apply_android_fullscreen()
 	_build_world()
 	_build_ui()
 	_bootstrap()
@@ -113,6 +120,24 @@ func _ready() -> void:
 				AnimalManager.feed(String((a as Dictionary).get("id", "")))
 		player.position = WorldManager.cell_to_world(Vector2i(61, 20))
 		animal_world.call("rebuild")
+	if _has_arg("--night"):
+		# 只通过 TimeManager 的预览入口调时钟，数据契约禁止外部直接写累计分钟。
+		TimeManager.apply_preview(21 * 60)
+	if _has_arg("--b7-demo"):
+		# v1.33.0 场景细节验收机位：买下东岸果园、放两座畜牧建筑，展示围栏/标牌/路灯/收获装饰。
+		EconomyManager.money = 9999
+		RegionManager.unlock("hills")
+		LandService.buy_parcel("parcel_east_b")
+		if not BuildingManager.is_placed("chicken_coop"):
+			BuildingManager.force_place("chicken_coop", Vector2i(16, 28))
+		if not BuildingManager.is_placed("cow_barn"):
+			BuildingManager.force_place("cow_barn", Vector2i(22, 32))
+		player.position = WorldManager.cell_to_world(Vector2i(51, 32)) if _has_arg("--b7-orchard") else WorldManager.cell_to_world(Vector2i(7, 13))
+		_apply_camera(false)
+	if _has_arg("--town-view"):
+		MapRouter.request("alderbrook_town", "town_west_lane_entry")
+		player.position = WorldManager.cell_to_world(Vector2i(30, 22)) if not _has_arg("--town-west") else WorldManager.cell_to_world(Vector2i(4, 24))
+		_apply_camera(false)
 	if _has_arg("--ui-land"):
 		hud.call("open_panel", "land")
 	if _has_arg("--shear-demo"):
@@ -490,7 +515,7 @@ func _ready() -> void:
 		print("[ui-report] history=", DailyReportManager.get_history().size(), " status=", DailyReportManager.processing_status())
 		hud.call("open_panel", "daily_report")
 		_ui_report_ready = true
-	if _has_arg("--shot") and (_has_arg("--farm-animals") or _has_arg("--land-demo") or _has_arg("--ui-land") or _has_arg("--ui-facility") or _has_arg("--ui-livestock") or _has_arg("--ui-slaughter") or _has_arg("--slaughter-demo") or _has_arg("--tannery-demo") or _has_arg("--loom-demo") or _has_arg("--ui-loom") or _has_arg("--shear-demo") or _has_arg("--ui-animals") or _has_arg("--ui-soil") or _has_arg("--soil-demo") or _has_arg("--ui-pond") or _has_arg("--pond-demo") or _has_arg("--upgrade-demo") or _has_arg("--iron-demo") or _has_arg("--recommend-demo") or _has_arg("--ui-wardrobe") or _has_arg("--wardrobe-demo") or _has_arg("--festival") or _has_arg("--plain") or _has_arg("--ui-profile") or _has_arg("--profile-demo") or _has_arg("--profile-rep") or _has_arg("--profile-stats") or _has_arg("--profile-history") or _has_arg("--profile-collect")):
+	if _has_arg("--shot") and (_has_arg("--farm-animals") or _has_arg("--land-demo") or _has_arg("--ui-land") or _has_arg("--ui-facility") or _has_arg("--ui-livestock") or _has_arg("--ui-slaughter") or _has_arg("--slaughter-demo") or _has_arg("--tannery-demo") or _has_arg("--loom-demo") or _has_arg("--ui-loom") or _has_arg("--shear-demo") or _has_arg("--ui-animals") or _has_arg("--ui-soil") or _has_arg("--soil-demo") or _has_arg("--ui-pond") or _has_arg("--pond-demo") or _has_arg("--upgrade-demo") or _has_arg("--iron-demo") or _has_arg("--recommend-demo") or _has_arg("--ui-wardrobe") or _has_arg("--wardrobe-demo") or _has_arg("--festival") or _has_arg("--plain") or _has_arg("--ui-profile") or _has_arg("--profile-demo") or _has_arg("--profile-rep") or _has_arg("--profile-stats") or _has_arg("--profile-history") or _has_arg("--profile-collect") or _has_arg("--b7-demo") or _has_arg("--town-view")):
 		_capture_and_quit()
 
 
@@ -987,6 +1012,7 @@ func _notification(what: int) -> void:
 ## Android 部分机型只发焦点事件不发 RESUMED，这里统一入口便于测试与自愈。
 func resume_from_background() -> void:
 	TimeManager.set_suspended(false)
+	call_deferred("apply_android_fullscreen")
 
 
 func _on_back_request() -> void:

@@ -139,7 +139,38 @@ func _circle_style(bg: Color, border: Color, width: int, radius: float) -> Style
 	return sb
 
 
-## 触屏按钮：只吃 HUD 主题里的 Button 样式，字号按直径缩放
+## 统一触屏按键样式（v1.33.0）：所有触控键共用同一套羊皮纸底 + 深木描边 + 落影，
+## 与背包/HUD 保持同一套美术语言，不再出现一半系统灰按钮、一半羊皮纸的分裂感。
+const TOUCH_BG := Color("#ecd9b0")
+const TOUCH_BG_PRESSED := Color("#d2b684")
+const TOUCH_BG_HOVER := Color("#f5e6c6")
+const TOUCH_BORDER := Color("#6b4a2c")
+const TOUCH_BORDER_PRESSED := Color("#44301c")
+const TOUCH_FONT := Color("#3b2a16")
+
+
+func _touch_style(bg: Color, border: Color, d: float, shadow: bool = true) -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = bg
+	sb.border_color = border
+	sb.set_border_width_all(3)
+	sb.set_corner_radius_all(int(clampf(d * 0.26, 12.0, 28.0)))
+	sb.anti_aliasing = true
+	if shadow:
+		sb.shadow_color = Color(0.08, 0.06, 0.03, 0.34)
+		sb.shadow_size = 5
+		sb.shadow_offset = Vector2(0, 3)
+	return sb
+
+
+func _style_touch_button(b: Button, d: float) -> void:
+	b.add_theme_stylebox_override("normal", _touch_style(TOUCH_BG, TOUCH_BORDER, d))
+	b.add_theme_stylebox_override("hover", _touch_style(TOUCH_BG_HOVER, TOUCH_BORDER, d))
+	b.add_theme_stylebox_override("pressed", _touch_style(TOUCH_BG_PRESSED, TOUCH_BORDER_PRESSED, d, false))
+	b.add_theme_stylebox_override("disabled", _touch_style(Color(0.72, 0.66, 0.56, 0.7), Color(0.45, 0.39, 0.32, 0.8), d, false))
+	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+
+
 func _touch_button(text: String, d: float) -> Button:
 	var b := Button.new()
 	b.text = text
@@ -147,11 +178,39 @@ func _touch_button(text: String, d: float) -> Button:
 	b.size = Vector2(d, d)
 	b.focus_mode = Control.FOCUS_NONE
 	b.add_theme_font_size_override("font_size", int(clampf(d * 0.34, 15.0, 26.0)))
-	# HUD 主题下的按钮文字是深褐色，压在半透明羊皮纸上更清楚
-	b.add_theme_color_override("font_color", Color("#3b2a16"))
+	b.add_theme_color_override("font_color", TOUCH_FONT)
 	b.add_theme_color_override("font_pressed_color", Color("#241a0d"))
-	b.add_theme_color_override("font_hover_color", Color("#3b2a16"))
+	b.add_theme_color_override("font_hover_color", TOUCH_FONT)
+	b.add_theme_color_override("font_focus_color", TOUCH_FONT)
+	_style_touch_button(b, d)
 	return b
+
+
+## 供测试与截图核对：当前所有触屏键是否共用同一套样式参数。
+func touch_style_summary() -> Dictionary:
+	var buttons := touch_buttons()
+	var corners: Array = []
+	var widths: Array = []
+	var shadows: Array = []
+	var fills: Array = []
+	for raw in buttons:
+		if raw == null:
+			continue
+		var b: Button = raw
+		var sb := b.get_theme_stylebox("normal") as StyleBoxFlat
+		if sb == null:
+			continue
+		corners.append(sb.corner_radius_top_left)
+		widths.append(sb.border_width_left)
+		shadows.append(sb.shadow_size)
+		fills.append(sb.bg_color.to_html(false))
+	return {"count": buttons.size(), "corners": corners, "border_widths": widths,
+		"shadows": shadows, "fills": fills}
+
+
+func touch_buttons() -> Array:
+	return [btn_use, btn_interact, btn_bag, btn_facility, btn_rotate, btn_cancel,
+		btn_prev, btn_next, btn_menu, btn_map]
 
 
 func _anchor(c: Control, preset: int, left: float, top: float, right: float, bottom: float) -> void:
@@ -169,6 +228,10 @@ func set_enabled(v: bool) -> void:
 	_touch_id = -1
 	_mouse_active = false
 	_use_held = false
+	if btn_rotate != null:
+		btn_rotate.visible = false
+	if btn_cancel != null:
+		btn_cancel.visible = false
 	_reset_stick()
 	InputManager.clear()
 
@@ -197,10 +260,12 @@ func _sync_panel_state() -> void:
 		var p: Object = hud.get("panels")
 		if p != null:
 			open = bool(p.get("visible"))
-	if visible == open:
-		if open:
-			_reset_stick()
+	if open and visible:
+		# 面板弹出时按钮会被隐藏，button_up 收不到；这里必须同时清掉按住状态，
+		# 否则抽水泵/使用工具会一直卡在按住。
+		_reset_stick()
 		_use_held = false
+		InputManager.clear()
 	visible = not open
 
 
@@ -270,7 +335,15 @@ func _input(event: InputEvent) -> void:
 func blocks_world_click(pos: Vector2) -> bool:
 	if not enabled or base == null:
 		return false
-	return pos.distance_to(base.get_global_rect().get_center()) < base.size.x * 0.5 * 1.45
+	if pos.distance_to(base.get_global_rect().get_center()) < base.size.x * 0.5 * 1.45:
+		return true
+	for raw in touch_buttons():
+		if raw == null:
+			continue
+		var b: Button = raw
+		if b.visible and b.get_global_rect().has_point(pos):
+			return true
+	return false
 
 
 const STICK_DEAD_ZONE := 0.16

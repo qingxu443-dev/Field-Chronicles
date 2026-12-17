@@ -60,6 +60,7 @@ const CROP_ROWS := 6      # crops.png 阶段行数（0-5）
 const WEATHER_VISUAL := preload("res://scripts/world/weather_visual.gd")
 const LAND_OVERLAY := preload("res://scripts/world/land_overlay.gd")
 const GREENHOUSE_OVERLAY := preload("res://scripts/world/greenhouse_overlay.gd")
+const SCENE_DECOR := preload("res://scripts/world/scene_decor.gd")
 
 var terrain: TileMapLayer
 var soil_layer: TileMapLayer
@@ -68,6 +69,8 @@ var entities: Node2D
 var light: CanvasModulate
 ## 天气表现层（只读天气，画在世界层，自然被 UI 盖住）
 var weather_visual: Node2D
+## P6 B7 场景细节：围栏/路灯/夜光/收获装饰
+var scene_decor: Node = null
 
 var _crop_sprites: Dictionary = {}
 var _wind_accum: float = 0.0
@@ -98,6 +101,7 @@ func _ready() -> void:
 	_build_objects()
 	_build_scene_props()
 	_build_crop_sprites()
+	_build_scene_decor()
 	var land_layer := LAND_OVERLAY.new()
 	land_layer.name = "LandOverlay"
 	add_child(land_layer)
@@ -118,6 +122,8 @@ func _ready() -> void:
 	sync_orchard()
 	CropManager.crop_stage_changed.connect(_on_crop_stage_changed)
 	TimeManager.season_started.connect(_on_season_started)
+	if not LandService.land_changed.is_connected(_on_land_changed):
+		LandService.land_changed.connect(_on_land_changed)
 	light = CanvasModulate.new()
 	light.name = "DayNight"
 	add_child(light)
@@ -168,8 +174,11 @@ static func ambient_light_color(hour: float, raining: bool, weather: int = -1) -
 func _process(_delta: float) -> void:
 	if light == null:
 		return
-	light.color = ambient_light_color(TimeManager.get_hour_float(), WeatherManager.is_raining(),
+	var hour := TimeManager.get_hour_float()
+	light.color = ambient_light_color(hour, WeatherManager.is_raining(),
 		int(WeatherManager.weather))
+	if scene_decor != null:
+		scene_decor.call("update_night", hour)
 	_apply_wind_visual(_delta)
 
 
@@ -789,6 +798,30 @@ const PROP_PLACEMENTS := [
 ]
 
 
+## P6 B7：场景细节（果园围栏 / 路灯与夜光 / 畜牧标牌 / 收获装饰）。
+## 只挂表现节点，不写存档；换季与买下果园时重算一次。
+func _build_scene_decor() -> void:
+	if scene_decor == null or not is_instance_valid(scene_decor):
+		scene_decor = SCENE_DECOR.new()
+		scene_decor.name = "SceneDecor"
+		add_child(scene_decor)
+	_refresh_scene_decor()
+
+
+func _orchard_owned() -> bool:
+	return bool(LandService.parcel("parcel_east_b").get("owned", false))
+
+
+func _refresh_scene_decor() -> void:
+	if scene_decor == null or entities == null:
+		return
+	scene_decor.call("build_farm", entities, self, TimeManager.season, _orchard_owned())
+
+
+func _on_land_changed(_parcel_id: String) -> void:
+	_refresh_scene_decor()
+
+
 func _build_scene_props() -> void:
 	for item in PROP_PLACEMENTS:
 		var cell: Vector2i = item[0]
@@ -846,6 +879,7 @@ func _on_season_started(season: int) -> void:
 	# 作物跟着季节换色：秋枯黄、冬覆霜
 	for cell in _crop_sprites.keys():
 		_update_crop_sprite(cell)
+	_refresh_scene_decor()
 
 
 ## 作物按季染色：夏略暖、秋枯黄、冬偏冷带霜

@@ -1046,6 +1046,116 @@
       "license_ref": "project-generated",
       "status": "approved",
       "note": "P6 B6 畜牧/加工/动力建筑正式美术（2026-12-17）：tools/art_generation/gen_buildings_b6.py 直出；尺寸与占地不变，替换旧版像素图；输出 SHA-256 40e95aa0f12e5f48c34e8d28979a04b2fdb2aeb325fbf8eaf6358bf12fa9c163。"
+    },
+    {
+      "asset_id": "art.decor.fence_h",
+      "path": "res://art/decor_fence_h.png",
+      "kind": "texture",
+      "source_package": "Field-Chronicles P6 B7 scene decor",
+      "author": "Field Chronicles Dev",
+      "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
+      "license_ref": "project-generated",
+      "status": "approved",
+      "note": "P6 B7 果园围栏横段（2026-12-17）：tools/art_generation/gen_scene_decor_b7.py 直出；b8a10f724190cb9fd1629bfbdc9936147ba50ac82705d9835df8597efa68bfd4。"
+    },
+    {
+      "asset_id": "art.decor.fence_v",
+      "path": "res://art/decor_fence_v.png",
+      "kind": "texture",
+      "source_package": "Field-Chronicles P6 B7 scene decor",
+      "author": "Field Chronicles Dev",
+      "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
+      "license_ref": "project-generated",
+      "status": "approved",
+      "note": "P6 B7 果园围栏竖段（2026-12-17）：tools/art_generation/gen_scene_decor_b7.py 直出；e913cac8fdc96f3db99e2fd60f19f9c805bb41da9568f1fb69a16fc9279ed0a8。"
+    },
+    {
+      "asset_id": "art.decor.street_lamp",
+      "path": "res://art/decor_street_lamp.png",
+      "kind": "texture",
+      "source_package": "Field-Chronicles P6 B7 scene decor",
+      "author": "Field Chronicles Dev",
+      "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
+      "license_ref": "project-generated",
+      "status": "approved",
+      "note": "P6 B7 路灯（2026-12-17）：tools/art_generation/gen_scene_decor_b7.py 直出；3f3d2e1898eab9f800c77edda1c6cd40173ecfb784b170fd9d23895b4bd53d70。"
+    },
+    {
+      "asset_id": "art.decor.livestock_sign",
+      "path": "res://art/decor_livestock_sign.png",
+      "kind": "texture",
+      "source_package": "Field-Chronicles P6 B7 scene decor",
+      "author": "Field Chronicles Dev",
+      "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
+      "license_ref": "project-generated",
+      "status": "approved",
+      "note": "P6 B7 畜牧区标牌（2026-12-17）：tools/art_generation/gen_scene_decor_b7.py 直出；784740af1df8bc58d0ef0f7480891f3a256ddfe3f5a701efcce6fa74ccb89ca5。"
+    },
+    {
+      "asset_id": "art.decor.hay_bale",
+      "path": "res://art/decor_hay_bale.png",
+      "kind": "texture",
+      "source_package": "Field-Chronicles P6 B7 scene decor",
+      "author": "Field Chronicles Dev",
+      "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
+      "license_ref": "project-generated",
+      "status": "approved",
+      "note": "P6 B7 草垛（2026-12-17）：tools/art_generation/gen_scene_decor_b7.py 直出；6ce959def477c358c75b42d7e715f5ef72c82853aed4be36bc755fca0072c545。"
+    },
+    {
+      "asset_id": "art.decor.scarecrow",
+      "path": "res://art/decor_scarecrow.png",
+      "kind": "texture",
+      "source_package": "Field-Chronicles P6 B7 scene decor",
+      "author": "Field Chronicles Dev",
+      "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
+      "license_ref": "project-generated",
+      "status": "approved",
+      "note": "P6 B7 稻草人（2026-12-17）：tools/art_generation/gen_scene_decor_b7.py 直出；214004dce2dc67a32b2336cad3799248cb05dfe28b1e817ab2af3cfacd464390。"
+    },
+    {
+      "asset_id": "art.decor.harvest_basket",
+      "path": "res://art/decor_harvest_basket.png",
+      "kind": "texture",
+      "source_package": "Field-Chronicles P6 B7 scene decor",
+      "author": "Field Chronicles Dev",
+      "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
+      "license_ref": "project-generated",
+      "status": "approved",
+      "note": "P6 B7 收获篮（2026-12-17）：tools/art_generation/gen_scene_decor_b7.py 直出；39a068fc992fde139b993a4acd2e403abf6f50170d40cc83af19577a2ce176b2。"
+    },
+    {
+      "asset_id": "art.decor.pumpkin_pile",
+      "path": "res://art/decor_pumpkin_pile.png",
+      "kind": "texture",
+      "source_package": "Field-Chronicles P6 B7 scene decor",
+      "author": "Field Chronicles Dev",
+      "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
+      "license_ref": "project-generated",
+      "status": "approved",
+      "note": "P6 B7 南瓜堆（2026-12-17）：tools/art_generation/gen_scene_decor_b7.py 直出；63e1264cc2828dcfba6b67586980fdf325d56dbbfc703d8511ccb9082018859a。"
+    },
+    {
+      "asset_id": "art.decor.orchard_crate",
+      "path": "res://art/decor_orchard_crate.png",
+      "kind": "texture",
+      "source_package": "Field-Chronicles P6 B7 scene decor",
+      "author": "Field Chronicles Dev",
+      "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
+      "license_ref": "project-generated",
+      "status": "approved",
+      "note": "P6 B7 果园木箱（2026-12-17）：tools/art_generation/gen_scene_decor_b7.py 直出；8773532af1ba9cf204517a32c15af4c8cb84291237432cb0b96cb5db6ffd7771。"
+    },
+    {
+      "asset_id": "art.decor.light_glow",
+      "path": "res://art/decor_light_glow.png",
+      "kind": "texture",
+      "source_package": "Field-Chronicles P6 B7 scene decor",
+      "author": "Field Chronicles Dev",
+      "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
+      "license_ref": "project-generated",
+      "status": "approved",
+      "note": "P6 B7 夜灯光晕叠加贴图（2026-12-17）：tools/art_generation/gen_scene_decor_b7.py 直出；82930a435ba12369ec8a786a282c68e5363a634516c7597aa0939a28db680fa1。"
     }
   ],
   "packages": [

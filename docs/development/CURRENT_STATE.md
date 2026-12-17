@@ -1,7 +1,7 @@
 # 当前事实基线（审计 / 交接先读这页）
 
 > 这页是唯一权威的"当前游戏有什么"台账。任何审计、交接、新对话要判断某个功能在不在，先读这里，再决定要不要相信别处看到的结论。
-> 最后核对：2026-12-17 14:45（dev，v1.32.0）
+> 最后核对：2026-12-17 16:40（dev，v1.33.0）
 > Notion 同步页：https://app.notion.com/p/43793483bfdf81e4b883cd544b0d72b6
 
 ## 一、基线（唯一权威）
@@ -9,12 +9,12 @@
 | 项 | 值 |
 | --- | --- |
 | 开发分支 | `dev`（**不是** `feat/market-order-partial`） |
-| HEAD | 本次发布提交（见第六节版本历史 1.32.0 行） |
-| 版本 | 1.32.0 / code 1320 |
+| HEAD | 本次发布提交（见第六节版本历史 1.33.0 行） |
+| 版本 | 1.33.0 / code 1330 |
 | 存档版本 | `SAVE_VERSION = 30`（`scripts/core/save_manager.gd`；v1.19 未再升档，只加可选字段） |
-| 测试 | 115 套 / 0 失败（逐套结果见本版交付包 `测试证据.txt`） |
-| APK | `build/android/FieldChronicles-1.32.0.apk`（code 1320） |
-| CI | Linux headless 跑全量 115 套（`tools/bootstrap.sh` 共 122 条测试命令）；Windows 跑 19 套核心 + 启动冒烟 + 日报/ARTGEN；本机以 115 套串行回归为准 |
+| 测试 | 117 套 / 0 失败（逐套结果见本版交付包 `测试证据.txt`） |
+| APK | `build/android/FieldChronicles-1.33.0.apk`（code 1330） |
+| CI | Linux headless 跑全量 117 套（`tools/bootstrap.sh` 共 124 条测试命令）；Windows 跑 19 套核心 + 启动冒烟 + 日报/ARTGEN；本机以 117 套回归为准 |
 
 ### 审计前置规则（三条，缺一条结论就作废）
 
@@ -29,7 +29,7 @@
 | 主线委托链（16 件两章） | 顶栏「委托 (J)」/ 跟父母对话 | `scripts/systems/npc_manager.gd`（`main_chain` / `quest_progress`）+ `data/quests.json` v2 | test_quest_chain |
 | 土地购置（阶梯地价） | 土地 `(L)` → 买下 | `scripts/systems/land_service.gd`（`PARCEL_DEFS`） | test_land_livestock |
 | P0 时间/昼夜/睡眠 | 顶栏 `1x` 速度档 | `scripts/core/time_manager.gd` | — |
-| P1 数据契约与存档 | 自动 | `save_manager.gd`（v30，演示档可选 `demo_profile` 块）、`data/*.json` 48 张表 | 存档安全 / 迁移 / 容器 |
+| P1 数据契约与存档 | 自动 | `save_manager.gd`（v30，演示档可选 `demo_profile` 块）、`data/*.json` 49 张表 | 存档安全 / 迁移 / 容器 |
 | P2 市场与订单 | `探索 (M)` → 市场 | `market_manager.gd`、`data/market.json` | 商业与订单 / 批量交易 / 长期合同 |
 | P3 加工·保鲜·厨房 | 设施面板 / 农舍厨房 | `production_manager.gd`、`kitchen_manager.gd` | 加工生产 / 厨房扩展 / 生产链 |
 | P3b 果园（果树/灌木） | 走到果园告示牌前（自动弹）/ 按 E / 土地 `(L)` → 果园管理 | `scripts/systems/orchard_manager.gd` + `data/orchard.json`（7 种） | test_orchard |
@@ -37,7 +37,7 @@
 | P4 土壤·肥料·轮作 | 土地 `(L)` → 土壤 | `soil_manager.gd`、`compost_service.gd` | 土壤养分 / 土壤 pH / 施肥闭环 |
 | P4b 育种与谱系 | 牲畜面板 → 育种 | `data/breeding.json` | 畜群与配种 |
 | P5 世界·区域·NPC·宠物 | `探索 (M)` | `region_manager.gd`、`npc_manager.gd`、`pet_manager.gd` | NPC / 宠物 / 交互 |
-| P6 表现层 | 全局 | 动物漫游、工坊升级、建造、音频；P6 美术 B1–B6（B5 水肥与加工设施 10 个替换占位图；B6 畜牧/加工/动力建筑 12 座统一重画，清单 95 条 approved） | 音频系统（936）/ 工坊升级 / 施工 / P6 B5 设施（145）/ P6 B6 建筑（181） |
+| P6 表现层 | 全局 | 动物漫游、工坊升级、建造、音频；P6 美术 B1–B7（B5 水肥与加工设施 10 个替换占位图；B6 畜牧/加工/动力建筑 12 座统一重画；B7 场景细节 10 张贴图：围栏/路灯/畜牧标牌/草垛/稻草人/收获篮/南瓜堆/果园木箱/夜灯光晕，清单 105 条 approved） | 音频系统（936）/ 工坊升级 / 施工 / P6 B5 设施（145）/ P6 B6 建筑（181）/ P6 B7 场景细节（39） |
 | KX-5 作物第二波（17 种） | 种子店 / 田里 | `data/crops.json`（29 种）+ `crop_manager.harvest()` 多轮采收 + `on_season_started()` 季末结算 + `soil_manager.SoilCell.harvest_round` | test_crops_extension |
 | KX-6+7 厨房第二波 | 农舍厨房面板 | `data/recipes.json`（64 道）、`kitchen_facilities.json`（7 台）、熟练度 `mastery_level()`、`vitality_manager.gd`（精力/共餐） | test_kitchen_wave2 / 设备队列 / 厨房扩展 |
 | 屋内家具布局 | 暂停菜单 | `RoomStateManager.furniture_in/remove_furniture` + `ui_panels._build_furniture()` | test_room_state |
@@ -48,6 +48,8 @@
 | 村镇日常事件 + 公告栏周期刷新（04 号规格首期） | 广场公告栏 / 每天清晨 HUD 提示 | `TownEventsManager`（按世界日确定性派生，不占存档）、`data/town_events.json`、`data/town_notices.json`；集市日每 7 天一次（浮动 ±14%）、行商收菜 +10%、河鲜贩子 +15%、氛围事件标明无奖励 | test_town_events |
 | 周期性居民委托（04 号规格二期 + v1.28 扩展） | 找三名村镇 NPC 对话 / 公告栏「本周居民委托」/ 委托面板（J） | `data/town_commissions.json` 三条周常模板：`plaza_supplies`（埃莉诺，木料×8 → 90 金 + 6 好感）、`market_shed`（迈尔斯，木板×4 → 110 金 + 6 好感）、`pantry_eggs`（托马斯，鸡蛋×6 → 160 金 + 6 好感），均 7 天一轮、5 天期限；`NpcManager` 派生 `cycle_<模板>_<期>` 实例并支持 `cycle_quests_current()` / `deliver_text()`；`dialogues.json` 为三人补 offer/nudge/done/expired 对话；公告栏新增「本周居民委托」只读区、委托面板新增「村镇周期委托」区；过期接取/交付返回 `QUEST_EXPIRED` 且不扣料不发奖 | test_town_commission（62）+ test_town_commission_wave2（208） |
 | 社区厨房 + 社区餐桌周常（v1.32.0） | 社区会堂公共灶台（公告墙旁 `hall_community_kitchen`）/ 公告栏 / 委托面板（J） | `CommunityKitchenManager` + `data/community_kitchen.json`：3 道公共食谱（社区大锅炖菜 / 蜂蜜面包 / 豌豆浓汤，每锅 2 份、每锅从背包扣食材、每日 2 锅份额、背包满整锅回滚）；2 条周常餐食订单（炖菜×4 → 180 金 + 埃莉诺好感 6；蜂蜜面包×4 → 210 金 + 托马斯好感 5，7 天一轮 / 5 天期限，过期不扣料、下一轮自动刷新）；社区餐食注册进统一物品表；存档 `community_kitchen` 可选块（`SAVE_VERSION` 仍 30）；公告栏 / 委托面板展示「社区餐桌周常」只读区 | test_community_kitchen（157） |
+| P6 B7 场景细节与夜灯（v1.33.0） | 农场/果园/畜牧区/村镇世界 | `tools/art_generation/gen_scene_decor_b7.py` + 10 张 `art/decor_*.png` + `data/scene_decor.json` + `scripts/world/scene_decor.gd`：农场围栏 `[54,27,22,14]` 留入口、农场 9 盏/村镇 12 盏路灯、畜牧标牌、草垛、稻草人、收获篮、南瓜堆、果园木箱（需已购果园）；按季节筛选装饰；18:00 起亮、21:00 全亮、5:00 起熄、7:00 全灭，加法混合光晕覆盖路灯与建筑窗口；`farm_world`/`town_world` 接入并随买地/换季重建；纯视觉不进存档、不参与碰撞；`art_manifest` 新增 10 条 approved（95→105） | test_scene_decor_b7（39） |
+| Android 触屏收尾（v1.33.0） | 手机横屏触屏操作 | `input_manager.gd` 触摸点按改为松手未拖动（≤16px）且时长 ≤450ms 才触发，`_fire_touch_tap` 先 `player.aim_at_screen_pos()` 再 `use_tool`；原生触屏普通世界忽略模拟鼠标、设施放置/室内装修放行；`player.gd` 新增 `aim_at_screen_pos`；`touch_controls.gd` 统一触屏键描边/落影/圆角/按压缩放并阻挡可见按钮区域点击，面板打开清虚拟摇杆与按住状态；`ui_panels.gd` 主面板取名 `PanelFrame`、裁切并按实际尺寸居中，`daily_report_panel.gd` 日报改为居中定尺 + 视口尺寸变化重排；`main.gd` 新增 `apply_android_fullscreen()` 启动与回前台重应用；调试参数 `--night`/`--b7-demo`/`--b7-orchard`/`--town-view` 供截图 | test_android_touch（51） |
 | 村镇 NPC 专属立绘 + 图集 region 修复（P6） | Alderbrook 广场 / 行情牌 / 商店门口 | 埃莉诺 / 迈尔斯 / 托马斯各一张 32×32 独立贴图（`art/npc_eleanor.png` / `npc_miles.png` / `npc_thomas.png`，`tools/art_generation/gen_town_npcs.py` 生成，`data/art_manifest.json` 三条 approved）；`town_world._make_npc_sprite` 直接加载独立贴图，回退图集时修掉像素坐标误乘 T 的 region bug，不再染色复用 | test_town_npc_art（47） |
 | 演示存档满声望可移植 | 导入 `field_chronicles_demo.fcsave` | 演示档写入 `demo_profile{xp:6000,cosmetics:[cos_artisan,cos_festival]}`；读档 `SaveManager.apply_demo_profile` 在 `RoomStateManager.deserialize` 之前合入本机账号档案（只补不扣、幂等），新设备导入即 10 级且两套套装可穿 | test_demo_profile（39） |
 | P7 鱼塘与水产 | 世界里两座鱼塘 | `scripts/world/pond_manager.gd`（638 行）、`data/fish.json` | 水产（51） |
@@ -57,8 +59,8 @@
 
 ## 三、明确未完成（别当作已有）
 
-- **Android 真机验收：没做。** 目前只有 debug APK，跑过的是 headless 回归 + xvfb 截图，没在真机上点过。
-- **P6 正式美术已做完 B1–B6 + 村镇 3 名常驻 NPC 专属立绘**（地形 / 主建筑 / 作物 / 动物 / 水肥与加工设施 / 畜牧·加工·动力建筑 / NPC，见 `docs/development/p6_art_spec_v2.md`）；建筑表 35 条已无 `water_placeholders/` 引用，旧占位文件仅作 ARTGEN 回归基线保留。但**全是程序化像素图 + 人工调校**，不是外包手绘；`test_art_assets` 84 条守尺寸与像素特征，不守"好看"。
+- **Android 真机验收：没做。** 目前只有 debug APK，跑过的是 headless 回归 + xvfb 截图，没在真机上点过；v1.33.0 的触屏防误触/触点瞄准/面板居中/回前台全屏只有自动化断言与无设备构建校验，仍需真机最终确认。
+- **P6 正式美术已做完 B1–B7 + 村镇 3 名常驻 NPC 专属立绘**（地形 / 主建筑 / 作物 / 动物 / 水肥与加工设施 / 畜牧·加工·动力建筑 / 场景细节与夜灯 / NPC，见 `docs/development/p6_art_spec_v2.md`）；建筑表 35 条已无 `water_placeholders/` 引用，旧占位文件仅作 ARTGEN 回归基线保留。但**全是程序化像素图 + 人工调校**，不是外包手绘；`test_art_assets` 84 条与 B7 39 条守尺寸、透明底与摆放规则，不守"好看"。
 - **NPC 周期委托仍为 3 条模板；社区餐桌周常 2 条已独立接入**（v1.32.0：`CommunityKitchenManager` + `data/community_kitchen.json`，社区会堂公共灶台每日 2 锅、3 道公共食谱、2 条餐食订单，7 天一轮 / 5 天期限；不占用 `NpcManager` 三名 NPC 的周期对话门控）。
 - **512×512 区块流式加载：没做**（路线图里的远期项）。
 - **套装图层已可组合，但仅限两套声望套装的 5 个部位**（帽子 / 上装 / 围裙·内搭 / 下装 / 鞋）：基础三套（工装/厚外套/旧背心）仍是整身染色预设，不拆图层；两套套装的 5 个部位各自可跨套混搭或单独脱掉。
@@ -92,7 +94,7 @@ done
 验证功能是否真的进了安装包：
 
 ```bash
-unzip -l build/android/FieldChronicles-1.32.0.apk | grep -E "(player_profile_store|reputation_manager|pond_manager|reputation.json|fish.json)"
+unzip -l build/android/FieldChronicles-1.33.0.apk | grep -E "(player_profile_store|reputation_manager|pond_manager|reputation.json|fish.json)"
 ```
 
 期望看到 5 个文件（3 个 .gdc 编译字节码 + 两张 json；另有 3 个 .remap 伴随行），例如 `assets/scripts/systems/reputation_manager.gdc` 约 14 KB、`pond_manager.gdc` 约 17 KB。
@@ -152,6 +154,9 @@ unzip -l build/android/FieldChronicles-1.32.0.apk | grep -E "(player_profile_sto
 
 | 1.31.0 | 见本节 | 12-17 13:05 | P6 B6 畜牧 / 加工 / 动力建筑正式美术：新增 `tools/art_generation/gen_buildings_b6.py`（复用 B5 栅格辅助），重画鸡舍/牛棚/羊圈/猪圈/屠宰场/皮骨作坊/织机/腌渍缸/风车/水轮/自动照料台/堆肥箱 12 座（尺寸与占地不变、透明底、五阶配色）；`data/buildings.json` 路径与占地不变；`data/art_manifest.json` 12 条建筑条目同步来源/note/SHA-256，补齐 `art.building.sheep_pen` 与 `art.building.pig_pen`，approved 93→95 条；修复 `gen_facilities_b5.py::tile_roof` 顶边超宽亮线并重出磨坊/果酱作坊/干燥机三张瓦顶及同步清单 SHA-256；新增改前/改后对照图 `docs/development/screenshots/p6_b6_buildings_before_after_20261217.png`；新增 `tests/test_p6_buildings_b6.gd`（181 条）并进 bootstrap（120→121 条命令）；校准 `tests/test_artgen_generators.gd` 8 条旧计数断言（21 栋 / 136 帧 / 256×544，脚本 41 条全过）；版本升 1.31.0 / code 1310；演示档重生成（1.31.0）；全量 114 套 0 失败 |
 | 1.32.0 | 见本节 | 12-17 14:45 | 社区厨房 + 社区餐桌周常：新增 `data/community_kitchen.json` 与 autoload `CommunityKitchenManager`（3 道公共食谱：社区大锅炖菜/蜂蜜面包/豌豆浓汤，每锅 2 份、每日 2 锅、背包满整锅回滚；社区餐食注册统一物品表）；社区会堂新增 `hall_community_kitchen` 公共灶台交互并打开 `community_kitchen` 面板；2 条社区餐桌周常（炖菜×4→180 金+埃莉诺好感 6；蜂蜜面包×4→210 金+托马斯好感 5；7 天一轮/5 天期限，过期拒交不扣料，下一轮刷新）；公告栏与委托面板新增「社区餐桌周常」只读区；存档追加可选 `community_kitchen` 块（`SAVE_VERSION` 仍 30）；新增 `tests/test_community_kitchen.gd`（157 条）并进 bootstrap（121→122 条命令）；版本升 1.32.0 / code 1320；演示档重生成（1.32.0，含 `community_kitchen` 块）；全量 115 套 0 失败 |
+
+
+| 1.33.0 | 见本节 | 12-17 16:40 | 两条收尾线一起完成：① P6 B7 场景细节美术：`gen_scene_decor_b7.py` 生成 10 张透明底贴图（围栏横/竖、路灯、畜牧标牌、草垛、稻草人、收获篮、南瓜堆、果园木箱、夜灯光晕），`data/scene_decor.json` + `scene_decor.gd` 挂到农场/村镇参与 y-sort，农场围栏 `[54,27,22,14]` 留入口、9+12 盏路灯，买果园出木箱，按季节切换装饰，18:00–5:00 夜色光晕与建筑窗光；`art_manifest` 95→105 条 approved；② Android 触屏收尾：松手未拖动且 ≤450ms 才算点按、`aim_at_screen_pos` 先瞄准再使用工具、原生触屏忽略模拟鼠标但放行放置/装修、统一触屏键样式与点击阻挡、面板打开清输入、主面板按实际尺寸居中与裁切、日报居中随视口重排、回前台重应用全屏；新增 `test_scene_decor_b7`（39）与 `test_android_touch`（51），同步 B6 清单 105 断言与 `--night` 走 `TimeManager.apply_preview`；bootstrap 122→124 条命令；全量 117 套 0 失败；ui_smoke 125/0；版本升 1.33.0/code 1330；APK 90964589 B；演示档重生成（1.33.0） |
 
 ## 七、维护约定
 

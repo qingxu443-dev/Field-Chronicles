@@ -26,6 +26,10 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	_build_shell()
+	var vp := get_viewport()
+	if vp != null and not vp.size_changed.is_connected(_layout_frame):
+		vp.size_changed.connect(_layout_frame)
+	_layout_frame()
 	_render_all()
 
 
@@ -81,16 +85,8 @@ func _build_shell() -> void:
 	add_child(dim)
 
 	_frame = PanelContainer.new()
-	_frame.anchor_left = 0.02
-	_frame.anchor_top = 0.025
-	_frame.anchor_right = 0.98
-	_frame.anchor_bottom = 0.975
-	_frame.offset_left = 0
-	_frame.offset_top = 0
-	_frame.offset_right = 0
-	_frame.offset_bottom = 0
-	_frame.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_frame.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_frame.name = "ReportFrame"
+	_frame.clip_contents = true
 	add_child(_frame)
 
 	var margin := MarginContainer.new()
@@ -152,6 +148,21 @@ func _build_shell() -> void:
 	_detail.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_detail.add_theme_constant_override("separation", 10)
 	_detail_scroll.add_child(_detail)
+
+## v1.33.0：日报作为二级窗口也统一按屏幕居中，宽屏留左右边距，不再贴满全屏。
+func _layout_frame() -> void:
+	if _frame == null:
+		return
+	var vp := get_viewport_rect().size
+	if get_parent() is Control and (get_parent() as Control).size.x > 0 and (get_parent() as Control).size.y > 0:
+		vp = (get_parent() as Control).size
+	var w := minf(1120.0, vp.x * 0.94)
+	var h := minf(660.0, vp.y * 0.9)
+	_frame.custom_minimum_size = Vector2.ZERO
+	_frame.size = Vector2(w, h)
+	_frame.position = ((vp - Vector2(w, h)) * 0.5).round()
+	_frame.pivot_offset = Vector2(w, h) * 0.5
+
 
 func _render_all() -> void:
 	if _sidebar == null or _detail == null:

@@ -343,9 +343,16 @@ func _target_cell() -> Vector2i:
 
 ## 触屏：点哪里就瞄哪里。由 InputManager 在触摸按下时调用，保证"瞄准"先于"用工具"生效。
 func aim_at_mouse() -> bool:
+	return aim_at_screen_pos(get_viewport().get_mouse_position())
+
+
+## v1.33.0：原生触屏点按松手时才结算，必须用触点屏幕坐标换算世界格，
+## 不能读鼠标位置（模拟鼠标的坐标在部分机型上滞后一帧）。
+func aim_at_screen_pos(screen_pos: Vector2) -> bool:
 	if GameManager.is_inside():
 		return false
-	var cell := WorldManager.world_to_cell(get_global_mouse_position())
+	var world_pos: Vector2 = get_viewport().get_canvas_transform().affine_inverse() * screen_pos
+	var cell := WorldManager.world_to_cell(world_pos)
 	if WorldManager.cell_to_world(cell).distance_to(global_position) <= TOOL_USE_DISTANCE:
 		_set_aim(cell)
 		return true

@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "note": "P6 B7 场景细节：果园围栏、路灯、畜牧标牌、收获装饰；纯装饰，不参与碰撞与存档。",
+  "fence_rect": [54, 27, 22, 14],
+  "fence_entrance_y": 34,
+  "farm_lamps": [[6, 8], [6, 15], [6, 21], [6, 29], [10, 23], [20, 23], [30, 23], [42, 23], [52, 23]],
+  "town_lamps": [[17, 22], [22, 22], [29, 22], [36, 22], [43, 22], [51, 22], [3, 26], [14, 26], [24, 26], [35, 26], [44, 26], [53, 26]],
+  "farm_props": [
+    {"kind": "livestock_sign", "cell": [8, 29], "seasons": [0, 1, 2, 3]},
+    {"kind": "scarecrow", "cell": [8, 11], "seasons": [0, 1, 2, 3]},
+    {"kind": "hay_bale", "cell": [8, 9], "seasons": [0, 1, 2]},
+    {"kind": "hay_bale", "cell": [31, 21], "seasons": [0, 1, 2]},
+    {"kind": "hay_bale", "cell": [32, 23], "seasons": [0, 1, 2]},
+    {"kind": "harvest_basket", "cell": [7, 9], "seasons": [0, 1, 2]},
+    {"kind": "harvest_basket", "cell": [10, 29], "seasons": [0, 1, 2]},
+    {"kind": "pumpkin_pile", "cell": [8, 30], "seasons": [2]},
+    {"kind": "pumpkin_pile", "cell": [30, 21], "seasons": [2]},
+    {"kind": "orchard_crate", "cell": [55, 34], "seasons": [0, 1, 2, 3], "requires": "orchard_owned"}
+  ],
+  "town_props": [
+    {"kind": "livestock_sign", "cell": [3, 22]},
+    {"kind": "scarecrow", "cell": [21, 20]},
+    {"kind": "hay_bale", "cell": [43, 20]},
+    {"kind": "hay_bale", "cell": [21, 14]},
+    {"kind": "harvest_basket", "cell": [22, 20]},
+    {"kind": "pumpkin_pile", "cell": [42, 20], "seasons": [0, 1, 2]},
+    {"kind": "harvest_basket", "cell": [44, 21]}
+  ]
+}

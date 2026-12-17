@@ -109,8 +109,13 @@ func _layout_frame() -> void:
 	var h := minf(596.0, vp.y * 0.9)
 	frame.custom_minimum_size = Vector2.ZERO
 	frame.size = Vector2(w, h)
-	frame.position = ((vp - Vector2(w, h)) * 0.5).round()
-	frame.pivot_offset = Vector2(w, h) * 0.5
+	# 子内容最小宽度偶尔会把容器撑大几像素（例如 936→942）；
+	# 按实际尺寸重新居中，否则面板会整体偏右、看起来像没对齐。
+	var real := frame.size
+	real.x = minf(real.x, vp.x * 0.98)
+	real.y = minf(real.y, vp.y * 0.96)
+	frame.position = ((vp - real) * 0.5).round()
+	frame.pivot_offset = real * 0.5
 
 
 func _on_kitchen_changed() -> void:
@@ -150,6 +155,9 @@ func _build_shell() -> void:
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 	frame = PanelContainer.new()
+	frame.name = "PanelFrame"
+	# 内容最小宽度再大也不许把面板顶出屏幕；超出部分交给内部滚动
+	frame.clip_contents = true
 	frame.position = Vector2(172, 62)
 	frame.size = Vector2(936, 596)
 	frame.custom_minimum_size = Vector2(936, 596)
@@ -304,6 +312,9 @@ func _build() -> void:
 		"town_market": _build_town_market()
 		"furniture": _build_furniture()
 		"quests": _build_quests()
+	# 不同面板内容最小尺寸不同；每次重建后重新居中，避免二级面板被内容顶偏
+	_layout_frame()
+	call_deferred("_layout_frame")
 	_restore_scroll()
 
 

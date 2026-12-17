@@ -40,6 +40,7 @@ const SEASON_TERRAIN := [
 ]
 
 const FARM_WORLD_SCRIPT := preload("res://scripts/world/farm_world.gd")
+const SCENE_DECOR := preload("res://scripts/world/scene_decor.gd")
 
 ## 建筑与公共设施：cell 为左上角格，size 为占地格数，door 为门前站立格（玩家站在这里按 E）
 const BUILDINGS := [
@@ -105,6 +106,7 @@ var _stall_node: Node2D = null
 var _stall_hour: int = -1
 var _solid_rects: Array = []     # 用于测试与备用出生点判定：建筑/边界的占用矩形（格）
 var _built := false
+var scene_decor: Node = null
 
 
 func _ready() -> void:
@@ -186,6 +188,7 @@ func build() -> void:
 	_build_terrain()
 	_build_decor()
 	_build_buildings()
+	_build_scene_decor()
 	_build_bounds()
 	_build_interact_points()
 	refresh_npcs()
@@ -368,6 +371,15 @@ func _near_walkway(c: Vector2i, r: int) -> bool:
 
 
 # ---------------------------------------------------------------- 建筑外观 + 碰撞
+## P6 B7：村镇场景细节（路灯与夜窗暖光、收获装饰、畜牧标牌）。
+func _build_scene_decor() -> void:
+	if scene_decor == null or not is_instance_valid(scene_decor):
+		scene_decor = SCENE_DECOR.new()
+		scene_decor.name = "SceneDecor"
+		add_child(scene_decor)
+	scene_decor.call("build_town", entities, self, BUILDINGS)
+
+
 func _build_buildings() -> void:
 	for raw in BUILDINGS:
 		var b: Dictionary = raw
@@ -581,8 +593,11 @@ func npc_nodes() -> Array:
 func _apply_light() -> void:
 	if light == null:
 		return
-	light.color = FARM_WORLD_SCRIPT.ambient_light_color(TimeManager.get_hour_float(),
+	var hour := TimeManager.get_hour_float()
+	light.color = FARM_WORLD_SCRIPT.ambient_light_color(hour,
 		WeatherManager.is_raining(), int(WeatherManager.weather))
+	if scene_decor != null:
+		scene_decor.call("update_night", hour)
 
 
 func _process(_delta: float) -> void:

@@ -1,7 +1,7 @@
 extends Node
 ## v1.31.0 P6 B6：畜牧 / 加工 / 动力 12 张建筑正式美术
 ## 覆盖：buildings.json 路径与占地 / 新图尺寸透明底色彩底线 /
-##       art_manifest 95 条 approved 与 SHA-256 同步 / 新增羊圈猪圈条目 /
+##       art_manifest 含 B7 共 105 条 approved 与 SHA-256 同步 / 新增羊圈猪圈条目 /
 ##       B5 三张瓦顶顶边亮线修复后清单同步
 ## 运行：godot --headless --path <project> res://tests/test_p6_buildings_b6.tscn
 
@@ -116,7 +116,7 @@ func _test_images() -> void:
 
 
 func _test_manifest() -> void:
-	print("[B3] art_manifest 95 条 approved / 路径与 SHA-256 / B5 屋顶修复同步")
+	print("[B3] art_manifest 105 条 approved（含 B7 10 条）/ 路径与 SHA-256 / B5 屋顶修复同步")
 	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/art_manifest.json"))
 	if typeof(parsed) != TYPE_DICTIONARY:
 		_check("art_manifest.json 可解析", false)
@@ -136,7 +136,7 @@ func _test_manifest() -> void:
 			approved += 1
 		by_id[aid] = e
 	_check("清单无重复 asset_id", not dup)
-	_check("清单 approved 共 95 条", approved == 95, str(approved))
+	_check("清单 approved 共 105 条（B6 95 + B7 10）", approved == 105, str(approved))
 	for bid in EXPECT:
 		var aid := "art.building.%s" % bid
 		_check("清单有 %s" % aid, by_id.has(aid))

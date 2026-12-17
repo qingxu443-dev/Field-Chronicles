@@ -10,6 +10,15 @@ var _virtual_move := Vector2.ZERO
 ## 当前按住的逻辑动作。键鼠与触屏都走这里，手动水泵等“按住持续”交互
 ## 只依赖这个状态，不各自猜测输入设备。
 var _held_actions: Dictionary = {}
+## v1.33.0 Android 触屏收尾：世界点按改为"松手且没滑动才用工具"。
+## 滑动阈值 16px / 最长 450ms，超过任一条件视为拖动或长按，不触发工具。
+const TAP_MAX_DIST := 16.0
+const TAP_MAX_MS := 450
+var test_force_touch := false
+var _tap_index: int = -1
+var _tap_start := Vector2.ZERO
+var _tap_dragging := false
+var _tap_started_ms: int = 0
 
 const ACTION_KEYS := {
 	"move_left": [KEY_A, KEY_LEFT],
@@ -53,8 +62,19 @@ func _register_actions() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventScreenTouch:
+		_handle_screen_touch(event as InputEventScreenTouch)
+		return
+	if event is InputEventScreenDrag:
+		_handle_screen_drag(event as InputEventScreenDrag)
+		return
 	if event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
+		# 原生触屏设备上，触摸会再模拟一份鼠标左键事件：正常世界操作统一由
+		# ScreenTouch 在"松手且没滑动"时触发，避免按下瞬间就误用工具。
+		# 设施放置/室内装修仍只监听鼠标左键，保留模拟事件让它们照常落位。
+		if _native_touch_mode() and not _placement_active() and not _decorate_active():
+			return
 		if mb.button_index == MOUSE_BUTTON_LEFT:
 			if mb.pressed:
 				if _touch_blocked(mb.position):
@@ -96,6 +116,83 @@ func _unhandled_input(event: InputEvent) -> void:
 		if idx >= 0:
 			slot_selected.emit(idx)
 			get_viewport().set_input_as_handled()
+
+
+func _native_touch_mode() -> bool:
+	return test_force_touch or OS.has_feature("android") or DisplayServer.is_touchscreen_available()
+
+
+func _placement_active() -> bool:
+	var node := get_tree().get_first_node_in_group("facility_placement")
+	return node != null and bool(node.get("active"))
+
+
+func _decorate_active() -> bool:
+	if GameManager.is_inside() and GameManager.interior != null:
+		return bool(GameManager.interior.get("decorate_mode"))
+	if GameManager.player != null and GameManager.player.has_method("_decorate_active"):
+		return bool(GameManager.player.call("_decorate_active"))
+	return false
+
+
+func _world_tap_allowed(pos: Vector2) -> bool:
+	if _placement_active() or _decorate_active():
+		return false
+	var hud: Object = GameManager.hud
+	if hud == null:
+		return true
+	var panels: Variant = hud.get("panels")
+	if panels != null and panels is CanvasItem and (panels as CanvasItem).visible:
+		return false
+	if hud.has_method("touch_blocks_world") and bool(hud.call("touch_blocks_world", pos)):
+		return false
+	return true
+
+
+func _handle_screen_touch(ev: InputEventScreenTouch) -> void:
+	if ev.pressed:
+		if _tap_index != -1 or not _world_tap_allowed(ev.position):
+			return
+		_tap_index = ev.index
+		_tap_start = ev.position
+		_tap_dragging = false
+		_tap_started_ms = Time.get_ticks_msec()
+		get_viewport().set_input_as_handled()
+		return
+	if ev.index != _tap_index:
+		return
+	var was_drag := _tap_dragging
+	var elapsed := Time.get_ticks_msec() - _tap_started_ms
+	var start := _tap_start
+	_reset_touch_tap()
+	get_viewport().set_input_as_handled()
+	if was_drag or elapsed > TAP_MAX_MS:
+		return
+	if ev.position.distance_to(start) > TAP_MAX_DIST:
+		return
+	if not _world_tap_allowed(ev.position):
+		return
+	_fire_touch_tap(ev.position)
+
+
+func _handle_screen_drag(ev: InputEventScreenDrag) -> void:
+	if ev.index != _tap_index:
+		return
+	if ev.position.distance_to(_tap_start) > TAP_MAX_DIST:
+		_tap_dragging = true
+	get_viewport().set_input_as_handled()
+
+
+func _reset_touch_tap() -> void:
+	_tap_index = -1
+	_tap_dragging = false
+
+
+func _fire_touch_tap(pos: Vector2) -> void:
+	if GameManager.player != null and GameManager.player.has_method("aim_at_screen_pos"):
+		if not bool(GameManager.player.call("aim_at_screen_pos", pos)):
+			return
+	press("use_tool")
 
 
 ## 触屏“点一下”类动作：只发一次 pressed，不制造按住状态。
@@ -156,4 +253,5 @@ func release_all() -> void:
 
 func clear() -> void:
 	_virtual_move = Vector2.ZERO
+	_reset_touch_tap()
 	release_all()
