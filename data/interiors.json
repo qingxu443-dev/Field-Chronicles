@@ -2145,6 +2145,32 @@
         "text": "公告墙上钉着村镇的公开消息：营业时间、集市安排、谁家丢了羊。"
       },
       {
+        "name": "kitchen_counter",
+        "cell": [
+          8,
+          2
+        ]
+      },
+      {
+        "name": "kitchen_counter",
+        "cell": [
+          9,
+          2
+        ],
+        "action_type": "community_kitchen",
+        "action_id": "hall_community_kitchen",
+        "prompt": "用社区厨房做社区餐食",
+        "text": "会堂西侧的公共灶台擦得干干净净，锅碗都摆在顺手的位置。",
+        "ok_text": "掀开公共灶台的木盖，锅里还留着上一位街坊炖菜的香味"
+      },
+      {
+        "name": "stove",
+        "cell": [
+          10,
+          2
+        ]
+      },
+      {
         "name": "dining_table_set",
         "cell": [
           6,

@@ -283,6 +283,7 @@ func _build() -> void:
 		"research": _build_research()
 		"pet": _build_pet()
 		"kitchen": _build_kitchen()
+		"community_kitchen": _build_community_kitchen()
 		"orchard": _build_orchard()
 		"industry": _build_industry()
 		"pause": _build_pause()
@@ -436,6 +437,7 @@ func _build_quests() -> void:
 				v.add_child(_hint("这轮已过期，不能再接或交。下一轮 %d 天后刷新（%s）。" % [
 					_cycle_next_days(q), TownEventsManager.date_text(int(q.get("start_day", today)) + int(q.get("period_days", 7)))]))
 		v.add_child(_hint("✓ 已完成 · → 进行中 · · 可接 · × 已过期"))
+	_append_community_orders(v, false)
 
 
 # ---------------------------------------------------------------- 鱼塘（P7）
@@ -6479,6 +6481,109 @@ func _cycle_next_days(q: Dictionary) -> int:
 
 ## 公告栏：只读信息入口。公告数据全部来自真实系统（订单状态机 / 营业状态 / 世界时间），
 ## 没有可接订单时显示明确空状态，不生成假订单、假奖励。
+## 社区餐桌周常区：公告栏 / 委托面板只读展示，社区厨房面板带交付按钮
+func _append_community_orders(parent: VBoxContainer, interactive: bool) -> void:
+	CommunityKitchenManager.ensure_loaded()
+	var orders: Array = CommunityKitchenManager.weekly_orders_current()
+	parent.add_child(_section("社区餐桌周常（%d 条 · 每 7 天一轮 · 5 天期限）" % orders.size()))
+	parent.add_child(_hint("社区会堂公共灶台接的邻里餐食单，累计已送出 %d 份社区餐食。做好社区餐食后到会堂公共灶台交付；餐食要放在背包里。" % CommunityKitchenManager.delivered_total))
+	if orders.is_empty():
+		parent.add_child(_hint("这周社区餐桌没有贴出采购单。"))
+		return
+	var today := int(TimeManager.day_index)
+	for raw in orders:
+		var o: Dictionary = raw
+		var ost := String(o.get("state", ""))
+		var mark := "·"
+		if ost == CommunityKitchenManager.ORDER_DELIVERED:
+			mark = "✓"
+		elif ost == CommunityKitchenManager.ORDER_EXPIRED:
+			mark = "×"
+		var status_text := "进行中"
+		if ost == CommunityKitchenManager.ORDER_DELIVERED:
+			status_text = "本周已完成"
+		elif ost == CommunityKitchenManager.ORDER_EXPIRED:
+			status_text = "已过期"
+		var head := _label("%s %s　·　发布：%s　[%s]" % [mark, String(o.get("title", "")),
+			String(o.get("npc_name", "")), status_text], 16)
+		if ost == CommunityKitchenManager.ORDER_EXPIRED:
+			head.add_theme_color_override("font_color", Color("#9a8a76"))
+		parent.add_child(head)
+		parent.add_child(_hint(String(o.get("desc", ""))))
+		parent.add_child(_hint("需：%s　·　报酬：%d 金 + %s好感 +%d　·　期限至 %s（第 %d 天）" % [
+			String(o.get("needs_text", "")), int(o.get("reward_money", 0)),
+			String(o.get("npc_name", "")), int(o.get("reward_rel", 0)),
+			TownEventsManager.date_text(int(o.get("deadline_day", today))), int(o.get("deadline_day", today))]))
+		var have_parts: Array = []
+		for raw_item in o.get("items", []):
+			var it: Dictionary = raw_item
+			have_parts.append("%s %d/%d" % [String(it.get("name", "")), int(it.get("have", 0)), int(it.get("need", 0))])
+		if ost == CommunityKitchenManager.ORDER_DELIVERED:
+			parent.add_child(_hint("本周这份订单已交付。下一轮 7 天后刷新。"))
+		elif ost == CommunityKitchenManager.ORDER_EXPIRED:
+			parent.add_child(_hint("本周已截止，不能交付。下一轮 7 天后刷新。"))
+		elif interactive:
+			parent.add_child(_hint("背包现状：%s。%s" % ["、".join(PackedStringArray(have_parts)),
+				"已经备齐，可以交付" if bool(o.get("ready", false)) else "还没备齐，先去上面公共灶台做几锅"]))
+			var tid := String(o.get("template_id", ""))
+			var btn := _btn("交付 · 需 %s" % String(o.get("needs_text", "")))
+			var tid_copy := tid
+			btn.pressed.connect(func() -> void:
+				CommunityKitchenManager.deliver_order(tid_copy)
+				_rebuild())
+			parent.add_child(btn)
+		else:
+			parent.add_child(_hint("背包现状：%s。%s" % ["、".join(PackedStringArray(have_parts)),
+				"已备齐，到会堂公共灶台交付" if bool(o.get("ready", false)) else "还没备齐，到会堂公共灶台现做"]))
+	parent.add_child(_hint("✓ 本周已交付 · · 进行中 · × 已过期"))
+
+
+func _build_community_kitchen() -> void:
+	CommunityKitchenManager.ensure_loaded()
+	CommunityKitchenManager.sync_day()
+	title.text = "社区厨房 · 会堂公共灶台"
+	var v := _make_scroll()
+	v.add_child(_hint("会堂西侧的公共灶台对所有街坊开放：不用扩建自家厨房，也不用带柴火。"
+		+ "每锅从背包扣食材、成品直接进背包，一天最多开 %d 锅，隔天清晨重新计数。" % CommunityKitchenManager.daily_batches))
+	var used := CommunityKitchenManager.batches_today_used()
+	var left := CommunityKitchenManager.batches_left()
+	var top := _label("今日公共灶台：%d / %d 锅（还剩 %d 锅）　·　累计送出社区餐食：%d 份" % [
+		used, CommunityKitchenManager.daily_batches, left, CommunityKitchenManager.delivered_total], 16)
+	top.add_theme_color_override("font_color", Color("#6b4a26") if left > 0 else Color("#9a8a76"))
+	v.add_child(top)
+	v.add_child(_hint("食材放在仓库或冰箱里的话，先取到背包里再来；一锅出 2 份，做好的社区餐食 48 小时内交付最新鲜。"))
+
+	v.add_child(_section("公共食谱（每锅 2 份）"))
+	for raw in CommunityKitchenManager.recipes_view():
+		var r: Dictionary = raw
+		var rid := String(r.get("id", ""))
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 10)
+		var nm := _label("%s　·　需：%s" % [String(r.get("output_text", "")), String(r.get("inputs_text", ""))], 16)
+		nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		nm.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		row.add_child(nm)
+		var reason := String(r.get("reason", ""))
+		var btn := _btn("做一锅（剩 %d 锅）" % left if left > 0 else "今日份额用完")
+		btn.disabled = not bool(r.get("can_cook", false))
+		var rid_copy := rid
+		btn.pressed.connect(func() -> void:
+			CommunityKitchenManager.cook(rid_copy)
+			_rebuild())
+		row.add_child(btn)
+		v.add_child(row)
+		var desc := _hint("%s　背包已有成品 %d 份。" % [String(r.get("desc", "")), int(r.get("have", 0))])
+		v.add_child(desc)
+		if not bool(r.get("can_cook", false)) and reason != "":
+			var why := _hint("现在做不了：%s" % reason)
+			why.add_theme_color_override("font_color", Color("#a2543a"))
+			v.add_child(why)
+
+	v.add_child(_section("本周社区餐桌（交给会堂公共灶台）"))
+	_append_community_orders(v, true)
+	v.add_child(_hint("社区餐食也可以留在背包里自己吃或送人；交到社区餐桌会换成金币和发布居民的好感。"))
+
+
 func _build_town_board() -> void:
 	title.text = "奥德布鲁克 · 公告栏"
 	body.add_child(_hint("公告栏只负责「看」。接单、签约都要在市场服务台二次确认——"
@@ -6571,6 +6676,9 @@ func _build_town_board() -> void:
 			elif cst == NpcManager.QUEST_EXPIRED:
 				cline += "　·　状态：已过期，不再接受接取或交付"
 			body.add_child(_hint(cline))
+
+	# ---- 二·六、社区餐桌周常（v1.32.0：社区厨房交付，可同公告栏查看）
+	_append_community_orders(body, false)
 
 	# ---- 三、已开放的市场订单
 	var view := MarketManager.orders_view()

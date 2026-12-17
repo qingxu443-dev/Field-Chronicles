@@ -1,0 +1,70 @@
+{
+  "_note": "社区厨房与社区餐桌周常（v1.32.0）。社区会堂公共灶台面向所有玩家开放，不需要自家厨房扩建；每锅用背包食材，一天最多开 2 锅，每锅出 2 份社区餐食。周常订单每 7 天一轮、5 天期限，直接交付到社区厨房，奖励金币与发布居民好感。",
+  "daily_batches": 2,
+  "recipes": [
+    {
+      "id": "community_stew",
+      "name": "社区大锅炖菜",
+      "item": "food_community_stew",
+      "count": 2,
+      "price": 36,
+      "shelf_hours": 48,
+      "desc": "会堂大锅里慢慢炖出来的家常味道，番茄、胡萝卜和土豆切大块，够好几桌人分。",
+      "inputs": [
+        {"item": "crop_tomato", "count": 2},
+        {"item": "crop_carrot", "count": 2},
+        {"item": "crop_potato", "count": 2}
+      ]
+    },
+    {
+      "id": "community_bread",
+      "name": "社区蜂蜜面包",
+      "item": "food_community_bread",
+      "count": 2,
+      "price": 42,
+      "shelf_hours": 48,
+      "desc": "公共烤炉里烤出的圆面包，刷一层蜂蜜，表皮亮亮的，适合配茶。",
+      "inputs": [
+        {"item": "crop_wheat", "count": 3},
+        {"item": "egg", "count": 1}
+      ]
+    },
+    {
+      "id": "community_pea_soup",
+      "name": "社区豌豆浓汤",
+      "item": "food_community_pea_soup",
+      "count": 2,
+      "price": 32,
+      "shelf_hours": 48,
+      "desc": "豌豆煮到绵软，加洋葱提甜，颜色翠绿，是社区餐桌上的清爽汤品。",
+      "inputs": [
+        {"item": "crop_pea", "count": 3},
+        {"item": "crop_onion", "count": 1}
+      ]
+    }
+  ],
+  "weekly_orders": [
+    {
+      "id": "community_stew_table",
+      "title": "社区餐桌 · 大锅炖菜",
+      "desc": "会堂这周的邻里长桌想加一道热乎炖菜，埃莉诺在公告里问有没有人愿意送几份过来。",
+      "npc": "eleanor_whitaker",
+      "needs": {"food_community_stew": 4},
+      "reward_money": 180,
+      "reward_rel": 6,
+      "period_days": 7,
+      "duration_days": 5
+    },
+    {
+      "id": "community_bread_table",
+      "title": "周末茶点 · 蜂蜜面包",
+      "desc": "托马斯周末要在会堂门口摆茶桌，社区厨房多烤几份蜂蜜面包正好能赶上。",
+      "npc": "thomas_bennett",
+      "needs": {"food_community_bread": 4},
+      "reward_money": 210,
+      "reward_rel": 5,
+      "period_days": 7,
+      "duration_days": 5
+    }
+  ]
+}

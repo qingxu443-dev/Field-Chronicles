@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Alderbrook 七份规格 → 开发流水线（v1.31.0 实装对照）</title>
+<title>Alderbrook 七份规格 → 开发流水线（v1.32.0 实装对照）</title>
 <style>
   :root{
     --ink:#1A1B1C; --sub:#6B7280; --line:#E4E3DD; --bg:#F4F3EE; --card:#FFFFFF;
@@ -1031,7 +1031,30 @@
 <div class="note">新增 <code>tests/test_p6_buildings_b6.gd</code>（181 条）；<code>test_p6_facilities</code> 145 条、<code>test_art_assets</code> 84 条保持通过；全量 114 套 0 失败。</div>
 </div>
 
-<h2>四十二、这一版的边界</h2>
+<h2>四十二、v1.32.0：社区厨房 + 社区餐桌周常</h2>
+<p class="lede">此前“社区厨房 / 社区餐食采购”只写在规格和交付说明的未完成项里。这一版把社区会堂的公共灶台真正开放：不用扩建自家厨房，带着背包食材就能做 3 道大锅餐食；每周还会贴出 2 条社区餐桌餐食单，交餐换金币与居民好感，补上“种植 → 烹饪 → 社区交付 → 金币 / 好感”的闭环。</p>
+<div class="card flow">
+  <div class="node"><div class="t">交互与数据：CommunityKitchenManager + data/community_kitchen.json</div>
+    <div class="d">社区会堂公告墙旁新增 <code>hall_community_kitchen</code> 公共灶台（<code>kitchen_counter</code> + <code>stove</code> 布景），交互打开 <code>community_kitchen</code> 面板。3 道公共食谱：社区大锅炖菜（番茄2+胡萝卜2+土豆2 → 2 份）、社区蜂蜜面包（小麦3+鸡蛋1 → 2 份）、社区豌豆浓汤（豌豆3+洋葱1 → 2 份）；社区餐食以真实物品注册进统一物品表（类型 food，48 小时保鲜）。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node"><div class="t">每日 2 锅份额 + 背包满整锅回滚</div>
+    <div class="d">公共灶台不吃自家设施与柴火：每锅从背包扣食材、成品直接进背包；每天最多 2 锅，跨日清晨重置。扣料后若背包放不下成品，已扣食材全部退回、不占当日份额，不会“材料没了菜也没了”。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node" style="background:var(--greenBg);border-color:#C9DFCE;"><div class="t">社区餐桌周常（2 条）+ 存档</div>
+    <div class="d"><code>community_stew_table</code>：炖菜×4 → 180 金 + 埃莉诺好感 6；<code>community_bread_table</code>：蜂蜜面包×4 → 210 金 + 托马斯好感 5。均 7 天一轮、5 天期限，过期拒交且不扣餐食，下一轮自动刷新；交付用 <code>NpcManager.apply_relationship_event</code> 唯一事件结算好感。存档追加可选 <code>community_kitchen</code> 块（当日份额、累计送出、订单记录），<code>SAVE_VERSION</code> 仍为 30；公告栏与委托面板（J）各加「社区餐桌周常」只读区，社区厨房面板可一键交付。</div></div>
+</div>
+<div class="card">
+<table>
+  <tr><th>验证点</th><th>验法</th><th>结果</th></tr>
+  <tr><td>公共灶台可玩</td><td>会堂 <code>hall_community_kitchen</code> 在房间内校验通过，面板显示 3 道公共食谱与 2 条社区餐桌订单，按钮可制作/交付</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>份额与回滚</td><td>每日 2 锅，第 3 锅被拒且不扣料；背包满时整锅回滚，不占份额；跨日后恢复 2 锅</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>周常结算</td><td>没餐食/过期/重复交付都被拒且不扣钱不扣料；交付正确加金币与 NPC 好感；第 7 天进入下一轮刷新</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>存档兼容</td><td>总存档含 <code>community_kitchen</code> 块并保留份额/累计/订单；旧档缺块按空状态安全读入</td><td><span class="tag ok">通过</span></td></tr>
+</table>
+<div class="note">新增 <code>tests/test_community_kitchen.gd</code>（157 条）并进 bootstrap（121→122 条命令）；版本升 1.32.0 / code 1320；演示档重生成（1.32.0）；全量 115 套 0 失败。</div>
+</div>
+
+<h2>四十三、这一版的边界</h2>
 <div class="card">
   <table>
     <tr><th>项</th><th>说明</th></tr>
@@ -1041,7 +1064,7 @@
     <tr><td>地块与建筑底层规则未改</td><td>产业设施仍不能压建筑/压地块边界；只在 check_placement 补了温室占地判定，演示档选地避开老农场</td></tr>
     <tr><td>Windows CI 没跑全量</td><td>Windows job 仍是核心套件 + 启动冒烟 + 日报/ARTGEN（ci.yml 因令牌无 workflow 权限未改），全量在 Linux headless 上跑</td></tr>
     <tr><td>Android 真机走查</td><td>本机无可用设备，仍写“待真机验收”</td></tr>
-    <tr><td>周期委托共 3 条模板</td><td>三名村镇 NPC 各一条周常；社区餐食采购按规格在社区厨房开放前仅作后续模板，不参与生成</td></tr>
+    <tr><td>NPC 周期委托仍 3 条，社区餐桌周常独立 2 条</td><td><code>NpcManager</code> 三名村镇 NPC 的周常模板与对话门控保持不变；社区餐食采购由 <code>CommunityKitchenManager</code> 独立派生 2 条周常（7 天一轮 / 5 天期限），在社区厨房面板交付、公告栏与委托面板只读展示；社区厨房不改变家用 7 台厨房设备与 64 道食谱</td></tr>
     <tr><td>套装图层仅限两套声望套装</td><td>两套套装的 5 个部位（帽子/上装/围裙·内搭/下装/鞋）可混搭、可单脱；基础三套（工装/厚外套/旧背心）仍是整身染色预设</td></tr>
     <tr><td>P6 B6 建筑仍是程序化像素图</td><td>12 座畜牧/加工/动力建筑已统一重画并同步清单，但仍是脚本像素画与人工调校，不是外包手绘；羊圈/猪圈清单条目为本版补齐</td></tr>
     <tr><td>P6 B5 设施仍是程序化像素图</td><td>10 个水肥/加工设施已换正式图，但仍是脚本像素画与人工调校，不是外包手绘；旧占位图仅作 ARTGEN 回归基线保留，不再被建筑表引用</td></tr>
@@ -1050,7 +1073,7 @@
   </table>
 </div>
 
-<p class="note">口径：本页所有数字取自 v1.31.0（code 1310）仓库与测试输出，随版本变化以代码为准；本页为结构示意，不是美术稿。</p>
+<p class="note">口径：本页所有数字取自 v1.32.0（code 1320）仓库与测试输出，随版本变化以代码为准；本页为结构示意，不是美术稿。</p>
 
 </div>
 </body>

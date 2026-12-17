@@ -40,6 +40,13 @@ const TYPE_DEFS := {
 		"ok": "打开了厨房",
 		"fail": "这个设施现在用不了",
 	},
+	"community_kitchen": {
+		"category": "functional",
+		"business": "会堂公共灶台：用背包食材做社区餐食，并交付本周社区餐桌订单",
+		"save": "community_kitchen",
+		"ok": "打开了社区厨房",
+		"fail": "公共灶台现在腾不出手",
+	},
 	"container": {
 		"category": "functional",
 		"business": "打开容器面板（仓库/背包/冰箱/粮桶）",
@@ -232,7 +239,7 @@ const TYPE_DEFS := {
 }
 
 ## 存档字段 → 允许的映射（"none" 表示不依赖存档块）
-const SAVE_FIELDS := ["calendar", "economy", "inventory", "kitchen", "soil", "buildings", "containers", "room_state", "player", "npcs", "pets", "market", "environment", "construction", "crafting", "world_objects", "none"]
+const SAVE_FIELDS := ["calendar", "economy", "inventory", "kitchen", "community_kitchen", "soil", "buildings", "containers", "room_state", "player", "npcs", "pets", "market", "environment", "construction", "crafting", "world_objects", "none"]
 
 ## 门在房间里自动生成；每间可进入的房都要登记在这里，check_all_rooms 会逐间体检
 const ROOM_IDS := ["house", "warehouse", "shop", "workshop", "storage", "workroom", "bakery", "inn", "hall"]
@@ -522,6 +529,8 @@ func _service_of(action_type: String) -> String:
 			return "TimeManager + SaveManager"
 		"kitchen":
 			return "KitchenManager + HUD"
+		"community_kitchen":
+			return "CommunityKitchenManager + HUD"
 		"container", "grain_storage":
 			return "InventoryManager + HUD"
 		"shop", "seed_bin", "fertilizer_catalog", "ledger":
@@ -559,6 +568,8 @@ func _prerequisite_text(d: Dictionary) -> String:
 			return "房间必须是农舍"
 		"kitchen":
 			return "设施必须是料理台或炉灶"
+		"community_kitchen":
+			return "房间必须是奥德布鲁克社区会堂；食材放在背包里，每天最多开 2 锅"
 		"container", "grain_storage":
 			return "容器已开放"
 		"fireplace":
@@ -638,6 +649,10 @@ func _validate_def(d: Dictionary, ctx: Dictionary) -> Dictionary:
 				fac = "counter"
 			if not KitchenManager.FACILITY_NAMES.has(fac):
 				return {"ok": false, "reason": "不认识的厨房设施：%s" % fac}
+		"community_kitchen":
+			var croom := String(ctx.get("room", d.get("room", "")))
+			if croom != "" and croom != "hall":
+				return {"ok": false, "reason": String(d.get("fail_text", "社区厨房在社区会堂里"))}
 		"pet":
 			var pid := _pet_of(d, ctx)
 			if pid == "" or not PetManager.has_pet(pid):
@@ -806,6 +821,9 @@ func _dispatch(d: Dictionary, ctx: Dictionary) -> Dictionary:
 			KitchenManager.set_facility(fac)
 			KitchenManager.collect_pending()
 			_open_panel("kitchen")
+			return _ok(d)
+		"community_kitchen":
+			_open_panel("community_kitchen")
 			return _ok(d)
 		"container":
 			var cid := String(d.get("container", ""))
