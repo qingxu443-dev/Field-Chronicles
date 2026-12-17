@@ -903,6 +903,127 @@
       "license_ref": "project-generated",
       "status": "approved",
       "note": "托马斯·班尼特专属 32×32 立绘；与图集 NPC 帧同布局，脚本 tools/art_generation/gen_town_npcs.py 生成；SHA-256 9fd115ea67afef9bf6636f807b3c312db0552ac9fd911560376266e56b444f0e。"
+    },
+    {
+      "asset_id": "art.player.layer_base",
+      "path": "res://art/player_layer_base.png",
+      "kind": "atlas",
+      "source_package": "ARTGEN reputation_layers 1.0.0",
+      "author": "ARTGEN",
+      "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
+      "license_ref": "project-generated",
+      "status": "approved",
+      "note": "v1.29.0 混搭中性底模（头/手臂/素色内衣/素裤/赤脚），128×128 4×4 帧；脚本 tools/art_generation/gen_reputation_outfits.py 生成；SHA-256 e5d46ff86a3a60e00875f78cdc698694ddb3ccd0d8126fab227f80deea548ac0。"
+    },
+    {
+      "asset_id": "art.outfit.artisan.hat",
+      "path": "res://art/outfit_artisan_hat.png",
+      "kind": "atlas",
+      "source_package": "ARTGEN reputation_layers 1.0.0",
+      "author": "ARTGEN",
+      "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
+      "license_ref": "project-generated",
+      "status": "approved",
+      "note": "v1.29.0 乡间工匠套装图层（帽子），128×128 4×4 帧；脚本 tools/art_generation/gen_reputation_outfits.py 生成；SHA-256 e7911c1fbf8a171ad1341ffe7b8e96794957fc071ca4bf41e2d3257e17b31160。"
+    },
+    {
+      "asset_id": "art.outfit.artisan.top",
+      "path": "res://art/outfit_artisan_top.png",
+      "kind": "atlas",
+      "source_package": "ARTGEN reputation_layers 1.0.0",
+      "author": "ARTGEN",
+      "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
+      "license_ref": "project-generated",
+      "status": "approved",
+      "note": "v1.29.0 乡间工匠套装图层（上装），128×128 4×4 帧；脚本 tools/art_generation/gen_reputation_outfits.py 生成；SHA-256 5f3cd38cb3626bfe6b27a00a1daa5d87df35f5e363fead61edcbf389d4544aa1。"
+    },
+    {
+      "asset_id": "art.outfit.artisan.apron",
+      "path": "res://art/outfit_artisan_apron.png",
+      "kind": "atlas",
+      "source_package": "ARTGEN reputation_layers 1.0.0",
+      "author": "ARTGEN",
+      "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
+      "license_ref": "project-generated",
+      "status": "approved",
+      "note": "v1.29.0 乡间工匠套装图层（围裙/内搭），128×128 4×4 帧；脚本 tools/art_generation/gen_reputation_outfits.py 生成；SHA-256 fd237e79a602facce0279335de5a26a79a60be615f78d8b4a50200454dae3284。"
+    },
+    {
+      "asset_id": "art.outfit.artisan.bottom",
+      "path": "res://art/outfit_artisan_bottom.png",
+      "kind": "atlas",
+      "source_package": "ARTGEN reputation_layers 1.0.0",
+      "author": "ARTGEN",
+      "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
+      "license_ref": "project-generated",
+      "status": "approved",
+      "note": "v1.29.0 乡间工匠套装图层（下装），128×128 4×4 帧；脚本 tools/art_generation/gen_reputation_outfits.py 生成；SHA-256 69820123dd47a0c453f85b8d81cb46ae09204eef2c243a8e3127d2a4f9182142。"
+    },
+    {
+      "asset_id": "art.outfit.artisan.shoes",
+      "path": "res://art/outfit_artisan_shoes.png",
+      "kind": "atlas",
+      "source_package": "ARTGEN reputation_layers 1.0.0",
+      "author": "ARTGEN",
+      "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
+      "license_ref": "project-generated",
+      "status": "approved",
+      "note": "v1.29.0 乡间工匠套装图层（鞋），128×128 4×4 帧；脚本 tools/art_generation/gen_reputation_outfits.py 生成；SHA-256 8c213623150e0e54432efa494b003a6cd23f866f1cc4ea14e033eefeb1713c7a。"
+    },
+    {
+      "asset_id": "art.outfit.festival.hat",
+      "path": "res://art/outfit_festival_hat.png",
+      "kind": "atlas",
+      "source_package": "ARTGEN reputation_layers 1.0.0",
+      "author": "ARTGEN",
+      "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
+      "license_ref": "project-generated",
+      "status": "approved",
+      "note": "v1.29.0 庄园庆典套装图层（帽子），128×128 4×4 帧；脚本 tools/art_generation/gen_reputation_outfits.py 生成；SHA-256 04020bf9642ab7b749382dccc8459cfdaf91613deaff2b437e3fcfd7ff21009a。"
+    },
+    {
+      "asset_id": "art.outfit.festival.top",
+      "path": "res://art/outfit_festival_top.png",
+      "kind": "atlas",
+      "source_package": "ARTGEN reputation_layers 1.0.0",
+      "author": "ARTGEN",
+      "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
+      "license_ref": "project-generated",
+      "status": "approved",
+      "note": "v1.29.0 庄园庆典套装图层（上装），128×128 4×4 帧；脚本 tools/art_generation/gen_reputation_outfits.py 生成；SHA-256 2af3b8c06fcd8af6bfa11d20d642fe76140cc05f20732c842d0556ccfe1c6389。"
+    },
+    {
+      "asset_id": "art.outfit.festival.apron",
+      "path": "res://art/outfit_festival_apron.png",
+      "kind": "atlas",
+      "source_package": "ARTGEN reputation_layers 1.0.0",
+      "author": "ARTGEN",
+      "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
+      "license_ref": "project-generated",
+      "status": "approved",
+      "note": "v1.29.0 庄园庆典套装图层（围裙/内搭），128×128 4×4 帧；脚本 tools/art_generation/gen_reputation_outfits.py 生成；SHA-256 11baeb12168416688e330cbb73dabe18a3da2fad9a4c3a27e23b0fd9f37a3838。"
+    },
+    {
+      "asset_id": "art.outfit.festival.bottom",
+      "path": "res://art/outfit_festival_bottom.png",
+      "kind": "atlas",
+      "source_package": "ARTGEN reputation_layers 1.0.0",
+      "author": "ARTGEN",
+      "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
+      "license_ref": "project-generated",
+      "status": "approved",
+      "note": "v1.29.0 庄园庆典套装图层（下装），128×128 4×4 帧；脚本 tools/art_generation/gen_reputation_outfits.py 生成；SHA-256 299b77f3ec48d755510cd4f5ec65144b3f446af5aba0e2cad56dcac0efe31b8a。"
+    },
+    {
+      "asset_id": "art.outfit.festival.shoes",
+      "path": "res://art/outfit_festival_shoes.png",
+      "kind": "atlas",
+      "source_package": "ARTGEN reputation_layers 1.0.0",
+      "author": "ARTGEN",
+      "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
+      "license_ref": "project-generated",
+      "status": "approved",
+      "note": "v1.29.0 庄园庆典套装图层（鞋），128×128 4×4 帧；脚本 tools/art_generation/gen_reputation_outfits.py 生成；SHA-256 3ddf963d8e89b54d8aa94540ba0f441dd8f0f3843bdfc6c3d3a1ab9b46b59bcb。"
     }
   ],
   "packages": [

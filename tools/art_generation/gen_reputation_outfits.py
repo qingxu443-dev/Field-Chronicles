@@ -267,6 +267,227 @@ def build_sheet(variant):
     return sheet
 
 
+# ============================================================
+# v1.29.0：可组合图层
+# 把两套整装拆成 5 个部位图层（帽子 / 上装 / 围裙·内搭 / 下装 / 鞋）
+# + 一张中性底模（头 / 手臂 / 素色内衣 / 素裤 / 赤脚），
+# 每个文件仍是 128×128（4×4 帧），与整装贴图同一帧序。
+# ============================================================
+LAYERS = ["hat", "top", "apron", "bottom", "shoes"]
+
+UNDER = (224, 216, 198)
+UNDER_DARK = (198, 190, 172)
+BASE_PANTS = (150, 140, 122)
+BASE_FOOT = SKIN
+BASE_HAIR = PALETTES["artisan"]["hair"]
+
+
+def _new_cell():
+    img = Image.new("RGBA", (CELL, CELL), (0, 0, 0, 0))
+    return img, img.load()
+
+
+def draw_base_cell(direction):
+    """中性底模：同一颗头 + 素色内衣 + 素裤 + 赤脚；不含帽子/外套/围裙/鞋。"""
+    img, px = _new_cell()
+    if direction == 0:
+        head_front(px, {"hair": BASE_HAIR})
+    elif direction == 3:
+        head_back(px, {"hair": BASE_HAIR})
+    else:
+        head_side(px, {"hair": BASE_HAIR}, direction == 2)
+    # 素色内衣 + 手臂（正面/背面）
+    if direction in (0, 3):
+        rect(px, 11, 14, 20, 24, UNDER)
+        rect(px, 11, 24, 20, 24, UNDER_DARK)
+        rect(px, 9, 17, 10, 24, SKIN)
+        rect(px, 21, 17, 22, 24, SKIN)
+    else:
+        rect(px, 12, 14, 19, 24, UNDER)
+        rect(px, 12, 24, 19, 24, UNDER_DARK)
+        if direction == 2:
+            rect(px, 20, 17, 21, 23, SKIN)
+        else:
+            rect(px, 10, 17, 11, 23, SKIN)
+    return img, px
+
+
+def draw_base_cell_full(direction, walk):
+    img, px = draw_base_cell(direction)
+    if walk == 3:
+        rect(px, 14, 25, 17, 28, BASE_PANTS)
+        rect(px, 14, 29, 17, 29, BASE_FOOT)
+    else:
+        off = 1 if walk == 1 else 0
+        for lx in (12 - off, 17 + off):
+            rect(px, lx, 25, lx + 2, 28, BASE_PANTS)
+            rect(px, lx, 29, lx + 2, 29, BASE_FOOT)
+    return img
+
+
+def draw_layer_cell(variant, layer, direction, walk):
+    P = PALETTES[variant]
+    img, px = _new_cell()
+    cloth, cloth_dark = P["cloth"], P["cloth_dark"]
+    if layer == "hat":
+        if direction in (0, 3):
+            hat_front(px, P, variant)
+        else:
+            hat_side(px, P, variant)
+        return img
+    if layer == "bottom":
+        if walk == 3:
+            rect(px, 14, 25, 17, 28, P["pants"])
+        else:
+            off = 1 if walk == 1 else 0
+            for lx in (12 - off, 17 + off):
+                rect(px, lx, 25, lx + 2, 28, P["pants"])
+        return img
+    if layer == "shoes":
+        if walk == 3:
+            rect(px, 14, 29, 17, 29, P["shoe"])
+        else:
+            off = 1 if walk == 1 else 0
+            for lx in (12 - off, 17 + off):
+                rect(px, lx, 29, lx + 2, 29, P["shoe"])
+        return img
+    if layer == "top":
+        if variant == "artisan":
+            if direction == 0:
+                rect(px, 8, 14, 23, 16, cloth)
+                rect(px, 10, 17, 21, 24, cloth)
+                rect(px, 8, 17, 9, 24, cloth)
+                rect(px, 22, 17, 23, 24, cloth)
+                rect(px, 8, 22, 9, 22, cloth_dark)
+                rect(px, 22, 22, 23, 22, cloth_dark)
+                rect(px, 8, 23, 9, 24, SKIN)
+                rect(px, 22, 23, 23, 24, SKIN)
+            elif direction == 3:
+                rect(px, 8, 14, 23, 16, cloth)
+                rect(px, 10, 17, 21, 24, cloth)
+                rect(px, 8, 17, 9, 24, cloth)
+                rect(px, 22, 17, 23, 24, cloth)
+                rect(px, 8, 23, 9, 24, SKIN)
+                rect(px, 22, 23, 23, 24, SKIN)
+            else:
+                rect(px, 11, 14, 20, 24, cloth)
+                if direction == 2:
+                    rect(px, 20, 18, 21, 21, cloth)
+                    rect(px, 20, 22, 21, 23, SKIN)
+                    rect(px, 10, 18, 11, 23, cloth_dark)
+                else:
+                    rect(px, 10, 18, 11, 21, cloth)
+                    rect(px, 10, 22, 11, 23, SKIN)
+                    rect(px, 20, 18, 21, 23, cloth_dark)
+        else:
+            if direction == 0:
+                rect(px, 9, 14, 22, 23, cloth)
+                rect(px, 8, 24, 23, 24, cloth)
+                rect(px, 8, 24, 9, 24, cloth_dark)
+                rect(px, 22, 24, 23, 24, cloth_dark)
+                rect(px, 15, 18, 16, 19, P["button"])
+                rect(px, 15, 21, 16, 22, P["button"])
+                rect(px, 9, 23, 10, 23, SKIN)
+                rect(px, 21, 23, 22, 23, SKIN)
+            elif direction == 3:
+                rect(px, 9, 14, 22, 23, cloth)
+                rect(px, 15, 15, 16, 22, cloth_dark)
+                rect(px, 9, 23, 10, 23, SKIN)
+                rect(px, 21, 23, 22, 23, SKIN)
+                rect(px, 8, 24, 23, 24, cloth)
+                rect(px, 8, 24, 9, 24, cloth_dark)
+                rect(px, 22, 24, 23, 24, cloth_dark)
+            else:
+                rect(px, 11, 14, 20, 24, cloth)
+                rect(px, 9, 24, 22, 24, cloth)
+                rect(px, 9, 24, 10, 24, cloth_dark)
+                rect(px, 21, 24, 22, 24, cloth_dark)
+                if direction == 2:
+                    rect(px, 20, 17, 21, 21, cloth_dark)
+                    rect(px, 20, 22, 21, 23, SKIN)
+                    rect(px, 16, 18, 17, 18, P["button"])
+                    rect(px, 16, 21, 17, 21, P["button"])
+                else:
+                    rect(px, 10, 17, 11, 21, cloth_dark)
+                    rect(px, 10, 22, 11, 23, SKIN)
+                    rect(px, 14, 18, 15, 18, P["button"])
+                    rect(px, 14, 21, 15, 21, P["button"])
+        return img
+    if layer == "apron":
+        if variant == "artisan":
+            if direction == 0:
+                rect(px, 10, 17, 21, 24, P["apron"])
+                rect(px, 10, 17, 21, 17, P["belt"])
+                rect(px, 13, 20, 18, 21, P["apron_dark"])
+                rect(px, 10, 24, 21, 24, P["apron_dark"])
+            elif direction == 3:
+                rect(px, 10, 17, 21, 24, P["apron"])
+                rect(px, 10, 18, 21, 18, P["belt"])
+                rect(px, 15, 19, 16, 21, P["belt"])
+            else:
+                # 侧面：围裙只占躯干中段，两侧手臂留给上装图层
+                rect(px, 12, 17, 19, 24, P["apron"])
+                rect(px, 12, 17, 19, 17, P["belt"])
+                rect(px, 12, 24, 19, 24, P["apron_dark"])
+        else:
+            # 庆典套的“围裙/内搭”层 = 奶油白立领 + 衬衫 V 领
+            if direction == 0:
+                rect(px, 10, 13, 21, 13, P["apron"])
+                rect(px, 13, 14, 18, 14, P["apron"])
+                rect(px, 14, 15, 17, 15, P["apron"])
+                rect(px, 15, 16, 16, 16, P["apron"])
+            elif direction == 3:
+                rect(px, 9, 13, 22, 13, P["apron"])
+            else:
+                rect(px, 11, 13, 20, 13, P["apron"])
+        return img
+    return img
+
+
+def build_layer_sheet(variant, layer):
+    sheet = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
+    walks = [0, 1, 0, 3]
+    for direction in range(ROWS):
+        for i, walk in enumerate(walks):
+            if layer == "base":
+                cell = draw_base_cell_full(direction, walk)
+            else:
+                cell = draw_layer_cell(variant, layer, direction, walk)
+            sheet.paste(cell, (i * CELL, direction * CELL))
+    return sheet
+
+
+def composite_sheet(variant, layers):
+    """按 底模→下装→鞋→上装→围裙/内搭→帽子 顺序叠出一张 4×4 图（用于目视复核）。"""
+    order = ["bottom", "shoes", "top", "apron", "hat"]
+    sheet = build_layer_sheet(variant or "artisan", "base").copy()
+    for layer in order:
+        src_variant = (layers or {}).get(layer, variant)
+        if not src_variant:
+            continue
+        sheet.alpha_composite(build_layer_sheet(src_variant, layer))
+    return sheet
+
+
+def preview_layers(prefix):
+    """放大的拼合对照：整装 vs 图层合成 vs 混搭（工匠帽+庆典上装/内搭/下装/鞋）。"""
+    base = Image.open(os.path.join(os.path.dirname(__file__), "..", "..", "art", "player.png")).convert("RGBA")
+    artisan_full = Image.open(os.path.join(os.path.dirname(__file__), "..", "..", "art", "player_artisan.png")).convert("RGBA")
+    festival_full = Image.open(os.path.join(os.path.dirname(__file__), "..", "..", "art", "player_festival.png")).convert("RGBA")
+    artisan_layers = composite_sheet("artisan", None)
+    festival_layers = composite_sheet("festival", None)
+    mix = composite_sheet("festival", {"hat": "artisan"})
+    sheets = [("work", base), ("artisan_full", artisan_full), ("artisan_layers", artisan_layers),
+              ("festival_full", festival_full), ("festival_layers", festival_layers), ("mix", mix)]
+    gap = 8
+    w = len(sheets) * SIZE + (len(sheets) - 1) * gap
+    canvas = Image.new("RGBA", (w, SIZE), (250, 246, 238, 255))
+    for i, (_, img) in enumerate(sheets):
+        canvas.paste(img, (i * (SIZE + gap), 0), img)
+    canvas.resize((w * 2, SIZE * 2), Image.NEAREST).save(prefix + "_layers.png")
+    print("图层预览已写入", prefix + "_layers.png")
+
+
 def preview(prefix):
     """8× 放大的对比图：工装 / 工匠 / 庆典，每列 4 行 = 4 方向。"""
     base = Image.open(os.path.join(os.path.dirname(__file__), "..", "..", "art", "player.png")).convert("RGBA")
@@ -288,9 +509,20 @@ def main():
         out = os.path.join(root, "art", "player_%s.png" % variant)
         build_sheet(variant).save(out)
         print("写入", out)
+    # v1.29.0 图层与底模
+    base_out = os.path.join(root, "art", "player_layer_base.png")
+    build_layer_sheet("artisan", "base").save(base_out)
+    print("写入", base_out)
+    for variant in ("artisan", "festival"):
+        for layer in LAYERS:
+            out = os.path.join(root, "art", "outfit_%s_%s.png" % (variant, layer))
+            build_layer_sheet(variant, layer).save(out)
+            print("写入", out)
     if "--preview" in sys.argv:
         idx = sys.argv.index("--preview")
-        preview(sys.argv[idx + 1] if len(sys.argv) > idx + 1 else "/tmp/outfits")
+        prefix = sys.argv[idx + 1] if len(sys.argv) > idx + 1 else "/tmp/outfits"
+        preview(prefix)
+        preview_layers(prefix)
 
 
 if __name__ == "__main__":

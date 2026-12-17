@@ -10,6 +10,8 @@ const FRAME_SEQ := [0, 1, 0, 3]
 var facing: int = 0        # 0 下 1 左 2 右 3 上
 var walk_time: float = 0.0
 var sprite: Sprite2D
+## v1.29.0：可混搭套装图层；每层都是一张 4×4 帧的 Sprite2D，叠在底模上
+var layer_sprites: Array = []
 var camera: Camera2D
 var selected_tool: int = 0
 var selected_seed: String = ""
@@ -70,6 +72,32 @@ func refresh_outfit() -> void:
 				sprite.hframes = 4
 				sprite.vframes = 4
 	sprite.modulate = RoomStateManager.outfit_tint()
+	_sync_layer_sprites()
+
+
+## 把当前混搭图层的贴图、显隐和帧号同步到叠加 sprite 上；整装模式全部隐藏
+func _sync_layer_sprites() -> void:
+	var paths: Array = RoomStateManager.outfit_layer_paths()
+	for i in layer_sprites.size():
+		var ls: Sprite2D = layer_sprites[i]
+		if i >= paths.size():
+			ls.visible = false
+			ls.texture = null
+			continue
+		var p := String(paths[i])
+		if ls.texture == null or String(ls.texture.resource_path) != p:
+			var tex := load(p) as Texture2D
+			if tex == null:
+				ls.visible = false
+				continue
+			ls.texture = tex
+		ls.hframes = 4
+		ls.vframes = 4
+		ls.position = Vector2(0, -16)
+		ls.modulate = Color(1, 1, 1)
+		ls.frame = sprite.frame
+		ls.flip_h = false
+		ls.visible = true
 
 
 func _build_nodes() -> void:
@@ -89,6 +117,17 @@ func _build_nodes() -> void:
 	sprite.frame = 0
 	sprite.position = Vector2(0, -16)
 	add_child(sprite)
+
+	# 5 个图层槽位（顺序与 RoomStateManager.LAYER_DRAW_ORDER 一致），默认隐藏
+	for _i in RoomStateManager.LAYER_DRAW_ORDER.size():
+		var ls := Sprite2D.new()
+		ls.position = Vector2(0, -16)
+		ls.hframes = 4
+		ls.vframes = 4
+		ls.frame = 0
+		ls.visible = false
+		add_child(ls)
+		layer_sprites.append(ls)
 
 	camera = Camera2D.new()
 	camera.zoom = Vector2(1.6, 1.6)
@@ -171,6 +210,12 @@ func _animate(_delta: float, moving: bool) -> void:
 	# 四向 16 帧素材，每行是独立绘制的朝向（下/左/右/上），不能再翻转：
 	# 翻一次就把"朝左"变成"朝右"，摇杆向左走会看到人朝右。
 	sprite.flip_h = false
+	for raw_ls in layer_sprites:
+		var ls: Sprite2D = raw_ls
+		if not ls.visible:
+			continue
+		ls.frame = sprite.frame
+		ls.flip_h = false
 
 
 func _facing_offset() -> Vector2i:

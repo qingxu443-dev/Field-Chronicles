@@ -903,11 +903,133 @@ func _build_wardrobe() -> void:
 	v.add_child(grid)
 	for i in range(RoomStateManager.OUTFITS.size()):
 		grid.add_child(_outfit_card(i))
+	v.add_child(_build_outfit_layer_section())
 	var worn := RoomStateManager.current_outfit()
 	v.add_child(_hint("现在穿的是「%s」：%s" % [String(worn.get("name", "")), String(worn.get("desc", ""))]))
 	v.add_child(_hint("后两套不用买、不占格子：声望升级时自动发到账号档案，换农场、开新档都还在。没解锁的卡片是灰的，点一下会告诉你差在哪。"))
+	v.add_child(_hint("套装可组合：工匠套与庆典套每个部位都能单独穿脱、跨套混搭；只穿得到的部位才可选，未解锁的整装卡片点击仍会提示解锁条件。"))
 	v.add_child(_hint("怎么得到衣服：皮骨作坊缝皮具——围裙 3 皮革 / 60 分钟，手套 2 皮革 / 45 分钟，皮靴 3 皮革 / 50 分钟；织机纺毛线织布——布衣 4 毛线 / 70 分钟，毛帽 2 毛线 / 40 分钟；细毛线 2 细羊毛 / 35 分钟，细布衣 4 细毛线 / 85 分钟（耐久 420）、细毛帽 2 细毛线 / 45 分钟（耐久 320）。"))
 	v.add_child(_hint("衣服会越穿越薄：每做一次活磨 1 点耐久，磨破了效果就没了。衣柜里点「修补」花 20 金 + 1 份材料补满。"))
+
+
+## v1.29.0：套装图层混搭区（预览 + 五个部位独立穿脱/跨套切换）
+func _build_outfit_layer_section() -> Control:
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 6)
+	box.add_child(_section("套装图层（混搭）"))
+	box.add_child(_hint("两套声望套装拆成帽子 / 上装 / 围裙·内搭 / 下装 / 鞋五个图层：可以跨套混搭，也可以点「不穿」单独脱掉某一层；点上面的整装卡片回到整套预设。"))
+
+	var top := HBoxContainer.new()
+	top.add_theme_constant_override("separation", 12)
+	box.add_child(top)
+	var prev := _layer_composite_preview(68.0)
+	top.add_child(prev)
+	var info := VBoxContainer.new()
+	info.add_theme_constant_override("separation", 2)
+	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(info)
+	var summary := RoomStateManager.layer_summary_text()
+	info.add_child(_label("当前造型：%s" % summary, 15))
+	if RoomStateManager.is_layer_mode():
+		var cnt := RoomStateManager.outfit_layer_paths().size()
+		info.add_child(_hint("混搭中：已穿 %d 个部位%s" % [cnt, "（剩素色内衣）" if cnt == 0 else ""]))
+	else:
+		info.add_child(_hint("整装预设中；点任一部位就会先把整套拆进图层再改那一件。"))
+	var clear := _btn("全部脱掉")
+	clear.tooltip_text = "五个图层全脱掉，只剩素色内衣"
+	clear.pressed.connect(_on_clear_layers_pressed)
+	info.add_child(clear)
+
+	for raw_slot in RoomStateManager.OUTFIT_LAYER_SLOTS:
+		var slot_def: Dictionary = raw_slot
+		var slot := String(slot_def.get("id", ""))
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 6)
+		box.add_child(row)
+		var slot_name := _label(String(slot_def.get("name", slot)), 15)
+		slot_name.custom_minimum_size = Vector2(92, 0)
+		row.add_child(slot_name)
+		var cur: String = String(RoomStateManager.effective_layer(slot))
+		var none_btn := _btn("✓ 不穿" if cur == "" else "不穿")
+		none_btn.tooltip_text = "脱掉这个部位"
+		none_btn.pressed.connect(func(): _on_layer_pressed(slot, ""))
+		row.add_child(none_btn)
+		for raw_suit in ["artisan_suit", "festival_suit"]:
+			var suit_id := String(raw_suit)
+			var unlocked: bool = RoomStateManager.layer_suit_unlocked(suit_id)
+			var piece: String = String(RoomStateManager.layer_piece_name(slot, suit_id))
+			var active: bool = cur == suit_id
+			var label: String = ("✓ " if active else "") + piece
+			if not unlocked:
+				label += "（未解锁）"
+			var b := _btn(label)
+			if unlocked:
+				b.tooltip_text = piece
+			else:
+				b.tooltip_text = "%s 还没解锁" % String(RoomStateManager.outfit_at(RoomStateManager.layer_suit_index(suit_id)).get("unlock_text", ""))
+			b.pressed.connect(func(): _on_layer_pressed(slot, suit_id))
+			row.add_child(b)
+	return box
+
+
+## 68×68 的当前造型小预览：整装用整张贴图+染色；混搭用中性底模 + 当前已穿图层逐层叠
+func _layer_composite_preview(px_size: float) -> Control:
+	var wrap := Control.new()
+	wrap.custom_minimum_size = Vector2(px_size, px_size)
+	wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if RoomStateManager.is_layer_mode():
+		_add_preview_layer(wrap, RoomStateManager.LAYER_BASE_SPRITE, Color(1, 1, 1, 1))
+		for p in RoomStateManager.outfit_layer_paths():
+			_add_preview_layer(wrap, String(p), Color(1, 1, 1, 1))
+	else:
+		var path := RoomStateManager.outfit_sprite()
+		if path == "" or not ResourceLoader.exists(path):
+			path = "res://art/player.png"
+		_add_preview_layer(wrap, path, RoomStateManager.outfit_tint())
+	return wrap
+
+
+func _add_preview_layer(parent: Control, path: String, modulate: Color) -> void:
+	if path == "" or not ResourceLoader.exists(path):
+		return
+	var tex := load(path) as Texture2D
+	if tex == null:
+		return
+	var at := AtlasTexture.new()
+	at.atlas = tex
+	at.region = Rect2(0, 0, 32, 32)
+	var tr := TextureRect.new()
+	tr.texture = at
+	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	tr.modulate = modulate
+	parent.add_child(tr)
+	tr.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+
+func _on_layer_pressed(slot: String, suit_id: String) -> void:
+	var res := RoomStateManager.set_layer_ex(slot, suit_id)
+	if not bool(res.get("ok", false)):
+		var reason := String(res.get("reason", ""))
+		if reason == "locked":
+			GameManager.notify("「%s」还没解锁：%s。档案 (P) → 声望与奖励 里能看见进度。" % [
+				String(res.get("name", "")), String(res.get("unlock_text", ""))])
+		else:
+			GameManager.notify("这个部位现在换不了（%s）" % reason)
+		return
+	if GameManager.player != null and GameManager.player.has_method("refresh_outfit"):
+		GameManager.player.call("refresh_outfit")
+	GameManager.notify(String(res.get("message", "换好了")))
+	_rebuild()
+
+
+func _on_clear_layers_pressed() -> void:
+	var r := RoomStateManager.clear_layers()
+	if GameManager.player != null and GameManager.player.has_method("refresh_outfit"):
+		GameManager.player.call("refresh_outfit")
+	GameManager.notify(String(r.get("message", "全脱了")))
+	_rebuild()
 
 
 ## 一件衣服的效果说明（面板列表与身上那行共用）

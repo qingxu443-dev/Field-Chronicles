@@ -42,6 +42,13 @@ const OUTFITS := [
 		"unlock_text": "账号声望 Lv.5 奖励",
 		"theme": "暖棕 / 亚麻米白 / 低饱和橄榄绿",
 		"parts": ["亚麻布帽", "工匠外套", "亚麻围裙", "工作裤", "耐磨靴"],
+		"layer_art": {
+			"hat": "res://art/outfit_artisan_hat.png",
+			"top": "res://art/outfit_artisan_top.png",
+			"apron": "res://art/outfit_artisan_apron.png",
+			"bottom": "res://art/outfit_artisan_bottom.png",
+			"shoes": "res://art/outfit_artisan_shoes.png",
+		},
 		"desc": "朴素、耐用、补过几针的乡村工作装。",
 	},
 	{
@@ -53,9 +60,29 @@ const OUTFITS := [
 		"unlock_text": "账号声望 Lv.10 奖励",
 		"theme": "深森林绿 / 奶油白 / 古铜金",
 		"parts": ["深色毡帽", "正式外套", "奶油白衬衫", "长裤", "皮靴"],
+		"layer_art": {
+			"hat": "res://art/outfit_festival_hat.png",
+			"top": "res://art/outfit_festival_top.png",
+			"apron": "res://art/outfit_festival_apron.png",
+			"bottom": "res://art/outfit_festival_bottom.png",
+			"shoes": "res://art/outfit_festival_shoes.png",
+		},
 		"desc": "去集市、丰收庆典和邻居婚礼才舍得穿的那一套。",
 	},
 ]
+
+## v1.29.0：可混搭图层。两套声望套装的每个部位都能单独穿脱/跨套混搭。
+## 图层贴图仍为 128×128（4×4 帧），与整装同一帧序；整装预设保留，旧存档不受影响。
+const LAYER_BASE_SPRITE := "res://art/player_layer_base.png"
+const OUTFIT_LAYER_SLOTS := [
+	{"id": "hat", "name": "帽子", "part": 0},
+	{"id": "top", "name": "上装", "part": 1},
+	{"id": "apron", "name": "围裙 / 内搭", "part": 2},
+	{"id": "bottom", "name": "下装", "part": 3},
+	{"id": "shoes", "name": "鞋", "part": 4},
+]
+## 渲染叠放顺序：底模 → 下装 → 鞋 → 上装 → 围裙/内搭 → 帽子
+const LAYER_DRAW_ORDER := ["bottom", "shoes", "top", "apron", "hat"]
 
 ## 可摆放的家具：物品 ID -> 室内图集里的贴图名
 ## 家具目录。size 是占地格数 [宽, 高]：宽件（床/沙发/桌子）占两格，
@@ -86,6 +113,8 @@ const ACTION_PREFIX := "furniture:"
 
 var rooms: Dictionary = {}
 var outfit_index: int = 0
+var worn_layers: Dictionary = {}
+var layer_mode: bool = false
 var _loaded := false
 
 
@@ -96,6 +125,8 @@ func _ready() -> void:
 func reset_new_game() -> void:
 	rooms.clear()
 	outfit_index = 0
+	worn_layers.clear()
+	layer_mode = false
 	_loaded = true
 	outfit_changed.emit(current_outfit_id())
 
@@ -119,6 +150,14 @@ func outfit_unlocked(index: int) -> bool:
 
 
 func current_outfit() -> Dictionary:
+	if layer_mode:
+		return {
+			"id": "custom_outfit",
+			"name": "混搭造型",
+			"desc": layer_summary_text(),
+			"tint": Color(1, 1, 1),
+			"parts": [],
+		}
 	if outfit_index < 0 or outfit_index >= OUTFITS.size():
 		outfit_index = 0
 	return (OUTFITS[outfit_index] as Dictionary).duplicate(true)
@@ -126,14 +165,21 @@ func current_outfit() -> Dictionary:
 
 ## 当前外观对应的玩家贴图；空字符串代表用默认 art/player.png。
 func outfit_sprite() -> String:
-	return String(current_outfit().get("sprite", ""))
+	# 混搭模式：底模用中性素体（不含工装帽/衣/裤/鞋），部件全靠图层叠上去
+	if layer_mode:
+		return LAYER_BASE_SPRITE
+	return String((OUTFITS[outfit_index] as Dictionary).get("sprite", ""))
 
 
 func current_outfit_id() -> String:
-	return String(current_outfit().get("id", "work_clothes"))
+	if layer_mode:
+		return "custom_outfit"
+	return String((OUTFITS[outfit_index] as Dictionary).get("id", "work_clothes"))
 
 
 func outfit_tint() -> Color:
+	if layer_mode:
+		return Color(1, 1, 1)
 	return outfit_tint_of(outfit_index)
 
 
@@ -151,6 +197,8 @@ func cycle_outfit() -> Dictionary:
 		if outfit_unlocked(idx):
 			outfit_index = idx
 			break
+	layer_mode = false
+	worn_layers.clear()
 	var o := current_outfit()
 	outfit_changed.emit(current_outfit_id())
 	var msg := "%s：%s" % [String(o.get("name", "")), String(o.get("desc", ""))]
@@ -171,9 +219,175 @@ func set_outfit_ex(index: int) -> Dictionary:
 			"name": String(o.get("name", "")),
 			"unlock_text": String(o.get("unlock_text", ""))}
 	outfit_index = index
+	layer_mode = false
+	worn_layers.clear()
 	outfit_changed.emit(current_outfit_id())
 	return {"ok": true, "outfit": current_outfit_id(),
 		"name": String(current_outfit().get("name", ""))}
+
+
+# ---------------------------------------------------------------- 套装图层（v1.29.0）
+func is_layer_mode() -> bool:
+	return layer_mode
+
+
+func layer_slot_ids() -> Array:
+	var out: Array = []
+	for raw in OUTFIT_LAYER_SLOTS:
+		out.append(String((raw as Dictionary).get("id", "")))
+	return out
+
+
+func is_layer_slot(slot_id: String) -> bool:
+	for raw in OUTFIT_LAYER_SLOTS:
+		if String((raw as Dictionary).get("id", "")) == slot_id:
+			return true
+	return false
+
+
+func layer_suit_index(suit_id: String) -> int:
+	for i in OUTFITS.size():
+		if String((OUTFITS[i] as Dictionary).get("id", "")) == suit_id:
+			return i
+	return -1
+
+
+func is_layer_suit(suit_id: String) -> bool:
+	var idx := layer_suit_index(suit_id)
+	if idx < 0:
+		return false
+	var art: Dictionary = (OUTFITS[idx] as Dictionary).get("layer_art", {})
+	return not art.is_empty()
+
+
+func layer_piece_name(slot_id: String, suit_id: String) -> String:
+	var idx := layer_suit_index(suit_id)
+	if idx < 0:
+		return ""
+	var o: Dictionary = OUTFITS[idx]
+	var part_idx := -1
+	for raw in OUTFIT_LAYER_SLOTS:
+		if String((raw as Dictionary).get("id", "")) == slot_id:
+			part_idx = int((raw as Dictionary).get("part", -1))
+			break
+	var parts: Array = o.get("parts", [])
+	if part_idx < 0 or part_idx >= parts.size():
+		return ""
+	return String(parts[part_idx])
+
+
+func layer_piece_sprite(slot_id: String, suit_id: String) -> String:
+	var idx := layer_suit_index(suit_id)
+	if idx < 0:
+		return ""
+	var art: Dictionary = (OUTFITS[idx] as Dictionary).get("layer_art", {})
+	return String(art.get(slot_id, ""))
+
+
+func layer_suit_unlocked(suit_id: String) -> bool:
+	var idx := layer_suit_index(suit_id)
+	if idx < 0:
+		return false
+	return outfit_unlocked(idx)
+
+
+## 某个部位当前实际穿的是哪套（整装预设时按预设取值；混搭时按 worn_layers）
+func effective_layer(slot_id: String) -> String:
+	if not is_layer_slot(slot_id):
+		return ""
+	if layer_mode:
+		return String(worn_layers.get(slot_id, ""))
+	var cur := current_outfit_id()
+	var idx := layer_suit_index(cur)
+	if idx < 0:
+		return ""
+	var art: Dictionary = (OUTFITS[idx] as Dictionary).get("layer_art", {})
+	return cur if art.has(slot_id) else ""
+
+
+func _ensure_layers_from_preset() -> void:
+	if layer_mode:
+		return
+	worn_layers.clear()
+	for raw in OUTFIT_LAYER_SLOTS:
+		var slot := String((raw as Dictionary).get("id", ""))
+		worn_layers[slot] = effective_layer(slot)
+	layer_mode = true
+
+
+## 单独穿/脱一个部位：suit_id 为空 = 脱掉；切进混搭模式时先把整装预设的五个部位拆进来。
+func set_layer_ex(slot_id: String, suit_id: String) -> Dictionary:
+	if not is_layer_slot(slot_id):
+		return {"ok": false, "reason": "unknown_slot"}
+	if suit_id != "":
+		var idx := layer_suit_index(suit_id)
+		if idx < 0:
+			return {"ok": false, "reason": "unknown_suit"}
+		var art: Dictionary = (OUTFITS[idx] as Dictionary).get("layer_art", {})
+		if not art.has(slot_id):
+			return {"ok": false, "reason": "unsupported_slot", "name": String((OUTFITS[idx] as Dictionary).get("name", ""))}
+		if not outfit_unlocked(idx):
+			var o: Dictionary = OUTFITS[idx]
+			return {"ok": false, "reason": "locked",
+				"name": String(o.get("name", "")),
+				"unlock_text": String(o.get("unlock_text", ""))}
+	_ensure_layers_from_preset()
+	var prev := String(worn_layers.get(slot_id, ""))
+	worn_layers[slot_id] = suit_id
+	outfit_changed.emit(current_outfit_id())
+	var msg := ""
+	var piece := layer_piece_name(slot_id, suit_id)
+	if suit_id == "":
+		msg = ("脱下了「%s」" % layer_piece_name(slot_id, prev)) if prev != "" else "这个部位本来就是空的"
+	else:
+		msg = "换上了「%s」" % piece
+	return {"ok": true, "slot": slot_id, "suit": suit_id, "piece": piece,
+		"previous": prev, "changed": prev != suit_id, "message": msg}
+
+
+func set_layer(slot_id: String, suit_id: String) -> bool:
+	return bool(set_layer_ex(slot_id, suit_id).get("ok", false))
+
+
+## 全部脱掉：保留混搭模式，只穿中性素体
+func clear_layers() -> Dictionary:
+	_ensure_layers_from_preset()
+	for raw in OUTFIT_LAYER_SLOTS:
+		worn_layers[String((raw as Dictionary).get("id", ""))] = ""
+	outfit_changed.emit(current_outfit_id())
+	return {"ok": true, "message": "把套装图层全脱了，只剩素色内衣。"}
+
+
+## 当前要叠在底模上的图层贴图（按渲染顺序；非混搭模式返回空）
+func outfit_layer_paths() -> Array:
+	var out: Array = []
+	if not layer_mode:
+		return out
+	for slot in LAYER_DRAW_ORDER:
+		var suit := String(worn_layers.get(slot, ""))
+		if suit == "":
+			continue
+		var path := layer_piece_sprite(slot, suit)
+		if path != "" and ResourceLoader.exists(path):
+			out.append(path)
+	return out
+
+
+func layer_summary_text() -> String:
+	if not layer_mode:
+		return String((OUTFITS[outfit_index] as Dictionary).get("name", ""))
+	var names: Array = []
+	for raw in OUTFIT_LAYER_SLOTS:
+		var slot := String((raw as Dictionary).get("id", ""))
+		var suit := String(worn_layers.get(slot, ""))
+		if suit == "":
+			continue
+		var nm := layer_piece_name(slot, suit)
+		if nm != "":
+			names.append(nm)
+	if names.is_empty():
+		return "全部脱下（素色内衣）"
+	return " + ".join(names)
 
 
 # ---------------------------------------------------------------- 房间状态
@@ -499,7 +713,13 @@ func serialize() -> Dictionary:
 			fs.append({"item": String(item.get("item", "")), "cell": [int(c[0]), int(c[1])],
 				"rot": int(item.get("rot", 0)) % 2})
 		out[String(room_id)] = {"fireplace": bool(st.get("fireplace", false)), "furniture": fs}
-	return {"outfit": current_outfit_id(), "outfit_index": outfit_index, "rooms": out}
+	var layers_out: Dictionary = {}
+	if layer_mode:
+		for raw in OUTFIT_LAYER_SLOTS:
+			var slot := String((raw as Dictionary).get("id", ""))
+			layers_out[slot] = String(worn_layers.get(slot, ""))
+	return {"outfit": current_outfit_id(), "outfit_index": outfit_index, "rooms": out,
+		"layer_mode": layer_mode, "layers": layers_out}
 
 
 func deserialize(data: Dictionary) -> void:
@@ -511,6 +731,23 @@ func deserialize(data: Dictionary) -> void:
 	# 存档里的套装可能已经不可用（换设备、档案被重置），退回初始工装而不是穿一身空气
 	if not outfit_unlocked(outfit_index):
 		outfit_index = 0
+	layer_mode = bool(data.get("layer_mode", false))
+	worn_layers.clear()
+	if layer_mode:
+		var raw_layers: Variant = data.get("layers", {})
+		if typeof(raw_layers) == TYPE_DICTIONARY:
+			for raw in OUTFIT_LAYER_SLOTS:
+				var slot := String((raw as Dictionary).get("id", ""))
+				var suit := String((raw_layers as Dictionary).get(slot, ""))
+				if suit == "":
+					continue
+				var sidx := layer_suit_index(suit)
+				if sidx < 0:
+					continue
+				var art: Dictionary = (OUTFITS[sidx] as Dictionary).get("layer_art", {})
+				if not art.has(slot) or not outfit_unlocked(sidx):
+					continue
+				worn_layers[slot] = suit
 	var rs: Dictionary = data.get("rooms", {})
 	for room_id in rs.keys():
 		var raw: Dictionary = rs[room_id]

@@ -304,7 +304,7 @@
       "status": "in_game",
       "outfit_id": "artisan_suit",
       "art": "art/player_artisan.png",
-      "note": "纯外观，不带数值；衣柜里整装切换"
+      "note": "纯外观，不带数值；衣柜里可整装切换，也可拆成 5 个部位图层混搭（v1.29.0）"
     },
     {
       "id": "cos_festival",
@@ -321,7 +321,7 @@
       "status": "in_game",
       "outfit_id": "festival_suit",
       "art": "art/player_festival.png",
-      "note": "纯外观，不带数值；衣柜里整装切换"
+      "note": "纯外观，不带数值；衣柜里可整装切换，也可拆成 5 个部位图层混搭（v1.29.0）"
     }
   ],
   "daily_xp": {

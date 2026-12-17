@@ -1,7 +1,7 @@
 # 当前事实基线（审计 / 交接先读这页）
 
 > 这页是唯一权威的"当前游戏有什么"台账。任何审计、交接、新对话要判断某个功能在不在，先读这里，再决定要不要相信别处看到的结论。
-> 最后核对：2026-12-17 19:10（dev，v1.28.0）
+> 最后核对：2026-12-17 21:20（dev，v1.29.0）
 > Notion 同步页：https://app.notion.com/p/43793483bfdf81e4b883cd544b0d72b6
 
 ## 一、基线（唯一权威）
@@ -9,12 +9,12 @@
 | 项 | 值 |
 | --- | --- |
 | 开发分支 | `dev`（**不是** `feat/market-order-partial`） |
-| HEAD | 本次发布提交（见第六节版本历史 1.27.0 行） |
-| 版本 | 1.28.0 / code 1280 |
+| HEAD | 本次发布提交（见第六节版本历史 1.29.0 行） |
+| 版本 | 1.29.0 / code 1290 |
 | 存档版本 | `SAVE_VERSION = 30`（`scripts/core/save_manager.gd`；v1.19 未再升档，只加可选字段） |
-| 测试 | 111 套 / 0 失败（逐套结果见本版交付包 `测试证据.txt`） |
-| APK | `build/android/FieldChronicles-1.28.0.apk`（code 1280） |
-| CI | Linux headless 跑全量 111 套（`tools/bootstrap.sh` 共 118 条测试命令）；Windows 跑 19 套核心 + 启动冒烟 + 日报/ARTGEN；本机以 111 套串行回归为准 |
+| 测试 | 112 套 / 0 失败（逐套结果见本版交付包 `测试证据.txt`） |
+| APK | `build/android/FieldChronicles-1.29.0.apk`（code 1290） |
+| CI | Linux headless 跑全量 112 套（`tools/bootstrap.sh` 共 119 条测试命令）；Windows 跑 19 套核心 + 启动冒烟 + 日报/ARTGEN；本机以 112 套串行回归为准 |
 
 ### 审计前置规则（三条，缺一条结论就作废）
 
@@ -51,7 +51,7 @@
 | 演示存档满声望可移植 | 导入 `field_chronicles_demo.fcsave` | 演示档写入 `demo_profile{xp:6000,cosmetics:[cos_artisan,cos_festival]}`；读档 `SaveManager.apply_demo_profile` 在 `RoomStateManager.deserialize` 之前合入本机账号档案（只补不扣、幂等），新设备导入即 10 级且两套套装可穿 | test_demo_profile（39） |
 | P7 鱼塘与水产 | 世界里两座鱼塘 | `scripts/world/pond_manager.gd`（638 行）、`data/fish.json` | 水产（51） |
 | D23 农场档案与声望 | 顶栏 `档案 (P)` | `player_profile_store.gd`、`reputation_manager.gd` | 档案（79） |
-| D22/D24 套装与衣柜 | 农舍衣柜 | `room_state_manager.gd`、`art/player_artisan.png`、`player_festival.png` | 衣柜（36） |
+| D22/D24 套装与衣柜（v1.29 可组合图层） | 农舍衣柜 →「套装图层（混搭）」 | 整装预设保留（`art/player_artisan.png` / `player_festival.png`，旧档兼容）；拆出 5 个部位图层（帽子 / 上装 / 围裙·内搭 / 下装 / 鞋，`art/outfit_{artisan,festival}_{hat,top,apron,bottom,shoes}.png`）与中性底模 `art/player_layer_base.png`（`tools/art_generation/gen_reputation_outfits.py` 统一生成，`art_manifest` 新增 11 条 approved）；`RoomStateManager` 新增 `layer_mode` / `worn_layers` / `set_layer_ex` / `clear_layers` / `outfit_layer_paths` / `layer_summary_text`，支持整装卡片一键回整套、单层穿脱与跨套混搭、未解锁拒绝；`player.gd` 混搭时以中性底模 + 最多 5 个 `Sprite2D` 图层同帧同步绘制；存档写入可选 `layer_mode` / `layers`，旧档无此块仍按整装读，锁定/未知部件读档时自动剔除 | 衣柜（36）+ 套装图层（228） |
 | 日常经验四池 + 经济守门 | 档案页可见进度 | `data/reputation.json` → `daily_xp.pools`、`tools/sim_economy.py --check` | 数值基线（45） |
 
 ## 三、明确未完成（别当作已有）
@@ -60,7 +60,7 @@
 - **P6 正式美术已做完 B1–B4 + 村镇 3 名常驻 NPC 专属立绘**（地形 / 建筑 / 作物 / 动物 / NPC，见 `docs/development/p6_art_spec_v2.md`），但**全是程序化像素图 + 人工调校**，不是外包手绘；`test_art_assets` 84 条守尺寸与像素特征，不守"好看"。
 - **周期委托共 3 条模板**（三名常驻村镇 NPC 各一条周常：广场整理物资 / 翻修行情棚 / 杂货铺补一批鸡蛋）；社区餐食采购模板按规格“社区厨房开放前仅作为后续模板，不参与生成”未接入。
 - **512×512 区块流式加载：没做**（路线图里的远期项）。
-- **套装不是可组合图层**：两套是整张 128×128 贴图，不能拆帽子/上衣混搭。
+- **套装图层已可组合，但仅限两套声望套装的 5 个部位**（帽子 / 上装 / 围裙·内搭 / 下装 / 鞋）：基础三套（工装/厚外套/旧背心）仍是整身染色预设，不拆图层；两套套装的 5 个部位各自可跨套混搭或单独脱掉。
 
 ## 四、常见误判对照
 
@@ -143,6 +143,8 @@ unzip -l build/android/FieldChronicles-1.25.0.apk | grep -E "(player_profile_sto
 | 1.27.0 | 见本节 | 12-17 17:35 | 把上一版交付说明里遗留的三项补齐：① P6 村镇 NPC 专属 32×32 立绘（埃莉诺/迈尔斯/托马斯三张独立 PNG + `art_manifest` 三条 approved，`town_world._make_npc_sprite` 直载独立贴图并修掉图集 region 像素坐标误乘 T 导致越界空白的 bug，移除染色复用）；② 演示存档可移植满声望（`demo_save_builder` 在槽位 JSON 嵌入 `demo_profile` 6000 XP + `cos_artisan`/`cos_festival`，`SaveManager.apply_demo_profile` 读档时在 `RoomStateManager` 之前合入本机档案，只补不扣、幂等，普通档不受影响）；③ 04 号规格二期周期居民委托（新增 `data/town_commissions.json` 模板 `plaza_supplies`：埃莉诺 8 木料→90 金+6 好感，7 天一轮/5 天期限；`NpcManager` 支持 `cycle:` 引用解析、`cycle_quest_def`、当期/过期状态判定、每日 `_expire_cycle_quests`、过期接取/交付拒绝且不扣料、`deliverable_quests` 纳入当期实例；`dialogues.json` +3 条埃莉诺周期对话）。新增 `test_town_commission` 62 条、`test_town_npc_art` 47 条、`test_demo_profile` 39 条；演示档重生成（1.27.0，含 demo_profile）；bootstrap 清单补 3 套共 117 条命令；全量 110 套回归 0 失败 |
 
 | 1.28.0 | 见本节 | 12-17 19:10 | 04 号规格二期扩展：`data/town_commissions.json` 由 1 条模板扩到 3 条，三名常驻村镇 NPC 各有一条 7 天周期 / 5 天期限周常（埃莉诺广场整理物资：木料×8→90 金+好感 6；迈尔斯翻修行情棚：木板×4→110 金+好感 6；托马斯杂货铺补一批鸡蛋：鸡蛋×6→160 金+好感 6，交付物均已注册）；`NpcManager` 新增 `cycle_quests_current()` / `deliver_text()` 供只读展示；`dialogues.json` 为迈尔斯、托马斯补 offer/nudge/done/expired 对话并为埃莉诺补 expired 对话（共 9 条，用 `dialogue_done` 控优先级：未完成开场仍先弹原有静态委托）；公告栏新增「本周居民委托」只读区（发布者/需求/奖励/期限/剩余天数/接取地点/状态），委托面板（J）新增「村镇周期委托」区（接取地点、备齐提示、下一轮刷新）；新增 `test_town_commission_wave2` 208 条；版本升 1.28.0 / code 1280；演示档重生成（1.28.0，仍含 demo_profile）；bootstrap 清单补 1 套共 118 条命令；全量 111 套回归 0 失败 |
+
+| 1.29.0 | 见本节 | 12-17 21:20 | D22/D24 套装可组合图层：`gen_reputation_outfits.py` 保留整装图集不变，新增中性底模 `player_layer_base.png` 与两套×5 部位图层共 11 张 128×128 4×4 帧贴图（`art_manifest` 82→93 条 approved）；`room_state_manager.gd` 新增 `OUTFIT_LAYER_SLOTS` / `LAYER_DRAW_ORDER` / `worn_layers` / `layer_mode` 与 `set_layer_ex(slot,suit)`、`clear_layers()`、`effective_layer()`、`outfit_layer_paths()`、`layer_summary_text()`，整装卡片仍保留并一键退出混搭，单层/跨套切换先把整装五件拆进图层，未解锁层返回 locked；存档追加可选 `layer_mode` / `layers`（旧档整装照读，锁定/未知部件读档剔除）；`player.gd` 新增 5 个叠加 `Sprite2D`，混搭用中性底模 + 图层按 下装→鞋→上装→围裙·内搭→帽子 顺序叠放并同步帧号/朝向；`ui_panels._build_wardrobe` 新增「套装图层（混搭）」区（68×68 合成预览、当前造型摘要、逐部位 不穿/工匠/庆典 按钮、全部脱掉、未解锁提示）；`reputation.json` 两条外观备注更新；新增 `test_outfit_layers` 228 条并进 bootstrap（118→119 条命令）；版本升 1.29.0 / code 1290；演示档重生成（1.29.0，仍含 demo_profile）；全量 112 套 0 失败 |
 
 ## 七、维护约定
 

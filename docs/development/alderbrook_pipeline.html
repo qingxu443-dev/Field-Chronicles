@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Alderbrook 七份规格 → 开发流水线（v1.28.0 实装对照）</title>
+<title>Alderbrook 七份规格 → 开发流水线（v1.29.0 实装对照）</title>
 <style>
   :root{
     --ink:#1A1B1C; --sub:#6B7280; --line:#E4E3DD; --bg:#F4F3EE; --card:#FFFFFF;
@@ -953,7 +953,38 @@
 <div class="note">新增 <code>tests/test_town_commission_wave2.gd</code>（208 条）；既有 test_town_commission 62 条、test_quest_quality 35 条、test_soy_cabbage 88 条、test_town_events 89 条保持通过。</div>
 </div>
 
-<h2>三十九、这一版的边界</h2>
+<h2>三十九、v1.29.0：套装可组合图层（5 部位混搭 + 单层穿脱）</h2>
+<p class="lede">v1.28 时两套声望套装还是整张 128×128 图集；这一版保留整装预设兼容旧档，同时把每套拆成帽子 / 上装 / 围裙·内搭 / 下装 / 鞋 5 个图层，衣柜里可跨套混搭、单独脱掉某一层，也可一键点整装卡片回到整套。</p>
+<div class="card flow">
+  <div class="node"><div class="t">美术：整装不变，另出图层 + 中性底模</div>
+    <div class="d"><code>tools/art_generation/gen_reputation_outfits.py</code> 保持 <code>player_artisan.png</code> / <code>player_festival.png</code> 字节不变，另生成 <code>art/player_layer_base.png</code>（头/手臂/素色内衣/素裤/赤脚）与 2×5 张 <code>art/outfit_{artisan,festival}_{hat,top,apron,bottom,shoes}.png</code>；全部 128×128、4×4 帧、帧序与整装一致；<code>art_manifest</code> 追加 11 条 approved（82→93）。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node"><div class="t">状态：整装预设 + 混搭层并存</div>
+    <div class="d"><code>RoomStateManager</code>：<code>layer_mode=false</code> 时行为与旧版完全一致；点任一部位/全部脱掉进入混搭，先把当前整装的 5 件拆进 <code>worn_layers</code> 再改目标格；<code>set_layer_ex(slot, suit|"")</code> 未解锁返回 <code>locked</code>，未知部位/套装/非图层套装分别拒绝；<code>clear_layers()</code> 五层全空只剩底模；点整装卡片或衣柜循环退出混搭并清空图层。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node"><div class="t">渲染：底模 + 最多 5 层同步帧</div>
+    <div class="d"><code>player.gd</code> 固定 5 个叠加 <code>Sprite2D</code> 槽位，混搭时主贴图切中性底模，按 <code>下装→鞋→上装→围裙·内搭→帽子</code> 顺序挂图层贴图并跟随 <code>facing</code> / 行走帧同步（不翻转）；整装模式主贴图仍直接切 <code>player_artisan/festival.png</code>。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node" style="background:var(--greenBg);border-color:#C9DFCE;"><div class="t">衣柜 UI：合成预览 + 逐部位按钮</div>
+    <div class="d">衣柜面板新增「套装图层（混搭）」：68×68 当前造型合成预览（整装=整图+染色；混搭=底模+已穿层）、当前造型摘要、每个部位「不穿 / 工匠 / 庆典」三个按钮（当前选中打 ✓，未解锁标「（未解锁）」点击提示解锁条件）、「全部脱掉」；顶部整装卡片照旧。</div></div>
+</div>
+<div class="card">
+<table>
+  <tr><th>验证点</th><th>验法</th><th>结果</th></tr>
+  <tr><td>图层规格</td><td>5 部位贴图（两套共 10 张）+ 底模均 128×128；每张 16 帧都有像素；帽子只在第 0–6 行、上装 14–24、围裙/内搭 13–24、下装 25–28、鞋仅第 29 行</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>解锁门槛</td><td>档案为空时穿工匠/庆典图层返回 locked 带 Lv.5/Lv.10 提示且不改变外观；未知部位/套装/基础外观分别拒绝</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>从整装切入混搭</td><td>整装工匠点「帽子·不穿」→ 进入混搭，其余 4 件保留工匠，路径按 下装→鞋→上装→围裙 排序，摘要不含帽子；穿回后仍混搭</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>跨套混搭</td><td>两套解锁后：庆典整装改工匠帽+工匠围裙，路径/摘要交错正确；重复选同一件 changed=false；换回庆典即更新</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>单脱与全脱</td><td>clear_layers 五层空、路径空、摘要「全部脱下（素色内衣）」、底模不变；再只穿一双鞋成功且只叠 1 层</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>整装重置</td><td>混搭态点整装工匠卡 → 退出混搭、整装贴图回来；混搭态循环换装 → 下一套整装而不是卡在 custom_outfit</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>存档往返与坏档</td><td>混搭存档写入 layer_mode/layers 并完整读回；旧档无字段按整装读；换设备锁定部件/未知套装/未知部位读档剔除；坏 layers 结构不崩</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>玩家叠层</td><td>混搭时主贴图切 <code>player_layer_base.png</code>、5 层 sprite 贴图顺序正确、4×4 帧位置对齐、换朝向帧号同步不翻转；全脱只剩底模；回整装隐藏叠层</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>衣柜面板</td><td>含「套装图层（混搭）」、10 个部件名、整装/混搭摘要、混搭计数、全部脱掉；未解锁标「（未解锁）」且点击被拒</td><td><span class="tag ok">通过</span></td></tr>
+</table>
+<div class="note">新增 <code>tests/test_outfit_layers.gd</code>（228 条）；旧衣柜 36 条、室内状态 85 条、装备 118 条、演示档 39 条、美术素材 84 条保持通过。</div>
+</div>
+
+<h2>四十、这一版的边界</h2>
 <div class="card">
   <table>
     <tr><th>项</th><th>说明</th></tr>
@@ -964,12 +995,13 @@
     <tr><td>Windows CI 没跑全量</td><td>Windows job 仍是核心套件 + 启动冒烟 + 日报/ARTGEN（ci.yml 因令牌无 workflow 权限未改），全量在 Linux headless 上跑</td></tr>
     <tr><td>Android 真机走查</td><td>本机无可用设备，仍写“待真机验收”</td></tr>
     <tr><td>周期委托共 3 条模板</td><td>三名村镇 NPC 各一条周常；社区餐食采购按规格在社区厨房开放前仅作后续模板，不参与生成</td></tr>
+    <tr><td>套装图层仅限两套声望套装</td><td>两套套装的 5 个部位（帽子/上装/围裙·内搭/下装/鞋）可混搭、可单脱；基础三套（工装/厚外套/旧背心）仍是整身染色预设</td></tr>
     <tr><td>NPC 立绘仍是程序化像素图</td><td>三张 32×32 与图集同风格，能区分轮廓与配色，但不是外包手绘</td></tr>
     <tr><td>演示档快照只管声望与外观</td><td>demo_profile 只补 XP 与化妆品解锁，不覆盖本机已有更高等级或已解锁外观</td></tr>
   </table>
 </div>
 
-<p class="note">口径：本页所有数字取自 v1.28.0（code 1280）仓库与测试输出，随版本变化以代码为准；本页为结构示意，不是美术稿。</p>
+<p class="note">口径：本页所有数字取自 v1.29.0（code 1290）仓库与测试输出，随版本变化以代码为准；本页为结构示意，不是美术稿。</p>
 
 </div>
 </body>
