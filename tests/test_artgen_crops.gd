@@ -1,6 +1,6 @@
 extends SceneTree
 ## ARTGEN 作物图集 + Manifest 集成测试。
-## 覆盖：配方校验、白名单、12×5 输出、60 帧全覆盖、输入哈希、确定性、生产目录隔离、
+## 覆盖：配方校验、白名单、按当前作物数据动态计算图集布局、输入哈希、确定性、生产目录隔离、
 ## manifest 篡改检测、评审/基线场景可加载。
 ## 运行：godot --headless --path . -s tests/test_artgen_crops.gd
 
