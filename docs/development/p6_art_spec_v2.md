@@ -67,6 +67,7 @@
 | B2 | 建筑 7 类 | `tools/art_generation/gen_buildings.py` | 屋顶/墙体/门窗三层次可辨；左上有光、右下有影；同屏多栋不糊 | 完成 `591c27a` |
 | B3 | 作物图集 | `tools/art_generation/fix_crop_maturity.py` | 4 阶段形态可数；6 阶段作物终态不缩水 | 完成 `5ff23c3` |
 | B4 | 动物 | `tools/art_generation/recolor_sheep.py` | 侧面轮廓可辨物种；羊不再"线轴"、眼睛不是雪花 | 完成 `383e821` |
+| B5 | 水肥与加工设施 10 个（水泵/水箱/洒水器/管道/水阀/播种机/收割机/磨坊/果酱作坊/干燥机） | `tools/art_generation/gen_facilities_b5.py` | 尺寸与占地一致；建筑表不再引用 `art/water_placeholders/`；轮廓/五阶配色/透明底可辨 | 完成（v1.30.0） |
 
 每批完成后跑：
 1. 对应生产脚本直出 `art/`，再 `<godot> --headless --path . --import`
@@ -79,7 +80,7 @@
 - **`tools/gen_assets.gd` 已腐朽，禁止用它产出 `art/`。** 它写 house 128×96，而测试与游戏都按 160×128 取图，跑一次就 11 项失败。
 - `tools/pack_world_art.py`（v3）是真生产管线，但依赖 `assets/packs/core/native` 素材包，本机没有（跑进去报"缺少素材包"退出）。
 - `tools/art_generation/artgen_executor.gd` 只能写 `res://artgen_preview/`，从不写 `res://art/`。
-- 结论：`art/` 现在由 `tools/art_generation/` 下四个 Python 脚本直出，**各自只负责一批**，不要指望有一个脚本能全量重生成。
+- 结论：`art/` 现在由 `tools/art_generation/` 下五个 Python 脚本直出（B1 地形、B2 建筑、B3 作物、B4 动物、B5 水肥与加工设施），**各自只负责一批**，不要指望有一个脚本能全量重生成。
 - 全量 `tools/bootstrap.sh` 会重写整个 `art/` 并覆盖两张套装图；真跑了要 `git checkout -- art/` 再补 `python3 tools/art_generation/gen_reputation_outfits.py`。
 
 ## 7. 回滚

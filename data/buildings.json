@@ -119,7 +119,7 @@
 		"category": "infrastructure",
 		"rotation_policy": "free",
 		"max_instances": 0,
-		"sprite": "res://art/water_placeholders/water_pump_placeholder.png",
+		"sprite": "res://art/building_water_pump.png",
 		"size": [
 			1,
 			1
@@ -188,7 +188,7 @@
 		"category": "infrastructure",
 		"rotation_policy": "free",
 		"max_instances": 0,
-		"sprite": "res://art/water_placeholders/water_tank_placeholder.png",
+		"sprite": "res://art/building_water_tank.png",
 		"size": [
 			2,
 			2
@@ -272,7 +272,7 @@
 		"category": "infrastructure",
 		"rotation_policy": "free",
 		"max_instances": 0,
-		"sprite": "res://art/water_placeholders/water_sprinkler_placeholder.png",
+		"sprite": "res://art/building_water_sprinkler.png",
 		"size": [
 			1,
 			1
@@ -326,7 +326,7 @@
 		"category": "infrastructure",
 		"rotation_policy": "free",
 		"max_instances": 0,
-		"sprite": "res://art/water_placeholders/water_pipe_placeholder.png",
+		"sprite": "res://art/building_water_pipe.png",
 		"size": [
 			1,
 			1
@@ -405,7 +405,7 @@
 		"category": "infrastructure",
 		"rotation_policy": "none",
 		"max_instances": 0,
-		"sprite": "res://art/water_placeholders/water_valve_placeholder.png",
+		"sprite": "res://art/building_water_valve.png",
 		"size": [
 			1,
 			1
@@ -576,7 +576,7 @@
 		"category": "production",
 		"rotation_policy": "free",
 		"max_instances": 0,
-		"sprite": "res://art/water_placeholders/seed_drill_placeholder.png",
+		"sprite": "res://art/building_seed_drill.png",
 		"size": [
 			1,
 			1
@@ -637,7 +637,7 @@
 		"category": "production",
 		"rotation_policy": "free",
 		"max_instances": 0,
-		"sprite": "res://art/water_placeholders/harvester_placeholder.png",
+		"sprite": "res://art/building_harvester.png",
 		"size": [
 			1,
 			1
@@ -803,7 +803,7 @@
 		"category": "production",
 		"rotation_policy": "free",
 		"max_instances": 0,
-		"sprite": "res://art/water_placeholders/mill_placeholder.png",
+		"sprite": "res://art/building_mill.png",
 		"size": [
 			2,
 			2
@@ -836,7 +836,7 @@
 		"category": "production",
 		"rotation_policy": "free",
 		"max_instances": 0,
-		"sprite": "res://art/water_placeholders/jam_workshop_placeholder.png",
+		"sprite": "res://art/building_jam_workshop.png",
 		"size": [
 			2,
 			2
@@ -862,7 +862,7 @@
 		"category": "production",
 		"rotation_policy": "free",
 		"max_instances": 0,
-		"sprite": "res://art/water_placeholders/dryer_placeholder.png",
+		"sprite": "res://art/building_dryer.png",
 		"size": [
 			2,
 			2

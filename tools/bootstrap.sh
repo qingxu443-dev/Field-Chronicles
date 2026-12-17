@@ -183,6 +183,8 @@ if [ "$RUN_TESTS" = 1 ]; then
   "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_town_commission_wave2.tscn
   # --- 1.29.0 新增：套装可组合图层（5 部位混搭 / 单独穿脱 / 存档与玩家叠层） ---
   "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_outfit_layers.tscn
+  # --- 1.30.0 新增：P6 B5 水肥与加工设施正式美术（10 个设施替换占位图） ---
+  "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_p6_facilities.tscn
 
 fi
 

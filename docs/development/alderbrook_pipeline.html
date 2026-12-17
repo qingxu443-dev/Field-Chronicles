@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Alderbrook 七份规格 → 开发流水线（v1.29.0 实装对照）</title>
+<title>Alderbrook 七份规格 → 开发流水线（v1.30.0 实装对照）</title>
 <style>
   :root{
     --ink:#1A1B1C; --sub:#6B7280; --line:#E4E3DD; --bg:#F4F3EE; --card:#FFFFFF;
@@ -984,7 +984,31 @@
 <div class="note">新增 <code>tests/test_outfit_layers.gd</code>（228 条）；旧衣柜 36 条、室内状态 85 条、装备 118 条、演示档 39 条、美术素材 84 条保持通过。</div>
 </div>
 
-<h2>四十、这一版的边界</h2>
+<h2>四十、v1.30.0：P6 B5 水肥与加工设施正式美术（10 个占位图清零）</h2>
+<p class="lede">建筑表里最后 10 个还在用 <code>art/water_placeholders/</code> 的设施——水泵、水箱、洒水器、管道、水阀、播种机、收割机、磨坊、果酱作坊、干燥机——这一版全部换成正式像素图，尺寸与占地不变，旧占位文件保留给 ARTGEN 预览生成器当回归基线。</p>
+<div class="card flow">
+  <div class="node"><div class="t">生成器：tools/art_generation/gen_facilities_b5.py</div>
+    <div class="d">按占地直出 10 张：1×1 设施 32×32、2×2 设施 64×64；全部透明底，P6 五阶配色，左上受光/右下压暗；水泵手摇柄与水珠、水箱液位窗与红阀、洒水器三嘴水弧、管道法兰与观察窗、水阀红手轮、播种机种箱与开沟盘、收割机割台拨禾轮、磨坊石磨与面袋、果酱坊铜锅与果筐、干燥机三层晾架与太阳招牌各自有独立轮廓。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node"><div class="t">数据切换：buildings.json + art_manifest.json</div>
+    <div class="d"><code>buildings.json</code> 10 处 <code>sprite</code> 改指 <code>res://art/building_&lt;id&gt;.png</code>，全表 35 条不再出现 <code>water_placeholders/</code>；<code>art_manifest.json</code> 对应 10 条 <code>art.facility.*</code> 同步路径、来源与 SHA-256（approved 仍 93 条）；占位 PNG 与 README 不删。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node" style="background:var(--greenBg);border-color:#C9DFCE;"><div class="t">对照图与验收</div>
+    <div class="d">改前/改后并排图存 <code>docs/development/screenshots/p6_b5_facilities_before_after_20261217.png</code>；新增 <code>tests/test_p6_facilities.gd</code>（145 条）守 10 个设施路径、尺寸、透明四角、不透明占比 18%–85%、≥10 色、清单 SHA-256 与占位基线；<code>test_art_assets</code> 84 条 0 失败。</div></div>
+</div>
+<div class="card">
+<table>
+  <tr><th>验证点</th><th>验法</th><th>结果</th></tr>
+  <tr><td>占位清零</td><td>buildings.json 35 条逐条检查 sprite 路径，无任何 <code>water_placeholders/</code>；10 个设施 id 各自指向 <code>res://art/building_&lt;id&gt;.png</code></td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>尺寸与占地</td><td>每个设施 PNG 宽高 == buildings.json 的 size×32（32×32 或 64×64）</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>像素底线</td><td>10 张图四角 alpha 为 0；不透明占比 25.5%–67.2%；不透明颜色数 12–79（均 ≥10）</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>清单同步</td><td>art.facility.* 10 条 path 指向新图、status approved、note 含当前 SHA-256 与「P6 B5」</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>基线保留</td><td>water_placeholders 旧 10 张占位图 + README + windmill/water_wheel 占位图均仍在，ARTGEN 固定 seed 回归仍读到 12 帧预览</td><td><span class="tag ok">通过</span></td></tr>
+</table>
+<div class="note">新增 <code>tests/test_p6_facilities.gd</code>（145 条）；<code>test_art_assets</code> 84 条、<code>test_outfit_layers</code> 228 条、<code>test_artgen_generators.gd</code> 的基础设施段保持通过；全量 113 套 0 失败。</div>
+</div>
+
+<h2>四十一、这一版的边界</h2>
 <div class="card">
   <table>
     <tr><th>项</th><th>说明</th></tr>
@@ -996,12 +1020,13 @@
     <tr><td>Android 真机走查</td><td>本机无可用设备，仍写“待真机验收”</td></tr>
     <tr><td>周期委托共 3 条模板</td><td>三名村镇 NPC 各一条周常；社区餐食采购按规格在社区厨房开放前仅作后续模板，不参与生成</td></tr>
     <tr><td>套装图层仅限两套声望套装</td><td>两套套装的 5 个部位（帽子/上装/围裙·内搭/下装/鞋）可混搭、可单脱；基础三套（工装/厚外套/旧背心）仍是整身染色预设</td></tr>
+    <tr><td>P6 B5 设施仍是程序化像素图</td><td>10 个水肥/加工设施已换正式图，但仍是脚本像素画与人工调校，不是外包手绘；旧占位图仅作 ARTGEN 回归基线保留，不再被建筑表引用</td></tr>
     <tr><td>NPC 立绘仍是程序化像素图</td><td>三张 32×32 与图集同风格，能区分轮廓与配色，但不是外包手绘</td></tr>
     <tr><td>演示档快照只管声望与外观</td><td>demo_profile 只补 XP 与化妆品解锁，不覆盖本机已有更高等级或已解锁外观</td></tr>
   </table>
 </div>
 
-<p class="note">口径：本页所有数字取自 v1.29.0（code 1290）仓库与测试输出，随版本变化以代码为准；本页为结构示意，不是美术稿。</p>
+<p class="note">口径：本页所有数字取自 v1.30.0（code 1300）仓库与测试输出，随版本变化以代码为准；本页为结构示意，不是美术稿。</p>
 
 </div>
 </body>

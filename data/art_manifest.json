@@ -268,113 +268,113 @@
     },
     {
       "asset_id": "art.facility.dryer",
-      "path": "res://art/water_placeholders/dryer_placeholder.png",
+      "path": "res://art/building_dryer.png",
       "kind": "texture",
-      "source_package": "ARTGEN infrastructure_atlas 1.0.0",
-      "author": "ARTGEN",
+      "source_package": "Field-Chronicles P6 B5 facilities",
+      "author": "Field Chronicles Dev",
       "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
       "license_ref": "project-generated",
       "status": "approved",
-      "note": "由 ARTGEN infrastructure_atlas 1.0.0 按运行时占地拆分（2×2 用 64px，1×1 用 32px）；seed 20261214；SHA-256 5eb7e4a323e4488cbc8c731df4bf45b7a58cde255e46e3c7adbf6943478d603f；旧图备份 docs/development/backups/artgen_20261214_infrastructure/。"
+      "note": "P6 B5 水肥与加工设施正式美术（2026-12-17）：tools/art_generation/gen_facilities_b5.py 直出，替换占位图；尺寸与占地不变；输出 SHA-256 40583253f60459ad19e57a67cf42c984d94623f41ae8efc054e862f52d716ca2。"
     },
     {
       "asset_id": "art.facility.harvester",
-      "path": "res://art/water_placeholders/harvester_placeholder.png",
+      "path": "res://art/building_harvester.png",
       "kind": "texture",
-      "source_package": "ARTGEN infrastructure_atlas 1.0.0",
-      "author": "ARTGEN",
+      "source_package": "Field-Chronicles P6 B5 facilities",
+      "author": "Field Chronicles Dev",
       "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
       "license_ref": "project-generated",
       "status": "approved",
-      "note": "由 ARTGEN infrastructure_atlas 1.0.0 按运行时占地拆分（2×2 用 64px，1×1 用 32px）；seed 20261214；SHA-256 c954c7526ee2e9423e0ce94ee287fcf6a4d094b8aa05104dc0a4aebc5311d679；旧图备份 docs/development/backups/artgen_20261214_infrastructure/。"
+      "note": "P6 B5 水肥与加工设施正式美术（2026-12-17）：tools/art_generation/gen_facilities_b5.py 直出，替换占位图；尺寸与占地不变；输出 SHA-256 d1a29de8fddac6ab94aa02726ad1ae8669b24e9b6e57294daaf9676546279b8f。"
     },
     {
       "asset_id": "art.facility.jam_workshop",
-      "path": "res://art/water_placeholders/jam_workshop_placeholder.png",
+      "path": "res://art/building_jam_workshop.png",
       "kind": "texture",
-      "source_package": "ARTGEN infrastructure_atlas 1.0.0",
-      "author": "ARTGEN",
+      "source_package": "Field-Chronicles P6 B5 facilities",
+      "author": "Field Chronicles Dev",
       "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
       "license_ref": "project-generated",
       "status": "approved",
-      "note": "由 ARTGEN infrastructure_atlas 1.0.0 按运行时占地拆分（2×2 用 64px，1×1 用 32px）；seed 20261214；SHA-256 4ee21e63029b479018efb494abbe2a8e0845cf506549324ba0a577bd2e673932；旧图备份 docs/development/backups/artgen_20261214_infrastructure/。"
+      "note": "P6 B5 水肥与加工设施正式美术（2026-12-17）：tools/art_generation/gen_facilities_b5.py 直出，替换占位图；尺寸与占地不变；输出 SHA-256 e98d933b96bc56df55d54994ab1314b4b4b66d1c851eec939818d89c0c6cab67。"
     },
     {
       "asset_id": "art.facility.mill",
-      "path": "res://art/water_placeholders/mill_placeholder.png",
+      "path": "res://art/building_mill.png",
       "kind": "texture",
-      "source_package": "ARTGEN infrastructure_atlas 1.0.0",
-      "author": "ARTGEN",
+      "source_package": "Field-Chronicles P6 B5 facilities",
+      "author": "Field Chronicles Dev",
       "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
       "license_ref": "project-generated",
       "status": "approved",
-      "note": "由 ARTGEN infrastructure_atlas 1.0.0 按运行时占地拆分（2×2 用 64px，1×1 用 32px）；seed 20261214；SHA-256 5cf5b4e7f927a87be0224c2131d631ebd4051c593cea24fb4c481708607295f5；旧图备份 docs/development/backups/artgen_20261214_infrastructure/。"
+      "note": "P6 B5 水肥与加工设施正式美术（2026-12-17）：tools/art_generation/gen_facilities_b5.py 直出，替换占位图；尺寸与占地不变；输出 SHA-256 c6365260ff39a7c68ea71d5bce5962a9e228c34004094408e2144afc27b8926d。"
     },
     {
       "asset_id": "art.facility.seed_drill",
-      "path": "res://art/water_placeholders/seed_drill_placeholder.png",
+      "path": "res://art/building_seed_drill.png",
       "kind": "texture",
-      "source_package": "ARTGEN infrastructure_atlas 1.0.0",
-      "author": "ARTGEN",
+      "source_package": "Field-Chronicles P6 B5 facilities",
+      "author": "Field Chronicles Dev",
       "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
       "license_ref": "project-generated",
       "status": "approved",
-      "note": "由 ARTGEN infrastructure_atlas 1.0.0 按运行时占地拆分（2×2 用 64px，1×1 用 32px）；seed 20261214；SHA-256 1b6323a7da30682d53a90cfa3ec79df062748bb464b68055ab9da6f719822f6e；旧图备份 docs/development/backups/artgen_20261214_infrastructure/。"
+      "note": "P6 B5 水肥与加工设施正式美术（2026-12-17）：tools/art_generation/gen_facilities_b5.py 直出，替换占位图；尺寸与占地不变；输出 SHA-256 789108f59c2807cfb2a99473f24a9344b2568b19ed5fbd3fe5dfb56f661d0903。"
     },
     {
       "asset_id": "art.facility.water_pipe",
-      "path": "res://art/water_placeholders/water_pipe_placeholder.png",
+      "path": "res://art/building_water_pipe.png",
       "kind": "texture",
-      "source_package": "ARTGEN infrastructure_atlas 1.0.0",
-      "author": "ARTGEN",
+      "source_package": "Field-Chronicles P6 B5 facilities",
+      "author": "Field Chronicles Dev",
       "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
       "license_ref": "project-generated",
       "status": "approved",
-      "note": "由 ARTGEN infrastructure_atlas 1.0.0 按运行时占地拆分（2×2 用 64px，1×1 用 32px）；seed 20261214；SHA-256 96edf364a24f7eeb09bf9bcb4ef786e1df3edffddb5d379e7effa5d1ce884f7a；旧图备份 docs/development/backups/artgen_20261214_infrastructure/。"
+      "note": "P6 B5 水肥与加工设施正式美术（2026-12-17）：tools/art_generation/gen_facilities_b5.py 直出，替换占位图；尺寸与占地不变；输出 SHA-256 eace796077f80977b87e82a84566f331b0f4294e235f754975fba43ad40f71ef。"
     },
     {
       "asset_id": "art.facility.water_pump",
-      "path": "res://art/water_placeholders/water_pump_placeholder.png",
+      "path": "res://art/building_water_pump.png",
       "kind": "texture",
-      "source_package": "ARTGEN infrastructure_atlas 1.0.0",
-      "author": "ARTGEN",
+      "source_package": "Field-Chronicles P6 B5 facilities",
+      "author": "Field Chronicles Dev",
       "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
       "license_ref": "project-generated",
       "status": "approved",
-      "note": "由 ARTGEN infrastructure_atlas 1.0.0 按运行时占地拆分（2×2 用 64px，1×1 用 32px）；seed 20261214；SHA-256 d1244b7ceaea83a9bab87be24d01cf9fac2ede014d2520e4a28f55457a4b3b6a；旧图备份 docs/development/backups/artgen_20261214_infrastructure/。"
+      "note": "P6 B5 水肥与加工设施正式美术（2026-12-17）：tools/art_generation/gen_facilities_b5.py 直出，替换占位图；尺寸与占地不变；输出 SHA-256 274df641d087b1d1db9741bb4ce059f51a6229a4d0eb531cb103936b32ecce54。"
     },
     {
       "asset_id": "art.facility.water_sprinkler",
-      "path": "res://art/water_placeholders/water_sprinkler_placeholder.png",
+      "path": "res://art/building_water_sprinkler.png",
       "kind": "texture",
-      "source_package": "ARTGEN infrastructure_atlas 1.0.0",
-      "author": "ARTGEN",
+      "source_package": "Field-Chronicles P6 B5 facilities",
+      "author": "Field Chronicles Dev",
       "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
       "license_ref": "project-generated",
       "status": "approved",
-      "note": "由 ARTGEN infrastructure_atlas 1.0.0 按运行时占地拆分（2×2 用 64px，1×1 用 32px）；seed 20261214；SHA-256 2d869436dab7cdced4eba81ee6956660d2b2dae7b7d3842c4a434581416ec7a7；旧图备份 docs/development/backups/artgen_20261214_infrastructure/。"
+      "note": "P6 B5 水肥与加工设施正式美术（2026-12-17）：tools/art_generation/gen_facilities_b5.py 直出，替换占位图；尺寸与占地不变；输出 SHA-256 63ae39570e3b06a03bdb7383ab9f8db994af2a5570ff4e98a1ee0ad9a879268e。"
     },
     {
       "asset_id": "art.facility.water_tank",
-      "path": "res://art/water_placeholders/water_tank_placeholder.png",
+      "path": "res://art/building_water_tank.png",
       "kind": "texture",
-      "source_package": "ARTGEN infrastructure_atlas 1.0.0",
-      "author": "ARTGEN",
+      "source_package": "Field-Chronicles P6 B5 facilities",
+      "author": "Field Chronicles Dev",
       "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
       "license_ref": "project-generated",
       "status": "approved",
-      "note": "由 ARTGEN infrastructure_atlas 1.0.0 按运行时占地拆分（2×2 用 64px，1×1 用 32px）；seed 20261214；SHA-256 3c160e64a0595a39a0d9d226607586848bfc9322cab6661055711ec3d56538c2；旧图备份 docs/development/backups/artgen_20261214_infrastructure/。"
+      "note": "P6 B5 水肥与加工设施正式美术（2026-12-17）：tools/art_generation/gen_facilities_b5.py 直出，替换占位图；尺寸与占地不变；输出 SHA-256 6ca73363514d065eb0916729b2fda4f8c227b67c6b58196170ef7277c7745139。"
     },
     {
       "asset_id": "art.facility.water_valve",
-      "path": "res://art/water_placeholders/water_valve_placeholder.png",
+      "path": "res://art/building_water_valve.png",
       "kind": "texture",
-      "source_package": "ARTGEN infrastructure_atlas 1.0.0",
-      "author": "ARTGEN",
+      "source_package": "Field-Chronicles P6 B5 facilities",
+      "author": "Field Chronicles Dev",
       "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
       "license_ref": "project-generated",
       "status": "approved",
-      "note": "由 ARTGEN infrastructure_atlas 1.0.0 按运行时占地拆分（2×2 用 64px，1×1 用 32px）；seed 20261214；SHA-256 74ce59574c093bea6f1896644378ec32866fb501c8bfb2a68b247fe769d18c06；旧图备份 docs/development/backups/artgen_20261214_infrastructure/。"
+      "note": "P6 B5 水肥与加工设施正式美术（2026-12-17）：tools/art_generation/gen_facilities_b5.py 直出，替换占位图；尺寸与占地不变；输出 SHA-256 f875b21e33e9353087de4daa00e9271d03d590f7fa0d2b0fb268714020552e89。"
     },
     {
       "asset_id": "art.facility.water_wheel",

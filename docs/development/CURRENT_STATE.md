@@ -1,7 +1,7 @@
 # 当前事实基线（审计 / 交接先读这页）
 
 > 这页是唯一权威的"当前游戏有什么"台账。任何审计、交接、新对话要判断某个功能在不在，先读这里，再决定要不要相信别处看到的结论。
-> 最后核对：2026-12-17 21:20（dev，v1.29.0）
+> 最后核对：2026-12-17 20:20（dev，v1.30.0）
 > Notion 同步页：https://app.notion.com/p/43793483bfdf81e4b883cd544b0d72b6
 
 ## 一、基线（唯一权威）
@@ -9,12 +9,12 @@
 | 项 | 值 |
 | --- | --- |
 | 开发分支 | `dev`（**不是** `feat/market-order-partial`） |
-| HEAD | 本次发布提交（见第六节版本历史 1.29.0 行） |
-| 版本 | 1.29.0 / code 1290 |
+| HEAD | 本次发布提交（见第六节版本历史 1.30.0 行） |
+| 版本 | 1.30.0 / code 1300 |
 | 存档版本 | `SAVE_VERSION = 30`（`scripts/core/save_manager.gd`；v1.19 未再升档，只加可选字段） |
-| 测试 | 112 套 / 0 失败（逐套结果见本版交付包 `测试证据.txt`） |
-| APK | `build/android/FieldChronicles-1.29.0.apk`（code 1290） |
-| CI | Linux headless 跑全量 112 套（`tools/bootstrap.sh` 共 119 条测试命令）；Windows 跑 19 套核心 + 启动冒烟 + 日报/ARTGEN；本机以 112 套串行回归为准 |
+| 测试 | 113 套 / 0 失败（逐套结果见本版交付包 `测试证据.txt`） |
+| APK | `build/android/FieldChronicles-1.30.0.apk`（code 1300） |
+| CI | Linux headless 跑全量 113 套（`tools/bootstrap.sh` 共 120 条测试命令）；Windows 跑 19 套核心 + 启动冒烟 + 日报/ARTGEN；本机以 113 套串行回归为准 |
 
 ### 审计前置规则（三条，缺一条结论就作废）
 
@@ -37,7 +37,7 @@
 | P4 土壤·肥料·轮作 | 土地 `(L)` → 土壤 | `soil_manager.gd`、`compost_service.gd` | 土壤养分 / 土壤 pH / 施肥闭环 |
 | P4b 育种与谱系 | 牲畜面板 → 育种 | `data/breeding.json` | 畜群与配种 |
 | P5 世界·区域·NPC·宠物 | `探索 (M)` | `region_manager.gd`、`npc_manager.gd`、`pet_manager.gd` | NPC / 宠物 / 交互 |
-| P6 表现层 | 全局 | 动物漫游、工坊升级、建造、音频 | 音频系统（936）/ 工坊升级 / 施工 |
+| P6 表现层 | 全局 | 动物漫游、工坊升级、建造、音频；P6 美术 B1–B5（B5 水肥与加工设施 10 个替换占位图，建筑表已无 `water_placeholders/` 引用） | 音频系统（936）/ 工坊升级 / 施工 / P6 B5 设施（145） |
 | KX-5 作物第二波（17 种） | 种子店 / 田里 | `data/crops.json`（29 种）+ `crop_manager.harvest()` 多轮采收 + `on_season_started()` 季末结算 + `soil_manager.SoilCell.harvest_round` | test_crops_extension |
 | KX-6+7 厨房第二波 | 农舍厨房面板 | `data/recipes.json`（64 道）、`kitchen_facilities.json`（7 台）、熟练度 `mastery_level()`、`vitality_manager.gd`（精力/共餐） | test_kitchen_wave2 / 设备队列 / 厨房扩展 |
 | 屋内家具布局 | 暂停菜单 | `RoomStateManager.furniture_in/remove_furniture` + `ui_panels._build_furniture()` | test_room_state |
@@ -57,7 +57,7 @@
 ## 三、明确未完成（别当作已有）
 
 - **Android 真机验收：没做。** 目前只有 debug APK，跑过的是 headless 回归 + xvfb 截图，没在真机上点过。
-- **P6 正式美术已做完 B1–B4 + 村镇 3 名常驻 NPC 专属立绘**（地形 / 建筑 / 作物 / 动物 / NPC，见 `docs/development/p6_art_spec_v2.md`），但**全是程序化像素图 + 人工调校**，不是外包手绘；`test_art_assets` 84 条守尺寸与像素特征，不守"好看"。
+- **P6 正式美术已做完 B1–B5 + 村镇 3 名常驻 NPC 专属立绘**（地形 / 主建筑 / 作物 / 动物 / 水肥与加工设施 / NPC，见 `docs/development/p6_art_spec_v2.md`）；建筑表 35 条已无 `water_placeholders/` 引用，旧占位文件仅作 ARTGEN 回归基线保留。但**全是程序化像素图 + 人工调校**，不是外包手绘；`test_art_assets` 84 条守尺寸与像素特征，不守"好看"。
 - **周期委托共 3 条模板**（三名常驻村镇 NPC 各一条周常：广场整理物资 / 翻修行情棚 / 杂货铺补一批鸡蛋）；社区餐食采购模板按规格“社区厨房开放前仅作为后续模板，不参与生成”未接入。
 - **512×512 区块流式加载：没做**（路线图里的远期项）。
 - **套装图层已可组合，但仅限两套声望套装的 5 个部位**（帽子 / 上装 / 围裙·内搭 / 下装 / 鞋）：基础三套（工装/厚外套/旧背心）仍是整身染色预设，不拆图层；两套套装的 5 个部位各自可跨套混搭或单独脱掉。
@@ -145,6 +145,8 @@ unzip -l build/android/FieldChronicles-1.25.0.apk | grep -E "(player_profile_sto
 | 1.28.0 | 见本节 | 12-17 19:10 | 04 号规格二期扩展：`data/town_commissions.json` 由 1 条模板扩到 3 条，三名常驻村镇 NPC 各有一条 7 天周期 / 5 天期限周常（埃莉诺广场整理物资：木料×8→90 金+好感 6；迈尔斯翻修行情棚：木板×4→110 金+好感 6；托马斯杂货铺补一批鸡蛋：鸡蛋×6→160 金+好感 6，交付物均已注册）；`NpcManager` 新增 `cycle_quests_current()` / `deliver_text()` 供只读展示；`dialogues.json` 为迈尔斯、托马斯补 offer/nudge/done/expired 对话并为埃莉诺补 expired 对话（共 9 条，用 `dialogue_done` 控优先级：未完成开场仍先弹原有静态委托）；公告栏新增「本周居民委托」只读区（发布者/需求/奖励/期限/剩余天数/接取地点/状态），委托面板（J）新增「村镇周期委托」区（接取地点、备齐提示、下一轮刷新）；新增 `test_town_commission_wave2` 208 条；版本升 1.28.0 / code 1280；演示档重生成（1.28.0，仍含 demo_profile）；bootstrap 清单补 1 套共 118 条命令；全量 111 套回归 0 失败 |
 
 | 1.29.0 | 见本节 | 12-17 21:20 | D22/D24 套装可组合图层：`gen_reputation_outfits.py` 保留整装图集不变，新增中性底模 `player_layer_base.png` 与两套×5 部位图层共 11 张 128×128 4×4 帧贴图（`art_manifest` 82→93 条 approved）；`room_state_manager.gd` 新增 `OUTFIT_LAYER_SLOTS` / `LAYER_DRAW_ORDER` / `worn_layers` / `layer_mode` 与 `set_layer_ex(slot,suit)`、`clear_layers()`、`effective_layer()`、`outfit_layer_paths()`、`layer_summary_text()`，整装卡片仍保留并一键退出混搭，单层/跨套切换先把整装五件拆进图层，未解锁层返回 locked；存档追加可选 `layer_mode` / `layers`（旧档整装照读，锁定/未知部件读档剔除）；`player.gd` 新增 5 个叠加 `Sprite2D`，混搭用中性底模 + 图层按 下装→鞋→上装→围裙·内搭→帽子 顺序叠放并同步帧号/朝向；`ui_panels._build_wardrobe` 新增「套装图层（混搭）」区（68×68 合成预览、当前造型摘要、逐部位 不穿/工匠/庆典 按钮、全部脱掉、未解锁提示）；`reputation.json` 两条外观备注更新；新增 `test_outfit_layers` 228 条并进 bootstrap（118→119 条命令）；版本升 1.29.0 / code 1290；演示档重生成（1.29.0，仍含 demo_profile）；全量 112 套 0 失败 |
+
+| 1.30.0 | 见本节 | 12-17 20:20 | P6 B5 水肥与加工设施正式美术：新增 `tools/art_generation/gen_facilities_b5.py`，重画水泵/水箱/洒水器/管道/水阀/播种机/收割机/磨坊/果酱作坊/干燥机共 10 个设施（32×32 或 64×64，尺寸与占地不变，五阶配色、左上受光/右下压暗、透明底），输出 `art/building_<id>.png`；`data/buildings.json` 10 处 `sprite` 从 `art/water_placeholders/*_placeholder.png` 切到新图，全表 35 条不再引用占位路径；`data/art_manifest.json` 对应 10 条 `art.facility.*` 更新路径/来源/note 与 SHA-256（approved 仍 93 条）；旧占位图与 README 保留供 ARTGEN 预览生成器回归；新增 `tests/test_p6_facilities.gd`（145 条）并进 bootstrap（119→120 条命令）；重出改前/改后对照图 `docs/development/screenshots/p6_b5_facilities_before_after_20261217.png`；版本升 1.30.0 / code 1300；演示档重生成（1.30.0）；全量 113 套 0 失败 |
 
 ## 七、维护约定
 
