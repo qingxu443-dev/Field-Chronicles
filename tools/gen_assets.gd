@@ -879,6 +879,15 @@ func _interior_names() -> Array:
 				out[String(room[key])] = true
 		for p in room.get("props", []):
 			out[String((p as Dictionary).get("name", ""))] = true
+	# 家具商店目录中的物品不一定已经摆在任何房间里，但购买后必须有可用贴图。
+	# 从权威家具目录读取 sprite 键，避免干净克隆生成占位图集时漏掉未摆放的家具。
+	var furniture_script := load("res://scripts/systems/room_state_manager.gd") as Script
+	if furniture_script != null:
+		var furniture_catalog: Variant = furniture_script.get_script_constant_map().get("FURNITURE", {})
+		if typeof(furniture_catalog) == TYPE_DICTIONARY:
+			for entry in (furniture_catalog as Dictionary).values():
+				if typeof(entry) == TYPE_DICTIONARY:
+					out[String((entry as Dictionary).get("sprite", ""))] = true
 	out.erase("")
 	var list := out.keys()
 	list.sort()
