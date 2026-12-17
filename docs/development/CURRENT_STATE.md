@@ -9,7 +9,7 @@
 | 项 | 值 |
 | --- | --- |
 | 开发分支 | `dev`（**不是** `feat/market-order-partial`） |
-| HEAD | 本次发布提交（见第六节版本历史 1.37.0 行；代码提交 3b0cfde） |
+| HEAD | 本次发布提交（代码提交 3b0cfde，文档/证据提交随后推送；见第六节版本历史 1.37.0 行） |
 | 版本 | 1.37.0 / code 1370 |
 | 存档版本 | `SAVE_VERSION = 30`（`scripts/core/save_manager.gd`；v1.19 未再升档，只加可选字段） |
 | 测试 | 121 套 / 0 失败（120 套非 UI + `ui_smoke` 125/0；逐套结果见本版交付包 `测试证据.txt`）；v1.37.0 新增 `test_town_shop_staff` 94/0，关联 `test_town_shop` 100/0、`test_town_shop_upgrades` 95/0、`test_alderbrook` 158/0；Windows 本机本版已复验通过（`test_town_shop_staff` 94/0、`test_town_shop` 100/0、`test_town_shop_upgrades` 95/0、`test_alderbrook` 158/0、`ui_smoke` 125/0、`--town-shop-smoke`/`--map-smoke` OK、真实窗口学徒面板截图；证据见 `docs/development/windows_evidence_v1.37.0/`） |
