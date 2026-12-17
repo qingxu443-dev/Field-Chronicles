@@ -2,7 +2,7 @@ extends Node
 ## ConstructionManager —— 施工订单：备料 → 开工 → 工期推进 → 完工交付
 ##
 ## 设计要点（对应 Notion《扩建系统与工坊》规格 §9–§12）：
-## - 接单不花钱，材料按件交付（背包优先，其次仓库）；开工时才扣金币。
+## - 接单不花钱，材料按件交付（背包优先，其次仓库）；开工时才扣金。
 ## - 工期按游戏分钟推进，只在 TimeManager.minute_advanced 上结算，不依赖帧率。
 ## - 完工效果二选一：扩建（InteriorEnvironment 房间等级）或落一栋建筑（BuildingManager）。
 ## - 施工中的订单不能取消；备料阶段的材料原样退回，退不进背包就进待领取列表。
@@ -173,7 +173,7 @@ func materials_ready(order_id: String) -> bool:
 
 
 # ---------------------------------------------------------------- 工地清障
-## 工地上的树石情况：count 处、cost 金币；非建筑类工程恒为 0
+## 工地上的树石情况：count 处、cost 金；非建筑类工程恒为 0
 func site_info(pid: String) -> Dictionary:
 	var p := project(pid)
 	var eff: Dictionary = p.get("effect", {})

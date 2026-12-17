@@ -6,11 +6,13 @@ extends Node
 
 signal money_changed(amount: int)
 
-## ACR / ALF：1 榆冠 = 100 榆叶；权威金额统一保存为整数 ALF。
-const ALF_PER_ACR := 100
-const START_MONEY_ALF := 600
-const START_MONEY := START_MONEY_ALF
-const LEGACY_COIN_TO_ALF := 1
+## v1.39.0 起货币统一为「金」：整数金额，1 金为最小单位。
+## 旧版按比例折算：1 榆叶 = 1 金，1 榆冠 = 100 金；历史金额数值 1:1 保留。
+const CURRENCY_CODE := "GOLD"
+const CURRENCY_NAME := "金"
+const START_MONEY := 600
+const LEGACY_ALF_TO_GOLD := 1
+const LEGACY_ACR_TO_GOLD := 100
 const CATALOG_PATH := "res://data/economy_catalog.json"
 const LEDGER_CAP := 300
 const QUOTE_VERSION := 1
@@ -44,12 +46,12 @@ func can_afford(n: int) -> bool:
 	return n >= 0 and money >= n
 
 
-## 资金支出。金额单位为 ALF；tx_id 非空时同一请求重放不会重复扣款。
+## 资金支出。金额单位为金；tx_id 非空时同一请求重放不会重复扣款。
 func spend(n: int, reason: String = "", tx_id: String = "") -> bool:
 	return bool(debit(n, reason, tx_id).get("ok", false))
 
 
-## 资金收入。金额单位为 ALF；tx_id 非空时同一请求重放不会重复入账。
+## 资金收入。金额单位为金；tx_id 非空时同一请求重放不会重复入账。
 func earn(n: int, reason: String = "", tx_id: String = "") -> void:
 	credit(n, reason, tx_id)
 
@@ -84,20 +86,9 @@ func credit(n: int, reason: String = "", tx_id: String = "") -> Dictionary:
 	return result
 
 
-func format_money(amount_alf: int = -2147483648) -> String:
-	var v := money if amount_alf == -2147483648 else amount_alf
-	var negative := v < 0
-	var abs_v := absi(v)
-	var acr := abs_v / ALF_PER_ACR
-	var alf := abs_v % ALF_PER_ACR
-	var text := ""
-	if acr > 0 and alf > 0:
-		text = "%d 榆冠 %02d 榆叶" % [acr, alf]
-	elif acr > 0:
-		text = "%d 榆冠" % acr
-	else:
-		text = "%d 榆叶" % alf
-	return ("-" + text) if negative else text
+func format_money(amount_gold: int = -2147483648) -> String:
+	var v := money if amount_gold == -2147483648 else amount_gold
+	return "%d %s" % [v, CURRENCY_NAME]
 
 
 func ledger_entries(n: int = 20) -> Array:
@@ -347,9 +338,10 @@ func buy_goods(item_id: String, qty: int = 1) -> Dictionary:
 func serialize() -> Dictionary:
 	return {
 		"money": money,
-		"currency": "ALF",
-		"alf_per_acr": ALF_PER_ACR,
-		"legacy_coin_to_alf": LEGACY_COIN_TO_ALF,
+		"currency": CURRENCY_CODE,
+		"currency_name": CURRENCY_NAME,
+		"legacy_alf_to_gold": LEGACY_ALF_TO_GOLD,
+		"legacy_acr_to_gold": LEGACY_ACR_TO_GOLD,
 		"legacy_migrated": true,
 		"ledger": ledger.duplicate(true),
 		"ledger_seq": _ledger_seq,

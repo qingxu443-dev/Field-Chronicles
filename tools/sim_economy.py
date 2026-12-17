@@ -4,7 +4,7 @@
 目的（对应 D23 遗留问题）：
   1. 十级经验阈值（0/100/260/500/850/1350/2000/2850/3950/5400）在真实玩法节奏下
      是否合理——休闲 / 正常 / 硬核三种玩家各需要多少游戏日到 Lv.5、Lv.10。
-  2. 十级货币奖励合计 15,150 ALF 相对玩家同期农场收入是否过肥。
+  2. 十级货币奖励合计 15,150 金 相对玩家同期农场收入是否过肥。
   3. 经验来源是否过度依赖"订单"（若玩家不接单就无法升级，是设计缺陷）。
 
 数据全部读 data/*.json，价格与产量不在这里写死。
@@ -304,16 +304,16 @@ def main() -> None:
     print("《沃野纪事》声望经济模拟 · 基线 2026-12-15（v1.2.0 开发中）")
     print("=" * 78)
     print(f"等级阈值：{', '.join(str(int(r['total_xp_required'])) for r in LEVELS)}")
-    print(f"货币奖励合计：{sum(int(r['reward'].get('money', 0)) for r in LEVELS):,} ALF")
+    print(f"货币奖励合计：{sum(int(r['reward'].get('money', 0)) for r in LEVELS):,} 金")
     print()
     for r in results:
         print(f"— {r['name']}")
         print(f"  日均农场净收入 {r['farm_income_per_day']} + 畜产 {r['animal_income_per_day']}"
-              f" → 合计约 {r['income_per_day_avg']} ALF/天")
+              f" → 合计约 {r['income_per_day_avg']} 金/天")
         line = "  ".join(f"Lv{lv}@{r['reached'][lv]}d" for lv in sorted(r["reached"]))
         print(f"  升级日程：{line}")
         print(f"  到 Lv.5 约 {r['hours_to_lv5']} 小时；到 Lv.10 约 {r['hours_to_lv10']} 小时")
-        print(f"  到 Lv.10 前累计收入约 {r['income_before_lv10']:,} ALF，"
+        print(f"  到 Lv.10 前累计收入约 {r['income_before_lv10']:,} 金，"
               f"声望奖励占 {r['reward_share_of_income']}%")
         print(f"  经验来源：{r['xp_by_source']}")
         print()

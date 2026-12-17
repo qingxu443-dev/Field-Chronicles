@@ -543,7 +543,7 @@ func _ready() -> void:
 
 ## 多地图集成冒烟（headless 可跑）：验证真实主场景下的出口触发、进店、出店、回程。
 ## v1.35.0–1.37.0 炉边小馆主场景冒烟（headless 可跑）：真实村镇门口 → 购买面板确认 → 进店 →
-## 升级暖灯招牌 → 雇看店学徒 → 陈列台从背包选菜上架 → 日切自动结算/学徒自动代收与补货 → 收银台核对 → 校验金币/存档/RESULT。
+## 升级暖灯招牌 → 雇看店学徒 → 陈列台从背包选菜上架 → 日切自动结算/学徒自动代收与补货 → 收银台核对 → 校验金/存档/RESULT。
 func _run_town_shop_smoke() -> void:
 	print("[town-shop-smoke] start")
 	var ok_all := true
@@ -808,7 +808,7 @@ func _setup_town_shop_view() -> void:
 	MapRouter.request("alderbrook_town", "town_west_lane_entry")
 	await get_tree().create_timer(0.4).timeout
 	_suppress_exit_until = 0.0
-	if view == "day" or view == "night":
+	if view == "day" or view == "night" or view == "crowd":
 		# 截图机位清掉入场提示条，免得盖住小馆屋顶
 		hud.set("_toasts", [])
 		var tb: Variant = hud.get("toast_box")
@@ -819,8 +819,28 @@ func _setup_town_shop_view() -> void:
 			TimeManager.apply_preview(21 * 60)
 			if town_world != null and is_instance_valid(town_world) and town_world.has_method("_apply_light"):
 				town_world.call("_apply_light")
-		player.position = WorldManager.cell_to_world(Vector2i(35, 37))
+			player.position = WorldManager.cell_to_world(Vector2i(35, 37))
+		elif view == "crowd":
+			# 营业时段 10:00：放宽一档并站到小馆门前左侧，把建筑、炉边巷与左右进店顾客一起收进画面
+			TimeManager.apply_preview(10 * 60)
+			if town_world != null and is_instance_valid(town_world) and town_world.has_method("_apply_light"):
+				town_world.call("_apply_light")
+			player.position = WorldManager.cell_to_world(Vector2i(34, 36))
+		else:
+			player.position = WorldManager.cell_to_world(Vector2i(35, 37))
 		_apply_camera(false)
+		if view == "crowd":
+			var cam: Camera2D = null
+			if player.has_method("get_camera"):
+				cam = player.call("get_camera") as Camera2D
+			if cam != null:
+				cam.zoom = Vector2(1.15, 1.15)
+				cam.reset_smoothing()
+			if town_world != null and is_instance_valid(town_world) and town_world.has_method("shop_crowd"):
+				var crowd_node: Node = town_world.call("shop_crowd") as Node
+				if crowd_node != null and crowd_node.has_method("advance"):
+					var guests := int(TownShopManager.preview_traffic().get("guests", 0))
+					crowd_node.call("advance", 1.2, 10 * 60, TownShopManager.is_owned(), guests)
 		return
 	# 室内两图：先备货上架并触发一次真实结算，再进入房间开面板
 	var now := int(TimeManager.world_minutes_total)

@@ -468,14 +468,7 @@ func _transaction_reason(reason: String) -> String:
 
 func _money(amount: int) -> String:
 	var sign := "-" if amount < 0 else ""
-	var value := absi(amount)
-	var crowns := int(value / 100)
-	var leaves := value % 100
-	if crowns > 0 and leaves > 0:
-		return "%s%d 榆冠 %02d 榆叶" % [sign, crowns, leaves]
-	if crowns > 0:
-		return "%s%d 榆冠" % [sign, crowns]
-	return "%s%d 榆叶" % [sign, leaves]
+	return "%s%d 金" % [sign, absi(amount)]
 
 
 func _copy_dicts(raw: Array, limit: int) -> Array:

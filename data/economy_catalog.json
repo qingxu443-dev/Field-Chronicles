@@ -1,18 +1,16 @@
 {
-  "version": 1,
+  "version": 2,
   "currency": {
-    "major_code": "ACR",
-    "major_name": "榆冠",
-    "minor_code": "ALF",
-    "minor_name": "榆叶",
-    "alf_per_acr": 100,
-    "authoritative_unit": "ALF",
-    "legacy_coin_to_alf": 1,
-    "display": "{acr} 榆冠 {alf} 榆叶"
+    "code": "GOLD",
+    "name": "金",
+    "authoritative_unit": "GOLD",
+    "display": "{amount} 金",
+    "legacy_alf_to_gold": 1,
+    "legacy_acr_to_gold": 100
   },
   "items": {
     "coin": {
-      "name": "金币",
+      "name": "金",
       "category": "special",
       "source": "items.json",
       "base_buy": 0,
@@ -20,7 +18,8 @@
       "buyable": false,
       "sellable": false,
       "tradeable": false,
-      "enabled": false
+      "enabled": false,
+      "desc": "农场唯一流通货币。"
     },
     "crate": {
       "name": "木箱",

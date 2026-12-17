@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Alderbrook 七份规格 → 开发流水线（v1.38.0 实装对照）</title>
+<title>Alderbrook 七份规格 → 开发流水线（v1.39.0 实装对照）</title>
 <style>
   :root{
     --ink:#1A1B1C; --sub:#6B7280; --line:#E4E3DD; --bg:#F4F3EE; --card:#FFFFFF;
@@ -1211,7 +1211,31 @@
 <div class="note">新增 <code>tests/test_town_shop_promo.gd/.tscn</code>（97 条），<code>test_town_shop_upgrades</code>/<code>test_town_shop_staff</code> 配置版本断言随 v4 更新（仍 95/94 条）；bootstrap 128→129 条命令；测试总数 121→122 套（121 非 UI + <code>ui_smoke</code>）；版本升 1.38.0 / code 1380；演示档重生成（1.38.0）；全量 121 套见 <code>测试证据.txt</code>；验收截图 <code>docs/development/screenshots/v1.38.0_town_shop_promo.png</code>。Windows 本机复验通过（2026-12-17 Windows 11 + Godot 4.7.2：test_town_shop_promo 97/0、test_town_shop 100/0、test_town_shop_upgrades 95/0、test_town_shop_staff 94/0、test_alderbrook 158/0、ui_smoke 125/0、两个冒烟 OK、真实窗口促销面板截图 <code>v1.38.0_town_shop_promo_windows.png</code>，日志归档 <code>docs/development/windows_evidence_v1.38.0/</code>）；CI Windows 核心 24 套（新增 test_town_shop_promo）。</div>
 </div>
 
-<h2>四十九、这一版的边界</h2>
+<h2>四十九、v1.39.0：小馆顾客进店动画 + 货币统一为金</h2>
+<p class="lede">炉边小馆开卖后，炉边巷里终于能看见顾客往门口走：这版加了只做表现的客流动画；同时把沿用很久的榆叶/榆冠统一成唯一货币单位「金」，旧档按 1 榆叶 = 1 金、1 榆冠 = 100 金无损迁入。</p>
+<div class="card flow">
+  <div class="node"><div class="t">客流配置与三张顾客贴图：<code>data/town_shop.json</code> v5 + <code>TownShopCrowd</code></div>
+    <div class="d">新增 <code>crowd</code> 块：<code>open_hour 8</code>、<code>close_hour 20</code>、<code>max_visitors 4</code>、<code>guests_per_visitor 2</code>、<code>walk_in_seconds 5.5</code>、<code>enter_seconds 0.8</code>、<code>hide_seconds 1.8</code>、<code>leave_seconds 0.8</code>、<code>walk_out_seconds 5.5</code>、<code>lane_cell_y 37</code>、<code>door_cell [35,35]</code>、<code>entry_cells [[14,37],[44,37]]</code>、<code>sprites</code> 指向 <code>art/npc_customer_a/b/c.png</code>（32×32 程序化像素图，<code>art_manifest</code> approved 105→108）。新脚本 <code>scripts/world/town_shop_crowd.gd</code> 为纯表现节点：人数 <code>clamp(ceil(guests / guests_per_visitor), 1, max_visitors)</code>，0 客不上街；14.4s 一周期按 <code>cycle * i / max_visitors</code> 错峰；状态 <code>walking_in → entering → hidden → exiting → walking_out</code>，沿炉边巷左右巷口走到转角 <code>(1136,1194)</code> 再进门口 <code>(1136,1130)</code>，进店淡出、离店淡入，边界 0.45s 淡入淡出；<code>_process</code> 每秒读 <code>TownShopManager.preview_traffic().guests</code>、<code>TimeManager.total_minutes</code> 与 <code>is_owned()</code>，另提供确定性 <code>advance(delta, minute_of_day, owned, guests)</code> 与 <code>snapshot()/visitor_count()/is_showing()/sprite_nodes()</code>。顾客 Sprite 命名为 <code>ShopVisitor_0..3</code>，挂到村镇 <code>Entities</code> 参与 y-sort；<code>town_world.gd</code> 在 <code>build()</code> 的 <code>_build_scene_decor()</code> 后调用 <code>_build_crowd()</code> 并提供 <code>shop_crowd()</code>。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node"><div class="t">货币统一为「金」：<code>EconomyManager</code> + 存档 v31</div>
+    <div class="d">唯一货币 <code>CURRENCY_CODE="GOLD"</code>、<code>CURRENCY_NAME="金"</code>，<code>format_money()</code> 统一输出「N 金」（负数如「-101 金」），<code>START_MONEY=600</code>。对外只保留 <code>LEGACY_ALF_TO_GOLD=1</code>、<code>LEGACY_ACR_TO_GOLD=100</code> 作为旧档折算口径；内部整数金额数值不做缩放（旧档购买力不变）。<code>data/economy_catalog.json</code> v2 与 <code>data/reputation.json</code> 元数据改为 GOLD；日报、声望奖励、档案里程碑、统计面板、设施与水产文案全部改成「金」，并清理脚本/数据中的「金币/榆叶/榆冠/ALF」显示文案。<code>SaveManager.SAVE_VERSION</code> 30→31，新增 <code>_migrate_30_to_31</code>：<code>economy.currency="GOLD"</code>、写 <code>legacy_alf_to_gold=1</code>/<code>legacy_acr_to_gold=100</code>/<code>legacy_migrated=true</code>、清理 <code>alf_per_acr</code> 与 <code>legacy_coin_to_alf</code>，金额 <code>money</code> 原值保留；历史流水的内部键 <code>delta_alf</code> 继续保留供日报读取。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node" style="background:var(--greenBg);border-color:#C9DFCE;"><div class="t">截图机位、冒烟与验证</div>
+    <div class="d"><code>main.gd</code>：<code>--town-shop-view</code> 新增 <code>--shop-view=crowd</code>（10:00、已购小馆、镜头放宽到 1.15 并预推进 1.2s，收进小馆全貌、炉边巷与左右顾客），另有 <code>--shop-view=day|night|display|register|upgrade|staff|promo</code>。<code>--town-shop-smoke</code> / <code>--map-smoke</code> 沿用并复验。新增 <code>tests/test_town_shop_crowd.gd/.tscn</code> 54 条；<code>test_economy_currency</code> 41 条、<code>test_daily_report_panel</code> 40 条、<code>test_scene_decor_b7</code> 41 条（补村镇挂载与 Entities 下 4 个顾客精灵断言）、<code>test_p6_buildings_b6</code> 181 条（approved 108）同步更新。</div></div>
+</div>
+<div class="card">
+<table>
+  <tr><th>验证点</th><th>验法</th><th>结果</th></tr>
+  <tr><td>客流配置与贴图</td><td>v5 <code>crowd</code> 字段、3 张 32×32 RGBA 贴图与 <code>art_manifest</code> approved 108；村镇挂载 <code>TownShopCrowd</code> 并生成 <code>ShopVisitor_0..3</code> 到 <code>Entities</code></td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>营业时段与客流映射</td><td>未购/打烊不上街；08:00–19:59 才显示；<code>0→0、1→1、2→1、3→2、4→2、6→3、8→4、99→4</code> 封顶 4 人；打烊清空、重开从周期起点开始</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>路线与状态机</td><td>左右巷口各自走到转角再到门口；整周期经过 <code>walking_in/entering/hidden/exiting/walking_out</code>；进店淡出、离店淡入、边界 alpha 0–1；路径不越过小馆门口；相同输入完全确定；错峰同屏</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>货币展示与旧档迁移</td><td><code>format_money</code> 统一「N 金」与负数；旧 600 榆叶=600 金、1 榆叶=1 金、1 榆冠=100 金；元数据 GOLD、旧 ALF/ACR 键清理、迁移幂等；日报面板金额显示 40 条全过</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>主场景冒烟与截图</td><td><code>--town-shop-smoke</code> / <code>--map-smoke</code> RESULT OK；<code>--town-shop-view --shop-view=crowd --shot</code> 归档 1280×720 截图（HUD 显示「12000 金」、小馆门前 2 名顾客进店、左侧 1 名顾客沿巷走来）</td><td><span class="tag ok">通过</span></td></tr>
+</table>
+<div class="note">新增 <code>tests/test_town_shop_crowd.gd/.tscn</code>（54 条）；<code>test_economy_currency</code>（41 条）、<code>test_daily_report_panel</code>（40 条）、<code>test_scene_decor_b7</code>（41 条）、<code>test_p6_buildings_b6</code>（181 条）同步更新；<code>SAVE_VERSION</code> 30→31；bootstrap 129→130 条命令；版本升 1.39.0 / code 1390；演示档重生成（1.39.0）；全量 125 套 / 0 失败（124 非 UI + <code>ui_smoke</code>）；Windows 本机复验本次会话未连接远程工具未执行；详见交付包 <code>测试证据.txt</code>；验收截图 <code>docs/development/screenshots/v1.39.0_town_shop_crowd.png</code> 与 <code>v1.39.0_town_shop_crowd_windows.png</code>；CI Windows 核心 24→25 套（新增 <code>test_town_shop_crowd</code>）。</div>
+</div>
+
+<h2>五十、当前版本边界</h2>
 <div class="card">
   <table>
     <tr><th>项</th><th>说明</th></tr>
@@ -1219,7 +1243,7 @@
     <tr><td>事件只做价格乘数与通报</td><td>随机事件不叠多层、不产物品、不发奖；同一天至多 1 条随机事件，集市日不叠随机事件</td></tr>
     <tr><td>温室可视层只画罩与格线</td><td>不渲染室内透视与家具，跨季/温度托底仍读 <code>SoilManager</code> 原逻辑</td></tr>
     <tr><td>地块与建筑底层规则未改</td><td>产业设施仍不能压建筑/压地块边界；只在 check_placement 补了温室占地判定，演示档选地避开老农场</td></tr>
-    <tr><td>Windows CI 没跑全量</td><td>Windows job 跑核心套件（24 套，已含 <code>test_town_shop</code>、<code>test_town_shop_upgrades</code>、<code>test_town_shop_staff</code>、<code>test_town_shop_promo</code>、<code>test_alderbrook</code>）+ 启动冒烟 + 日报/ARTGEN，全量仍在 Linux headless 上跑</td></tr>
+    <tr><td>Windows CI 没跑全量</td><td>Windows job 跑核心套件（25 套，已含 <code>test_town_shop</code>、<code>test_town_shop_upgrades</code>、<code>test_town_shop_staff</code>、<code>test_town_shop_promo</code>、<code>test_town_shop_crowd</code>、<code>test_alderbrook</code>）+ 启动冒烟 + 日报/ARTGEN，全量仍在 Linux headless 上跑</td></tr>
     <tr><td>Android 真机走查</td><td>本机无可用设备，仍写“待真机验收”</td></tr>
     <tr><td>NPC 周期委托仍 3 条，社区餐桌周常独立 2 条</td><td><code>NpcManager</code> 三名村镇 NPC 的周常模板与对话门控保持不变；社区餐食采购由 <code>CommunityKitchenManager</code> 独立派生 2 条周常（7 天一轮 / 5 天期限），在社区厨房面板交付、公告栏与委托面板只读展示；社区厨房不改变家用 7 台厨房设备与 64 道食谱</td></tr>
     <tr><td>套装图层仅限两套声望套装</td><td>两套套装的 5 个部位（帽子/上装/围裙·内搭/下装/鞋）可混搭、可单脱；基础三套（工装/厚外套/旧背心）仍是整身染色预设</td></tr>
@@ -1233,7 +1257,7 @@
     <tr><td>流式加载窗口固定半径 1</td><td>最多同时加载 3×3=9 块，走出窗口即卸载远处 Chunk；窗口内已采集状态从 <code>StreamWorldState</code> 恢复，不保留动态实体（暂无此类实体）</td></tr>
     <tr><td>荒野总览是 8×8 Chunk 概览</td><td>用块着色 + 主路/林道示意 + 加载窗口黄框，不逐格绘制全部 262144 格，逐格细节在世界里看</td></tr>
     <tr><td>地图配置 <code>maps.json</code> 被整体重排</td><td>数组改为多行格式，功能等价，diff 较大</td></tr>
-    <tr><td>炉边小馆为模拟客流结算</td><td>不生成真实进店顾客与逐个 NPC 购买动画；每日 00:00 按天气/集市/节庆/品类多样性/档位/品质/保鲜权重一次性模拟并落账</td></tr>
+    <tr><td>炉边小馆结算仍是模拟客流</td><td>v1.39.0 的顾客进店动画是纯表现层：最多 4 名顾客按预估客流映射数量，不逐个绑定真实交易、不改变结算；每日 00:00 仍按天气/集市/节庆/品类多样性/档位/品质/保鲜权重一次性模拟并落账</td></tr>
     <tr><td>小馆货架只收成品菜</td><td>上架要求 <code>type=food</code> 且单价 &gt;0，每格只能同菜品同品质，最多 12 份；生食材、过期菜拒绝上架，含过期批次整格取出需确认丢弃</td></tr>
     <tr><td>三档定价与多格衰减是固定口径</td><td>实惠 0.90/客流 1.20、市价 1.00/1.00、精品 1.15/0.80；同菜品第二格起权重 ×0.75 递减；账本保留 14 条，界面展示近 7 个营业日</td></tr>
     <tr><td>收银台不产生利息</td><td>待领营业额不领取不丢也不生息；无库存的营业日不写空账本，空柜不会产生负收入</td></tr>
@@ -1242,11 +1266,13 @@
     <tr><td>小馆建筑仍是程序化像素图</td><td><code>building_town_shop_for_sale/open.png</code>（160×128）沿用现有建筑像素风格绘制，不是外包手绘</td></tr>
     <tr><td>炉边小馆不改变既有经济系统</td><td>卖菜收入单独走 <code>town_shop_cash</code> 流水；不影响市场订单、社区厨房、节庆摊位与每日随机事件的价格乘数</td></tr>
     <tr><td>看店学徒只做清晨代收与补货</td><td>学徒不是实时 NPC：不生成进店动画，不替代手动上架/领取；待领不足 160 金时不扣薪也不代收，余额继续累计；同日只执行一次；自动补货只收背包成品菜，跳过过期批次，新格默认市价档，不改变已有格档位与促销/定价规则；不新增正式手绘贴图</td></tr>
-    <tr><td>促销与套餐牌只影响小馆日切结算</td><td>免费切换、次日 00:00 结算上一营业日时生效；不生成顾客进店动画、不改变集市/市场订单/社区厨房/节庆摊位；套餐必须开卖时每道菜都有库存才激活，过期或卖空会失效；不新增正式手绘贴图；存档 <code>SAVE_VERSION</code> 仍 30，旧档按无促销/无套餐读入</td></tr>
+    <tr><td>促销与套餐牌只影响小馆日切结算</td><td>免费切换、次日 00:00 结算上一营业日时生效；不改变集市/市场订单/社区厨房/节庆摊位；套餐必须开卖时每道菜都有库存才激活，过期或卖空会失效；不新增正式手绘贴图；存档 <code>SAVE_VERSION</code> 31，旧档按无促销/无套餐读入</td></tr>
+    <tr><td>顾客动画是程序化像素表现</td><td><code>npc_customer_a/b/c.png</code> 为 32×32 程序化像素图（农家姑娘/赶集青年/邻里阿婆），不是外包手绘；顾客只沿炉边巷往返小馆门口，不进室内、不排队对话、不影响 y-sort 以外逻辑；营业时段外与未购房不显示；配置坏值时人数封顶 6、最低 1</td></tr>
+    <tr><td>货币统一为金，不再保留第二单位</td><td>游戏内只显示「金」；旧档按 1 旧榆叶 = 1 金、1 旧榆冠 = 100 金折算，内部整数金额 1:1 不缩放，旧档购买力不变；历史流水内部键 <code>delta_alf</code> 保留兼容日报读取，不再有 ALF/ACR 显示或兑换入口；<code>SAVE_VERSION</code> 31 迁移幂等</td></tr>
   </table>
 </div>
 
-<p class="note">口径：本页所有数字取自 v1.38.0（code 1380）仓库与测试输出，随版本变化以代码为准；本页为结构示意，不是美术稿。</p>
+<p class="note">口径：本页所有数字取自 v1.39.0（code 1390）仓库与测试输出，随版本变化以代码为准；本页为结构示意，不是美术稿。</p>
 
 </div>
 </body>

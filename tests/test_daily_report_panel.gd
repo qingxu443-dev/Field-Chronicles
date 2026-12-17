@@ -96,9 +96,9 @@ func _test_current_orders_are_live_separate_data(panel: Control) -> void:
 
 
 func _test_currency_format(panel: Control) -> void:
-	_check("currency uses crowns and leaves consistently", panel._money(128) == "1 榆冠 28 榆叶")
-	_check("whole crown omits zero leaves", panel._money(200) == "2 榆冠")
-	_check("negative net cash flow keeps its minus sign", panel._money(-135) == "-1 榆冠 35 榆叶")
+	_check("currency uses unified gold unit", panel._money(128) == "128 金")
+	_check("whole amount has no extra units", panel._money(200) == "200 金")
+	_check("negative net cash flow keeps its minus sign", panel._money(-135) == "-135 金")
 
 
 func _test_event_text_and_mobile_scroll(panel: Control) -> void:
@@ -156,8 +156,8 @@ func _test_transaction_signs(panel: Control) -> void:
 		{"reason": "facility_power", "delta_alf": -12},
 		{"reason": "", "delta_alf": 70},
 	])
-	_check("positive ledger transaction is displayed as income", String(lines[0]).contains("+1 榆冠 28 榆叶"))
-	_check("negative ledger transaction is displayed as expense", String(lines[1]).contains("-35 榆叶"))
+	_check("positive ledger transaction is displayed as income", String(lines[0]).contains("+128 金"))
+	_check("negative ledger transaction is displayed as expense", String(lines[1]).contains("-35 金"))
 	_check("power cost uses a player-readable label", String(lines[2]).contains("加工电费") and not String(lines[2]).contains("facility"))
 	_check("empty ledger reason falls back to a readable label", String(lines[3]).contains("其他收支"))
 

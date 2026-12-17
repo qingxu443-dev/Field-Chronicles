@@ -116,7 +116,7 @@ func _test_images() -> void:
 
 
 func _test_manifest() -> void:
-	print("[B3] art_manifest 105 条 approved（含 B7 10 条）/ 路径与 SHA-256 / B5 屋顶修复同步")
+	print("[B3] art_manifest 108 条 approved（B7 10 + 顾客 3）/ 路径与 SHA-256 / B5 屋顶修复同步")
 	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/art_manifest.json"))
 	if typeof(parsed) != TYPE_DICTIONARY:
 		_check("art_manifest.json 可解析", false)
@@ -136,7 +136,7 @@ func _test_manifest() -> void:
 			approved += 1
 		by_id[aid] = e
 	_check("清单无重复 asset_id", not dup)
-	_check("清单 approved 共 105 条（B6 95 + B7 10）", approved == 105, str(approved))
+	_check("清单 approved 共 108 条（B6 95 + B7 10 + 顾客 3）", approved == 108, str(approved))
 	for bid in EXPECT:
 		var aid := "art.building.%s" % bid
 		_check("清单有 %s" % aid, by_id.has(aid))

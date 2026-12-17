@@ -1,5 +1,5 @@
 {
-  "version": 4,
+  "version": 5,
   "id": "hearth_and_ladle",
   "name": "Hearth & Ladle 炉边小馆",
   "price": 28000,
@@ -210,5 +210,36 @@
     "hire_cost": 9800,
     "daily_wage": 160,
     "default_tier": "market"
+  },
+  "crowd": {
+    "open_hour": 8,
+    "close_hour": 20,
+    "max_visitors": 4,
+    "guests_per_visitor": 2,
+    "walk_in_seconds": 5.5,
+    "enter_seconds": 0.8,
+    "hide_seconds": 1.8,
+    "leave_seconds": 0.8,
+    "walk_out_seconds": 5.5,
+    "lane_cell_y": 37,
+    "door_cell": [
+      35,
+      35
+    ],
+    "entry_cells": [
+      [
+        14,
+        37
+      ],
+      [
+        44,
+        37
+      ]
+    ],
+    "sprites": [
+      "res://art/npc_customer_a.png",
+      "res://art/npc_customer_b.png",
+      "res://art/npc_customer_c.png"
+    ]
   }
 }

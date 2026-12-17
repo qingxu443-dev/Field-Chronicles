@@ -14,7 +14,7 @@ const DATA_PATH := "res://data/interiors.json"
 const L2_DATA_PATH := "res://data/interiors_l2.json"
 const CATEGORY_FUNCTIONAL := "functional"
 const CATEGORY_NARRATIVE := "narrative"
-## 旅店住一晚的房费（ALF）。写死一个数而不是走《07》定价，是因为它不参与商品价格体系
+## 旅店住一晚的房费（金）。写死一个数而不是走《07》定价，是因为它不参与商品价格体系
 const INN_FEE := 25
 
 ## action_type → 业务元信息（业务描述 / 存档字段 / 成功反馈 / 失败反馈 / 分类）

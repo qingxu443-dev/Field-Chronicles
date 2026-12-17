@@ -75,7 +75,7 @@ func _test_data_and_art() -> void:
 			approved += 1
 		if String(a.get("source_package", "")).findn("P6 B7") >= 0:
 			b7_paths[String(a.get("path", ""))] = true
-	_check("art_manifest 105 条 approved（含 B7 10 条）", approved == 105 and b7_paths.size() == 10, "%d/%d" % [approved, b7_paths.size()])
+	_check("art_manifest 108 条 approved（B7 10 + 顾客 3）", approved == 108 and b7_paths.size() == 10, "%d/%d" % [approved, b7_paths.size()])
 	var missing_manifest: Array = []
 	for name in expect.keys():
 		if not b7_paths.has("res://art/%s.png" % name):
@@ -175,6 +175,15 @@ func _test_town_runtime() -> void:
 	_check("村镇世界已创建", town != null)
 	if town == null:
 		return
+	var crowd := town.call("shop_crowd") as Node
+	_check("村镇挂上小馆客流表现节点（v1.39）", crowd != null)
+	var entities := town.get("entities") as Node
+	var visitor_nodes := 0
+	if entities != null:
+		for ch in entities.get_children():
+			if String(ch.name).begins_with("ShopVisitor_"):
+				visitor_nodes += 1
+	_check("Entities 下生成 4 个顾客精灵（参与 y-sort，未购时隐藏）", visitor_nodes == 4, str(visitor_nodes))
 	var decor := town.get("scene_decor") as Node
 	_check("村镇挂上了 SceneDecor", decor != null)
 	if decor == null:

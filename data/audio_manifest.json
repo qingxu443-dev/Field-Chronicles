@@ -377,7 +377,7 @@
       "license_evidence": "res://audio/THIRD_PARTY_AUDIO.md",
       "attribution": "walrussoundqueen",
       "review_status": "approved",
-      "notes": "奖励/金币",
+      "notes": "奖励/金",
       "sha256": "36a951f56578314b4febd8e37342a365f82e7584f795f22d4f0b4078b283cbc7"
     },
     {
@@ -503,7 +503,7 @@
       "license_evidence": "res://audio/THIRD_PARTY_AUDIO.md",
       "attribution": "Badgertainment",
       "review_status": "approved",
-      "notes": "单枚金币",
+      "notes": "单枚金",
       "sha256": "b99b03dfa4d44bd2035aa2a611a1e9fb090ef22c7e7824a78a448cb21a5197ba"
     },
     {

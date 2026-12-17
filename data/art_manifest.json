@@ -1156,6 +1156,39 @@
       "license_ref": "project-generated",
       "status": "approved",
       "note": "P6 B7 夜灯光晕叠加贴图（2026-12-17）：tools/art_generation/gen_scene_decor_b7.py 直出；82930a435ba12369ec8a786a282c68e5363a634516c7597aa0939a28db680fa1。"
+    },
+    {
+      "asset_id": "art.npc.customer_a",
+      "path": "res://art/npc_customer_a.png",
+      "kind": "texture",
+      "source_package": "Field Chronicles P6 v1.39 shop customers",
+      "author": "Field Chronicles Dev",
+      "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
+      "license_ref": "project-generated",
+      "status": "approved",
+      "note": "v1.39.0 小馆客流表现顾客贴图（2026-12-17）：tools/art_generation/gen_shop_customers.py 直出；农家姑娘（栗色双辫+墨绿披肩+挎篮）；输出 SHA-256 8dac3691f8df38f37fb8a653f9b4767e3fc9003bdfc5848504c0699fc5fab521。"
+    },
+    {
+      "asset_id": "art.npc.customer_b",
+      "path": "res://art/npc_customer_b.png",
+      "kind": "texture",
+      "source_package": "Field Chronicles P6 v1.39 shop customers",
+      "author": "Field Chronicles Dev",
+      "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
+      "license_ref": "project-generated",
+      "status": "approved",
+      "note": "v1.39.0 小馆客流表现顾客贴图（2026-12-17）：tools/art_generation/gen_shop_customers.py 直出；赶集青年（深蓝短檐帽+砖红围巾+纸包）；输出 SHA-256 b45dae747e733290d9b08d843c2a67b40ff8a195cf59b1d5ec8e33b6ec9cbac2。"
+    },
+    {
+      "asset_id": "art.npc.customer_c",
+      "path": "res://art/npc_customer_c.png",
+      "kind": "texture",
+      "source_package": "Field Chronicles P6 v1.39 shop customers",
+      "author": "Field Chronicles Dev",
+      "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
+      "license_ref": "project-generated",
+      "status": "approved",
+      "note": "v1.39.0 小馆客流表现顾客贴图（2026-12-17）：tools/art_generation/gen_shop_customers.py 直出；邻里阿婆（银灰发髻+紫褐披肩+布包）；输出 SHA-256 5a85ddeacd76dceb0849f5b7b8bda2a349556cd3082ece0519541bc13298aea9。"
     }
   ],
   "packages": [

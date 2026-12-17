@@ -18,7 +18,7 @@ const COUNT_KINDS := [
 	"crop_planted", "crop_harvest", "animal_product", "animal_born", "animal_slaughter",
 	"fish_catch", "production_batch", "cook_batch", "trade_count", "order_done", "build_done"
 ]
-## 金额类（ALF）
+## 金额类（金）
 const MONEY_KINDS := ["sale_amount", "purchase_amount"]
 
 var counters: Dictionary = {}
@@ -112,8 +112,8 @@ func categories_view() -> Array:
 		]},
 		{"name": "市场与订单", "rows": [
 			["trade_count", "交易笔数", "笔"],
-			["sale_amount", "销售额", "榆叶"],
-			["purchase_amount", "采购额", "榆叶"],
+			["sale_amount", "销售额", "金"],
+			["purchase_amount", "采购额", "金"],
 			["order_done", "完成订单", "单"]
 		]},
 		{"name": "建设与设施", "rows": [

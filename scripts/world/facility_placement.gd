@@ -77,7 +77,7 @@ func begin_industry(def_id: String) -> Dictionary:
 	set_process(true)
 	_ensure_ghost()
 	var price := IndustryManager.price_for(def_id)
-	GameManager.notify("给%s选址：点地面落位（%d ALF）· Esc 取消" % [
+	GameManager.notify("给%s选址：点地面落位（%d 金）· Esc 取消" % [
 		String(d.get("name", def_id)), price])
 	_update_preview()
 	return {"ok": true, "definition_id": def_id}
@@ -237,7 +237,7 @@ func _build_industry_at(target_cell: Vector2i) -> Dictionary:
 	var res := IndustryManager.buy_site(definition_id, target_cell)
 	if bool(res.get("ok", false)):
 		var nm := String(IndustryManager.def_of(definition_id).get("name", definition_id))
-		GameManager.notify("已建成%s，用 %d ALF" % [nm, int(res.get("price", 0))])
+		GameManager.notify("已建成%s，用 %d 金" % [nm, int(res.get("price", 0))])
 		cancel(false)
 	else:
 		GameManager.notify(String(res.get("detail", "没建成")))

@@ -200,6 +200,8 @@ if [ "$RUN_TESTS" = 1 ]; then
   "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_town_shop_staff.tscn
   # --- 1.38.0 新增：小馆今日促销与套餐牌 ---
   "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_town_shop_promo.tscn
+  # --- 1.39.0 新增：小馆客流表现（顾客进店动画）+ 货币统一为金 ---
+  "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_town_shop_crowd.tscn
 
 fi
 

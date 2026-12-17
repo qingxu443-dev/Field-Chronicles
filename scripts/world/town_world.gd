@@ -41,6 +41,7 @@ const SEASON_TERRAIN := [
 
 const FARM_WORLD_SCRIPT := preload("res://scripts/world/farm_world.gd")
 const SCENE_DECOR := preload("res://scripts/world/scene_decor.gd")
+const TOWN_SHOP_CROWD := preload("res://scripts/world/town_shop_crowd.gd")
 
 ## 建筑与公共设施：cell 为左上角格，size 为占地格数，door 为门前站立格（玩家站在这里按 E）
 const BUILDINGS := [
@@ -111,6 +112,7 @@ var _solid_rects: Array = []     # 用于测试与备用出生点判定：建筑
 var _built := false
 var scene_decor: Node = null
 var _shop_sprite: Sprite2D = null
+var _shop_crowd: Node = null
 
 
 func _ready() -> void:
@@ -196,6 +198,7 @@ func build() -> void:
 	_build_decor()
 	_build_buildings()
 	_build_scene_decor()
+	_build_crowd()
 	_build_bounds()
 	_build_interact_points()
 	refresh_npcs()
@@ -390,6 +393,19 @@ func _build_scene_decor() -> void:
 		scene_decor.name = "SceneDecor"
 		add_child(scene_decor)
 	scene_decor.call("build_town", entities, self, BUILDINGS)
+
+
+## v1.39.0：小馆客流表现。节点挂在世界根下，顾客 Sprite 直接挂 Entities 参与 y-sort。
+func _build_crowd() -> void:
+	if _shop_crowd == null or not is_instance_valid(_shop_crowd):
+		_shop_crowd = TOWN_SHOP_CROWD.new()
+		_shop_crowd.name = "ShopCrowd"
+		_shop_crowd.call("attach_to", entities)
+		add_child(_shop_crowd)
+
+
+func shop_crowd() -> Node:
+	return _shop_crowd
 
 
 func _build_buildings() -> void:

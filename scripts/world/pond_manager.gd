@@ -203,7 +203,7 @@ func buy_fry(pond_id: String, sp: String, n: int) -> Dictionary:
 		return {"ok": false, "msg": "超出容量（%d/%d）" % [fish_count(pond_id) + n, cap]}
 	var cost := int(species(sp).get("fry_price", 40)) * n
 	if not EconomyManager.spend(cost, "买鱼苗 %s×%d" % [species_name(sp), n]):
-		return {"ok": false, "msg": "金币不够（需 %d）" % cost}
+		return {"ok": false, "msg": "金不够（需 %d 金）" % cost}
 	# 扣款后一次投放：合入同批次或新建批次
 	var merged := false
 	for b in (p.get("batches", []) as Array):
@@ -225,7 +225,7 @@ func buy_fry(pond_id: String, sp: String, n: int) -> Dictionary:
 		})
 		p["batches"] = arr
 	pond_changed.emit(pond_id)
-	return {"ok": true, "msg": "投放%s %d 条，花了 %d ALF" % [species_name(sp), n, cost]}
+	return {"ok": true, "msg": "投放%s %d 条，花了 %d 金" % [species_name(sp), n, cost]}
 
 
 # ---------------------------------------------------------------- 水

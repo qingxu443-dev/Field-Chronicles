@@ -113,7 +113,7 @@ func pantry_of(id: String, item_id: String) -> int:
 	return int(p.get(item_id, 0))
 
 
-## 家庭可接受零售价：当日收购基准 × 配置溢价；至少 1 ALF。
+## 家庭可接受零售价：当日收购基准 × 配置溢价；至少 1 金。
 func retail_unit(item_id: String) -> int:
 	var q := EconomyManager.quote(item_id, 1, "sell")
 	var base := int(q.get("unit", 0))

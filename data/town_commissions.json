@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "note": "04 号规格二期：周期性居民委托模板。按世界日每 period_days 天生成一个新实例（quest_id = cycle_<模板>_<周期序号>），duration_days 天内可接可交，过了期限由 NpcManager 标 EXPIRED，不再接受交付也不占新周期。奖励走既有金币 + 关系接口，交付走库存原子事务。v1.28.0 起三名常驻村镇 NPC 各有一条周常模板。",
+  "note": "04 号规格二期：周期性居民委托模板。按世界日每 period_days 天生成一个新实例（quest_id = cycle_<模板>_<周期序号>），duration_days 天内可接可交，过了期限由 NpcManager 标 EXPIRED，不再接受交付也不占新周期。奖励走既有金 + 关系接口，交付走库存原子事务。v1.28.0 起三名常驻村镇 NPC 各有一条周常模板。",
   "templates": {
     "plaza_supplies": {
       "npc": "eleanor_whitaker",

@@ -1,7 +1,7 @@
 class_name WaterSourceProvider
 extends RefCounted
 ## 水源点（规格 I-5）：source_id 由 data/water_sources.json 显式声明，
-## 不靠贴图颜色或节点名字推断。首期一次交互补满，不花金币、不耗游戏时间、不修耐久。
+## 不靠贴图颜色或节点名字推断。首期一次交互补满，不花金、不耗游戏时间、不修耐久。
 
 const PATH := "res://data/water_sources.json"
 

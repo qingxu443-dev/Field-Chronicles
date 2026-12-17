@@ -34,7 +34,7 @@
   "special": [
     {
       "id": "coin",
-      "name": "金币",
+      "name": "金",
       "icon": 4,
       "desc": "农场流通货币。"
     },

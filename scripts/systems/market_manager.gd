@@ -41,7 +41,7 @@ var shop_kind: String = "seller"
 var stock: Dictionary = {}        # 当前商户 item_id -> {qty, max, restock}
 var _shops: Array = []             # 商户配置（只读）
 var _stocks: Dictionary = {}       # shop_id -> 库存账本
-var _funds: Dictionary = {}        # shop_id -> 商户资金（ALF），交易守恒的另一侧
+var _funds: Dictionary = {}        # shop_id -> 商户资金（金），交易守恒的另一侧
 var _wholesale_stock: Dictionary = {}  # 批发行 item_id -> {qty, max}
 var _wholesale_funds: int = 0
 var _wholesale_name: String = "河湾区批发行"
@@ -49,7 +49,7 @@ var _wholesale_margin: float = 0.6
 var restock_log: Array = []        # 最近补货采购（审计用，不是权威库存）
 var stall_open: bool = false
 var stall_stock: Dictionary = {}    # item_id -> qty，玩家摊位上的自有货物
-var stall_prices: Dictionary = {}   # item_id -> ALF 单价
+var stall_prices: Dictionary = {}   # item_id -> 金单价
 var stall_revenue: int = 0
 var contracts: Dictionary = {}      # template_id -> 合同记录
 var contract_templates: Dictionary = {}
@@ -559,7 +559,7 @@ func _note_restock_fail(sid: String, item_id: String, reason: String) -> void:
 		restock_failures.pop_back()
 
 
-## 批发行供货价：目录买入基准价 × 批发折扣，至少 1 ALF。
+## 批发行供货价：目录买入基准价 × 批发折扣，至少 1 金。
 func wholesale_cost(item_id: String) -> int:
 	var q := EconomyManager.quote(item_id, 1, "buy")
 	var base := int(q.get("base", q.get("unit", 0)))

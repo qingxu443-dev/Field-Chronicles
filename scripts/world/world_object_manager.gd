@@ -13,7 +13,7 @@ const LOOT := {
 	5: {"item": "timber", "n": 1, "prompt": "收走树桩", "verb": "劈下木料"},
 }
 
-## 清障单价：每处树石 80 金币，按实际占地的数量计价
+## 清障单价：每处树石 80 金，按实际占地的数量计价
 const CLEAR_COST_PER_OBJECT := 80
 
 var cleared: Dictionary = {}   # "x,y" -> true

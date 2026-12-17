@@ -3548,7 +3548,7 @@ func _industry_site_row(raw: Dictionary) -> Control:
 	row.add_child(b1)
 	if lvl < IndustryManager.max_level:
 		var fee := IndustryManager.upgrade_price(key)
-		var b2 := _btn("升级 Lv%d · %d ALF" % [lvl + 1, fee])
+		var b2 := _btn("升级 Lv%d · %d 金" % [lvl + 1, fee])
 		b2.pressed.connect(func() -> void:
 			var r := IndustryManager.upgrade_site(key)
 			if bool(r.get("ok", false)):
@@ -3575,13 +3575,13 @@ func _industry_def_row(def_id: String) -> Control:
 	if IndustryManager.is_enabled(def_id):
 		var ys: Array = d.get("daily_yield", [])
 		var caps: Array = d.get("storage_cap", [])
-		box.add_child(_hint("首座 %d ALF，第二座起每座涨五成。日产 %s（Lv1/2/3），库存上限 %s。" % [
+		box.add_child(_hint("首座 %d 金，第二座起每座涨五成。日产 %s（Lv1/2/3），库存上限 %s。" % [
 			int(d.get("base_price", 0)),
 			"/".join(PackedStringArray(ys.map(func(v): return str(v)))),
 			"/".join(PackedStringArray(caps.map(func(v): return str(v))))]))
 		box.add_child(_hint(String(d.get("desc", ""))))
 		var price := IndustryManager.price_for(def_id)
-		var b := _btn("选址新建 · %d ALF" % price)
+		var b := _btn("选址新建 · %d 金" % price)
 		b.pressed.connect(func() -> void:
 			close()
 			var c := get_tree().get_first_node_in_group("facility_placement")
@@ -6605,7 +6605,7 @@ func _build_community_kitchen() -> void:
 
 	v.add_child(_section("本周社区餐桌（交给会堂公共灶台）"))
 	_append_community_orders(v, true)
-	v.add_child(_hint("社区餐食也可以留在背包里自己吃或送人；交到社区餐桌会换成金币和发布居民的好感。"))
+	v.add_child(_hint("社区餐食也可以留在背包里自己吃或送人；交到社区餐桌会换成金和发布居民的好感。"))
 
 
 # ---------------------------------------------------------------- v1.35.0 炉边小馆（Hearth & Ladle）

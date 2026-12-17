@@ -117,7 +117,7 @@ static func trade_done(money_delta: int, side: String = "sell") -> void:
 	ReputationManager.award_daily("trade", 1)
 	if money_delta > 0:
 		FarmStatisticsService.record("sale_amount", money_delta, "")
-		MilestoneLedger.unlock("first_sale", "第一笔卖出", "把农产品换成了第一笔榆叶", "market")
+		MilestoneLedger.unlock("first_sale", "第一笔卖出", "把农产品换成了第一笔金", "market")
 	else:
 		FarmStatisticsService.record("purchase_amount", -money_delta, "")
 		MilestoneLedger.unlock("first_purchase", "第一笔采购", "第一次花钱买生产物资", "market")

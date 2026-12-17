@@ -98,7 +98,7 @@ func _owned(money: int = 100000) -> void:
 func _test_config() -> void:
 	print("--- 配置定义")
 	_fresh()
-	_check("配置版本 v4", int(TownShopManager.cfg.get("version", 0)) == 4)
+	_check("配置版本 v5", int(TownShopManager.cfg.get("version", 0)) == 5)
 	_check("促销顺序 none/happy_hour/sampling/signature_night",
 		TownShopManager.promo_ids() == ["none", "happy_hour", "sampling", "signature_night"])
 	_check("不挂促销 1.00/1.00",
@@ -430,5 +430,5 @@ func _test_save_roundtrip_and_cleaning() -> void:
 	# 重置
 	TownShopManager.reset_new_game()
 	_check("reset 清空促销与套餐", TownShopManager.promo_mode == "none" and TownShopManager.combo_id == "" and TownShopManager.current_promo_id() == "none")
-	# 存档版本仍 30
-	_check("存档版本常量仍 30", int(SaveManager.SAVE_VERSION) == 30)
+	# 存档版本 31（货币统一为金）
+	_check("存档版本常量 31", int(SaveManager.SAVE_VERSION) == 31)

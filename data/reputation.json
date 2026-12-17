@@ -1,11 +1,13 @@
 {
   "version": 1,
-  "note": "账号级声望与等级成长配置。经验阈值与 15,150 ALF 奖励总额经 2026-12-15 经济模拟复核（tools/sim_economy.py，休闲/正常/硬核三画像），保留原值；新增 daily_xp 日常经验池，让种养与加工本身也产经验，不只靠订单。",
+  "note": "账号级声望与等级成长配置。经验阈值与 15,150 金 奖励总额经 2026-12-15 经济模拟复核（tools/sim_economy.py，休闲/正常/硬核三画像），保留原值；新增 daily_xp 日常经验池，让种养与加工本身也产经验，不只靠订单。",
   "max_level": 10,
   "currency": {
-    "major_code": "ACR",
-    "minor_code": "ALF",
-    "minor_per_major": 100
+    "code": "GOLD",
+    "name": "金",
+    "display": "{amount} 金",
+    "legacy_alf_to_gold": 1,
+    "legacy_acr_to_gold": 100
   },
   "levels": [
     {

@@ -21,7 +21,7 @@ signal saved(slot: int)
 signal deleted(slot: int)
 signal loaded(slot: int)
 
-const SAVE_VERSION := 30
+const SAVE_VERSION := 31
 ## 支持从哪些旧版本迁移（低于此版本一律当 v1 处理）
 const MIN_MIGRATABLE_VERSION := 1
 const SAVE_DIR := "user://saves"
@@ -390,6 +390,8 @@ func _migrate_step(data: Dictionary, from_version: int) -> Dictionary:
 			out = _migrate_28_to_29(out)
 		29:
 			out = _migrate_29_to_30(out)
+		30:
+			out = _migrate_30_to_31(out)
 	return out
 
 
@@ -457,6 +459,25 @@ func _migrate_29_to_30(data: Dictionary) -> Dictionary:
 			"last_entry_id": "farm_spawn",
 		}
 	out["version"] = 30
+	return out
+
+
+## v30 → v31：货币统一为「金」。旧版 1 榆叶 = 1 金、1 榆冠 = 100 金，金额数值不缩放；
+## 只把 economy 元数据从 ALF/ACR 归一为 GOLD，历史流水键 delta_alf 保留兼容日报读取。
+func _migrate_30_to_31(data: Dictionary) -> Dictionary:
+	var out: Dictionary = data.duplicate(true)
+	var eco: Variant = out.get("economy", {})
+	var e: Dictionary = (eco as Dictionary).duplicate(true) if typeof(eco) == TYPE_DICTIONARY else {}
+	e["money"] = maxi(int(e.get("money", EconomyManager.START_MONEY)), 0)
+	e["currency"] = EconomyManager.CURRENCY_CODE
+	e["currency_name"] = EconomyManager.CURRENCY_NAME
+	e["legacy_alf_to_gold"] = EconomyManager.LEGACY_ALF_TO_GOLD
+	e["legacy_acr_to_gold"] = EconomyManager.LEGACY_ACR_TO_GOLD
+	e["legacy_migrated"] = true
+	e.erase("alf_per_acr")
+	e.erase("legacy_coin_to_alf")
+	out["economy"] = e
+	out["version"] = 31
 	return out
 
 
@@ -788,7 +809,7 @@ func _migrate_13_to_14(data: Dictionary) -> Dictionary:
 	return out
 
 
-## v12 → v13：货币语义改为整数 ALF。历史 1 金币 = 1 ALF，旧金额数值不缩放；
+## v12 → v13：货币语义改为整数 ALF。历史旧币金额按 1:1 保留，旧金额数值不缩放；
 ## 只补货币元数据与空流水，避免静默改变购买力。
 func _migrate_12_to_13(data: Dictionary) -> Dictionary:
 	var out: Dictionary = data.duplicate(true)
@@ -796,8 +817,8 @@ func _migrate_12_to_13(data: Dictionary) -> Dictionary:
 	eco = eco.duplicate(true)
 	eco["money"] = maxi(int(eco.get("money", EconomyManager.START_MONEY)), 0)
 	eco["currency"] = "ALF"
-	eco["alf_per_acr"] = EconomyManager.ALF_PER_ACR
-	eco["legacy_coin_to_alf"] = EconomyManager.LEGACY_COIN_TO_ALF
+	eco["alf_per_acr"] = 100
+	eco["legacy_coin_to_alf"] = 1
 	eco["legacy_migrated"] = true
 	if not eco.has("ledger"):
 		eco["ledger"] = []

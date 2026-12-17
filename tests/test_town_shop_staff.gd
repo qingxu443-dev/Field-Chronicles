@@ -102,7 +102,7 @@ func _owned_hired(money: int = 100000, big_window: bool = false) -> void:
 func _test_config() -> void:
 	print("--- 配置定义")
 	_fresh()
-	_check("配置版本 v4", int(TownShopManager.cfg.get("version", 0)) == 4)
+	_check("配置版本 v5", int(TownShopManager.cfg.get("version", 0)) == 5)
 	var sd := TownShopManager.staff_def()
 	_check("staff 配置存在", not sd.is_empty())
 	_check("staff id=apprentice", String(sd.get("id", "")) == "apprentice")

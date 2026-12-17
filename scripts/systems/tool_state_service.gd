@@ -290,7 +290,7 @@ func set_resource(tool_id: String, resource_id: String, value: int) -> void:
 	resource_changed.emit(tool_id, resource_id, resource_current(tool_id, resource_id), resource_max(tool_id, resource_id))
 
 
-## 水源交互：一次补满，不花金币、不修耐久
+## 水源交互：一次补满，不花金、不修耐久
 func refill(tool_id: String, resource_id: String = WATER) -> Dictionary:
 	if not has_resource(tool_id, resource_id):
 		return {"ok": false, "reason": "INVALID_SOURCE", "text": "这件工具不需要补水"}
@@ -300,7 +300,7 @@ func refill(tool_id: String, resource_id: String = WATER) -> Dictionary:
 	return {"ok": true, "reason": "OK", "text": "水壶已装满 %d/%d" % [resource_max(tool_id, resource_id), resource_max(tool_id, resource_id)]}
 
 
-## 维修报价：按缺失耐久计价，最低 40 金币；满耐久不报价（经济数值待平衡确认）
+## 维修报价：按缺失耐久计价，最低 40 金；满耐久不报价（经济数值待平衡确认）
 func repair_quote(tool_id: String) -> Dictionary:
 	var mx := max_durability(tool_id)
 	var cur := durability(tool_id)
@@ -313,7 +313,7 @@ func repair_quote(tool_id: String) -> Dictionary:
 	return {"ok": true, "reason": "OK", "cost": cost, "missing": missing, "current": cur, "max": mx}
 
 
-## 维修事务：先校验报价与金币，再扣费并恢复满耐久；失败不扣钱
+## 维修事务：先校验报价与金，再扣费并恢复满耐久；失败不扣钱
 func repair(tool_id: String) -> Dictionary:
 	var q := repair_quote(tool_id)
 	if not bool(q.get("ok", false)):

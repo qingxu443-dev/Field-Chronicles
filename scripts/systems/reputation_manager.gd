@@ -420,7 +420,7 @@ func claim(level: int) -> Dictionary:
 				if amount > 0:
 					EconomyManager.earn(amount, "声望奖励 Lv.%d" % level, "rep:%d:money" % level)
 					delivered["money"] = true
-					ok_names.append("榆叶 %d" % amount)
+					ok_names.append("金 %d" % amount)
 				else:
 					delivered["money"] = true
 			"item":

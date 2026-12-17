@@ -1,7 +1,7 @@
 extends Node
 ## M1 经济与货币测试
-## 覆盖：ACR/ALF 格式化、整数 ALF、信用/借记、负余额、tx 幂等、经济目录定价、
-##       旧金币 1:1 迁移、资金流水与存档往返。
+## 覆盖：统一「金」格式化、整数金、信用/借记、负余额、tx 幂等、经济目录定价、
+##       旧版榆叶/榆冠按比例折算为金、资金流水与存档往返。
 ## 运行：godot --headless --path <project> res://tests/test_economy_currency.tscn
 
 var passed := 0
@@ -35,19 +35,19 @@ func _check(name: String, condition: bool, extra: String = "") -> void:
 
 
 func _test_format() -> void:
-	print("[E1] ACR/ALF 格式化")
-	_check("0 榆叶", EconomyManager.format_money(0) == "0 榆叶", EconomyManager.format_money(0))
-	_check("99 榆叶", EconomyManager.format_money(99) == "99 榆叶", EconomyManager.format_money(99))
-	_check("100 = 1 榆冠", EconomyManager.format_money(100) == "1 榆冠", EconomyManager.format_money(100))
-	_check("101 = 1 榆冠 01 榆叶", EconomyManager.format_money(101) == "1 榆冠 01 榆叶", EconomyManager.format_money(101))
-	_check("12345 = 123 榆冠 45 榆叶", EconomyManager.format_money(12345) == "123 榆冠 45 榆叶", EconomyManager.format_money(12345))
-	_check("负额保留符号", EconomyManager.format_money(-101) == "-1 榆冠 01 榆叶", EconomyManager.format_money(-101))
+	print("[E1] 统一金单位格式化")
+	_check("0 金", EconomyManager.format_money(0) == "0 金", EconomyManager.format_money(0))
+	_check("99 金", EconomyManager.format_money(99) == "99 金", EconomyManager.format_money(99))
+	_check("100 金（旧 1 榆冠）", EconomyManager.format_money(100) == "100 金", EconomyManager.format_money(100))
+	_check("101 金", EconomyManager.format_money(101) == "101 金", EconomyManager.format_money(101))
+	_check("12345 金", EconomyManager.format_money(12345) == "12345 金", EconomyManager.format_money(12345))
+	_check("负额保留符号", EconomyManager.format_money(-101) == "-101 金", EconomyManager.format_money(-101))
 
 
 func _test_credit_debit() -> void:
 	print("[E2] 资金信用/借记与负余额")
 	EconomyManager.reset()
-	_check("初始 600 ALF", EconomyManager.money == 600, str(EconomyManager.money))
+	_check("初始 600 金", EconomyManager.money == 600, str(EconomyManager.money))
 	_check("可负担 600", EconomyManager.can_afford(600))
 	_check("不可负担 601", not EconomyManager.can_afford(601))
 	var d := EconomyManager.debit(100, "test")
@@ -60,7 +60,7 @@ func _test_credit_debit() -> void:
 	_check("贷记成功", bool(c.get("ok", false)), str(c))
 	_check("贷记后 750", EconomyManager.money == 750, str(EconomyManager.money))
 	_check("流水记录两笔成功变动", EconomyManager.ledger.size() >= 2, str(EconomyManager.ledger.size()))
-	_check("流水金额为整数 ALF", typeof(EconomyManager.ledger[-1].get("delta_alf")) == TYPE_INT)
+	_check("流水金额为整数金（兼容键 delta_alf）", typeof(EconomyManager.ledger[-1].get("delta_alf")) == TYPE_INT)
 
 
 func _test_tx_idempotent() -> void:
@@ -88,11 +88,11 @@ func _test_catalog() -> void:
 		and not EconomyManager.is_tradeable("seed_wheat", "sell"))
 	_check("作物可卖不可买", EconomyManager.is_tradeable("crop_wheat", "sell")
 		and not EconomyManager.is_tradeable("crop_wheat", "buy"))
-	_check("金币不是可交易商品", not EconomyManager.is_tradeable("coin", "buy"))
+	_check("金不是可交易商品", not EconomyManager.is_tradeable("coin", "buy"))
 
 
 func _test_migration() -> void:
-	print("[E5] 旧金币 1:1 迁移")
+	print("[E5] 旧档按比例迁移到金")
 	var old := {
 		"version": 12,
 		"calendar": {"total_minutes": 360, "world_minutes_total": 360, "day_index": 0, "day": 1, "season": 0, "year": 1},
@@ -104,9 +104,11 @@ func _test_migration() -> void:
 	var migrated := SaveManager.migrate(old)
 	var eco: Dictionary = migrated.get("economy", {})
 	_check("迁移到当前版本", int(migrated.get("version", 0)) == SaveManager.SAVE_VERSION, str(migrated.get("version", 0)))
-	_check("旧 600 金币 = 600 ALF", int(eco.get("money", 0)) == 600, str(eco.get("money", 0)))
-	_check("货币标记为 ALF", String(eco.get("currency", "")) == "ALF")
-	_check("1 ACR = 100 ALF", int(eco.get("alf_per_acr", 0)) == 100)
+	_check("旧 600 榆叶 = 600 金（数值不缩放）", int(eco.get("money", 0)) == 600, str(eco.get("money", 0)))
+	_check("货币标记为 GOLD", String(eco.get("currency", "")) == "GOLD")
+	_check("1 榆叶 = 1 金", int(eco.get("legacy_alf_to_gold", 0)) == 1)
+	_check("1 榆冠 = 100 金", int(eco.get("legacy_acr_to_gold", 0)) == 100)
+	_check("旧 ALF/ACR 元数据已清理", not eco.has("alf_per_acr") and not eco.has("legacy_coin_to_alf"))
 	_check("补齐空流水", eco.get("ledger", null) is Array)
 	_check("迁移幂等", int((SaveManager.migrate(migrated) as Dictionary).get("version", 0)) == SaveManager.SAVE_VERSION)
 	_check("补齐 households 块", migrated.get("households", null) is Dictionary)
