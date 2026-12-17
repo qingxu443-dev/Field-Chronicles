@@ -113,3 +113,24 @@ CI 实际运行结果（run 49075293995，提交 `d64857a`）：
 - [ ] 水网面板在小屏可滚动，泵/阀门操作命中区域足够。
 - [ ] 后台切换/杀进程后读档，水网、市场、家庭、合同状态一致。
 - [ ] 记录设备型号、Android 版本、APK 版本与截图。
+
+---
+
+## 2026-12-17 v1.35.0「炉边小馆」Windows 本机复验（LAPTOP-52D4UC5K）
+
+- 环境：Windows 11 本机，Godot 4.7.2 stable，GPU `NVIDIA GeForce RTX 5060 Laptop GPU` / OpenGL 3.3；工程来源：从 `FieldChronicles-v1.35.0-交付包.zip` 解压 `source/` 后在 Windows 本机重新导入（`--headless --editor --quit` 退出码 0）。
+- **Windows 真实窗口渲染**：`Godot_v4.7.2-stable_win64.exe --path <source> -- --town-shop-view --shop-view=display --shot` 退出码 0，自动保存真实窗口截图 `docs/development/screenshots/v1.35.0_town_shop_display_windows.png`（1280×720，六格橱窗面板正常显示、文字完整、按钮可读）。
+- **Windows 本机 headless 自动化（全部通过，原始日志在 `docs/development/windows_evidence_v1.35.0/`）**：
+  - `test_town_shop`：`炉边小馆通过 100 / 失败 0`
+  - `test_alderbrook`：`Alderbrook 通过 158 / 失败 0`
+  - `ui_smoke`：`UI 通过 125 / 失败 0`
+  - `--town-shop-smoke`：`[town-shop-smoke] RESULT OK`（含 `save ok=true owned_in_save=true pending_in_save=0 ledger_in_save=1`）
+  - `--map-smoke`：`[smoke] RESULT OK`
+- 人工验收建议（真机触屏/鼠标逐项点测）：村镇沿炉边巷走到小馆门口 → 购房契约确认扣 28,000 金 → 进店陈列台选菜上架/补货/取出/切三档定价 → 回农舍睡到次日 00:00 看结算提示 → 回店收银台看账本并「全部领取」。
+
+### Android 待验收清单（v1.35.0）
+
+- 安装 `FieldChronicles-1.35.0.apk`（versionCode 1350 / versionName 1.35.0）。
+- 村镇找到炉边小馆，确认小馆建筑、炉边巷与交互提示正常显示；点击买房后金币扣除正确。
+- 摊位面板六格卡片、选菜列表、三档切换按钮、收银台账本在横屏触控下可滚动、可点按、不误触移动。
+- 睡觉到次日 00:00 自动结算，回店领取后钱袋增加；退出重进后小馆仍为已购状态且橱窗/账本保留。

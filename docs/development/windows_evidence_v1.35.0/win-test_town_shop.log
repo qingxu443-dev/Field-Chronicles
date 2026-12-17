@@ -1,0 +1,493 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+[ToolStateService] 注册 5 件工具，非法 0 条
+======== 沃野纪事 炉边小馆测试（v1.35.0）========
+  [PASS] 配置表：价格 28000
+  [PASS] 配置表：6 格 × 12 份
+  [PASS] 配置表：三档定价倍率 0.90/1.00/1.15 与客流 1.20/1.00/0.80
+  [PASS] 贴图存在：building_town_shop_for_sale.png
+  [PASS] 贴图存在：building_town_shop_open.png
+  [PASS] 只收成品食物：food_lettuce_salad 允许
+  [PASS] 只收成品食物：生食材拒绝
+  [PASS] 只收成品食物：材料拒绝
+  [PASS] 菜品品类：沙拉=小食
+  [PASS] 菜品品类：番茄浓汤=汤羹
+  [PASS] 菜品品类：苹果汁=饮品
+  [PASS] 菜品品类：苹果派=甜点
+  [PASS] 菜品品类：奶酪面包=主食
+  [PASS] 村镇建筑表含 hearth_and_ladle
+  [PASS] 小馆 5×4 格、门在 [35,35]、交互 town_shop_door
+  [PASS] 小馆占地不与现有建筑重叠
+  [PASS] 小馆门前炉边巷 [35,36] 是路
+  [PASS] 炉边巷与工匠街相连 [11,36]
+  [PASS] 小馆门口 [35,35] 可走
+  [PASS] interiors.json 存在 town_shop 房间
+  [PASS] town_shop 尺寸 20×11、门 [9,10]
+  [PASS] town_shop 结构体检通过（门/家具/出口）
+  [PASS] 交互路由 ROOM_IDS 登记 town_shop
+  [PASS] 交互路由注册 town_shop_display
+  [PASS] 交互路由注册 town_shop_register
+  [PASS] town_shop 在 SAVE_FIELDS 白名单
+  [PASS] 未买下小馆时陈列台校验失败
+  [PASS] 买下后陈列台与收银台校验通过
+  [PASS] 其他房间校验拒绝
+  [PASS] InteriorWorld.build('town_shop') 成功
+  [PASS] 室内带 town_shop_display 交互点
+  [PASS] 室内带 town_shop_register 交互点
+  [PASS] 金币不足时拒绝购房
+  [PASS] 购房失败不扣钱
+  [PASS] 28000 金买下小馆成功
+  [PASS] 购房后余额 2000 金
+  [PASS] 二次购买被拒绝且不重复扣款
+  [PASS] 空杯上架：单格封顶 12 份（15 份只上 12，剩 3 在背包）
+  [PASS] 同菜品同品质可放第二格（且第一格满后落到新格）
+  [PASS] 生食材上架被拒
+  [PASS] 已占格不能混放不同品质
+  [PASS] 非法格号上架被拒
+  [PASS] 六格全满后继续上架被拒（no_space）
+  [PASS] 橱窗容量上限 72 份且不超单格 12
+  [PASS] 市价单价 = 原价62 × 完美1.50 = 93
+  [PASS] 实惠单价 = 93 × 0.90 四舍五入 84
+  [PASS] 精品单价 = 93 × 1.15 四舍五入 107
+  [PASS] 改档成功并更新展示单价
+  [PASS] 空格改档被拒
+  [PASS] 未知档位回退到市价
+  [PASS] 普通品质不凭空溢价
+  [PASS] 上架后背包扣 5 份
+  [PASS] 正常取出整格成功并回到背包
+  [PASS] 取回保留精致品质批次
+  [PASS] 取变质菜先返回 expired_confirm 不动库存
+  [PASS] 确认取出后过期菜丢弃且不塞回背包
+WARNING: 未知物品: crop_beet
+   at: push_warning (core/variant/variant_utility.cpp:1033)
+   GDScript backtrace (most recent call first):
+       [0] add_to (res://scripts/systems/inventory_manager.gd:361)
+       [1] add_item (res://scripts/systems/inventory_manager.gd:329)
+       [2] _test_freshness_and_remove (res://tests/test_town_shop.gd:264)
+       [3] _ready (res://tests/test_town_shop.gd:23)
+WARNING: 未知物品: crop_beet
+   at: push_warning (core/variant/variant_utility.cpp:1033)
+   GDScript backtrace (most recent call first):
+       [0] add_to (res://scripts/systems/inventory_manager.gd:361)
+       [1] add_item (res://scripts/systems/inventory_manager.gd:329)
+       [2] _test_freshness_and_remove (res://tests/test_town_shop.gd:264)
+       [3] _ready (res://tests/test_town_shop.gd:23)
+WARNING: 未知物品: crop_beet
+   at: push_warning (core/variant/variant_utility.cpp:1033)
+   GDScript backtrace (most recent call first):
+       [0] add_to (res://scripts/systems/inventory_manager.gd:361)
+       [1] add_item (res://scripts/systems/inventory_manager.gd:329)
+       [2] _test_freshness_and_remove (res://tests/test_town_shop.gd:264)
+       [3] _ready (res://tests/test_town_shop.gd:23)
+WARNING: 未知物品: crop_beet
+   at: push_warning (core/variant/variant_utility.cpp:1033)
+   GDScript backtrace (most recent call first):
+       [0] add_to (res://scripts/systems/inventory_manager.gd:361)
+       [1] add_item (res://scripts/systems/inventory_manager.gd:329)
+       [2] _test_freshness_and_remove (res://tests/test_town_shop.gd:264)
+       [3] _ready (res://tests/test_town_shop.gd:23)
+WARNING: 未知物品: crop_beet
+   at: push_warning (core/variant/variant_utility.cpp:1033)
+   GDScript backtrace (most recent call first):
+       [0] add_to (res://scripts/systems/inventory_manager.gd:361)
+       [1] add_item (res://scripts/systems/inventory_manager.gd:329)
+       [2] _test_freshness_and_remove (res://tests/test_town_shop.gd:264)
+       [3] _ready (res://tests/test_town_shop.gd:23)
+WARNING: 未知物品: crop_beet
+   at: push_warning (core/variant/variant_utility.cpp:1033)
+   GDScript backtrace (most recent call first):
+       [0] add_to (res://scripts/systems/inventory_manager.gd:361)
+       [1] add_item (res://scripts/systems/inventory_manager.gd:329)
+       [2] _test_freshness_and_remove (res://tests/test_town_shop.gd:264)
+       [3] _ready (res://tests/test_town_shop.gd:23)
+WARNING: 未知物品: crop_beet
+   at: push_warning (core/variant/variant_utility.cpp:1033)
+   GDScript backtrace (most recent call first):
+       [0] add_to (res://scripts/systems/inventory_manager.gd:361)
+       [1] add_item (res://scripts/systems/inventory_manager.gd:329)
+       [2] _test_freshness_and_remove (res://tests/test_town_shop.gd:264)
+       [3] _ready (res://tests/test_town_shop.gd:23)
+WARNING: 未知物品: crop_beet
+   at: push_warning (core/variant/variant_utility.cpp:1033)
+   GDScript backtrace (most recent call first):
+       [0] add_to (res://scripts/systems/inventory_manager.gd:361)
+       [1] add_item (res://scripts/systems/inventory_manager.gd:329)
+       [2] _test_freshness_and_remove (res://tests/test_town_shop.gd:264)
+       [3] _ready (res://tests/test_town_shop.gd:23)
+WARNING: 未知物品: crop_beet
+   at: push_warning (core/variant/variant_utility.cpp:1033)
+   GDScript backtrace (most recent call first):
+       [0] add_to (res://scripts/systems/inventory_manager.gd:361)
+       [1] add_item (res://scripts/systems/inventory_manager.gd:329)
+       [2] _test_freshness_and_remove (res://tests/test_town_shop.gd:264)
+       [3] _ready (res://tests/test_town_shop.gd:23)
+WARNING: 未知物品: crop_beet
+   at: push_warning (core/variant/variant_utility.cpp:1033)
+   GDScript backtrace (most recent call first):
+       [0] add_to (res://scripts/systems/inventory_manager.gd:361)
+       [1] add_item (res://scripts/systems/inventory_manager.gd:329)
+       [2] _test_freshness_and_remove (res://tests/test_town_shop.gd:264)
+       [3] _ready (res://tests/test_town_shop.gd:23)
+WARNING: 未知物品: crop_beet
+   at: push_warning (core/variant/variant_utility.cpp:1033)
+   GDScript backtrace (most recent call first):
+       [0] add_to (res://scripts/systems/inventory_manager.gd:361)
+       [1] add_item (res://scripts/systems/inventory_manager.gd:329)
+       [2] _test_freshness_and_remove (res://tests/test_town_shop.gd:264)
+       [3] _ready (res://tests/test_town_shop.gd:23)
+WARNING: 未知物品: crop_beet
+   at: push_warning (core/variant/variant_utility.cpp:1033)
+   GDScript backtrace (most recent call first):
+       [0] add_to (res://scripts/systems/inventory_manager.gd:361)
+       [1] add_item (res://scripts/systems/inventory_manager.gd:329)
+       [2] _test_freshness_and_remove (res://tests/test_town_shop.gd:264)
+       [3] _ready (res://tests/test_town_shop.gd:23)
+WARNING: 未知物品: crop_beet
+   at: push_warning (core/variant/variant_utility.cpp:1033)
+   GDScript backtrace (most recent call first):
+       [0] add_to (res://scripts/systems/inventory_manager.gd:361)
+       [1] add_item (res://scripts/systems/inventory_manager.gd:329)
+       [2] _test_freshness_and_remove (res://tests/test_town_shop.gd:264)
+       [3] _ready (res://tests/test_town_shop.gd:23)
+WARNING: 未知物品: crop_beet
+   at: push_warning (core/variant/variant_utility.cpp:1033)
+   GDScript backtrace (most recent call first):
+       [0] add_to (res://scripts/systems/inventory_manager.gd:361)
+       [1] add_item (res://scripts/systems/inventory_manager.gd:329)
+       [2] _test_freshness_and_remove (res://tests/test_town_shop.gd:264)
+       [3] _ready (res://tests/test_town_shop.gd:23)
+WARNING: 未知物品: crop_beet
+   at: push_warning (core/variant/variant_utility.cpp:1033)
+   GDScript backtrace (most recent call first):
+       [0] add_to (res://scripts/systems/inventory_manager.gd:361)
+       [1] add_item (res://scripts/systems/inventory_manager.gd:329)
+       [2] _test_freshness_and_remove (res://tests/test_town_shop.gd:264)
+       [3] _ready (res://tests/test_town_shop.gd:23)
+WARNING: 未知物品: crop_beet
+   at: push_warning (core/variant/variant_utility.cpp:1033)
+   GDScript backtrace (most recent call first):
+       [0] add_to (res://scripts/systems/inventory_manager.gd:361)
+       [1] add_item (res://scripts/systems/inventory_manager.gd:329)
+       [2] _test_freshness_and_remove (res://tests/test_town_shop.gd:264)
+       [3] _ready (res://tests/test_town_shop.gd:23)
+WARNING: 未知物品: crop_beet
+   at: push_warning (core/variant/variant_utility.cpp:1033)
+   GDScript backtrace (most recent call first):
+       [0] add_to (res://scripts/systems/inventory_manager.gd:361)
+       [1] add_item (res://scripts/systems/inventory_manager.gd:329)
+       [2] _test_freshness_and_remove (res://tests/test_town_shop.gd:264)
+       [3] _ready (res://tests/test_town_shop.gd:23)
+WARNING: 未知物品: crop_beet
+   at: push_warning (core/variant/variant_utility.cpp:1033)
+   GDScript backtrace (most recent call first):
+       [0] add_to (res://scripts/systems/inventory_manager.gd:361)
+       [1] add_item (res://scripts/systems/inventory_manager.gd:329)
+       [2] _test_freshness_and_remove (res://tests/test_town_shop.gd:264)
+       [3] _ready (res://tests/test_town_shop.gd:23)
+WARNING: 未知物品: crop_beet
+   at: push_warning (core/variant/variant_utility.cpp:1033)
+   GDScript backtrace (most recent call first):
+       [0] add_to (res://scripts/systems/inventory_manager.gd:361)
+       [1] add_item (res://scripts/systems/inventory_manager.gd:329)
+       [2] _test_freshness_and_remove (res://tests/test_town_shop.gd:264)
+       [3] _ready (res://tests/test_town_shop.gd:23)
+WARNING: 未知物品: crop_beet
+   at: push_warning (core/variant/variant_utility.cpp:1033)
+   GDScript backtrace (most recent call first):
+       [0] add_to (res://scripts/systems/inventory_manager.gd:361)
+       [1] add_item (res://scripts/systems/inventory_manager.gd:329)
+       [2] _test_freshness_and_remove (res://tests/test_town_shop.gd:264)
+       [3] _ready (res://tests/test_town_shop.gd:23)
+WARNING: 未知物品: crop_beet
+   at: push_warning (core/variant/variant_utility.cpp:1033)
+   GDScript backtrace (most recent call first):
+       [0] add_to (res://scripts/systems/inventory_manager.gd:361)
+       [1] add_item (res://scripts/systems/inventory_manager.gd:329)
+       [2] _test_freshness_and_remove (res://tests/test_town_shop.gd:264)
+       [3] _ready (res://tests/test_town_shop.gd:23)
+WARNING: 未知物品: crop_beet
+   at: push_warning (core/variant/variant_utility.cpp:1033)
+   GDScript backtrace (most recent call first):
+       [0] add_to (res://scripts/systems/inventory_manager.gd:361)
+       [1] add_item (res://scripts/systems/inventory_manager.gd:329)
+       [2] _test_freshness_and_remove (res://tests/test_town_shop.gd:264)
+       [3] _ready (res://tests/test_town_shop.gd:23)
+WARNING: 未知物品: crop_beet
+   at: push_warning (core/variant/variant_utility.cpp:1033)
+   GDScript backtrace (most recent call first):
+       [0] add_to (res://scripts/systems/inventory_manager.gd:361)
+       [1] add_item (res://scripts/systems/inventory_manager.gd:329)
+       [2] _test_freshness_and_remove (res://tests/test_town_shop.gd:264)
+       [3] _ready (res://tests/test_town_shop.gd:23)
+WARNING: 未知物品: crop_beet
+   at: push_warning (core/variant/variant_utility.cpp:1033)
+   GDScript backtrace (most recent call first):
+       [0] add_to (res://scripts/systems/inventory_manager.gd:361)
+       [1] add_item (res://scripts/systems/inventory_manager.gd:329)
+       [2] _test_freshness_and_remove (res://tests/test_town_shop.gd:264)
+       [3] _ready (res://tests/test_town_shop.gd:23)
+WARNING: 未知物品: crop_beet
+   at: push_warning (core/variant/variant_utility.cpp:1033)
+   GDScript backtrace (most recent call first):
+       [0] add_to (res://scripts/systems/inventory_manager.gd:361)
+       [1] add_item (res://scripts/systems/inventory_manager.gd:329)
+       [2] _test_freshness_and_remove (res://tests/test_town_shop.gd:264)
+       [3] _ready (res://tests/test_town_shop.gd:23)
+WARNING: 未知物品: crop_beet
+   at: push_warning (core/variant/variant_utility.cpp:1033)
+   GDScript backtrace (most recent call first):
+       [0] add_to (res://scripts/systems/inventory_manager.gd:361)
+       [1] add_item (res://scripts/systems/inventory_manager.gd:329)
+       [2] _test_freshness_and_remove (res://tests/test_town_shop.gd:264)
+       [3] _ready (res://tests/test_town_shop.gd:23)
+WARNING: 未知物品: crop_beet
+   at: push_warning (core/variant/variant_utility.cpp:1033)
+   GDScript backtrace (most recent call first):
+       [0] add_to (res://scripts/systems/inventory_manager.gd:361)
+       [1] add_item (res://scripts/systems/inventory_manager.gd:329)
+       [2] _test_freshness_and_remove (res://tests/test_town_shop.gd:264)
+       [3] _ready (res://tests/test_town_shop.gd:23)
+WARNING: 未知物品: crop_beet
+   at: push_warning (core/variant/variant_utility.cpp:1033)
+   GDScript backtrace (most recent call first):
+       [0] add_to (res://scripts/systems/inventory_manager.gd:361)
+       [1] add_item (res://scripts/systems/inventory_manager.gd:329)
+       [2] _test_freshness_and_remove (res://tests/test_town_shop.gd:264)
+       [3] _ready (res://tests/test_town_shop.gd:23)
+WARNING: 未知物品: crop_beet
+   at: push_warning (core/variant/variant_utility.cpp:1033)
+   GDScript backtrace (most recent call first):
+       [0] add_to (res://scripts/systems/inventory_manager.gd:361)
+       [1] add_item (res://scripts/systems/inventory_manager.gd:329)
+       [2] _test_freshness_and_remove (res://tests/test_town_shop.gd:264)
+       [3] _ready (res://tests/test_town_shop.gd:23)
+WARNING: 未知物品: crop_beet
+   at: push_warning (core/variant/variant_utility.cpp:1033)
+   GDScript backtrace (most recent call first):
+       [0] add_to (res://scripts/systems/inventory_manager.gd:361)
+       [1] add_item (res://scripts/systems/inventory_manager.gd:329)
+       [2] _test_freshness_and_remove (res://tests/test_town_shop.gd:264)
+       [3] _ready (res://tests/test_town_shop.gd:23)
+WARNING: 未知物品: crop_beet
+   at: push_warning (core/variant/variant_utility.cpp:1033)
+   GDScript backtrace (most recent call first):
+       [0] add_to (res://scripts/systems/inventory_manager.gd:361)
+       [1] add_item (res://scripts/systems/inventory_manager.gd:329)
+       [2] _test_freshness_and_remove (res://tests/test_town_shop.gd:264)
+       [3] _ready (res://tests/test_town_shop.gd:23)
+WARNING: 未知物品: crop_beet
+   at: push_warning (core/variant/variant_utility.cpp:1033)
+   GDScript backtrace (most recent call first):
+       [0] add_to (res://scripts/systems/inventory_manager.gd:361)
+       [1] add_item (res://scripts/systems/inventory_manager.gd:329)
+       [2] _test_freshness_and_remove (res://tests/test_town_shop.gd:264)
+       [3] _ready (res://tests/test_town_shop.gd:23)
+WARNING: 未知物品: crop_beet
+   at: push_warning (core/variant/variant_utility.cpp:1033)
+   GDScript backtrace (most recent call first):
+       [0] add_to (res://scripts/systems/inventory_manager.gd:361)
+       [1] add_item (res://scripts/systems/inventory_manager.gd:329)
+       [2] _test_freshness_and_remove (res://tests/test_town_shop.gd:264)
+       [3] _ready (res://tests/test_town_shop.gd:23)
+WARNING: 未知物品: crop_beet
+   at: push_warning (core/variant/variant_utility.cpp:1033)
+   GDScript backtrace (most recent call first):
+       [0] add_to (res://scripts/systems/inventory_manager.gd:361)
+       [1] add_item (res://scripts/systems/inventory_manager.gd:329)
+       [2] _test_freshness_and_remove (res://tests/test_town_shop.gd:264)
+       [3] _ready (res://tests/test_town_shop.gd:23)
+WARNING: 未知物品: crop_beet
+   at: push_warning (core/variant/variant_utility.cpp:1033)
+   GDScript backtrace (most recent call first):
+       [0] add_to (res://scripts/systems/inventory_manager.gd:361)
+       [1] add_item (res://scripts/systems/inventory_manager.gd:329)
+       [2] _test_freshness_and_remove (res://tests/test_town_shop.gd:264)
+       [3] _ready (res://tests/test_town_shop.gd:23)
+WARNING: 未知物品: crop_beet
+   at: push_warning (core/variant/variant_utility.cpp:1033)
+   GDScript backtrace (most recent call first):
+       [0] add_to (res://scripts/systems/inventory_manager.gd:361)
+       [1] add_item (res://scripts/systems/inventory_manager.gd:329)
+       [2] _test_freshness_and_remove (res://tests/test_town_shop.gd:264)
+       [3] _ready (res://tests/test_town_shop.gd:23)
+WARNING: 未知物品: crop_beet
+   at: push_warning (core/variant/variant_utility.cpp:1033)
+   GDScript backtrace (most recent call first):
+       [0] add_to (res://scripts/systems/inventory_manager.gd:361)
+       [1] add_item (res://scripts/systems/inventory_manager.gd:329)
+       [2] _test_freshness_and_remove (res://tests/test_town_shop.gd:264)
+       [3] _ready (res://tests/test_town_shop.gd:23)
+WARNING: 未知物品: crop_beet
+   at: push_warning (core/variant/variant_utility.cpp:1033)
+   GDScript backtrace (most recent call first):
+       [0] add_to (res://scripts/systems/inventory_manager.gd:361)
+       [1] add_item (res://scripts/systems/inventory_manager.gd:329)
+       [2] _test_freshness_and_remove (res://tests/test_town_shop.gd:264)
+       [3] _ready (res://tests/test_town_shop.gd:23)
+WARNING: 未知物品: crop_beet
+   at: push_warning (core/variant/variant_utility.cpp:1033)
+   GDScript backtrace (most recent call first):
+       [0] add_to (res://scripts/systems/inventory_manager.gd:361)
+       [1] add_item (res://scripts/systems/inventory_manager.gd:329)
+       [2] _test_freshness_and_remove (res://tests/test_town_shop.gd:264)
+       [3] _ready (res://tests/test_town_shop.gd:23)
+WARNING: 未知物品: crop_beet
+   at: push_warning (core/variant/variant_utility.cpp:1033)
+   GDScript backtrace (most recent call first):
+       [0] add_to (res://scripts/systems/inventory_manager.gd:361)
+       [1] add_item (res://scripts/systems/inventory_manager.gd:329)
+       [2] _test_freshness_and_remove (res://tests/test_town_shop.gd:264)
+       [3] _ready (res://tests/test_town_shop.gd:23)
+  [PASS] 背包满时取出整次拒绝（bag_full）
+  [PASS] 取出失败橱窗库存原样不动
+  [PASS] 晴天平日基础客流 = 6 + floor(声望/2)
+  [PASS] 集市日 +2 客流
+  [PASS] 小雨 -1 客流
+  [PASS] 暴雨 -2 客流
+  [PASS] 节庆日 +4 客流
+  [PASS] 恶劣天气仍有最低客流且不低于 3
+  [PASS] 实惠档客流 ×1.20（单格全实惠）
+  [PASS] 精品档客流 ×0.80（单格全精品）
+  [PASS] 混合档位客流按份数加权平均
+  [PASS] 四品类多样性 +24%（三类以上）
+  [PASS] 同菜品第二格起吸引力 ×0.75（7 客人分得 4:3，向第一格倾斜）
+  [PASS] 日切结算成功并归属营业日 0
+  [PASS] 客流按基础 + 两类多样性 8% 计算
+  [PASS] 每位客人买 1 份，共售出 min(客流, 库存) 份
+  [PASS] 收入 = 各菜售出份数 × 该格档位单价
+  [PASS] 营业额先记入收银台待领，不直接进钱袋
+  [PASS] 未卖完的菜留在橱窗继续保鲜
+  [PASS] 累计销量与累计营业额入账
+  [PASS] 过期菜结算时自动下架记损耗
+  [PASS] 过期损耗不产生收入
+  [PASS] 过期损耗按标价记约值 5×16=80
+  [PASS] 过期批次已从橱窗清空
+  [PASS] 同一营业日只结算一次（幂等）
+  [PASS] 幂等重复不追加账本
+  [PASS] 无上架日不结算、不产生空账本
+  [PASS] TimeManager.day_started 监听自动结算昨日并写账本
+  [PASS] 反序列化拒绝非成品菜并清洗负金额/越界数量
+  [PASS] 无待领货款时领取失败且不产生收入
+  [PASS] 全部领取：金币一次到账 345
+  [PASS] 领取后待领清零
+  [PASS] 二次领取无效、金币不再增加
+  [PASS] 账本展示最近 7 个营业日且顺序正确
+  [PASS] TownShopManager 提供 shop_changed/settled/cash_collected 信号
+  [PASS] 存档校验接受 town_shop 数据块
+  [PASS] 重置后小馆回到未购买、空橱窗
+  [PASS] 反序列化还原 owned/待领/累计/结算日
+  [PASS] 反序列化还原橱窗格：菜品/品质/档位/8 份
+  [PASS] 反序列化还原账本明细与损耗
+  [PASS] 旧档缺 town_shop 块时按未购买、6 空格清洗
+  [PASS] 异常存档：固定 6 格、多余格丢弃、单格截断上限 12
+  [PASS] 异常存档：账本类型错误回落空数组
+  [PASS] SaveManager.start_new_game 重置小馆状态
+-------------------------------------
+  [PASS] 配置表：价格 28000
+  [PASS] 配置表：6 格 × 12 份
+  [PASS] 配置表：三档定价倍率 0.90/1.00/1.15 与客流 1.20/1.00/0.80
+  [PASS] 贴图存在：building_town_shop_for_sale.png
+  [PASS] 贴图存在：building_town_shop_open.png
+  [PASS] 只收成品食物：food_lettuce_salad 允许
+  [PASS] 只收成品食物：生食材拒绝
+  [PASS] 只收成品食物：材料拒绝
+  [PASS] 菜品品类：沙拉=小食
+  [PASS] 菜品品类：番茄浓汤=汤羹
+  [PASS] 菜品品类：苹果汁=饮品
+  [PASS] 菜品品类：苹果派=甜点
+  [PASS] 菜品品类：奶酪面包=主食
+  [PASS] 村镇建筑表含 hearth_and_ladle
+  [PASS] 小馆 5×4 格、门在 [35,35]、交互 town_shop_door
+  [PASS] 小馆占地不与现有建筑重叠
+  [PASS] 小馆门前炉边巷 [35,36] 是路
+  [PASS] 炉边巷与工匠街相连 [11,36]
+  [PASS] 小馆门口 [35,35] 可走
+  [PASS] interiors.json 存在 town_shop 房间
+  [PASS] town_shop 尺寸 20×11、门 [9,10]
+  [PASS] town_shop 结构体检通过（门/家具/出口）
+  [PASS] 交互路由 ROOM_IDS 登记 town_shop
+  [PASS] 交互路由注册 town_shop_display
+  [PASS] 交互路由注册 town_shop_register
+  [PASS] town_shop 在 SAVE_FIELDS 白名单
+  [PASS] 未买下小馆时陈列台校验失败
+  [PASS] 买下后陈列台与收银台校验通过
+  [PASS] 其他房间校验拒绝
+  [PASS] InteriorWorld.build('town_shop') 成功
+  [PASS] 室内带 town_shop_display 交互点
+  [PASS] 室内带 town_shop_register 交互点
+  [PASS] 金币不足时拒绝购房
+  [PASS] 购房失败不扣钱
+  [PASS] 28000 金买下小馆成功
+  [PASS] 购房后余额 2000 金
+  [PASS] 二次购买被拒绝且不重复扣款
+  [PASS] 空杯上架：单格封顶 12 份（15 份只上 12，剩 3 在背包）
+  [PASS] 同菜品同品质可放第二格（且第一格满后落到新格）
+  [PASS] 生食材上架被拒
+  [PASS] 已占格不能混放不同品质
+  [PASS] 非法格号上架被拒
+  [PASS] 六格全满后继续上架被拒（no_space）
+  [PASS] 橱窗容量上限 72 份且不超单格 12
+  [PASS] 市价单价 = 原价62 × 完美1.50 = 93
+  [PASS] 实惠单价 = 93 × 0.90 四舍五入 84
+  [PASS] 精品单价 = 93 × 1.15 四舍五入 107
+  [PASS] 改档成功并更新展示单价
+  [PASS] 空格改档被拒
+  [PASS] 未知档位回退到市价
+  [PASS] 普通品质不凭空溢价
+  [PASS] 上架后背包扣 5 份
+  [PASS] 正常取出整格成功并回到背包
+  [PASS] 取回保留精致品质批次
+  [PASS] 取变质菜先返回 expired_confirm 不动库存
+  [PASS] 确认取出后过期菜丢弃且不塞回背包
+  [PASS] 背包满时取出整次拒绝（bag_full）
+  [PASS] 取出失败橱窗库存原样不动
+  [PASS] 晴天平日基础客流 = 6 + floor(声望/2)
+  [PASS] 集市日 +2 客流
+  [PASS] 小雨 -1 客流
+  [PASS] 暴雨 -2 客流
+  [PASS] 节庆日 +4 客流
+  [PASS] 恶劣天气仍有最低客流且不低于 3
+  [PASS] 实惠档客流 ×1.20（单格全实惠）
+  [PASS] 精品档客流 ×0.80（单格全精品）
+  [PASS] 混合档位客流按份数加权平均
+  [PASS] 四品类多样性 +24%（三类以上）
+  [PASS] 同菜品第二格起吸引力 ×0.75（7 客人分得 4:3，向第一格倾斜）
+  [PASS] 日切结算成功并归属营业日 0
+  [PASS] 客流按基础 + 两类多样性 8% 计算
+  [PASS] 每位客人买 1 份，共售出 min(客流, 库存) 份
+  [PASS] 收入 = 各菜售出份数 × 该格档位单价
+  [PASS] 营业额先记入收银台待领，不直接进钱袋
+  [PASS] 未卖完的菜留在橱窗继续保鲜
+  [PASS] 累计销量与累计营业额入账
+  [PASS] 过期菜结算时自动下架记损耗
+  [PASS] 过期损耗不产生收入
+  [PASS] 过期损耗按标价记约值 5×16=80
+  [PASS] 过期批次已从橱窗清空
+  [PASS] 同一营业日只结算一次（幂等）
+  [PASS] 幂等重复不追加账本
+  [PASS] 无上架日不结算、不产生空账本
+  [PASS] TimeManager.day_started 监听自动结算昨日并写账本
+  [PASS] 反序列化拒绝非成品菜并清洗负金额/越界数量
+  [PASS] 无待领货款时领取失败且不产生收入
+  [PASS] 全部领取：金币一次到账 345
+  [PASS] 领取后待领清零
+  [PASS] 二次领取无效、金币不再增加
+  [PASS] 账本展示最近 7 个营业日且顺序正确
+  [PASS] TownShopManager 提供 shop_changed/settled/cash_collected 信号
+  [PASS] 存档校验接受 town_shop 数据块
+  [PASS] 重置后小馆回到未购买、空橱窗
+  [PASS] 反序列化还原 owned/待领/累计/结算日
+  [PASS] 反序列化还原橱窗格：菜品/品质/档位/8 份
+  [PASS] 反序列化还原账本明细与损耗
+  [PASS] 旧档缺 town_shop 块时按未购买、6 空格清洗
+  [PASS] 异常存档：固定 6 格、多余格丢弃、单格截断上限 12
+  [PASS] 异常存档：账本类型错误回落空数组
+  [PASS] SaveManager.start_new_game 重置小馆状态
+======== 炉边小馆通过 100 / 失败 0 ========
+WARNING: 4 RIDs of type "CanvasItem" were leaked.
+   at: _free_rids (servers/rendering/renderer_canvas_cull.cpp:2735)
+WARNING: 6 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)
+ERROR: 1 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)
+

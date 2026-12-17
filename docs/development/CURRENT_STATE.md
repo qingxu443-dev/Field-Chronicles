@@ -12,9 +12,9 @@
 | HEAD | 本次发布提交（见第六节版本历史 1.35.0 行） |
 | 版本 | 1.35.0 / code 1350 |
 | 存档版本 | `SAVE_VERSION = 30`（`scripts/core/save_manager.gd`；v1.19 未再升档，只加可选字段） |
-| 测试 | 119 套 / 0 失败（逐套结果见本版交付包 `测试证据.txt`） |
+| 测试 | 119 套 / 0 失败（逐套结果见本版交付包 `测试证据.txt`）；Windows 本机另复跑 test_town_shop 100/0、test_alderbrook 158/0、ui_smoke 125/0、--town-shop-smoke OK、--map-smoke OK，真实窗口截图 `docs/development/screenshots/v1.35.0_town_shop_display_windows.png`，日志 `docs/development/windows_evidence_v1.35.0/` |
 | APK | `build/android/FieldChronicles-1.35.0.apk`（code 1350） |
-| CI | Linux headless 跑全量 119 套（`tools/bootstrap.sh` 共 126 条测试命令）；Windows 跑 19 套核心 + 启动冒烟 + 日报/ARTGEN；本机以 119 套回归为准 |
+| CI | Linux headless 跑全量 119 套（`tools/bootstrap.sh` 共 126 条测试命令）；Windows 跑 21 套核心（含 v1.35 新增 test_town_shop / test_alderbrook）+ 启动冒烟 + 日报/ARTGEN；本机以 119 套回归为准 |
 
 ### 审计前置规则（三条，缺一条结论就作废）
 
