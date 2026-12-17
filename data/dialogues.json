@@ -1396,5 +1396,226 @@
         ]
       }
     ]
+  },
+  {
+    "id": "eleanor_plaza_expired",
+    "npc": "eleanor_whitaker",
+    "priority": 102,
+    "repeat": "always",
+    "cooldown": 240,
+    "conditions": {
+      "quest_state": {
+        "quest": "cycle:plaza_supplies",
+        "state": [
+          "EXPIRED"
+        ]
+      }
+    },
+    "lines": [
+      "埃莉诺把歪着的摊位架往墙边靠了靠：「这轮期限过了，我先拿旧料顶着。下轮集市前再麻烦你。」"
+    ],
+    "choices": [
+      {
+        "label": "好，下轮再说。"
+      }
+    ]
+  },
+  {
+    "id": "miles_shed_offer",
+    "npc": "miles_harper",
+    "priority": 105,
+    "repeat": "always",
+    "conditions": {
+      "dialogue_done": "miles_hint",
+      "quest_available": "cycle:market_shed"
+    },
+    "lines": [
+      "迈尔斯拍了拍行情牌下的棚柱：「雨一大就往下渗水，账本都潮了。」",
+      "迈尔斯：「四块木板，能把这面棚顶换下来。工钱按市价另算。」"
+    ],
+    "choices": [
+      {
+        "label": "四块木板，我来想办法。",
+        "effects": [
+          {
+            "type": "accept_quest",
+            "quest": "cycle:market_shed"
+          }
+        ]
+      },
+      {
+        "label": "我先翻翻仓库。"
+      }
+    ]
+  },
+  {
+    "id": "miles_shed_nudge",
+    "npc": "miles_harper",
+    "priority": 102,
+    "repeat": "always",
+    "cooldown": 240,
+    "conditions": {
+      "quest_state": {
+        "quest": "cycle:market_shed",
+        "state": [
+          "ACCEPTED",
+          "IN_PROGRESS"
+        ]
+      }
+    },
+    "lines": [
+      "迈尔斯：「棚子还漏着。四块木板，期限前送来就行——过了日子这轮就作废。」"
+    ],
+    "choices": [
+      {
+        "label": "知道了。"
+      }
+    ]
+  },
+  {
+    "id": "miles_shed_done",
+    "npc": "miles_harper",
+    "priority": 106,
+    "repeat": "always",
+    "conditions": {
+      "quest_ready": "cycle:market_shed"
+    },
+    "lines": [
+      "迈尔斯敲了敲新换的木板：「结实。行情牌底下总算不滴水了。」",
+      "迈尔斯：「钱点好。下周要是有新的零活，我再在牌子上写一笔。」"
+    ],
+    "choices": [
+      {
+        "label": "不客气。",
+        "effects": [
+          {
+            "type": "deliver_quest",
+            "quest": "cycle:market_shed"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "miles_shed_expired",
+    "npc": "miles_harper",
+    "priority": 101,
+    "repeat": "always",
+    "cooldown": 240,
+    "conditions": {
+      "quest_state": {
+        "quest": "cycle:market_shed",
+        "state": [
+          "EXPIRED"
+        ]
+      }
+    },
+    "lines": [
+      "迈尔斯耸耸肩：「这轮期限过了，我拿旧板先钉上了。下一轮再说吧。」"
+    ],
+    "choices": [
+      {
+        "label": "行。"
+      }
+    ]
+  },
+  {
+    "id": "bennett_eggs_offer",
+    "npc": "thomas_bennett",
+    "priority": 105,
+    "repeat": "always",
+    "conditions": {
+      "dialogue_done": "bennett_welcome",
+      "quest_available": "cycle:pantry_eggs"
+    },
+    "lines": [
+      "托马斯往蛋筐里看了一眼：「空得见底了。集日前得摆上货架。」",
+      "托马斯：「六枚鸡蛋，成色不挑，新鲜就行。钱我当场结。」"
+    ],
+    "choices": [
+      {
+        "label": "六枚鸡蛋，我送来。",
+        "effects": [
+          {
+            "type": "accept_quest",
+            "quest": "cycle:pantry_eggs"
+          }
+        ]
+      },
+      {
+        "label": "我先数数家里有多少。"
+      }
+    ]
+  },
+  {
+    "id": "bennett_eggs_nudge",
+    "npc": "thomas_bennett",
+    "priority": 102,
+    "repeat": "always",
+    "cooldown": 240,
+    "conditions": {
+      "quest_state": {
+        "quest": "cycle:pantry_eggs",
+        "state": [
+          "ACCEPTED",
+          "IN_PROGRESS"
+        ]
+      }
+    },
+    "lines": [
+      "托马斯：「蛋筐还空着。六枚鸡蛋，期限前拿来——过期这单我就不候了。」"
+    ],
+    "choices": [
+      {
+        "label": "知道了。"
+      }
+    ]
+  },
+  {
+    "id": "bennett_eggs_done",
+    "npc": "thomas_bennett",
+    "priority": 109,
+    "repeat": "always",
+    "conditions": {
+      "quest_ready": "cycle:pantry_eggs"
+    },
+    "lines": [
+      "托马斯接过鸡蛋对着光看了一遍，点点头：「新鲜，能摆上架子。」",
+      "托马斯：「钱货两清。下个集日前要是还有，再给我留一筐。」"
+    ],
+    "choices": [
+      {
+        "label": "成。",
+        "effects": [
+          {
+            "type": "deliver_quest",
+            "quest": "cycle:pantry_eggs"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "bennett_eggs_expired",
+    "npc": "thomas_bennett",
+    "priority": 101,
+    "repeat": "always",
+    "cooldown": 240,
+    "conditions": {
+      "quest_state": {
+        "quest": "cycle:pantry_eggs",
+        "state": [
+          "EXPIRED"
+        ]
+      }
+    },
+    "lines": [
+      "托马斯把空蛋筐挪到柜台底下：「过了期限，这轮我就从别家进了。下周再谈。」"
+    ],
+    "choices": [
+      {
+        "label": "知道了。"
+      }
+    ]
   }
 ]

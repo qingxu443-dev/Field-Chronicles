@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Alderbrook 七份规格 → 开发流水线（v1.27.0 实装对照）</title>
+<title>Alderbrook 七份规格 → 开发流水线（v1.28.0 实装对照）</title>
 <style>
   :root{
     --ink:#1A1B1C; --sub:#6B7280; --line:#E4E3DD; --bg:#F4F3EE; --card:#FFFFFF;
@@ -925,7 +925,35 @@
 <div class="note">新增 <code>tests/test_town_commission.gd</code>（62 条）；数据表 46→47 张。</div>
 </div>
 
-<h2>三十八、这一版的边界</h2>
+<h2>三十八、v1.28.0：三名居民周常委托 + 公告栏/委托面板接入</h2>
+<p class="lede">v1.27 只有埃莉诺一条广场物资周常；这一版把周常扩到三名常驻村镇 NPC 各一条，并让玩家在公告栏和委托面板（J）就能看到本周委托的发布者、需求、报酬、期限、状态与接取地点。</p>
+<div class="card flow">
+  <div class="node"><div class="t">模板扩到 3 条（data/town_commissions.json）</div>
+    <div class="d"><code>plaza_supplies</code> 埃莉诺：木料×8 → 90 金 + 好感 6；<code>market_shed</code> 迈尔斯：木板×4 → 110 金 + 好感 6；<code>pantry_eggs</code> 托马斯：鸡蛋×6 → 160 金 + 好感 6。三条都 7 天一轮、5 天期限，交付物 <code>timber</code> / <code>plank</code> / <code>egg</code> 均已注册，奖励走既有金币 + 关系接口。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node"><div class="t">对话入口与过期反馈（+9 条）</div>
+    <div class="d">迈尔斯、托马斯各补 offer / nudge / done / expired；埃莉诺补 expired。offer 条件挂各自 <code>dialogue_done</code>（<code>eleanor_first_visit</code> / <code>miles_hint</code> / <code>bennett_welcome</code>），所以未完成开场前仍先弹原有静态委托（test_quest_quality 的旧断言不破）；完成后优先出周常。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node"><div class="t">只读汇总接口</div>
+    <div class="d"><code>NpcManager.cycle_quests_current()</code> 返回当期三条实例的发布者、<code>deliver_text</code>、奖励、状态、ready、起止日；<code>deliver_text()</code> 用 <code>InventoryManager.item_name</code> 拼交付清单。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node" style="background:var(--greenBg);border-color:#C9DFCE;"><div class="t">公告栏 + 委托面板展示</div>
+    <div class="d">公告栏在「村镇通知」后新增「本周居民委托」区：状态（可接/进行中/可交付/本周已完成/已过期）、发布者、需求、报酬、期限、剩余天数、接取地点；委托面板（J）新增「村镇周期委托」区：接取地点、备齐提示、完成后提示下一轮刷新天数。</div></div>
+</div>
+<div class="card">
+<table>
+  <tr><th>验证点</th><th>验法</th><th>结果</th></tr>
+  <tr><td>模板与解析</td><td>3 条模板覆盖 3 名不同 NPC、标题不重复、交付物均已注册；day0/4 可接、day5 过期、day7 切期</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>对话门控</td><td>未完成开场时埃莉诺仍弹面包 offer、托马斯仍弹果酱 offer、迈尔斯不弹周常；开场+静态委托清掉后三人各自弹周常 offer，接受后切催促</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>三条分别交付</td><td>缺货 QUEST_SHORT 不扣钱；备齐后对话交付成功、金币按模板增加、只扣需求数、好感 +6、状态 COMPLETED；重复交付 QUEST_DONE 不再发钱发料</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>过期反馈与跨期</td><td>day8 接、day12 标 EXPIRED；quest_ready=false；过期交付 QUEST_EXPIRED 不扣料不发钱；对话播 expired；旧实例不能重接；day14 新一期可接</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>存档往返</td><td>同时接两条周期委托 → serialize/deserialize → 两条仍 ACCEPTED 且可交付；完成后读档仍 COMPLETED</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>UI 文本</td><td>公告栏含「本周居民委托」、三条标题、三种交付文本、发布者、可接/可交付/进行中；委托面板含「村镇周期委托」、已备齐提示、期限至、本周已完成</td><td><span class="tag ok">通过</span></td></tr>
+</table>
+<div class="note">新增 <code>tests/test_town_commission_wave2.gd</code>（208 条）；既有 test_town_commission 62 条、test_quest_quality 35 条、test_soy_cabbage 88 条、test_town_events 89 条保持通过。</div>
+</div>
+
+<h2>三十九、这一版的边界</h2>
 <div class="card">
   <table>
     <tr><th>项</th><th>说明</th></tr>
@@ -935,13 +963,13 @@
     <tr><td>地块与建筑底层规则未改</td><td>产业设施仍不能压建筑/压地块边界；只在 check_placement 补了温室占地判定，演示档选地避开老农场</td></tr>
     <tr><td>Windows CI 没跑全量</td><td>Windows job 仍是核心套件 + 启动冒烟 + 日报/ARTGEN（ci.yml 因令牌无 workflow 权限未改），全量在 Linux headless 上跑</td></tr>
     <tr><td>Android 真机走查</td><td>本机无可用设备，仍写“待真机验收”</td></tr>
-    <tr><td>周期委托只有 1 条模板</td><td>只实装 plaza_supplies；社区餐食采购按规格在社区厨房开放前仅作后续模板，不参与生成</td></tr>
+    <tr><td>周期委托共 3 条模板</td><td>三名村镇 NPC 各一条周常；社区餐食采购按规格在社区厨房开放前仅作后续模板，不参与生成</td></tr>
     <tr><td>NPC 立绘仍是程序化像素图</td><td>三张 32×32 与图集同风格，能区分轮廓与配色，但不是外包手绘</td></tr>
     <tr><td>演示档快照只管声望与外观</td><td>demo_profile 只补 XP 与化妆品解锁，不覆盖本机已有更高等级或已解锁外观</td></tr>
   </table>
 </div>
 
-<p class="note">口径：本页所有数字取自 v1.27.0（code 1270）仓库与测试输出，随版本变化以代码为准；本页为结构示意，不是美术稿。</p>
+<p class="note">口径：本页所有数字取自 v1.28.0（code 1280）仓库与测试输出，随版本变化以代码为准；本页为结构示意，不是美术稿。</p>
 
 </div>
 </body>

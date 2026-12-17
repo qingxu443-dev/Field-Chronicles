@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "note": "04 号规格二期：周期性居民委托模板。按世界日每 period_days 天生成一个新实例（quest_id = cycle_<模板>_<周期序号>），duration_days 天内可接可交，过了期限由 NpcManager 标 EXPIRED，不再接受交付也不占新周期。奖励走既有金币 + 关系接口，交付走库存原子事务。",
+  "note": "04 号规格二期：周期性居民委托模板。按世界日每 period_days 天生成一个新实例（quest_id = cycle_<模板>_<周期序号>），duration_days 天内可接可交，过了期限由 NpcManager 标 EXPIRED，不再接受交付也不占新周期。奖励走既有金币 + 关系接口，交付走库存原子事务。v1.28.0 起三名常驻村镇 NPC 各有一条周常模板。",
   "templates": {
     "plaza_supplies": {
       "npc": "eleanor_whitaker",
@@ -11,6 +11,34 @@
         "timber": 8
       },
       "reward_money": 90,
+      "reward_rel": 6,
+      "period_days": 7,
+      "duration_days": 5,
+      "kind": "town_cycle"
+    },
+    "market_shed": {
+      "npc": "miles_harper",
+      "title": "翻修行情棚",
+      "desc": "行情牌底下的木棚让雨泡松了，迈尔斯想在下一场雨前换上四块新板。",
+      "hint": "带 4 块木板去行情牌找迈尔斯，每 7 天一轮新单，5 天内有效。",
+      "deliver": {
+        "plank": 4
+      },
+      "reward_money": 110,
+      "reward_rel": 6,
+      "period_days": 7,
+      "duration_days": 5,
+      "kind": "town_cycle"
+    },
+    "pantry_eggs": {
+      "npc": "thomas_bennett",
+      "title": "杂货铺补一批鸡蛋",
+      "desc": "杂货铺的蛋筐每逢集日前就空，托马斯想从农场先收六枚鸡蛋摆上货架。",
+      "hint": "带 6 枚鸡蛋去杂货铺门口找托马斯，每 7 天一轮新单，5 天内有效。",
+      "deliver": {
+        "egg": 6
+      },
+      "reward_money": 160,
       "reward_rel": 6,
       "period_days": 7,
       "duration_days": 5,

@@ -656,6 +656,53 @@ func quest_state_of(quest_id: String) -> String:
 	return QUEST_AVAILABLE
 
 
+## 当期全部居民周期委托（公告栏 / 委托面板只读展示用）
+func cycle_quests_current() -> Array:
+	ensure_loaded()
+	var out: Array = []
+	for tpl_id in commission_defs.keys():
+		var cid := cycle_instance_id(String(tpl_id))
+		if cid == "":
+			continue
+		var cdef := cycle_quest_def(cid)
+		if cdef.is_empty():
+			continue
+		var st := quest_state_of(cid)
+		out.append({
+			"id": cid,
+			"template_id": String(tpl_id),
+			"npc": String(cdef.get("npc", "")),
+			"npc_name": display_name(String(cdef.get("npc", ""))),
+			"title": String(cdef.get("title", cid)),
+			"desc": String(cdef.get("desc", "")),
+			"hint": String(cdef.get("hint", "")),
+			"deliver": (cdef.get("deliver", {}) as Dictionary).duplicate(true),
+			"deliver_text": deliver_text(cdef.get("deliver", {})),
+			"reward_money": int(cdef.get("reward_money", 0)),
+			"reward_rel": int(cdef.get("reward_rel", 0)),
+			"state": st,
+			"ready": quest_ready(cid),
+			"start_day": int(cdef.get("start_day", 0)),
+			"deadline_day": int(cdef.get("deadline_day", 0)),
+			"period_days": int(cdef.get("period_days", 7)),
+			"duration_days": int(cdef.get("duration_days", 5)),
+		})
+	out.sort_custom(func(a, b): return String((a as Dictionary).get("template_id", "")) < String((b as Dictionary).get("template_id", "")))
+	return out
+
+
+## 交付物字典 → "木料×8、鸡蛋×6"
+func deliver_text(deliver: Dictionary) -> String:
+	ensure_loaded()
+	var parts: Array = []
+	var keys: Array = deliver.keys()
+	keys.sort()
+	for raw in keys:
+		var iid := String(raw)
+		parts.append("%s×%d" % [InventoryManager.item_name(iid), int(deliver[raw])])
+	return "、".join(parts)
+
+
 ## 每天清晨把已接但超期的周期委托标 EXPIRED，并通知 UI
 func _expire_cycle_quests(day_index: int) -> void:
 	var changed: Array = []

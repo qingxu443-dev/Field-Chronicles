@@ -179,6 +179,8 @@ if [ "$RUN_TESTS" = 1 ]; then
   "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_town_commission.tscn
   "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_town_npc_art.tscn
   "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_demo_profile.tscn
+  # --- 1.28.0 新增：三名村镇 NPC 周常委托扩展 + 公告栏/委托面板展示 ---
+  "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_town_commission_wave2.tscn
 
 fi
 

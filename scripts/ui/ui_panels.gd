@@ -395,6 +395,47 @@ func _build_quests() -> void:
 				mark = "→"
 			v.add_child(_label("%s 第 %d 件　%s" % [mark, int(q.get("chapter", 0)), String(q.get("title", ""))], 15))
 		v.add_child(_hint("✓ 已交付 · → 进行中 · · 还没接"))
+	# ---- 村镇周期委托（04 号规格二期扩展）：三名居民各一条周常，7 天一轮、5 天期限
+	v.add_child(_section("村镇周期委托（每 7 天一轮 · 5 天期限）"))
+	var cycles: Array = NpcManager.cycle_quests_current()
+	if cycles.is_empty():
+		v.add_child(_hint("这周没有居民周期委托。"))
+	else:
+		var today := int(TimeManager.day_index)
+		for raw in cycles:
+			var q: Dictionary = raw
+			var qst := String(q.get("state", ""))
+			var qmark := "·"
+			if qst == NpcManager.QUEST_ACCEPTED or qst == NpcManager.QUEST_IN_PROGRESS:
+				qmark = "→"
+			elif qst == NpcManager.QUEST_COMPLETED:
+				qmark = "✓"
+			elif qst == NpcManager.QUEST_EXPIRED:
+				qmark = "×"
+			var qhead := _label("%s %s · %s　[%s]" % [qmark, String(q.get("title", "")),
+				String(q.get("npc_name", "")), _cycle_state_text(q)], 16)
+			if qst == NpcManager.QUEST_EXPIRED:
+				qhead.add_theme_color_override("font_color", Color("#9a8a76"))
+			v.add_child(qhead)
+			v.add_child(_hint("需：%s　·　报酬：%d 金 + 好感 +%d　·　期限至 %s（第 %d 天）" % [
+				String(q.get("deliver_text", "")), int(q.get("reward_money", 0)), int(q.get("reward_rel", 0)),
+				TownEventsManager.date_text(int(q.get("deadline_day", today))), int(q.get("deadline_day", today))]))
+			var npc_id := String(q.get("npc", ""))
+			var npc_name := String(q.get("npc_name", ""))
+			var place := _cycle_place_text(npc_id)
+			if qst == NpcManager.QUEST_ACCEPTED or qst == NpcManager.QUEST_IN_PROGRESS:
+				if bool(q.get("ready", false)):
+					v.add_child(_hint("已备齐。去找%s交差——%s。" % [npc_name, place]))
+				else:
+					v.add_child(_hint("还没备齐。%s；%s。" % [String(q.get("deliver_text", "")), place]))
+			elif qst == NpcManager.QUEST_AVAILABLE:
+				v.add_child(_hint("还没接。去找%s说句话——%s。" % [npc_name, place]))
+			elif qst == NpcManager.QUEST_COMPLETED:
+				v.add_child(_hint("这轮已完成。下一轮 %d 天后刷新。" % _cycle_next_days(q)))
+			elif qst == NpcManager.QUEST_EXPIRED:
+				v.add_child(_hint("这轮已过期，不能再接或交。下一轮 %d 天后刷新（%s）。" % [
+					_cycle_next_days(q), TownEventsManager.date_text(int(q.get("start_day", today)) + int(q.get("period_days", 7)))]))
+		v.add_child(_hint("✓ 已完成 · → 进行中 · · 可接 · × 已过期"))
 
 
 # ---------------------------------------------------------------- 鱼塘（P7）
@@ -6287,6 +6328,33 @@ func _profile_page_history(v: VBoxContainer) -> void:
 
 
 # ================================================================ 村镇（Alderbrook）
+func _cycle_state_text(q: Dictionary) -> String:
+	var st := String(q.get("state", ""))
+	if st == NpcManager.QUEST_COMPLETED:
+		return "本周已完成"
+	if st == NpcManager.QUEST_EXPIRED:
+		return "已过期"
+	if st == NpcManager.QUEST_ACCEPTED or st == NpcManager.QUEST_IN_PROGRESS:
+		if bool(q.get("ready", false)):
+			return "可交付"
+		return "进行中（剩 %d 天）" % maxi(0, int(q.get("deadline_day", 0)) - int(TimeManager.day_index) + 1)
+	if st == NpcManager.QUEST_AVAILABLE:
+		return "可接（剩 %d 天）" % maxi(0, int(q.get("deadline_day", 0)) - int(TimeManager.day_index) + 1)
+	return st
+
+
+func _cycle_place_text(npc_id: String) -> String:
+	var act := String(NpcManager.current_activity(npc_id))
+	if act != "":
+		return "去村镇找%s（这会儿%s）" % [NpcManager.display_name(npc_id), act]
+	return "去村镇找%s" % NpcManager.display_name(npc_id)
+
+
+func _cycle_next_days(q: Dictionary) -> int:
+	var next_start := int(q.get("start_day", 0)) + int(q.get("period_days", 7))
+	return maxi(1, next_start - int(TimeManager.day_index))
+
+
 ## 公告栏：只读信息入口。公告数据全部来自真实系统（订单状态机 / 营业状态 / 世界时间），
 ## 没有可接订单时显示明确空状态，不生成假订单、假奖励。
 func _build_town_board() -> void:
@@ -6350,6 +6418,37 @@ func _build_town_board() -> void:
 			else:
 				tail += "　·　状态：进行中，还剩 %d 天" % int(n.get("days_left", 0))
 			body.add_child(_hint(tail))
+
+	# ---- 二·五、本周居民委托（04 号规格二期扩展：周期模板只读展示，接取仍找 NPC 对话）
+	var cquests: Array = NpcManager.cycle_quests_current()
+	body.add_child(_section("本周居民委托（%d 条 · 每 7 天一轮）" % cquests.size()))
+	if cquests.is_empty():
+		body.add_child(_hint("这周公告栏上没有居民委托。"))
+	else:
+		for raw in cquests:
+			var cq: Dictionary = raw
+			var cst := String(cq.get("state", ""))
+			var expired_q := cst == NpcManager.QUEST_EXPIRED
+			var chead := _label("【%s】%s　·　发布：%s" % [_cycle_state_text(cq),
+				String(cq.get("title", "")), String(cq.get("npc_name", ""))], 16)
+			chead.add_theme_color_override("font_color", Color("#9a8a76") if expired_q else Color("#4d3a22"))
+			body.add_child(chead)
+			body.add_child(_hint("需：%s　·　报酬：%d 金 + 好感 +%d" % [
+				String(cq.get("deliver_text", "")), int(cq.get("reward_money", 0)), int(cq.get("reward_rel", 0))]))
+			var dline := "期限：%s（第 %d 天）至 %s（第 %d 天）" % [
+				TownEventsManager.date_text(int(cq.get("start_day", 0))), int(cq.get("start_day", 0)),
+				TownEventsManager.date_text(int(cq.get("deadline_day", 0))), int(cq.get("deadline_day", 0))]
+			if cst == NpcManager.QUEST_AVAILABLE or cst == NpcManager.QUEST_ACCEPTED or cst == NpcManager.QUEST_IN_PROGRESS:
+				dline += "　·　还剩 %d 天" % maxi(0, int(cq.get("deadline_day", today)) - today + 1)
+			body.add_child(_hint(dline))
+			var cline := "接取地点：%s" % _cycle_place_text(String(cq.get("npc", "")))
+			if cst == NpcManager.QUEST_ACCEPTED or cst == NpcManager.QUEST_IN_PROGRESS:
+				cline += "　·　状态：进行中，带着货找%s交付" % String(cq.get("npc_name", ""))
+			elif cst == NpcManager.QUEST_COMPLETED:
+				cline += "　·　状态：本周已完成，下周刷新"
+			elif cst == NpcManager.QUEST_EXPIRED:
+				cline += "　·　状态：已过期，不再接受接取或交付"
+			body.add_child(_hint(cline))
 
 	# ---- 三、已开放的市场订单
 	var view := MarketManager.orders_view()
