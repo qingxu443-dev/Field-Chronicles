@@ -1104,7 +1104,63 @@
 <div class="note">新增 <code>tests/test_chunk_streaming.gd/.tscn</code>（110 条），<code>test_alderbrook</code> 地图断言 2→3（158 条）；bootstrap 124→125 条命令；版本升 1.34.0 / code 1340；演示档重生成（1.34.0）；全量 118 套 0 失败、<code>ui_smoke</code> 125/0；验收截图归档 <code>docs/development/screenshots/v1.34.0_stream_*.png</code>。</div>
 </div>
 
-<h2>四十五、这一版的边界</h2>
+<h2>四十五、v1.35.0：村镇可购买房屋「炉边小馆」橱窗寄售 + 次日收银台</h2>
+<p class="lede">村镇炉边巷开出待售小馆「Hearth &amp; Ladle 炉边小馆」：花 28,000 金一次买断，把背包里的成品菜摆进 6 格临街橱窗，按三档定价迎接每日模拟客流；次日 00:00 自动结算，营业额先存进收银台，玩家亲自回店点「全部领取」才进钱袋。</p>
+<div class="card flow">
+  <div class="node"><div class="t">买房与场景：村镇外景 + 炉边小馆室内</div>
+    <div class="d"><code>town_world.gd</code> 的 <code>BUILDINGS</code> 新增 <code>hearth_and_ladle</code>（<code>cell [33,31]</code>、5×4、门 <code>[35,35]</code>、<code>interact=town_shop_door</code>），并新增横向道路 <code>in_hearth_lane</code>（<code>x 11..44, y 36..37</code>）把工匠街东延到小馆门前；未购/已购切换 <code>building_town_shop_for_sale/open.png</code> 并刷新交互提示。<code>data/interiors.json</code> 新增 20×11 房间 <code>town_shop</code>（门 <code>[9,10]</code>），内设橱窗陈列台 <code>town_shop_display [7,3]</code> 与收银台 <code>town_shop_register [15,3]</code>。<code>player.gd</code> 的 <code>_interact</code> 对未购弹购买面板、已购直接进店。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node"><div class="t">橱窗陈列：6 格 × 12 份、批次保鲜继承、三档定价</div>
+    <div class="d">新增 autoload <code>TownShopManager</code>（<code>scripts/systems/town_shop_manager.gd</code>）与配置 <code>data/town_shop.json</code>：房价 28,000 金（<code>EconomyManager.spend</code>，二次购买返回 <code>already_owned</code> 不扣钱）；只收 <code>type=food</code> 且单价 &gt;0 的成品菜，每格同菜品同品质最多 12 份，支持自动找格或指定格补货，过期菜拒绝上架；取出整格退回背包并保留原品质与批次，含过期批次需确认后丢弃，背包满则整次拒绝且不动橱窗。<code>InventoryManager.remove_batch_from()</code> 按 <code>batch_id</code> 精确扣减。三档定价：实惠 ×0.90 / 客流 ×1.20，市价 ×1.00 / ×1.00，精品 ×1.15 / ×0.80；单价 = <code>round(菜品价 × 品质系数 × 档位倍率)</code>，最低 1 金。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node"><div class="t">次日 00:00 自动结算：天气/集市/节庆/多样性客流 + 品质保鲜权重 + 损耗</div>
+    <div class="d"><code>_on_day_started(day_index)</code> 先记当日快照再幂等结算上一营业日：基础客流 <code>6 + floor(声望等级/2)</code>，集市日 +2、节庆日 +4、小雨 −1、暴雨 −2，下限 3；乘各格在架份数的档位客流加权均值，再乘多样性加成（品类数每多一类 +8%，上限 +32%；按配置关键字分饮品/甜点/汤羹/小食/主食五类）。过期下架记 <code>lost/lost_value</code>；余货按 <code>品质价系数 × 批次保鲜系数 × 0.75^同菜品此前格数</code> 用最大余数法分配客人，每客 1 份，同批次先卖最早 <code>created</code>；未卖完留架，<code>pending_cash</code> 累计，账本保留 14 条（界面显示近 7 条营业日逐菜明细），无库存不写空账本，重复日切不会二次结算。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node" style="background:var(--greenBg);border-color:#C9DFCE;"><div class="t">收银台、存档与四个新面板</div>
+    <div class="d"><code>collect_cash()</code> 把 <code>pending_cash</code> 全量 <code>EconomyManager.earn(amount,"town_shop_cash")</code> 进钱袋并清零，非测试且在世界中立即落档；不领取无利息、不设上限。存档新增 <code>town_shop</code> 块（<code>SAVE_VERSION</code> 仍 30），<code>serialize/deserialize</code> 全字段严格清洗：<code>owned</code> 严格 bool、<code>trays</code> 固定 6 格、非法菜品重置、坏批次截断 12、<code>keeping</code> clamp 0.2..5、账本白名单清洗并 trim，旧档缺块按未购 6 空格读入。界面新增购买、橱窗陈列、选菜上架、收银台账本四面板，按钮最小触控高度 44px，沿用居中滚动面板。</div></div>
+</div>
+<div class="card">
+<table>
+  <tr><th>验证点</th><th>验法</th><th>结果</th></tr>
+  <tr><td>买房与场景</td><td>购屋扣 28000、余额不足/二次购买拒绝不扣钱；建筑 5×4 不重叠、炉边巷连工匠街、门口可走；室内 <code>InteriorWorld.build</code> 与路由校验通过</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>上架与取出</td><td>12 份封顶、同菜同品质可补、生食材/品质不符/越界格/过期菜拒绝、背包满整次拒绝且橱窗不动、过期取出需确认并丢弃</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>三档定价与客流</td><td>三档价格公式与改档、基础/集市/小雨/暴雨/节庆/最低 3 客、档位加权混合、四品类 +24%、同菜品多格衰减</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>日切结算与损耗</td><td>售出/收入/待领/未卖留架/累计、过期损耗、幂等、无库存不记空账、<code>_on_day_started</code> 自动结算、账本 7 条显示</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>收银台与存档</td><td>领取金币一次到账/二次无效；序列化往返、旧档缺块、越界清洗、新游戏重置；真实存档文件写入 <code>town_shop.owned/pending/ledger</code></td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>主场景冒烟</td><td><code>--town-shop-smoke</code> RESULT OK：门口弹购买面板 → 扣款进店 → 选菜上架 6 份 → 日切结算待领 456 → 收银台领取金币 2000→2456 → 回村镇 → 存档 <code>owned_in_save=true / pending=0 / ledger=1</code></td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>实机截图</td><td><code>--town-shop-view --shop-view=day|night|display|register --shot</code> 归档 4 张 1280×720 画面</td><td><span class="tag ok">通过</span></td></tr>
+</table>
+<div class="note">新增 <code>tests/test_town_shop.gd/.tscn</code>（100 条），<code>test_alderbrook</code> 建筑数量断言 14→15（158 条）；bootstrap 125→126 条命令；版本升 1.35.0 / code 1350；演示档重生成（1.35.0）；全量 119 套 0 失败、<code>ui_smoke</code> 125/0；验收截图归档 <code>docs/development/screenshots/v1.35.0_town_shop_*.png</code>。</div>
+</div>
+
+<h2>四十六、v1.36.0：炉边小馆升级（大橱窗 / 暖灯招牌 / 堂食角）</h2>
+<p class="lede">买下炉边小馆后，陈列台多了「小馆升级」入口：三项一次买断、任意顺序生效的升级，让 6 格橱窗继续扩成 8 格，让客流和菜品多样性有再投资的空间。</p>
+<div class="card flow">
+  <div class="node"><div class="t">升级数据与购买：<code>data/town_shop.json</code> v2 + <code>TownShopManager</code></div>
+    <div class="d">新增 <code>upgrades</code> 与 <code>upgrade_order</code>：<code>big_window</code> 大橱窗 8,800 金（<code>slot_bonus=2</code>，6→8 格、总容量 72→96 份）、<code>signboard</code> 暖灯招牌 4,800 金（客流 <code>traffic_mult=1.15</code>）、<code>dining_corner</code> 堂食角 6,600 金（多样性每类 +0.04、上限 +0.16，即 8%→12% / 32%→48%）。新增 <code>upgrade_ids/upgrade_def/upgrade_owned/upgrade_cost/upgrade_name/owned_upgrades/buy_upgrade</code>；未买房 <code>not_owned</code>、未知升级 <code>unknown_upgrade</code>、余额不足 <code>not_enough_money</code>、重复购买 <code>already_owned</code> 均拒绝且不扣钱；成功走 <code>EconomyManager.spend(cost,"town_shop_upgrade:&lt;id&gt;")</code> 并广播 <code>shop_changed</code>。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node"><div class="t">动态橱窗与结算口径</div>
+    <div class="d"><code>slots_count()</code> = 配置 6 格 + 已购大橱窗的 <code>slot_bonus</code>；买下大橱窗立即追加空 tray，旧 6 格库存保留，新格可指定上架或自动找格补位。招牌倍率在「基础 + 声望/天气/集市/节庆，下限 3」之后乘一次（空店预估与有库存结算一致，不随预览叠乘）；堂食角把 <code>per_category</code> 与 <code>div_cap</code> 分别加 <code>0.04/0.16</code>，只影响多样性乘数。第 7/8 格参与日切结算与账本。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node" style="background:var(--greenBg);border-color:#C9DFCE;"><div class="t">升级面板、存档与验证</div>
+    <div class="d"><code>ui_panels.gd</code> 新增 <code>town_shop_upgrade</code>（当前格数/容量/钱袋/升级后预估客流 + 三张升级卡，已购绿色「已生效」，余额不足禁用提示差额），<code>town_shop_display</code> 顶部加「小馆升级」入口并显示已升级列表。<code>serialize/deserialize</code> 在 <code>town_shop</code> 块追加 <code>upgrades</code> 三键 bool 快照并做白名单清洗：旧档缺字段按未升级 6 格；开大橱窗少格自动补齐、未开多格截断到 6；<code>SAVE_VERSION</code> 仍 30。<code>--town-shop-smoke</code> 加入升级购买链路并校验落盘 <code>signboard_in_save=true</code>；<code>--town-shop-view --shop-view=upgrade --shot</code> 出升级面板截图。</div></div>
+</div>
+<div class="card">
+<table>
+  <tr><th>验证点</th><th>验法</th><th>结果</th></tr>
+  <tr><td>升级定义与购买限制</td><td>三项 id/名称/费用 8800·4800·6600、效果参数；未购房/未知升级/差 1 金/重复购买都拒绝且不扣钱；正好 8800 可买</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>大橱窗</td><td>6→8 格、trays 同步 8 格、第 7/8 格可上架与自动找格、扩容保留旧格库存、总容量 96 份</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>暖灯招牌</td><td>空店 6→7 客（6×1.15=6.9 四舍五入）、有库存 adjusted 仍 6.9、不随重复预览叠乘</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>堂食角</td><td>5 品类 0.32→0.48、3 品类 0.16→0.24；只改多样性不改基础客流</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>任意顺序与总价</td><td>三种购买顺序均三项全有、8 格、总花费 20200 金</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>扩容后结算</td><td>第 7/8 格菜参与日切结算、账本线含 slot 6/7、收入进 pending_cash</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>存档与旧档</td><td>serialize/deserialize 升级与 8 格库存往返一致；旧档无 upgrades 按 6 格未升级；非 bool/未知键清洗；缺格补齐/多格截断；新游戏重置</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>主场景冒烟与截图</td><td><code>--town-shop-smoke</code> RESULT OK（含升级面板买暖灯招牌 14000→9200、落盘 <code>signboard_in_save=true</code>）；<code>--town-shop-view --shop-view=upgrade --shot</code> 归档 1280×720 截图</td><td><span class="tag ok">通过</span></td></tr>
+</table>
+<div class="note">新增 <code>tests/test_town_shop_upgrades.gd/.tscn</code>（95 条）；bootstrap 126→127 条命令；版本升 1.36.0 / code 1360；演示档重生成（1.36.0）；全量 120 套见 <code>测试证据.txt</code>；验收截图 <code>docs/development/screenshots/v1.36.0_town_shop_upgrade.png</code>。</div>
+</div>
+
+<h2>四十七、这一版的边界</h2>
 <div class="card">
   <table>
     <tr><th>项</th><th>说明</th></tr>
@@ -1112,7 +1168,7 @@
     <tr><td>事件只做价格乘数与通报</td><td>随机事件不叠多层、不产物品、不发奖；同一天至多 1 条随机事件，集市日不叠随机事件</td></tr>
     <tr><td>温室可视层只画罩与格线</td><td>不渲染室内透视与家具，跨季/温度托底仍读 <code>SoilManager</code> 原逻辑</td></tr>
     <tr><td>地块与建筑底层规则未改</td><td>产业设施仍不能压建筑/压地块边界；只在 check_placement 补了温室占地判定，演示档选地避开老农场</td></tr>
-    <tr><td>Windows CI 没跑全量</td><td>Windows job 仍是核心套件 + 启动冒烟 + 日报/ARTGEN（ci.yml 因令牌无 workflow 权限未改），全量在 Linux headless 上跑</td></tr>
+    <tr><td>Windows CI 没跑全量</td><td>Windows job 跑核心套件（已含 <code>test_town_shop</code>、<code>test_town_shop_upgrades</code>、<code>test_alderbrook</code>）+ 启动冒烟 + 日报/ARTGEN，全量仍在 Linux headless 上跑</td></tr>
     <tr><td>Android 真机走查</td><td>本机无可用设备，仍写“待真机验收”</td></tr>
     <tr><td>NPC 周期委托仍 3 条，社区餐桌周常独立 2 条</td><td><code>NpcManager</code> 三名村镇 NPC 的周常模板与对话门控保持不变；社区餐食采购由 <code>CommunityKitchenManager</code> 独立派生 2 条周常（7 天一轮 / 5 天期限），在社区厨房面板交付、公告栏与委托面板只读展示；社区厨房不改变家用 7 台厨房设备与 64 道食谱</td></tr>
     <tr><td>套装图层仅限两套声望套装</td><td>两套套装的 5 个部位（帽子/上装/围裙·内搭/下装/鞋）可混搭、可单脱；基础三套（工装/厚外套/旧背心）仍是整身染色预设</td></tr>
@@ -1126,10 +1182,18 @@
     <tr><td>流式加载窗口固定半径 1</td><td>最多同时加载 3×3=9 块，走出窗口即卸载远处 Chunk；窗口内已采集状态从 <code>StreamWorldState</code> 恢复，不保留动态实体（暂无此类实体）</td></tr>
     <tr><td>荒野总览是 8×8 Chunk 概览</td><td>用块着色 + 主路/林道示意 + 加载窗口黄框，不逐格绘制全部 262144 格，逐格细节在世界里看</td></tr>
     <tr><td>地图配置 <code>maps.json</code> 被整体重排</td><td>数组改为多行格式，功能等价，diff 较大</td></tr>
+    <tr><td>炉边小馆为模拟客流结算</td><td>不生成真实进店顾客与逐个 NPC 购买动画；每日 00:00 按天气/集市/节庆/品类多样性/档位/品质/保鲜权重一次性模拟并落账</td></tr>
+    <tr><td>小馆货架只收成品菜</td><td>上架要求 <code>type=food</code> 且单价 &gt;0，每格只能同菜品同品质，最多 12 份；生食材、过期菜拒绝上架，含过期批次整格取出需确认丢弃</td></tr>
+    <tr><td>三档定价与多格衰减是固定口径</td><td>实惠 0.90/客流 1.20、市价 1.00/1.00、精品 1.15/0.80；同菜品第二格起权重 ×0.75 递减；账本保留 14 条，界面展示近 7 个营业日</td></tr>
+    <tr><td>收银台不产生利息</td><td>待领营业额不领取不丢也不生息；无库存的营业日不写空账本，空柜不会产生负收入</td></tr>
+    <tr><td>村镇新增炉边巷并改动建筑数量</td><td>为让小馆临街，新增横向道路 <code>in_hearth_lane</code>（x 11..44, y 36..37）与工匠街连通；村镇建筑 14→15，测试与流程图同步更新</td></tr>
+    <tr><td>小馆升级只改数值与面板</td><td>三项升级一次买断、固定数值、不可退款或叠层；大橱窗只加格不改单格 12 份限制，招牌只乘一次客流，堂食角只改多样性加成；不新增升级建筑贴图、顾客进店动画或雇工</td></tr>
+    <tr><td>小馆建筑仍是程序化像素图</td><td><code>building_town_shop_for_sale/open.png</code>（160×128）沿用现有建筑像素风格绘制，不是外包手绘</td></tr>
+    <tr><td>炉边小馆不改变既有经济系统</td><td>卖菜收入单独走 <code>town_shop_cash</code> 流水；不影响市场订单、社区厨房、节庆摊位与每日随机事件的价格乘数</td></tr>
   </table>
 </div>
 
-<p class="note">口径：本页所有数字取自 v1.34.0（code 1340）仓库与测试输出，随版本变化以代码为准；本页为结构示意，不是美术稿。</p>
+<p class="note">口径：本页所有数字取自 v1.36.0（code 1360）仓库与测试输出，随版本变化以代码为准；本页为结构示意，不是美术稿。</p>
 
 </div>
 </body>

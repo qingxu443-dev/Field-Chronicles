@@ -1,7 +1,7 @@
 # 当前事实基线（审计 / 交接先读这页）
 
 > 这页是唯一权威的"当前游戏有什么"台账。任何审计、交接、新对话要判断某个功能在不在，先读这里，再决定要不要相信别处看到的结论。
-> 最后核对：2026-12-17（dev，v1.35.0）
+> 最后核对：2026-12-17（dev，v1.36.0）
 > Notion 同步页：https://app.notion.com/p/43793483bfdf81e4b883cd544b0d72b6
 
 ## 一、基线（唯一权威）
@@ -9,12 +9,12 @@
 | 项 | 值 |
 | --- | --- |
 | 开发分支 | `dev`（**不是** `feat/market-order-partial`） |
-| HEAD | 本次发布提交（见第六节版本历史 1.35.0 行） |
-| 版本 | 1.35.0 / code 1350 |
+| HEAD | 本次发布提交（见第六节版本历史 1.36.0 行） |
+| 版本 | 1.36.0 / code 1360 |
 | 存档版本 | `SAVE_VERSION = 30`（`scripts/core/save_manager.gd`；v1.19 未再升档，只加可选字段） |
-| 测试 | 119 套 / 0 失败（逐套结果见本版交付包 `测试证据.txt`）；Windows 本机另复跑 test_town_shop 100/0、test_alderbrook 158/0、ui_smoke 125/0、--town-shop-smoke OK、--map-smoke OK，真实窗口截图 `docs/development/screenshots/v1.35.0_town_shop_display_windows.png`，日志 `docs/development/windows_evidence_v1.35.0/` |
-| APK | `build/android/FieldChronicles-1.35.0.apk`（code 1350） |
-| CI | Linux headless 跑全量 119 套（`tools/bootstrap.sh` 共 126 条测试命令）；Windows 跑 21 套核心（含 v1.35 新增 test_town_shop / test_alderbrook）+ 启动冒烟 + 日报/ARTGEN；本机以 119 套回归为准 |
+| 测试 | 120 套 / 0 失败（119 套非 UI + `ui_smoke` 125/0；逐套与重跑说明见本版交付包 `测试证据.txt`）；v1.36.0 新增 `test_town_shop_upgrades` 95/0，既有 `test_town_shop` 100/0、`test_alderbrook` 158/0；Windows 本机本版尚未重跑（v1.35.0 的 Windows 证据见 `docs/development/windows_evidence_v1.35.0/`） |
+| APK | `build/android/FieldChronicles-1.36.0.apk`（89M，code 1360，aapt 校验通过，md5 `afbeb7dd600d9192dc1c3361cf711d41`） |
+| CI | Linux headless 跑全量 120 套（`tools/bootstrap.sh` 共 127 条测试命令）；Windows 跑 22 套核心（含 test_town_shop / test_town_shop_upgrades / test_alderbrook）+ 启动冒烟 + 日报/ARTGEN；本机以 120 套回归为准 |
 
 ### 审计前置规则（三条，缺一条结论就作废）
 
@@ -48,6 +48,7 @@
 | 村镇日常事件 + 公告栏周期刷新（04 号规格首期） | 广场公告栏 / 每天清晨 HUD 提示 | `TownEventsManager`（按世界日确定性派生，不占存档）、`data/town_events.json`、`data/town_notices.json`；集市日每 7 天一次（浮动 ±14%）、行商收菜 +10%、河鲜贩子 +15%、氛围事件标明无奖励 | test_town_events |
 | 周期性居民委托（04 号规格二期 + v1.28 扩展） | 找三名村镇 NPC 对话 / 公告栏「本周居民委托」/ 委托面板（J） | `data/town_commissions.json` 三条周常模板：`plaza_supplies`（埃莉诺，木料×8 → 90 金 + 6 好感）、`market_shed`（迈尔斯，木板×4 → 110 金 + 6 好感）、`pantry_eggs`（托马斯，鸡蛋×6 → 160 金 + 6 好感），均 7 天一轮、5 天期限；`NpcManager` 派生 `cycle_<模板>_<期>` 实例并支持 `cycle_quests_current()` / `deliver_text()`；`dialogues.json` 为三人补 offer/nudge/done/expired 对话；公告栏新增「本周居民委托」只读区、委托面板新增「村镇周期委托」区；过期接取/交付返回 `QUEST_EXPIRED` 且不扣料不发奖 | test_town_commission（62）+ test_town_commission_wave2（208） |
 | 村镇可购买房屋「Hearth & Ladle 炉边小馆」（v1.35.0） | 村镇炉边巷 `[33,31]` 小馆门口按交互 → 购房契约（28,000 金）→ 进店；北墙陈列台开橱窗、东侧收银台领钱 | `scripts/systems/town_shop_manager.gd`（autoload `TownShopManager`）+ `data/town_shop.json`：6 格×12 份只收成品菜、按 `batch_id` 继承品质/保鲜、过期确认丢弃；三档定价实惠 ×0.90/客流 ×1.20、市价 ×1、精品 ×1.15/客流 ×0.80；日切 `_on_day_started` 幂等结算客流（基础 6+声望等级/2，集市+2、节庆+4、小雨−1、暴雨−2、下限 3，乘档位加权与品类多样性 +8%/类上限 +32%）与卖货权重（品质×保鲜×0.75^同菜前格数），过期记损耗；`pending_cash` 收银台 `collect_cash` 手动领取并立即落档；`data/interiors.json` 新增 20×11 `town_shop` 房间（`town_shop_display [7,3]` / `town_shop_register [15,3]`）；`town_world.gd` 新增建筑 `hearth_and_ladle` 与炉边巷 `in_hearth_lane`（x11..44,y36..37），外部贴图随已购切换；`save_manager.gd` 可选 `town_shop` 块（`SAVE_VERSION` 仍 30）；`ui_panels.gd` 四面板（buy/display/pick/register）按钮 ≥44px；`--town-shop-smoke` / `--town-shop-view` 验收入口 | test_town_shop（100）+ test_alderbrook（158） |
+| 炉边小馆升级（v1.36.0） | 小馆陈列台顶部「小馆升级」→ 三项升级面板 | `data/town_shop.json` v2 新增 `upgrades`/`upgrade_order`：大橱窗 8,800 金（slots 6→8、容量 96）、暖灯招牌 4,800 金（客流 ×1.15，空店预览与结算同口径）、堂食角 6,600 金（多样性每类 +4%、上限 +16%）；三项任意顺序买断，未购/未知/余额不足/重复均拒绝不扣钱；`slots_count()` 动态按升级扩格并保留旧库存；`town_shop` 存档块追加 `upgrades` 三键 bool 快照白名单清洗（旧档缺字段按 6 格未升级，缺格补齐/多格截断），`SAVE_VERSION` 仍 30；`ui_panels.gd` 新增 `town_shop_upgrade` 面板并在 `town_shop_display` 加「小馆升级」入口；`--town-shop-smoke` 增加升级购买与 `signboard_in_save=true` 校验，`--town-shop-view --shop-view=upgrade` 出升级截图 | test_town_shop_upgrades（95）+ test_town_shop（100） |
 | 南境荒野 512×512 + 64×64 区块流式加载（v1.34.0） | 农场南口 `[4,57]` 走到出口格进入；荒野北口回农场 | `data/maps.json` 第 3 张图 `south_wilds`（builder `stream`，512×512，64×64 Chunk，8×8=64 块）；`scripts/world/chunk_generator.gd`（纯数据确定性生成，`GEN_SEED=20261217`，主路/河流/5 个湖塘/生态区/可采集树石）；`scripts/world/stream_world.gd`（`LOAD_RADIUS=1` 最多 3×3=9 块，Terrain/Decor 双 `TileMapLayer` + y-sort 树石，`activate`/`deactivate`/`sync_to_cell`/`harvest_object`）；`scripts/systems/stream_world_state.gd` autoload（`cleared`/`visited`，存档可选 `stream_world` 块，`SAVE_VERSION` 仍 30）；`main.gd` 接入流式地图切换/落点判定/`--stream-smoke`/`--stream-view`；`map_view.gd` 8×8 Chunk 概览 + 加载窗口黄框 | test_chunk_streaming（110）+ test_alderbrook（158） |
 | 社区厨房 + 社区餐桌周常（v1.32.0） | 社区会堂公共灶台（公告墙旁 `hall_community_kitchen`）/ 公告栏 / 委托面板（J） | `CommunityKitchenManager` + `data/community_kitchen.json`：3 道公共食谱（社区大锅炖菜 / 蜂蜜面包 / 豌豆浓汤，每锅 2 份、每锅从背包扣食材、每日 2 锅份额、背包满整锅回滚）；2 条周常餐食订单（炖菜×4 → 180 金 + 埃莉诺好感 6；蜂蜜面包×4 → 210 金 + 托马斯好感 5，7 天一轮 / 5 天期限，过期不扣料、下一轮自动刷新）；社区餐食注册进统一物品表；存档 `community_kitchen` 可选块（`SAVE_VERSION` 仍 30）；公告栏 / 委托面板展示「社区餐桌周常」只读区 | test_community_kitchen（157） |
 | P6 B7 场景细节与夜灯（v1.33.0） | 农场/果园/畜牧区/村镇世界 | `tools/art_generation/gen_scene_decor_b7.py` + 10 张 `art/decor_*.png` + `data/scene_decor.json` + `scripts/world/scene_decor.gd`：农场围栏 `[54,27,22,14]` 留入口、农场 9 盏/村镇 12 盏路灯、畜牧标牌、草垛、稻草人、收获篮、南瓜堆、果园木箱（需已购果园）；按季节筛选装饰；18:00 起亮、21:00 全亮、5:00 起熄、7:00 全灭，加法混合光晕覆盖路灯与建筑窗口；`farm_world`/`town_world` 接入并随买地/换季重建；纯视觉不进存档、不参与碰撞；`art_manifest` 新增 10 条 approved（95→105） | test_scene_decor_b7（39） |
@@ -158,6 +159,7 @@ unzip -l build/android/FieldChronicles-1.34.0.apk | grep -E "(player_profile_sto
 
 
 | 1.35.0 | 见本节 | 12-17 | 村镇新增可购买房屋「Hearth & Ladle 炉边小馆」：28,000 金一次买断（余额不足禁用、二次购买不扣钱），购后切开业外观并进 20×11 室内；北墙陈列台 6 格×12 份只收成品菜、同菜同品质、按批次继承品质/保鲜，过期菜拒绝上架、整格取出含过期需确认丢弃、背包满整次拒绝；三档定价实惠/市价/精品；`TimeManager.day_started` 幂等结算上一营业日客流（声望/天气/集市/节庆/档位/品类多样性）并按品质×保鲜×同菜衰减权重卖货，过期记损耗，收入进 `pending_cash` 与 14 条账本；收银台手动领取进钱袋并立即落档；`town_world.gd` 新增建筑与炉边巷 `in_hearth_lane`（建筑 14→15），新增 for_sale/open 两张 160×128 建筑贴图；`SaveManager` 追加可选 `town_shop` 块（`SAVE_VERSION` 仍 30，旧档缺块按未购安全读入）；四面板 buy/display/pick/register 均 44px+ 触控按钮；新增 `--town-shop-smoke`（真实链路，含落盘存档块校验 `owned_in_save=true`）与 `--town-shop-view` 四张截图；新增 `test_town_shop` 100 条、`test_alderbrook` 建筑数量断言 14→15（158 条），bootstrap 125→126 条命令，版本升 1.35.0/code 1350，演示档重生成（1.35.0） |
+| 1.36.0 | 见本节 | 12-17 | 炉边小馆三项升级：大橱窗 8,800 金（6→8 格、单格 12 份、总容量 72→96）、暖灯招牌 4,800 金（客流 ×1.15，空店预估与有库存结算同口径不叠乘）、堂食角 6,600 金（多样性每类 8%→12%、上限 32%→48%）；三项任意顺序买断、未购/未知/余额不足/重复拒绝不扣钱；`slots_count()` 动态扩格并保留旧库存，第 7/8 格参与日切结算；`town_shop` 块追加 `upgrades` 三键 bool 快照白名单清洗（`SAVE_VERSION` 仍 30，旧档/脏档/缺格/多格兼容）；新增 `town_shop_upgrade` 面板与陈列台「小馆升级」入口，`--town-shop-smoke` 加入升级链路与 `signboard_in_save=true` 校验、`--town-shop-view --shop-view=upgrade` 截图；新增 `test_town_shop_upgrades` 95 条、bootstrap 126→127 条命令、版本升 1.36.0/code 1360、演示档重生成（1.36.0）；全量 120 套 / 0 失败（两套小馆测试并行抖动后单独复跑全过，见测试证据） |
 | 1.34.0 | 见本节 | 12-17 23:30 | 512×512 南境荒野与 64×64 区块流式加载：`data/maps.json` 新增第 3 张图 `south_wilds`（512×512、64×64 Chunk、8×8=64 块），农场南口 `farm_south_trail [4,57]` ↔ 荒野北口 `wilds_north_trail [256,12]`；`chunk_generator.gd` 纯数据确定性生成（`GEN_SEED=20261217`，主路/河流/5 湖塘/生态区/树石，缓存后全图 64 块遍历 2195ms）；`stream_world.gd` `LOAD_RADIUS=1` 最多 3×3=9 块、切离整图卸载、采集写状态重载不复活；新增 autoload `StreamWorldState` 与存档可选 `stream_world` 块（`SAVE_VERSION` 仍 30）；`main.gd` 接入流式切换/落点/`--stream-smoke`/`--stream-view`，`map_view.gd` 8×8 Chunk 概览 + 加载窗口黄框；新增 `test_chunk_streaming`（110 条，另 `test_alderbrook` 158 条），bootstrap 124→125 条命令，全量 118 套 0 失败，ui_smoke 125/0；版本升 1.34.0/code 1340；演示档重生成（1.34.0） |
 | 1.33.0 | 见本节 | 12-17 16:40 | 两条收尾线一起完成：① P6 B7 场景细节美术：`gen_scene_decor_b7.py` 生成 10 张透明底贴图（围栏横/竖、路灯、畜牧标牌、草垛、稻草人、收获篮、南瓜堆、果园木箱、夜灯光晕），`data/scene_decor.json` + `scene_decor.gd` 挂到农场/村镇参与 y-sort，农场围栏 `[54,27,22,14]` 留入口、9+12 盏路灯，买果园出木箱，按季节切换装饰，18:00–5:00 夜色光晕与建筑窗光；`art_manifest` 95→105 条 approved；② Android 触屏收尾：松手未拖动且 ≤450ms 才算点按、`aim_at_screen_pos` 先瞄准再使用工具、原生触屏忽略模拟鼠标但放行放置/装修、统一触屏键样式与点击阻挡、面板打开清输入、主面板按实际尺寸居中与裁切、日报居中随视口重排、回前台重应用全屏；新增 `test_scene_decor_b7`（39）与 `test_android_touch`（51），同步 B6 清单 105 断言与 `--night` 走 `TimeManager.apply_preview`；bootstrap 122→124 条命令；全量 117 套 0 失败；ui_smoke 125/0；版本升 1.33.0/code 1330；APK 90964589 B；演示档重生成（1.33.0） |
 

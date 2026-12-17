@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "id": "hearth_and_ladle",
   "name": "Hearth & Ladle 炉边小馆",
   "price": 28000,
@@ -107,5 +107,31 @@
   ],
   "fallback_category": "主食",
   "ledger_keep": 14,
-  "ledger_show": 7
+  "ledger_show": 7,
+  "upgrade_order": [
+    "big_window",
+    "signboard",
+    "dining_corner"
+  ],
+  "upgrades": {
+    "big_window": {
+      "name": "大橱窗",
+      "desc": "把临街橱窗多扩两格，可多摆 2 种菜、多放 24 份成品。",
+      "cost": 8800,
+      "slot_bonus": 2
+    },
+    "signboard": {
+      "name": "暖灯招牌",
+      "desc": "傍晚也亮着的招牌，把过路客引进来：每日客流 ×1.15。",
+      "cost": 4800,
+      "traffic_mult": 1.15
+    },
+    "dining_corner": {
+      "name": "堂食角",
+      "desc": "窗边添两张小桌：品类多样性每类加成 +4%，上限 +16%。",
+      "cost": 6600,
+      "diversity_per_category_bonus": 0.04,
+      "diversity_cap_bonus": 0.16
+    }
+  }
 }

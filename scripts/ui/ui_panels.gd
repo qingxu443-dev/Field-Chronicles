@@ -302,6 +302,7 @@ func _build() -> void:
 		"town_shop_display": _build_town_shop_display()
 		"town_shop_pick": _build_town_shop_pick()
 		"town_shop_register": _build_town_shop_register()
+		"town_shop_upgrade": _build_town_shop_upgrade()
 		"orchard": _build_orchard()
 		"industry": _build_industry()
 		"pause": _build_pause()
@@ -6632,13 +6633,13 @@ func _build_town_shop_buy() -> void:
 	var v := _make_scroll()
 	v.add_child(_hint("村镇南街有一间空着的旧小馆，门前挂着待售木牌。买下后，它就是你在村镇里的第一家店："
 		+ "在灶台做出成品菜，摆进六格临街橱窗，定好价位，第二天清晨自动按当日客流结算，"
-		+ "货款先存进店里的收银台，等你亲自去领。"))
+		+ "货款先存进店里的收银台，等你亲自去领。开业后还能继续升级大橱窗、暖灯招牌与堂食角。"))
 	v.add_child(_section("购房契约"))
 	v.add_child(_label("房产：Hearth & Ladle 炉边小馆（永久产权）", 18))
 	v.add_child(_label("价格：%d 金　·　一次性买断，无日租、不赊账" % TownShopManager.shop_price(), 18))
 	v.add_child(_label("你现在的钱袋：%d 金" % int(EconomyManager.money), 18))
-	v.add_child(_hint("包含：20×11 小馆室内、北墙六格陈列橱窗（每格最多 %d 份，共 %d 份）、收银台与账本。"
-		% [TownShopManager.stack_limit(), TownShopManager.stack_limit() * TownShopManager.slots_count()]))
+	v.add_child(_hint("包含：20×11 小馆室内、北墙 %d 格陈列橱窗（每格最多 %d 份，共 %d 份）、收银台与账本。"
+		% [TownShopManager.slots_count(), TownShopManager.stack_limit(), TownShopManager.stack_limit() * TownShopManager.slots_count()]))
 	v.add_child(_hint("经营口径：只收背包里做好的成品食物（生食材、材料不收）；每格只能放同菜品、同品质；"
 		+ "按成色与保鲜定价，实惠 / 市价 / 精品三档会影响客流；过期菜会在结算时自动下架记损耗。"))
 	var can_buy := not TownShopManager.is_owned() and EconomyManager.can_afford(TownShopManager.shop_price())
@@ -6680,12 +6681,34 @@ func _build_town_shop_display() -> void:
 	if String(snap.get("festival_name", "")) != "":
 		tags.append("%s +4" % String(snap.get("festival_name", "")))
 	tags.append("品类多样性 +%d%%" % int(round(float(pv.get("diversity_bonus", 0.0)) * 100.0)))
+	var up_names: Array = []
+	for raw_uid in TownShopManager.owned_upgrades():
+		up_names.append(TownShopManager.upgrade_name(String(raw_uid)))
+	if not up_names.is_empty():
+		tags.append("升级 " + "、".join(up_names))
 	v.add_child(_hint("客流口径：基础 6 + 声望加成，%s；最终人数还会乘各格定价档的加权倍率。" % " · ".join(tags)))
 	v.add_child(_hint("每格只能放同菜品、同品质，最多 %d 份；从背包取出时质量按原批次走。点「选菜上架」从背包挑成品，"
 		% TownShopManager.stack_limit() + "上架后随时可改档或整格取回。明日 00:00 自动结算，过期菜会先自动下架记损耗。"))
+	var up_row := HBoxContainer.new()
+	up_row.add_theme_constant_override("separation", 8)
+	var up_btn := _shop_btn("小馆升级")
+	up_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	up_btn.pressed.connect(func() -> void:
+		mode = "town_shop_upgrade"
+		town_shop_active_slot = -1
+		town_shop_confirm_remove = -1
+		_shop_clear_body()
+		_build()
+		_layout_frame())
+	up_row.add_child(up_btn)
+	var refresh_btn := _shop_btn("刷新")
+	refresh_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	refresh_btn.pressed.connect(func() -> void: _rebuild())
+	up_row.add_child(refresh_btn)
+	v.add_child(up_row)
+	v.add_child(_hint("目前开放 %d 格橱窗，共可摆 %d 份成品；升级后立刻生效。" % [TownShopManager.slots_count(), TownShopManager.slots_count() * TownShopManager.stack_limit()]))
 	for i in TownShopManager.slots_count():
 		v.add_child(_shop_slot_card(i))
-	v.add_child(_btn_wide("刷新", func() -> void: _rebuild()))
 	v.add_child(_hint("今日已结算过？账本在收银台；同一营业日只会结算一次。"))
 
 
@@ -6779,6 +6802,55 @@ func _shop_slot_card(i: int) -> Control:
 	tip.add_theme_font_size_override("font_size", 12)
 	v.add_child(tip)
 	return card
+
+
+func _build_town_shop_upgrade() -> void:
+	TownShopManager.ensure_loaded()
+	title.text = "炉边小馆 · 小馆升级"
+	if not TownShopManager.is_owned():
+		body.add_child(_hint("还没买下炉边小馆。"))
+		body.add_child(_btn_wide("关闭", func() -> void: close()))
+		return
+	var v := _make_scroll()
+	var pv := TownShopManager.preview_traffic()
+	v.add_child(_label("当前橱窗：%d 格（每格 %d 份，共 %d 份）" % [
+		TownShopManager.slots_count(), TownShopManager.stack_limit(),
+		TownShopManager.slots_count() * TownShopManager.stack_limit()], 18))
+	v.add_child(_label("当前钱袋：%d 金　·　升级后今日预估客流：约 %d 人" % [int(EconomyManager.money), int(pv.get("guests", 0))], 16))
+	v.add_child(_hint("小馆升级一次买断、永久生效；三项可任意顺序升级，升级费用直接从钱袋扣除。"))
+	for raw_uid in TownShopManager.upgrade_ids():
+		var uid := String(raw_uid)
+		var def := TownShopManager.upgrade_def(uid)
+		var card := PanelContainer.new()
+		card.theme_type_variation = "SlotCard"
+		var cv := VBoxContainer.new()
+		cv.add_theme_constant_override("separation", 6)
+		card.add_child(cv)
+		var owned_now := TownShopManager.upgrade_owned(uid)
+		var head := _label("%s%s" % [String(def.get("name", uid)), "（已升级）" if owned_now else "　·　%d 金" % TownShopManager.upgrade_cost(uid)], 17)
+		if owned_now:
+			head.add_theme_color_override("font_color", Color("#5c7a45"))
+		cv.add_child(head)
+		cv.add_child(_hint(String(def.get("desc", ""))))
+		if owned_now:
+			var done := _shop_btn("已生效")
+			done.disabled = true
+			cv.add_child(done)
+		else:
+			var can_buy := EconomyManager.can_afford(TownShopManager.upgrade_cost(uid))
+			var ub := _shop_btn("升级「%s」 · 支付 %d 金" % [String(def.get("name", uid)), TownShopManager.upgrade_cost(uid)])
+			ub.disabled = not can_buy
+			var up_id := uid
+			ub.pressed.connect(func() -> void:
+				var res := TownShopManager.buy_upgrade(up_id)
+				GameManager.notify(String(res.get("message", "")))
+				if bool(res.get("ok", false)):
+					_rebuild())
+			cv.add_child(ub)
+			if not can_buy:
+				cv.add_child(_hint("还差 %d 金。" % (TownShopManager.upgrade_cost(uid) - int(EconomyManager.money))))
+		v.add_child(card)
+	v.add_child(_btn_wide("返回橱窗", func() -> void: _shop_back_to_display()))
 
 
 func _build_town_shop_pick() -> void:

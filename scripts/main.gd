@@ -549,7 +549,7 @@ func _run_town_shop_smoke() -> void:
 	var ok_all := true
 	SaveManager.suppress_auto_save = true
 	TownShopManager.reset_new_game()
-	EconomyManager.money = 30000
+	EconomyManager.money = 42000
 	var mr := MapRouter.request("alderbrook_town", "town_west_lane_entry")
 	await get_tree().create_timer(0.5).timeout
 	_suppress_exit_until = 0.0
@@ -579,7 +579,7 @@ func _run_town_shop_smoke() -> void:
 		buy_btn.pressed.emit()
 		await get_tree().create_timer(0.4).timeout
 	print("[town-shop-smoke] owned=", TownShopManager.is_owned(), " money=", int(EconomyManager.money), " inside=", GameManager.inside_building)
-	if not TownShopManager.is_owned() or int(EconomyManager.money) != 2000 or GameManager.inside_building != "town_shop":
+	if not TownShopManager.is_owned() or int(EconomyManager.money) != 14000 or GameManager.inside_building != "town_shop":
 		ok_all = false
 	# 背包放一份可上架成品
 	var now := int(TimeManager.world_minutes_total)
@@ -593,6 +593,38 @@ func _run_town_shop_smoke() -> void:
 	print("[town-shop-smoke] display panel=", pmode)
 	if pmode != "town_shop_display":
 		ok_all = false
+	# v1.36.0 小馆升级：陈列面板 → 小馆升级 → 买暖灯招牌 → 返回橱窗
+	var up_entry := _find_button_with(panels, "小馆升级")
+	if up_entry == null:
+		print("[town-shop-smoke] upgrade entry missing")
+		ok_all = false
+	else:
+		up_entry.pressed.emit()
+		await get_tree().create_timer(0.2).timeout
+		pmode = String(panels.get("mode")) if panels != null else ""
+		print("[town-shop-smoke] upgrade panel=", pmode)
+		if pmode != "town_shop_upgrade":
+			ok_all = false
+		var buy_up := _find_button_with(panels, "暖灯招牌")
+		if buy_up == null:
+			print("[town-shop-smoke] upgrade buy button missing")
+			ok_all = false
+		else:
+			buy_up.pressed.emit()
+			await get_tree().create_timer(0.2).timeout
+		print("[town-shop-smoke] signboard=", TownShopManager.upgrade_owned("signboard"), " money=", int(EconomyManager.money))
+		if not TownShopManager.upgrade_owned("signboard") or int(EconomyManager.money) != 9200:
+			ok_all = false
+		var back_display := _find_button_with(panels, "返回橱窗")
+		if back_display == null:
+			print("[town-shop-smoke] back to display button missing")
+			ok_all = false
+		else:
+			back_display.pressed.emit()
+			await get_tree().create_timer(0.2).timeout
+		pmode = String(panels.get("mode")) if panels != null else ""
+		if pmode != "town_shop_display":
+			ok_all = false
 	var pick_btn := _find_button_with(panels, "选菜上架")
 	if pick_btn == null:
 		print("[town-shop-smoke] pick button missing")
@@ -660,9 +692,11 @@ func _run_town_shop_smoke() -> void:
 	var saved_owned := bool(saved_shop.get("owned", false))
 	var saved_pending := int(saved_shop.get("pending_cash", -1))
 	var saved_ledger := (saved_shop.get("ledger", []) as Array).size() if typeof(saved_shop.get("ledger", [])) == TYPE_ARRAY else -1
+	var saved_up: Variant = saved_shop.get("upgrades", {})
+	var saved_sign := bool((saved_up as Dictionary).get("signboard", false)) if typeof(saved_up) == TYPE_DICTIONARY else false
 	var snap := TownShopManager.serialize()
-	print("[town-shop-smoke] save ok=", bool(save_res.get("ok", false)), " owned_in_save=", saved_owned, " pending_in_save=", saved_pending, " ledger_in_save=", saved_ledger)
-	if not bool(save_res.get("ok", false)) or not saved_owned or saved_pending != 0 or saved_ledger < 1 or not bool(snap.get("owned", false)):
+	print("[town-shop-smoke] save ok=", bool(save_res.get("ok", false)), " owned_in_save=", saved_owned, " pending_in_save=", saved_pending, " ledger_in_save=", saved_ledger, " signboard_in_save=", saved_sign)
+	if not bool(save_res.get("ok", false)) or not saved_owned or saved_pending != 0 or saved_ledger < 1 or not saved_sign or not bool(snap.get("owned", false)):
 		ok_all = false
 	print("[town-shop-smoke] RESULT ", "OK" if ok_all else "FAIL")
 	SaveManager.suppress_auto_save = false
@@ -679,15 +713,17 @@ func _find_button_with(root: Node, needle: String) -> Button:
 	return null
 
 
-## v1.35.0 截图验收入口：--town-shop-view --shop-view=day|night|display|register
+## v1.35.0/1.36.0 截图验收入口：--town-shop-view --shop-view=day|night|display|register|upgrade
 func _setup_town_shop_view() -> void:
 	SaveManager.suppress_auto_save = true
 	TownShopManager.reset_new_game()
-	EconomyManager.money = 40000
-	TownShopManager.buy_shop()
 	var view := _arg_value("--shop-view")
 	if view == "":
 		view = "day"
+	EconomyManager.money = 60000 if view == "upgrade" else 40000
+	TownShopManager.buy_shop()
+	if view == "upgrade":
+		TownShopManager.buy_upgrade("big_window")
 	MapRouter.request("alderbrook_town", "town_west_lane_entry")
 	await get_tree().create_timer(0.4).timeout
 	_suppress_exit_until = 0.0
@@ -730,6 +766,9 @@ func _setup_town_shop_view() -> void:
 	if view == "register":
 		player.position = Vector2(15.5 * 32.0, 4.5 * 32.0)
 		hud.call("open_panel", "town_shop_register")
+	elif view == "upgrade":
+		player.position = Vector2(7.5 * 32.0, 4.5 * 32.0)
+		hud.call("open_panel", "town_shop_upgrade")
 	else:
 		player.position = Vector2(7.5 * 32.0, 4.5 * 32.0)
 		hud.call("open_panel", "town_shop_display")

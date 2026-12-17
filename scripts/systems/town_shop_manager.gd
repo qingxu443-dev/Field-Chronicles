@@ -1,6 +1,7 @@
 extends Node
-## TownShopManager —— v1.35.0 Hearth & Ladle 炉边小馆
+## TownShopManager —— v1.35.0/1.36.0 Hearth & Ladle 炉边小馆
 ## 买房（28,000 金一次买断）→ 6 格橱窗上架成品食物并选定价档 → 次日清晨按客流结算到收银台 → 玩家手动领取。
+## v1.36.0 增加小馆升级：大橱窗（6→8 格）、暖灯招牌（客流 ×1.15）、堂食角（多样性加成提高）。
 ## 所有收入先进入 pending_cash（不计余额、不产生利息），领取时才 EconomyManager.earn 入账。
 ## 存档块 town_shop 可缺省（旧档按未购买），反序列化对所有字段做白名单清洗。
 
@@ -24,6 +25,7 @@ var ledger: Array = []
 var last_settled_day: int = -1
 var total_sold: int = 0
 var total_revenue: int = 0
+var upgrades: Dictionary = {}   # v1.36.0 已购小馆升级（id -> true）
 
 var _loaded := false
 var _day_snapshots: Dictionary = {}
@@ -60,6 +62,7 @@ func ensure_loaded() -> void:
 func reset_new_game() -> void:
 	ensure_loaded()
 	owned = false
+	upgrades = {}
 	trays = _empty_trays()
 	pending_cash = 0
 	ledger = []
@@ -80,7 +83,72 @@ func shop_price() -> int:
 
 
 func slots_count() -> int:
-	return int(cfg.get("slots", 6))
+	var n := int(cfg.get("slots", 6))
+	if bool(upgrades.get("big_window", false)):
+		n += int(upgrade_def("big_window").get("slot_bonus", 0))
+	return n
+
+
+# ---------------------------------------------------------------- v1.36.0 小馆升级
+func upgrade_ids() -> Array:
+	var out: Array = []
+	for raw in cfg.get("upgrade_order", []):
+		var id := String(raw)
+		if (cfg.get("upgrades", {}) as Dictionary).has(id):
+			out.append(id)
+	if out.is_empty():
+		out = (cfg.get("upgrades", {}) as Dictionary).keys()
+	return out
+
+
+func upgrade_def(id: String) -> Dictionary:
+	var ud: Dictionary = cfg.get("upgrades", {})
+	if ud.has(id) and typeof(ud[id]) == TYPE_DICTIONARY:
+		return ud[id]
+	return {}
+
+
+func upgrade_owned(id: String) -> bool:
+	return bool(upgrades.get(id, false))
+
+
+func upgrade_cost(id: String) -> int:
+	return maxi(0, int(upgrade_def(id).get("cost", 0)))
+
+
+func upgrade_name(id: String) -> String:
+	return String(upgrade_def(id).get("name", id))
+
+
+func owned_upgrades() -> Array:
+	var out: Array = []
+	for id in upgrade_ids():
+		if upgrade_owned(String(id)):
+			out.append(String(id))
+	return out
+
+
+func buy_upgrade(id: String) -> Dictionary:
+	ensure_loaded()
+	if not owned:
+		return {"ok": false, "reason": "not_owned", "message": "得先把炉边小馆买下来才能升级"}
+	var def := upgrade_def(id)
+	if def.is_empty():
+		return {"ok": false, "reason": "unknown_upgrade", "message": "没有这项小馆升级"}
+	if upgrade_owned(id):
+		return {"ok": false, "reason": "already_owned", "message": "「%s」已经升级过了" % upgrade_name(id)}
+	var cost := upgrade_cost(id)
+	if not EconomyManager.can_afford(cost):
+		return {"ok": false, "reason": "not_enough_money", "message": "升级「%s」要 %d 金，你现在只有 %d 金" % [upgrade_name(id), cost, int(EconomyManager.money)]}
+	var paid := EconomyManager.spend(cost, "town_shop_upgrade:%s" % id)
+	if not paid:
+		return {"ok": false, "reason": "payment_failed", "message": "付款没成功，钱还没扣，稍后再试"}
+	upgrades[id] = true
+	if id == "big_window":
+		while trays.size() < slots_count():
+			trays.append(_new_tray())
+	shop_changed.emit()
+	return {"ok": true, "id": id, "cost": cost, "message": "小馆升级完成：「%s」" % upgrade_name(id)}
 
 
 func stack_limit() -> int:
@@ -392,7 +460,7 @@ func place_from_bag(item_id: String, quality: String = "", batch_id: String = ""
 	if idx < 0:
 		if slot_index >= 0:
 			return {"ok": false, "reason": "slot_mismatch", "message": "这一格只能放同菜品、同品质的成品"}
-		return {"ok": false, "reason": "no_space", "message": "6 格橱窗已经满了（或没有空格）"}
+		return {"ok": false, "reason": "no_space", "message": "%d 格橱窗已经满了（或没有空格）" % slots_count()}
 	var tray: Dictionary = trays[idx]
 	var cur_qty := tray_qty(tray)
 	var cap_left := maxi(0, stack_limit() - cur_qty)
@@ -567,7 +635,9 @@ func _calc_traffic(snap: Dictionary, stock_indices: Array) -> Dictionary:
 		weather_adj = int(tc.get("storm_penalty", -2))
 	var fair_bonus := int(tc.get("fair_bonus", 2)) if bool(snap.get("fair", false)) else 0
 	var festival_bonus := int(tc.get("festival_bonus", 4)) if String(snap.get("festival_id", "")) != "" else 0
-	var adjusted := maxf(float(int(tc.get("min_guests", 3))), base + float(weather_adj + fair_bonus + festival_bonus))
+	var sign_mult := float(upgrade_def("signboard").get("traffic_mult", 1.0)) if upgrade_owned("signboard") else 1.0
+	var raw_adjusted := maxf(float(int(tc.get("min_guests", 3))), base + float(weather_adj + fair_bonus + festival_bonus))
+	var adjusted := maxf(float(int(tc.get("min_guests", 3))), raw_adjusted * sign_mult)
 	var weighted := 0.0
 	var total_qty := 0
 	var cats: Dictionary = {}
@@ -584,12 +654,16 @@ func _calc_traffic(snap: Dictionary, stock_indices: Array) -> Dictionary:
 	var div_count := cats.size()
 	var per_cat := float(tc.get("diversity_per_category", 0.08))
 	var div_cap := float(tc.get("diversity_cap", 0.32))
+	if upgrade_owned("dining_corner"):
+		per_cat += float(upgrade_def("dining_corner").get("diversity_per_category_bonus", 0.0))
+		div_cap += float(upgrade_def("dining_corner").get("diversity_cap_bonus", 0.0))
 	var div_bonus := minf(div_cap, per_cat * float(maxi(0, div_count - 1)))
 	var guests := maxi(1, int(round(adjusted * tier_mult * (1.0 + div_bonus))))
 	return {
 		"guests": guests, "base": base, "rep_level": rep_level,
 		"weather_adj": weather_adj, "fair_bonus": fair_bonus, "festival_bonus": festival_bonus,
-		"adjusted": adjusted, "tier_mult": tier_mult, "diversity_count": div_count,
+		"adjusted": adjusted, "raw_adjusted": raw_adjusted, "sign_mult": sign_mult,
+		"tier_mult": tier_mult, "diversity_count": div_count,
 		"diversity_bonus": div_bonus, "categories": cats.keys(),
 	}
 
@@ -616,7 +690,9 @@ func preview_traffic(snap: Dictionary = {}) -> Dictionary:
 		if String(use_snap.get("festival_id", "")) != "":
 			adj += float(tc.get("festival_bonus", 4))
 		adj = maxf(float(tc.get("min_guests", 3)), adj)
-		return {"guests": int(round(adj)), "base": base, "adjusted": adj, "tier_mult": 1.0,
+		var sign_mult := float(upgrade_def("signboard").get("traffic_mult", 1.0)) if upgrade_owned("signboard") else 1.0
+		adj = maxf(float(tc.get("min_guests", 3)), adj * sign_mult)
+		return {"guests": int(round(adj)), "base": base, "adjusted": adj, "raw_adjusted": adj / maxf(0.01, sign_mult), "sign_mult": sign_mult, "tier_mult": 1.0,
 			"diversity_count": 0, "diversity_bonus": 0.0, "empty": true, "snap": use_snap}
 	var res := _calc_traffic(use_snap, idxs)
 	res["empty"] = false
@@ -849,7 +925,15 @@ func serialize() -> Dictionary:
 		"last_settled_day": last_settled_day,
 		"total_sold": total_sold,
 		"total_revenue": total_revenue,
+		"upgrades": _upgrades_snapshot(),
 	}
+
+
+func _upgrades_snapshot() -> Dictionary:
+	var out: Dictionary = {}
+	for id in upgrade_ids():
+		out[String(id)] = bool(upgrades.get(String(id), false))
+	return out
 
 
 func _normalize_loaded_tray(raw: Variant) -> Dictionary:
@@ -889,6 +973,11 @@ func deserialize(data: Dictionary) -> void:
 	last_settled_day = int(data.get("last_settled_day", -1))
 	total_sold = maxi(0, int(data.get("total_sold", 0)))
 	total_revenue = maxi(0, int(data.get("total_revenue", 0)))
+	upgrades = {}
+	var raw_up: Variant = data.get("upgrades", {})
+	if typeof(raw_up) == TYPE_DICTIONARY:
+		for id in upgrade_ids():
+			upgrades[String(id)] = bool((raw_up as Dictionary).get(id, false)) if typeof((raw_up as Dictionary).get(id, false)) == TYPE_BOOL else false
 	trays = []
 	var raw_trays: Variant = data.get("trays", [])
 	if typeof(raw_trays) != TYPE_ARRAY:
