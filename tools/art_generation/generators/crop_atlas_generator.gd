@@ -1,5 +1,5 @@
 extends RefCounted
-## crop_atlas 1.0.0 —— 读取 data/crops.json，生成 12 品种 × 5 阶段的作物预览图集。
+## crop_atlas 1.0.0 —— 读取 data/crops.json，按当前作物数量与配方阶段生成作物预览图集。
 ## 只写 ARTGEN 预览目录；输出附 atlas manifest（帧 id=crop_<id>:<stage>）。
 
 const GENERATOR_ID := "crop_atlas"
