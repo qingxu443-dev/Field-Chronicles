@@ -2,6 +2,7 @@ extends Node
 ## TownShopManager —— v1.35.0/1.36.0 Hearth & Ladle 炉边小馆
 ## 买房（28,000 金一次买断）→ 6 格橱窗上架成品食物并选定价档 → 次日清晨按客流结算到收银台 → 玩家手动领取。
 ## v1.36.0 增加小馆升级：大橱窗（6→8 格）、暖灯招牌（客流 ×1.15）、堂食角（多样性加成提高）。
+## v1.37.0 增加看店学徒：每日清晨自动收营业款（先扣日薪）并把背包成品自动补进橱窗。
 ## 所有收入先进入 pending_cash（不计余额、不产生利息），领取时才 EconomyManager.earn 入账。
 ## 存档块 town_shop 可缺省（旧档按未购买），反序列化对所有字段做白名单清洗。
 
@@ -26,6 +27,11 @@ var last_settled_day: int = -1
 var total_sold: int = 0
 var total_revenue: int = 0
 var upgrades: Dictionary = {}   # v1.36.0 已购小馆升级（id -> true）
+var staff_hired: bool = false   # v1.37.0 看店学徒是否已雇佣
+var staff_total_collected: int = 0
+var staff_total_wages: int = 0
+var staff_total_restocked: int = 0
+var last_staff_day: int = -1
 
 var _loaded := false
 var _day_snapshots: Dictionary = {}
@@ -63,6 +69,11 @@ func reset_new_game() -> void:
 	ensure_loaded()
 	owned = false
 	upgrades = {}
+	staff_hired = false
+	staff_total_collected = 0
+	staff_total_wages = 0
+	staff_total_restocked = 0
+	last_staff_day = -1
 	trays = _empty_trays()
 	pending_cash = 0
 	ledger = []
@@ -149,6 +160,134 @@ func buy_upgrade(id: String) -> Dictionary:
 			trays.append(_new_tray())
 	shop_changed.emit()
 	return {"ok": true, "id": id, "cost": cost, "message": "小馆升级完成：「%s」" % upgrade_name(id)}
+
+
+# ---------------------------------------------------------------- v1.37.0 看店学徒
+func staff_def() -> Dictionary:
+	var sd: Variant = cfg.get("staff", {})
+	return sd if typeof(sd) == TYPE_DICTIONARY else {}
+
+
+func staff_name() -> String:
+	return String(staff_def().get("name", "看店学徒"))
+
+
+func staff_hire_cost() -> int:
+	return maxi(0, int(staff_def().get("hire_cost", 9800)))
+
+
+func staff_daily_wage() -> int:
+	return maxi(0, int(staff_def().get("daily_wage", 160)))
+
+
+func staff_desc() -> String:
+	return String(staff_def().get("desc", ""))
+
+
+func staff_default_tier() -> String:
+	return _norm_tier(String(staff_def().get("default_tier", "market")))
+
+
+func hire_staff() -> Dictionary:
+	ensure_loaded()
+	if not owned:
+		return {"ok": false, "reason": "not_owned", "message": "得先把炉边小馆买下来才能雇看店学徒"}
+	if staff_hired:
+		return {"ok": false, "reason": "already_hired", "message": "%s已经在店里帮你看店了" % staff_name()}
+	var cost := staff_hire_cost()
+	if not EconomyManager.can_afford(cost):
+		return {"ok": false, "reason": "not_enough_money", "message": "雇佣%s要 %d 金，你现在只有 %d 金" % [staff_name(), cost, int(EconomyManager.money)]}
+	var paid := EconomyManager.spend(cost, "town_shop_hire:%s" % String(staff_def().get("id", "apprentice")))
+	if not paid:
+		return {"ok": false, "reason": "payment_failed", "message": "付款没成功，钱还没扣，稍后再试"}
+	staff_hired = true
+	shop_changed.emit()
+	return {"ok": true, "cost": cost, "message": "花了 %d 金雇佣%s。明早开始会自动代收营业款并补货" % [cost, staff_name()]}
+
+
+## 清晨看店流程：若待领 >= 日薪，先扣日薪再把净额存入钱袋；否则待领保留累计。随后自动补货。
+## day_index >= 0 时同一天只执行一次（由 TimeManager.day_started 传入）。
+func run_staff_routine(day_index: int = -1) -> Dictionary:
+	ensure_loaded()
+	if not owned or not staff_hired:
+		return {"ok": false, "reason": "not_hired", "message": "还没有雇看店学徒", "collected_net": 0, "wage_paid": 0, "restocked": 0}
+	if day_index >= 0 and last_staff_day == day_index:
+		return {"ok": false, "skipped": true, "reason": "already_ran", "collected_net": 0, "wage_paid": 0, "restocked": 0}
+	if day_index >= 0:
+		last_staff_day = day_index
+	var wage := staff_daily_wage()
+	var pending_before := pending_cash
+	var collected_net := 0
+	var wage_paid := 0
+	var collect_skipped := ""
+	if pending_cash <= 0:
+		collect_skipped = "no_pending"
+	elif pending_cash < wage:
+		collect_skipped = "pending_below_wage"
+	else:
+		wage_paid = wage
+		collected_net = pending_cash - wage
+		pending_cash = 0
+		staff_total_wages += wage_paid
+		staff_total_collected += collected_net
+		if collected_net > 0:
+			EconomyManager.earn(collected_net, "town_shop_staff_collect")
+			cash_collected.emit(collected_net)
+	var restock := _staff_auto_restock()
+	var restocked := int(restock.get("placed", 0))
+	staff_total_restocked += restocked
+	shop_changed.emit()
+	return {
+		"ok": true, "day": day_index, "pending_before": pending_before, "pending_after": pending_cash,
+		"collected_net": collected_net, "wage_paid": wage_paid, "collect_skipped": collect_skipped,
+		"restocked": restocked, "slots_touched": restock.get("slots_touched", []),
+	}
+
+
+## 把背包里的成品按「快过期优先、同菜同品质补齐现有格优先」自动摆进橱窗；过期菜跳过。
+func _staff_auto_restock() -> Dictionary:
+	var placed_total := 0
+	var slots_touched: Array = []
+	var entries := bag_food_entries()
+	entries.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		var ea := bool(a.get("expired", false))
+		var eb := bool(b.get("expired", false))
+		if ea != eb:
+			return not ea
+		var ha := float(a.get("hours_left", 999.0))
+		var hb := float(b.get("hours_left", 999.0))
+		if absf(ha - hb) > 0.0001:
+			return ha < hb
+		var ka := "%s|%s|%s" % [String(a.get("item_id", "")), String(a.get("quality", "")), String(a.get("batch_id", ""))]
+		var kb := "%s|%s|%s" % [String(b.get("item_id", "")), String(b.get("quality", "")), String(b.get("batch_id", ""))]
+		return ka < kb
+	)
+	var default_tier := staff_default_tier()
+	var safety := 0
+	for raw in entries:
+		var e: Dictionary = raw
+		if bool(e.get("expired", false)):
+			continue
+		var item_id := String(e.get("item_id", ""))
+		var quality := String(e.get("quality", "UNKNOWN"))
+		var batch_id := String(e.get("batch_id", ""))
+		var remaining := maxi(0, int(e.get("count", 0)))
+		while remaining > 0 and safety < 256:
+			safety += 1
+			var target := _find_tray_for(item_id, quality, -1)
+			if target < 0:
+				break
+			var res := place_from_bag(item_id, quality, batch_id, default_tier, -1, target)
+			if not bool(res.get("ok", false)):
+				break
+			var got := int(res.get("placed", 0))
+			if got <= 0:
+				break
+			placed_total += got
+			remaining -= got
+			if not slots_touched.has(target):
+				slots_touched.append(target)
+	return {"ok": true, "placed": placed_total, "slots_touched": slots_touched}
 
 
 func stack_limit() -> int:
@@ -619,6 +758,8 @@ func _on_day_started(day_index: int) -> void:
 	_snapshot_day(day_index)
 	if day_index > 0:
 		settle_day(day_index - 1)
+		if owned and staff_hired:
+			run_staff_routine(day_index)
 
 
 func _calc_traffic(snap: Dictionary, stock_indices: Array) -> Dictionary:
@@ -926,6 +1067,11 @@ func serialize() -> Dictionary:
 		"total_sold": total_sold,
 		"total_revenue": total_revenue,
 		"upgrades": _upgrades_snapshot(),
+		"staff_hired": staff_hired,
+		"staff_total_collected": staff_total_collected,
+		"staff_total_wages": staff_total_wages,
+		"staff_total_restocked": staff_total_restocked,
+		"last_staff_day": last_staff_day,
 	}
 
 
@@ -978,6 +1124,11 @@ func deserialize(data: Dictionary) -> void:
 	if typeof(raw_up) == TYPE_DICTIONARY:
 		for id in upgrade_ids():
 			upgrades[String(id)] = bool((raw_up as Dictionary).get(id, false)) if typeof((raw_up as Dictionary).get(id, false)) == TYPE_BOOL else false
+	staff_hired = bool(data.get("staff_hired", false)) if typeof(data.get("staff_hired", false)) == TYPE_BOOL else false
+	staff_total_collected = maxi(0, int(data.get("staff_total_collected", 0)))
+	staff_total_wages = maxi(0, int(data.get("staff_total_wages", 0)))
+	staff_total_restocked = maxi(0, int(data.get("staff_total_restocked", 0)))
+	last_staff_day = int(data.get("last_staff_day", -1))
 	trays = []
 	var raw_trays: Variant = data.get("trays", [])
 	if typeof(raw_trays) != TYPE_ARRAY:

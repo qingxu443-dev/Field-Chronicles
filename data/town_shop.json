@@ -1,5 +1,5 @@
 {
-  "version": 2,
+  "version": 3,
   "id": "hearth_and_ladle",
   "name": "Hearth & Ladle 炉边小馆",
   "price": 28000,
@@ -133,5 +133,13 @@
       "diversity_per_category_bonus": 0.04,
       "diversity_cap_bonus": 0.16
     }
+  },
+  "staff": {
+    "id": "apprentice",
+    "name": "看店学徒 · 小满",
+    "desc": "每天清晨替你看店：先收走前一日营业款并扣当日工钱；再把背包里的成品菜自动补进橱窗（空格按市价档上架，同菜同品质优先补齐现有格，过期菜不上架）。",
+    "hire_cost": 9800,
+    "daily_wage": 160,
+    "default_tier": "market"
   }
 }

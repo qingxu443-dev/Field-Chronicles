@@ -196,6 +196,8 @@ if [ "$RUN_TESTS" = 1 ]; then
   # --- 1.35.0 新增：村镇可购买房屋「炉边小馆」橱窗寄售 + 次日收银台结算 ---
   "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_town_shop.tscn
   "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_town_shop_upgrades.tscn
+  # --- 1.37.0 新增：看店学徒（自动代收/自动补货）---
+  "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_town_shop_staff.tscn
 
 fi
 

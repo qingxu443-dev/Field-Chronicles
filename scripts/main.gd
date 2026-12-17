@@ -542,14 +542,14 @@ func _ready() -> void:
 
 
 ## 多地图集成冒烟（headless 可跑）：验证真实主场景下的出口触发、进店、出店、回程。
-## v1.35.0 炉边小馆主场景冒烟（headless 可跑）：真实村镇门口 → 购买面板确认 → 进店 →
-## 陈列台从背包选菜上架 → 退面板靠近收银台 → 日切自动结算 → 收银台全部领取 → 校验金币/存档/RESULT。
+## v1.35.0–1.37.0 炉边小馆主场景冒烟（headless 可跑）：真实村镇门口 → 购买面板确认 → 进店 →
+## 升级暖灯招牌 → 雇看店学徒 → 陈列台从背包选菜上架 → 日切自动结算/学徒自动代收与补货 → 收银台核对 → 校验金币/存档/RESULT。
 func _run_town_shop_smoke() -> void:
 	print("[town-shop-smoke] start")
 	var ok_all := true
 	SaveManager.suppress_auto_save = true
 	TownShopManager.reset_new_game()
-	EconomyManager.money = 42000
+	EconomyManager.money = 55000
 	var mr := MapRouter.request("alderbrook_town", "town_west_lane_entry")
 	await get_tree().create_timer(0.5).timeout
 	_suppress_exit_until = 0.0
@@ -579,7 +579,7 @@ func _run_town_shop_smoke() -> void:
 		buy_btn.pressed.emit()
 		await get_tree().create_timer(0.4).timeout
 	print("[town-shop-smoke] owned=", TownShopManager.is_owned(), " money=", int(EconomyManager.money), " inside=", GameManager.inside_building)
-	if not TownShopManager.is_owned() or int(EconomyManager.money) != 14000 or GameManager.inside_building != "town_shop":
+	if not TownShopManager.is_owned() or int(EconomyManager.money) != 27000 or GameManager.inside_building != "town_shop":
 		ok_all = false
 	# 背包放一份可上架成品
 	var now := int(TimeManager.world_minutes_total)
@@ -613,7 +613,7 @@ func _run_town_shop_smoke() -> void:
 			buy_up.pressed.emit()
 			await get_tree().create_timer(0.2).timeout
 		print("[town-shop-smoke] signboard=", TownShopManager.upgrade_owned("signboard"), " money=", int(EconomyManager.money))
-		if not TownShopManager.upgrade_owned("signboard") or int(EconomyManager.money) != 9200:
+		if not TownShopManager.upgrade_owned("signboard") or int(EconomyManager.money) != 22200:
 			ok_all = false
 		var back_display := _find_button_with(panels, "返回橱窗")
 		if back_display == null:
@@ -621,6 +621,38 @@ func _run_town_shop_smoke() -> void:
 			ok_all = false
 		else:
 			back_display.pressed.emit()
+			await get_tree().create_timer(0.2).timeout
+		pmode = String(panels.get("mode")) if panels != null else ""
+		if pmode != "town_shop_display":
+			ok_all = false
+	# v1.37.0 看店学徒：陈列面板 → 看店学徒 → 雇佣 → 返回橱窗
+	var staff_entry := _find_button_with(panels, "看店学徒")
+	if staff_entry == null:
+		print("[town-shop-smoke] staff entry missing")
+		ok_all = false
+	else:
+		staff_entry.pressed.emit()
+		await get_tree().create_timer(0.2).timeout
+		pmode = String(panels.get("mode")) if panels != null else ""
+		print("[town-shop-smoke] staff panel=", pmode)
+		if pmode != "town_shop_staff":
+			ok_all = false
+		var hire_btn := _find_button_with(panels, "雇佣学徒")
+		if hire_btn == null:
+			print("[town-shop-smoke] staff hire button missing")
+			ok_all = false
+		else:
+			hire_btn.pressed.emit()
+			await get_tree().create_timer(0.2).timeout
+		print("[town-shop-smoke] staff hired=", TownShopManager.staff_hired, " money=", int(EconomyManager.money))
+		if not TownShopManager.staff_hired or int(EconomyManager.money) != 12400:
+			ok_all = false
+		var back_staff := _find_button_with(panels, "返回橱窗")
+		if back_staff == null:
+			print("[town-shop-smoke] staff back button missing")
+			ok_all = false
+		else:
+			back_staff.pressed.emit()
 			await get_tree().create_timer(0.2).timeout
 		pmode = String(panels.get("mode")) if panels != null else ""
 		if pmode != "town_shop_display":
@@ -642,6 +674,8 @@ func _run_town_shop_smoke() -> void:
 	print("[town-shop-smoke] trays=", TownShopManager.total_inventory(), " panel=", String(panels.get("mode")) if panels != null else "")
 	if TownShopManager.total_inventory() != 6:
 		ok_all = false
+	# 再往背包放 5 份耐放的奶酪面包（common），等日切后看店学徒自动补进空格（汤 18h 保鲜跨夜会过期）
+	InventoryManager.add_batch_to("bag", "food_cheese_bread", 5, now - 60, "smoke_staff", "common", false, 1.0, {})
 	if panels != null and panels.visible:
 		panels.call("close")
 		await get_tree().create_timer(0.15).timeout
@@ -649,28 +683,18 @@ func _run_town_shop_smoke() -> void:
 	TimeManager.advance_minutes(1440 - int(TimeManager.total_minutes))
 	await get_tree().create_timer(0.4).timeout
 	var pending := TownShopManager.pending_cash
-	print("[town-shop-smoke] after day rollover day=", int(TimeManager.day_index), " pending=", pending, " ledger=", TownShopManager.ledger.size())
-	if pending <= 0:
+	var money_after_day := int(EconomyManager.money)
+	print("[town-shop-smoke] after day rollover day=", int(TimeManager.day_index), " pending=", pending, " ledger=", TownShopManager.ledger.size(), " money=", money_after_day, " wages=", TownShopManager.staff_total_wages, " restocked=", TownShopManager.staff_total_restocked)
+	if pending != 0 or TownShopManager.ledger.size() < 1 or TownShopManager.staff_total_wages != 160 or TownShopManager.staff_total_restocked != 5 or money_after_day <= 12400:
 		ok_all = false
-	# 收银台：走近 → 交互 → 领取
-	var money_before := int(EconomyManager.money)
+	# 收银台：学徒已自动代收，待领应为 0；走近 → 交互 → 核对面板
 	player.position = Vector2(15.5 * 32.0, 4.5 * 32.0)
 	await get_tree().create_timer(0.2).timeout
 	player.call("_interact")
 	await get_tree().create_timer(0.25).timeout
 	pmode = String(panels.get("mode")) if panels != null else ""
-	print("[town-shop-smoke] register panel=", pmode)
-	if pmode != "town_shop_register":
-		ok_all = false
-	var collect_btn := _find_button_with(panels, "全部领取")
-	if collect_btn == null:
-		print("[town-shop-smoke] collect button missing")
-		ok_all = false
-	else:
-		collect_btn.pressed.emit()
-		await get_tree().create_timer(0.25).timeout
-	print("[town-shop-smoke] money ", money_before, " -> ", int(EconomyManager.money), " pending=", TownShopManager.pending_cash)
-	if int(EconomyManager.money) != money_before + pending or TownShopManager.pending_cash != 0:
+	print("[town-shop-smoke] register panel=", pmode, " pending=", TownShopManager.pending_cash, " money=", int(EconomyManager.money))
+	if pmode != "town_shop_register" or TownShopManager.pending_cash != 0:
 		ok_all = false
 	if panels != null and panels.visible:
 		panels.call("close")
@@ -694,9 +718,12 @@ func _run_town_shop_smoke() -> void:
 	var saved_ledger := (saved_shop.get("ledger", []) as Array).size() if typeof(saved_shop.get("ledger", [])) == TYPE_ARRAY else -1
 	var saved_up: Variant = saved_shop.get("upgrades", {})
 	var saved_sign := bool((saved_up as Dictionary).get("signboard", false)) if typeof(saved_up) == TYPE_DICTIONARY else false
+	var saved_staff := bool(saved_shop.get("staff_hired", false))
+	var saved_wages := int(saved_shop.get("staff_total_wages", 0))
+	var saved_restocked := int(saved_shop.get("staff_total_restocked", 0))
 	var snap := TownShopManager.serialize()
-	print("[town-shop-smoke] save ok=", bool(save_res.get("ok", false)), " owned_in_save=", saved_owned, " pending_in_save=", saved_pending, " ledger_in_save=", saved_ledger, " signboard_in_save=", saved_sign)
-	if not bool(save_res.get("ok", false)) or not saved_owned or saved_pending != 0 or saved_ledger < 1 or not saved_sign or not bool(snap.get("owned", false)):
+	print("[town-shop-smoke] save ok=", bool(save_res.get("ok", false)), " owned_in_save=", saved_owned, " pending_in_save=", saved_pending, " ledger_in_save=", saved_ledger, " signboard_in_save=", saved_sign, " staff_hired_in_save=", saved_staff, " wages_in_save=", saved_wages, " restocked_in_save=", saved_restocked)
+	if not bool(save_res.get("ok", false)) or not saved_owned or saved_pending != 0 or saved_ledger < 1 or not saved_sign or not saved_staff or saved_wages != 160 or saved_restocked != 5 or not bool(snap.get("owned", false)):
 		ok_all = false
 	print("[town-shop-smoke] RESULT ", "OK" if ok_all else "FAIL")
 	SaveManager.suppress_auto_save = false
@@ -713,14 +740,14 @@ func _find_button_with(root: Node, needle: String) -> Button:
 	return null
 
 
-## v1.35.0/1.36.0 截图验收入口：--town-shop-view --shop-view=day|night|display|register|upgrade
+## v1.35.0–1.37.0 截图验收入口：--town-shop-view --shop-view=day|night|display|register|upgrade|staff
 func _setup_town_shop_view() -> void:
 	SaveManager.suppress_auto_save = true
 	TownShopManager.reset_new_game()
 	var view := _arg_value("--shop-view")
 	if view == "":
 		view = "day"
-	EconomyManager.money = 60000 if view == "upgrade" else 40000
+	EconomyManager.money = 60000 if view == "upgrade" or view == "staff" else 40000
 	TownShopManager.buy_shop()
 	if view == "upgrade":
 		TownShopManager.buy_upgrade("big_window")
@@ -769,6 +796,9 @@ func _setup_town_shop_view() -> void:
 	elif view == "upgrade":
 		player.position = Vector2(7.5 * 32.0, 4.5 * 32.0)
 		hud.call("open_panel", "town_shop_upgrade")
+	elif view == "staff":
+		player.position = Vector2(7.5 * 32.0, 4.5 * 32.0)
+		hud.call("open_panel", "town_shop_staff")
 	else:
 		player.position = Vector2(7.5 * 32.0, 4.5 * 32.0)
 		hud.call("open_panel", "town_shop_display")

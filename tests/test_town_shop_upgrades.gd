@@ -91,7 +91,7 @@ func _sunny_snap(day: int = 0) -> Dictionary:
 func _test_data_defs() -> void:
 	print("--- 升级定义")
 	TownShopManager.reset_new_game()
-	_check("版本号 v2 数据", int(TownShopManager.cfg.get("version", 1)) == 2)
+	_check("版本号 v3 数据（v1.37 起）", int(TownShopManager.cfg.get("version", 0)) == 3)
 	var ids := TownShopManager.upgrade_ids()
 	_check("升级顺序含三项", ids == ["big_window", "signboard", "dining_corner"], str(ids))
 	_check("大橱窗名称", TownShopManager.upgrade_name("big_window") == "大橱窗")

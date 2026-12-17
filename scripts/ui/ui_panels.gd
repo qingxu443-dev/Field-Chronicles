@@ -303,6 +303,7 @@ func _build() -> void:
 		"town_shop_pick": _build_town_shop_pick()
 		"town_shop_register": _build_town_shop_register()
 		"town_shop_upgrade": _build_town_shop_upgrade()
+		"town_shop_staff": _build_town_shop_staff()
 		"orchard": _build_orchard()
 		"industry": _build_industry()
 		"pause": _build_pause()
@@ -6701,11 +6702,23 @@ func _build_town_shop_display() -> void:
 		_build()
 		_layout_frame())
 	up_row.add_child(up_btn)
+	var staff_btn := _shop_btn("看店学徒")
+	staff_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	staff_btn.pressed.connect(func() -> void:
+		mode = "town_shop_staff"
+		town_shop_active_slot = -1
+		town_shop_confirm_remove = -1
+		_shop_clear_body()
+		_build()
+		_layout_frame())
+	up_row.add_child(staff_btn)
 	var refresh_btn := _shop_btn("刷新")
 	refresh_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	refresh_btn.pressed.connect(func() -> void: _rebuild())
 	up_row.add_child(refresh_btn)
 	v.add_child(up_row)
+	var staff_line := "看店学徒：%s（每天清晨自动代收并补货）" % ("已上岗 · " + TownShopManager.staff_name() if TownShopManager.staff_hired else "未雇佣")
+	v.add_child(_hint(staff_line))
 	v.add_child(_hint("目前开放 %d 格橱窗，共可摆 %d 份成品；升级后立刻生效。" % [TownShopManager.slots_count(), TownShopManager.slots_count() * TownShopManager.stack_limit()]))
 	for i in TownShopManager.slots_count():
 		v.add_child(_shop_slot_card(i))
@@ -6853,6 +6866,45 @@ func _build_town_shop_upgrade() -> void:
 	v.add_child(_btn_wide("返回橱窗", func() -> void: _shop_back_to_display()))
 
 
+func _build_town_shop_staff() -> void:
+	TownShopManager.ensure_loaded()
+	title.text = "炉边小馆 · 看店学徒"
+	if not TownShopManager.is_owned():
+		body.add_child(_hint("还没买下炉边小馆。"))
+		body.add_child(_btn_wide("关闭", func() -> void: close()))
+		return
+	var v := _make_scroll()
+	v.add_child(_label("当前钱袋：%d 金　·　状态：%s" % [int(EconomyManager.money), "已上岗" if TownShopManager.staff_hired else "未雇佣"], 18))
+	if TownShopManager.staff_hired:
+		v.add_child(_label("%s正在看店" % TownShopManager.staff_name(), 17))
+	else:
+		v.add_child(_hint("雇一位可靠学徒，让你不用每天亲自跑收银台和补货。"))
+	v.add_child(_section("学徒说明"))
+	v.add_child(_hint(TownShopManager.staff_desc()))
+	v.add_child(_hint("雇佣费：%d 金（一次性）　·　日薪：%d 金（每天清晨从待领货款里扣，待领不足时暂不代收，余额继续累计）" % [TownShopManager.staff_hire_cost(), TownShopManager.staff_daily_wage()]))
+	v.add_child(_hint("自动补货规则：只从背包取做好的成品，过期菜不上架；空格按「%s」档上架，已有同菜同品质的格优先补齐，每格最多 %d 份。" % [TownShopManager.tier_name(TownShopManager.staff_default_tier()), TownShopManager.stack_limit()]))
+	if TownShopManager.staff_hired:
+		var ok_btn := _shop_btn("%s · 已上岗" % TownShopManager.staff_name())
+		ok_btn.disabled = true
+		v.add_child(ok_btn)
+		v.add_child(_section("上岗累计"))
+		v.add_child(_label("已代收净额 %d 金　·　已扣日薪 %d 金　·　已自动补货 %d 份" % [
+			TownShopManager.staff_total_collected, TownShopManager.staff_total_wages, TownShopManager.staff_total_restocked], 16))
+		v.add_child(_hint("学徒会在每天清晨日切结算后自动工作；今天已经跑过就不会重复执行。"))
+	else:
+		var can_hire := EconomyManager.can_afford(TownShopManager.staff_hire_cost())
+		var hire_btn := _shop_btn("雇佣学徒 · 支付 %d 金" % TownShopManager.staff_hire_cost())
+		hire_btn.disabled = not can_hire
+		hire_btn.pressed.connect(func() -> void:
+			var res := TownShopManager.hire_staff()
+			GameManager.notify(String(res.get("message", "")))
+			_rebuild())
+		v.add_child(hire_btn)
+		if not can_hire:
+			v.add_child(_hint("还差 %d 金。" % (TownShopManager.staff_hire_cost() - int(EconomyManager.money))))
+	v.add_child(_btn_wide("返回橱窗", func() -> void: _shop_back_to_display()))
+
+
 func _build_town_shop_pick() -> void:
 	TownShopManager.ensure_loaded()
 	if not TownShopManager.is_owned():
@@ -6933,6 +6985,10 @@ func _build_town_shop_register() -> void:
 	top.add_theme_color_override("font_color", Color("#6b4a26"))
 	v.add_child(top)
 	v.add_child(_hint("昨日营业款先存在这里，点「全部领取」才会进钱袋；不领取没有利息，也不会丢。"))
+	if TownShopManager.staff_hired:
+		v.add_child(_hint("看店学徒已上岗：每天清晨结算后会自动代收待领货款（先扣 %d 金日薪；待领不足时先累计，够了再结），并自动把背包成品补进橱窗。" % TownShopManager.staff_daily_wage()))
+	else:
+		v.add_child(_hint("还没有雇看店学徒；在橱窗顶部点「看店学徒」可以雇佣，之后每天清晨自动代收与补货。"))
 	var collect_btn := _btn_wide("全部领取（%d 金）" % TownShopManager.pending_cash if TownShopManager.pending_cash > 0 else "暂无可领货款", func() -> void:
 		var res := TownShopManager.collect_cash()
 		GameManager.notify(String(res.get("message", "")))
