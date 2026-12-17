@@ -275,7 +275,7 @@
       "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
       "license_ref": "project-generated",
       "status": "approved",
-      "note": "P6 B5 水肥与加工设施正式美术（2026-12-17）：tools/art_generation/gen_facilities_b5.py 直出，替换占位图；尺寸与占地不变；输出 SHA-256 40583253f60459ad19e57a67cf42c984d94623f41ae8efc054e862f52d716ca2。"
+      "note": "P6 B5 水肥与加工设施正式美术（2026-12-17，v1.31.0 修复屋顶顶边亮线）：tools/art_generation/gen_facilities_b5.py 直出，替换占位图；尺寸与占地不变；输出 SHA-256 40583253f60459ad19e57a67cf42c984d94623f41ae8efc054e862f52d716ca2。"
     },
     {
       "asset_id": "art.facility.harvester",
@@ -297,7 +297,7 @@
       "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
       "license_ref": "project-generated",
       "status": "approved",
-      "note": "P6 B5 水肥与加工设施正式美术（2026-12-17）：tools/art_generation/gen_facilities_b5.py 直出，替换占位图；尺寸与占地不变；输出 SHA-256 e98d933b96bc56df55d54994ab1314b4b4b66d1c851eec939818d89c0c6cab67。"
+      "note": "P6 B5 水肥与加工设施正式美术（2026-12-17，v1.31.0 修复屋顶顶边亮线）：tools/art_generation/gen_facilities_b5.py 直出，替换占位图；尺寸与占地不变；输出 SHA-256 a3270de77a532797050ba2564337a8ab2bd01f0d4b99e3fe1cc500af69cac0e9。"
     },
     {
       "asset_id": "art.facility.mill",
@@ -308,7 +308,7 @@
       "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
       "license_ref": "project-generated",
       "status": "approved",
-      "note": "P6 B5 水肥与加工设施正式美术（2026-12-17）：tools/art_generation/gen_facilities_b5.py 直出，替换占位图；尺寸与占地不变；输出 SHA-256 c6365260ff39a7c68ea71d5bce5962a9e228c34004094408e2144afc27b8926d。"
+      "note": "P6 B5 水肥与加工设施正式美术（2026-12-17，v1.31.0 修复屋顶顶边亮线）：tools/art_generation/gen_facilities_b5.py 直出，替换占位图；尺寸与占地不变；输出 SHA-256 b10089fd47f9ea1354f32d1fb5975cf3bb92acddc55e91c66ab8cd114588171f。"
     },
     {
       "asset_id": "art.facility.seed_drill",
@@ -402,34 +402,34 @@
       "asset_id": "art.building.chicken_coop",
       "path": "res://art/building_chicken_coop.png",
       "kind": "texture",
-      "source_package": "ARTGEN farm_animals_art 1.0.0",
-      "author": "ARTGEN",
+      "source_package": "Field-Chronicles P6 B6 buildings",
+      "author": "Field Chronicles Dev",
       "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
       "license_ref": "project-generated",
       "status": "approved",
-      "note": "鸡舍；2026-12-14 程序化像素图并人工确认，SHA-256 3d5fe42d30978b10f51500cbc310f92c8f5f058c68f9991de5c71417388f2660。"
+      "note": "P6 B6 畜牧/加工/动力建筑正式美术（2026-12-17）：tools/art_generation/gen_buildings_b6.py 直出；尺寸与占地不变，替换旧版像素图；输出 SHA-256 97cd2d14bc918ae1924c46c82875771a488cf4398d3af2c45048068da77b8acf。"
     },
     {
       "asset_id": "art.building.cow_barn",
       "path": "res://art/building_cow_barn.png",
       "kind": "texture",
-      "source_package": "ARTGEN farm_animals_art 1.0.0",
-      "author": "ARTGEN",
+      "source_package": "Field-Chronicles P6 B6 buildings",
+      "author": "Field Chronicles Dev",
       "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
       "license_ref": "project-generated",
       "status": "approved",
-      "note": "牛棚；2026-12-14 程序化像素图并人工确认，SHA-256 467809599f6666dc61c7af78bc876694b478fa30aa0350eec344f3564d067600。"
+      "note": "P6 B6 畜牧/加工/动力建筑正式美术（2026-12-17）：tools/art_generation/gen_buildings_b6.py 直出；尺寸与占地不变，替换旧版像素图；输出 SHA-256 f1e9cf752ea7756f13155efc0fc16f5a23ab9ffcd6f3dfd3af0d0757c1810f83。"
     },
     {
       "asset_id": "art.building.pickling_crocks",
       "path": "res://art/building_pickling_crocks.png",
       "kind": "texture",
-      "source_package": "ARTGEN farm_animals_art 1.0.0",
-      "author": "ARTGEN",
+      "source_package": "Field-Chronicles P6 B6 buildings",
+      "author": "Field Chronicles Dev",
       "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
       "license_ref": "project-generated",
       "status": "approved",
-      "note": "腌渍缸；2026-12-14 程序化像素图并人工确认，SHA-256 a9196e5875f5357d9ba9549dd7472eb9603f824e4ed14c2f53e18d801097a59e。"
+      "note": "P6 B6 畜牧/加工/动力建筑正式美术（2026-12-17）：tools/art_generation/gen_buildings_b6.py 直出；尺寸与占地不变，替换旧版像素图；输出 SHA-256 bc1182689813c0992135d8cb8a64bf3857c1e6d7552fb2cad67cb52366f5cfcb。"
     },
     {
       "asset_id": "art.animal.chicken",
@@ -457,56 +457,56 @@
       "asset_id": "art.building.auto_care_station",
       "path": "res://art/building_auto_care_station.png",
       "kind": "texture",
-      "source_package": "project pixel art",
+      "source_package": "Field-Chronicles P6 B6 buildings",
       "author": "Field Chronicles Dev",
       "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
       "license_ref": "project-generated",
       "status": "approved",
-      "note": "P3b 自动照料台 64×64：料槽 + 水桶 + 顶棚。"
+      "note": "P6 B6 畜牧/加工/动力建筑正式美术（2026-12-17）：tools/art_generation/gen_buildings_b6.py 直出；尺寸与占地不变，替换旧版像素图；输出 SHA-256 ed8e19696a5ead8603b5f9bb29df9b8816a102c14d4992be3d935054c303b268。"
     },
     {
       "asset_id": "art.building.compost_bin",
       "path": "res://art/building_compost_bin.png",
       "kind": "texture",
-      "source_package": "project pixel art",
+      "source_package": "Field-Chronicles P6 B6 buildings",
       "author": "Field Chronicles Dev",
       "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
       "license_ref": "project-generated",
       "status": "approved",
-      "note": "P3c 堆肥箱 64×64：木箱 + 腐熟堆 + 发酵热气。"
+      "note": "P6 B6 畜牧/加工/动力建筑正式美术（2026-12-17）：tools/art_generation/gen_buildings_b6.py 直出；尺寸与占地不变，替换旧版像素图；输出 SHA-256 fe00638284f4210ca09572068df9adecf3abdca5da8ab260b9e896705e8bdc0a。"
     },
     {
       "asset_id": "art.building.windmill",
       "path": "res://art/building_windmill.png",
       "kind": "texture",
-      "source_package": "project pixel art",
+      "source_package": "Field-Chronicles P6 B6 buildings",
       "author": "Field Chronicles Dev",
       "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
       "license_ref": "project-generated",
       "status": "approved",
-      "note": "P3c 风车 64×64：石砌塔身 + 四叶帆，替换原风车占位图（占位图保留供 ARTGEN 对照）。"
+      "note": "P6 B6 畜牧/加工/动力建筑正式美术（2026-12-17）：tools/art_generation/gen_buildings_b6.py 直出；尺寸与占地不变，替换旧版像素图；输出 SHA-256 589c7d01548514fe583b477fb2eb168e3131cc9bbade0f07b77f7836713d0c65。"
     },
     {
       "asset_id": "art.building.water_wheel",
       "path": "res://art/building_water_wheel.png",
       "kind": "texture",
-      "source_package": "project pixel art",
+      "source_package": "Field-Chronicles P6 B6 buildings",
       "author": "Field Chronicles Dev",
       "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
       "license_ref": "project-generated",
       "status": "approved",
-      "note": "P3c 水轮 64×64：木轮 + 支架 + 水花，替换原水轮占位图。"
+      "note": "P6 B6 畜牧/加工/动力建筑正式美术（2026-12-17）：tools/art_generation/gen_buildings_b6.py 直出；尺寸与占地不变，替换旧版像素图；输出 SHA-256 53b2fc50ed0c60b169ec66b3b2760c7b68b54e2c87ce1f3490b76bb84b472eac。"
     },
     {
       "asset_id": "art.building.slaughterhouse",
       "path": "res://art/building_slaughterhouse.png",
       "kind": "texture",
-      "source_package": "project pixel art",
+      "source_package": "Field-Chronicles P6 B6 buildings",
       "author": "Field Chronicles Dev",
       "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
       "license_ref": "project-generated",
       "status": "approved",
-      "note": "P5 小型屠宰场 96×96：灰泥木架墙 + 红瓦屋顶 + 门口挂肉与招牌，和民居同一套屋形。"
+      "note": "P6 B6 畜牧/加工/动力建筑正式美术（2026-12-17）：tools/art_generation/gen_buildings_b6.py 直出；尺寸与占地不变，替换旧版像素图；输出 SHA-256 f324c90cc7207ae3106182321ac58d2fca3587efd16aca26eef60695b1fcbcb6。"
     },
     {
       "asset_id": "art.item.hide",
@@ -556,12 +556,12 @@
       "asset_id": "art.building.tannery",
       "path": "res://art/building_tannery.png",
       "kind": "texture",
-      "source_package": "project pixel art",
+      "source_package": "Field-Chronicles P6 B6 buildings",
       "author": "Field Chronicles Dev",
       "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
       "license_ref": "project-generated",
       "status": "approved",
-      "note": "P5 皮骨作坊 96×96：夯土木架棚 + 晒皮架 + 鞣制桶，与屠宰场同一套屋形语言。"
+      "note": "P6 B6 畜牧/加工/动力建筑正式美术（2026-12-17）：tools/art_generation/gen_buildings_b6.py 直出；尺寸与占地不变，替换旧版像素图；输出 SHA-256 f9db76fd60f077679aefa1db4203759e6983d558532b4eb7a994e35714a035a3。"
     },
     {
       "asset_id": "art.item.beef",
@@ -687,9 +687,9 @@
     {
       "asset_id": "art.building.loom",
       "path": "res://art/building_loom.png",
-      "note": "P6c 织机 64×64：单坡木檐棚 + 经线梁 + 织布与木梭 + 羊毛篮，与皮骨作坊同一套屋形语言。",
+      "note": "P6 B6 畜牧/加工/动力建筑正式美术（2026-12-17）：tools/art_generation/gen_buildings_b6.py 直出；尺寸与占地不变，替换旧版像素图；输出 SHA-256 3d1970e58761cdea667a9e1458d06186ee2da3b7f36b479d1c08f2bab67f13bd。",
       "kind": "texture",
-      "source_package": "project pixel art",
+      "source_package": "Field-Chronicles P6 B6 buildings",
       "author": "Field Chronicles Dev",
       "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
       "license_ref": "project-generated",
@@ -1024,6 +1024,28 @@
       "license_ref": "project-generated",
       "status": "approved",
       "note": "v1.29.0 庄园庆典套装图层（鞋），128×128 4×4 帧；脚本 tools/art_generation/gen_reputation_outfits.py 生成；SHA-256 3ddf963d8e89b54d8aa94540ba0f441dd8f0f3843bdfc6c3d3a1ab9b46b59bcb。"
+    },
+    {
+      "asset_id": "art.building.sheep_pen",
+      "path": "res://art/building_sheep_pen.png",
+      "kind": "texture",
+      "source_package": "Field-Chronicles P6 B6 buildings",
+      "author": "Field Chronicles Dev",
+      "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
+      "license_ref": "project-generated",
+      "status": "approved",
+      "note": "P6 B6 畜牧/加工/动力建筑正式美术（2026-12-17）：tools/art_generation/gen_buildings_b6.py 直出；尺寸与占地不变，替换旧版像素图；输出 SHA-256 e7e34c153a4a7a0fcf691438678ec66e02d81d782be6931ab374a2082fae30b1。"
+    },
+    {
+      "asset_id": "art.building.pig_pen",
+      "path": "res://art/building_pig_pen.png",
+      "kind": "texture",
+      "source_package": "Field-Chronicles P6 B6 buildings",
+      "author": "Field Chronicles Dev",
+      "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
+      "license_ref": "project-generated",
+      "status": "approved",
+      "note": "P6 B6 畜牧/加工/动力建筑正式美术（2026-12-17）：tools/art_generation/gen_buildings_b6.py 直出；尺寸与占地不变，替换旧版像素图；输出 SHA-256 40e95aa0f12e5f48c34e8d28979a04b2fdb2aeb325fbf8eaf6358bf12fa9c163。"
     }
   ],
   "packages": [

@@ -185,6 +185,8 @@ if [ "$RUN_TESTS" = 1 ]; then
   "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_outfit_layers.tscn
   # --- 1.30.0 新增：P6 B5 水肥与加工设施正式美术（10 个设施替换占位图） ---
   "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_p6_facilities.tscn
+  # --- 1.31.0 新增：P6 B6 畜牧/加工/动力建筑 12 座正式美术 ---
+  "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_p6_buildings_b6.tscn
 
 fi
 

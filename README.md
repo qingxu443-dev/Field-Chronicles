@@ -2,7 +2,7 @@
 
 # 沃野纪事 · Field Chronicles
 
-**2D 俯视角深度农业模拟经营 · 初步可玩版本 v1.30.0**
+**2D 俯视角深度农业模拟经营 · 初步可玩版本 v1.31.0**
 
 > 审计 / 交接前先读 [`docs/development/CURRENT_STATE.md`](docs/development/CURRENT_STATE.md)：里面是当前分支、存档版本、已装系统、明确未完成项的唯一权威台账。
 

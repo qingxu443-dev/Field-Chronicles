@@ -171,7 +171,8 @@ def tile_roof(cv: Canvas, x0: int, y0: int, x1: int, y1: int, pal, ridge_w: int 
             if x == xa or x == xb:
                 base = pal[0]
             cv.set(x, y, base)
-    cv.hline(x0, x1, y0, pal[4])
+    cx0 = (x0 + x1) // 2
+    cv.hline(cx0 - top_half, cx0 + top_half + 1, y0, pal[4])
 
 
 def draw_window(cv: Canvas, x: int, y: int, w: int, h: int, trim, frame=True) -> None:
