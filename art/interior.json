@@ -1,4 +1,8 @@
 {
+ "_meta": {
+  "atlas_md5": "1d8ff5cad378a5f12f3fad14472085ce",
+  "version": 3
+ },
  "armchair_brown": [
   0,
   0
@@ -7,9 +11,17 @@
   32,
   0
  ],
+ "bed_blue#wide": [
+  64,
+  160
+ ],
  "bed_red": [
   64,
   0
+ ],
+ "bed_red#wide": [
+  0,
+  160
  ],
  "bookshelf": [
   96,
@@ -22,6 +34,10 @@
  "cactus_pot": [
   160,
   0
+ ],
+ "candle_bee": [
+  224,
+  128
  ],
  "cat_orange": [
   192,
@@ -42,6 +58,10 @@
  "dining_table_set": [
   320,
   0
+ ],
+ "dining_table_set#wide": [
+  128,
+  192
  ],
  "dog_brown": [
   352,
@@ -99,6 +119,10 @@
   0,
   64
  ],
+ "kitchen_counter#wide": [
+  64,
+  192
+ ],
  "kitchen_sink": [
   32,
   64
@@ -139,6 +163,10 @@
   320,
   64
  ],
+ "piano#wide": [
+  192,
+  192
+ ],
  "potted_plant": [
   352,
   64
@@ -151,17 +179,33 @@
   32,
   96
  ],
+ "rug_blue#wide": [
+  320,
+  160
+ ],
  "rug_red": [
   64,
   96
+ ],
+ "rug_red#wide": [
+  256,
+  160
  ],
  "rug_round_purple": [
   96,
   96
  ],
+ "sofa_blue#wide": [
+  192,
+  160
+ ],
  "sofa_red": [
   128,
   96
+ ],
+ "sofa_red#wide": [
+  128,
+  160
  ],
  "stool": [
   160,
@@ -174,6 +218,10 @@
  "table_wood": [
   224,
   96
+ ],
+ "table_wood#wide": [
+  0,
+  192
  ],
  "wall_clock": [
   256,
@@ -218,49 +266,5 @@
  "window_curtains": [
   192,
   128
- ],
- "bed_red#wide": [
-  0,
-  160
- ],
- "bed_blue#wide": [
-  64,
-  160
- ],
- "sofa_red#wide": [
-  128,
-  160
- ],
- "sofa_blue#wide": [
-  192,
-  160
- ],
- "rug_red#wide": [
-  256,
-  160
- ],
- "rug_blue#wide": [
-  320,
-  160
- ],
- "table_wood#wide": [
-  0,
-  192
- ],
- "kitchen_counter#wide": [
-  64,
-  192
- ],
- "dining_table_set#wide": [
-  128,
-  192
- ],
- "piano#wide": [
-  192,
-  192
- ],
- "_meta": {
-  "atlas_md5": "ff7d023051472a7bdc2511802c7019d4",
-  "version": 3
- }
+ ]
 }

@@ -197,6 +197,28 @@ func recipes_view() -> Array:
 
 
 ## 校验能不能开一锅：只在背包里查食材，不在这里判断背包剩余格数（制作时原子回滚）
+## v1.44.0：配膳柜（社区厨房自己的储物柜）里的食材也算数，先吃柜子再吃背包
+const PANTRY := "community_pantry"
+
+
+func pantry_stock(item_id: String) -> int:
+	return InventoryManager.count_in(PANTRY, item_id)
+
+
+func have_for_cook(item_id: String) -> int:
+	return InventoryManager.get_count(item_id) + pantry_stock(item_id)
+
+
+func take_for_cook(item_id: String, n: int) -> int:
+	var from_pantry := mini(n, pantry_stock(item_id))
+	var got := 0
+	if from_pantry > 0:
+		got = InventoryManager.remove_from(PANTRY, item_id, from_pantry)
+	if got < n:
+		got += InventoryManager.remove_item(item_id, n - got)
+	return got
+
+
 func can_cook(recipe_id: String) -> Dictionary:
 	var d := get_recipe(recipe_id)
 	if d.is_empty():
@@ -206,9 +228,9 @@ func can_cook(recipe_id: String) -> Dictionary:
 		return {"ok": false, "reason": "今天的 %d 锅公共灶台份额用完了，明天再来" % daily_batches}
 	var nd := _inputs_of(d)
 	for item in nd.keys():
-		var lack := int(nd[item]) - InventoryManager.get_count(String(item))
+		var lack := int(nd[item]) - have_for_cook(String(item))
 		if lack > 0:
-			return {"ok": false, "reason": "材料不够：%s 还差 %d（食材要放在背包里）" % [
+			return {"ok": false, "reason": "材料不够：%s 还差 %d（食材放背包或社区配膳柜都算）" % [
 				InventoryManager.item_name(String(item)), lack]}
 	return {"ok": true, "reason": ""}
 
@@ -224,7 +246,7 @@ func cook(recipe_id: String) -> Dictionary:
 	var d := get_recipe(recipe_id)
 	var nd := _inputs_of(d)
 	for item in nd.keys():
-		InventoryManager.remove_item(String(item), int(nd[item]))
+		take_for_cook(String(item), int(nd[item]))
 	var out_item := String(d.get("item", ""))
 	var out_count := int(d.get("count", 1))
 	var added := InventoryManager.add_item(out_item, out_count)
@@ -368,16 +390,16 @@ func deliver_order(template_id: String) -> Dictionary:
 	var needs: Dictionary = tpl.get("needs", {})
 	for raw in needs.keys():
 		var iid := String(raw)
-		var lack := int(needs[raw]) - InventoryManager.get_count(iid)
+		var lack := int(needs[raw]) - have_for_cook(iid)
 		if lack > 0:
-			var msg := "餐食不够：%s 还差 %d（成品要在背包里）" % [InventoryManager.item_name(iid), lack]
+			var msg := "餐食不够：%s 还差 %d（成品放背包或社区配膳柜都算）" % [InventoryManager.item_name(iid), lack]
 			GameManager.notify(msg)
 			return {"ok": false, "code": "NOT_ENOUGH", "reason": msg, "message": msg}
 	var meals := 0
 	for raw2 in needs.keys():
 		var iid2 := String(raw2)
 		var n := int(needs[raw2])
-		InventoryManager.remove_item(iid2, n)
+		take_for_cook(iid2, n)
 		meals += n
 	var inst := order_instance_id(template_id, day)
 	var reward_money := int(tpl.get("reward_money", 0))

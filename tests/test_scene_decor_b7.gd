@@ -75,7 +75,7 @@ func _test_data_and_art() -> void:
 			approved += 1
 		if String(a.get("source_package", "")).findn("P6 B7") >= 0:
 			b7_paths[String(a.get("path", ""))] = true
-	_check("art_manifest 108 条 approved（B7 10 + 顾客 3）", approved == 108 and b7_paths.size() == 10, "%d/%d" % [approved, b7_paths.size()])
+	_check("art_manifest 109 条 approved（B7 10 + 顾客 3 + 蜂箱 1）", approved == 109 and b7_paths.size() == 10, "%d/%d" % [approved, b7_paths.size()])
 	var missing_manifest: Array = []
 	for name in expect.keys():
 		if not b7_paths.has("res://art/%s.png" % name):

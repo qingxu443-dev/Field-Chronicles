@@ -107,7 +107,7 @@ func _choose_pending(npc_id: String) -> Dictionary:
 func _test_templates() -> void:
 	print("[W1] 模板表")
 	var tpls: Dictionary = NpcManager.commission_defs
-	_check("周期委托模板共 3 条", tpls.size() == 3, str(tpls.keys()))
+	_check("周期委托模板共 5 条", tpls.size() == 5, str(tpls.keys()))
 	var npc_seen := {}
 	var title_seen := {}
 	for tpl_id in EXPECTED.keys():
@@ -170,7 +170,7 @@ func _test_current_summary() -> void:
 	_fresh()
 	_at_day(1)
 	var rows: Array = NpcManager.cycle_quests_current()
-	_check("汇总返回 3 条", rows.size() == 3, str(rows.size()))
+	_check("汇总返回 5 条", rows.size() == 5, str(rows.size()))
 	var by_tpl := {}
 	for r in rows:
 		by_tpl[String((r as Dictionary).get("template_id", ""))] = r

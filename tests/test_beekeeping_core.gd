@@ -157,11 +157,12 @@ func _test_config_and_contract() -> void:
 	_check("蜂箱建筑贴图占位存在且 64×64", FileAccess.file_exists("res://art/building_beehive.png")
 		and String(bdef.get("sprite", "")) == "res://art/building_beehive.png")
 	var art: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/art_manifest.json"))
-	var ph := false
+	var hive_status := ""
 	for raw in art.get("assets", []):
 		if String((raw as Dictionary).get("asset_id", "")) == "art.building.beehive":
-			ph = String((raw as Dictionary).get("status", "")) == "placeholder"
-	_check("美术清单登记蜂箱为 placeholder（不冒充正式 approved）", ph)
+			hive_status = String((raw as Dictionary).get("status", ""))
+	# v1.42.0 起蜂箱换成正式贴图，清单状态同步升到 approved
+	_check("美术清单登记蜂箱为正式 approved 贴图", hive_status == "approved", hive_status)
 	var icons: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://art/item_icons.json"))
 	_check("新物品有图标映射", icons.has("beeswax") and icons.has("royal_jelly"))
 	var conts: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/containers.json"))
@@ -660,18 +661,18 @@ func _test_save_migration_and_idempotency() -> void:
 		"town_shop": {"version": 5},
 	}
 	var mig := SaveManager.migrate(legacy)
-	_check("v31 旧档迁移到 v32", int(mig.get("version", 0)) == 32 and int(SaveManager.SAVE_VERSION) == 32)
+	_check("v31 旧档迁移到 v33", int(mig.get("version", 0)) == 33 and int(SaveManager.SAVE_VERSION) == 33)
 	_check("迁移补空 beekeeping 块，不白送蜂箱", typeof(mig.get("beekeeping", null)) == TYPE_DICTIONARY
 		and (mig["beekeeping"].get("hives", null) as Dictionary).is_empty()
 		and int(mig["beekeeping"].get("stats", {}).get("harvests", -1)) == 0)
 	var mig2 := SaveManager.migrate(mig)
-	_check("v32 迁移幂等", int(mig2.get("version", 0)) == 32 and JSON.stringify(mig2) == JSON.stringify(mig))
+	_check("v32 迁移幂等", int(mig2.get("version", 0)) == 33 and JSON.stringify(mig2) == JSON.stringify(mig))
 	var val_ok := SaveManager.validate_save_data(mig)
 	_check("迁移结果通过存档校验", bool(val_ok.get("ok", false)))
 	_check("非法 beekeeping 类型被 validate 拒绝", not bool(SaveManager.validate_save_data(mig.merged({"beekeeping": []}, true)).get("ok", true)))
 	_check("空 beekeeping 字典校验通过", bool(SaveManager.validate_save_data(mig.merged({"beekeeping": {}})).get("ok", false)))
 	# SAVE_VERSION 常量与序列化块存在
-	_check("SAVE_VERSION=32", int(SaveManager.SAVE_VERSION) == 32)
+	_check("SAVE_VERSION=33", int(SaveManager.SAVE_VERSION) == 33)
 	# TimeManager 信号驱动：从 06:00 睡到次日 06:00 时 07:00 触发一次
 	_fresh()
 	_farm()

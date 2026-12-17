@@ -107,6 +107,7 @@ const FURNITURE := {
 	"furniture_clock": {"sprite": "wall_clock", "name": "挂钟", "size": [1, 1], "price": 200},
 	"furniture_plant": {"sprite": "potted_plant", "name": "盆栽", "size": [1, 1], "price": 90},
 	"furniture_piano": {"sprite": "piano#wide", "name": "立式钢琴", "size": [2, 1], "price": 1600},
+	"furniture_candle": {"sprite": "candle_bee", "name": "蜂蜡烛", "size": [1, 1], "price": 120},
 }
 
 const ACTION_PREFIX := "furniture:"

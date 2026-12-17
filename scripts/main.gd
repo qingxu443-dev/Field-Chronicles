@@ -62,6 +62,10 @@ func _ready() -> void:
 		_run_stream_smoke()
 	if _has_arg("--town-shop-smoke"):
 		_run_town_shop_smoke()
+	if _has_arg("--beekeeping-smoke"):
+		_run_beekeeping_smoke()
+	if _has_arg("--logistics-smoke"):
+		_run_logistics_smoke()
 	if OS.get_cmdline_user_args().has("--demo") or OS.get_cmdline_args().has("--demo"):
 		_setup_demo()
 	if _has_arg("--farm-animals"):
@@ -158,6 +162,8 @@ func _ready() -> void:
 		_setup_town_shop_view()
 	if _has_arg("--beekeeping-view"):
 		_setup_beekeeping_view()
+	if _has_arg("--logistics-view"):
+		_setup_logistics_view()
 	if _has_arg("--town-view"):
 		MapRouter.request("alderbrook_town", "town_west_lane_entry")
 		player.position = WorldManager.cell_to_world(Vector2i(30, 22)) if not _has_arg("--town-west") else WorldManager.cell_to_world(Vector2i(4, 24))
@@ -539,7 +545,7 @@ func _ready() -> void:
 		print("[ui-report] history=", DailyReportManager.get_history().size(), " status=", DailyReportManager.processing_status())
 		hud.call("open_panel", "daily_report")
 		_ui_report_ready = true
-	if _has_arg("--shot") and (_has_arg("--farm-animals") or _has_arg("--land-demo") or _has_arg("--ui-land") or _has_arg("--ui-facility") or _has_arg("--ui-livestock") or _has_arg("--ui-slaughter") or _has_arg("--slaughter-demo") or _has_arg("--tannery-demo") or _has_arg("--loom-demo") or _has_arg("--ui-loom") or _has_arg("--shear-demo") or _has_arg("--ui-animals") or _has_arg("--ui-soil") or _has_arg("--soil-demo") or _has_arg("--ui-pond") or _has_arg("--pond-demo") or _has_arg("--upgrade-demo") or _has_arg("--iron-demo") or _has_arg("--recommend-demo") or _has_arg("--ui-wardrobe") or _has_arg("--wardrobe-demo") or _has_arg("--festival") or _has_arg("--plain") or _has_arg("--ui-profile") or _has_arg("--profile-demo") or _has_arg("--profile-rep") or _has_arg("--profile-stats") or _has_arg("--profile-history") or _has_arg("--profile-collect") or _has_arg("--b7-demo") or _has_arg("--town-view") or _has_arg("--stream-view") or _has_arg("--town-shop-view") or _has_arg("--beekeeping-view")):
+	if _has_arg("--shot") and (_has_arg("--farm-animals") or _has_arg("--land-demo") or _has_arg("--ui-land") or _has_arg("--ui-facility") or _has_arg("--ui-livestock") or _has_arg("--ui-slaughter") or _has_arg("--slaughter-demo") or _has_arg("--tannery-demo") or _has_arg("--loom-demo") or _has_arg("--ui-loom") or _has_arg("--shear-demo") or _has_arg("--ui-animals") or _has_arg("--ui-soil") or _has_arg("--soil-demo") or _has_arg("--ui-pond") or _has_arg("--pond-demo") or _has_arg("--upgrade-demo") or _has_arg("--iron-demo") or _has_arg("--recommend-demo") or _has_arg("--ui-wardrobe") or _has_arg("--wardrobe-demo") or _has_arg("--festival") or _has_arg("--plain") or _has_arg("--ui-profile") or _has_arg("--profile-demo") or _has_arg("--profile-rep") or _has_arg("--profile-stats") or _has_arg("--profile-history") or _has_arg("--profile-collect") or _has_arg("--b7-demo") or _has_arg("--town-view") or _has_arg("--stream-view") or _has_arg("--town-shop-view") or _has_arg("--beekeeping-view") or _has_arg("--logistics-view")):
 		_capture_and_quit()
 
 
@@ -831,6 +837,131 @@ func _setup_beekeeping_view() -> void:
 		h["pending"] = {"cycles": 1, "honey": 5, "beeswax": 2, "royal_jelly": 0}
 		hud.set("_toasts", [])
 		hud.call("open_beehive", id1)
+
+
+## v1.45.0 截图验收入口：--logistics-view --shot [--logistics-tab=N]
+func _setup_logistics_view() -> void:
+	SaveManager.suppress_auto_save = true
+	LogisticsManager.reset_new_game()
+	EconomyManager.money = 8000
+	LogisticsManager.buy_vehicle("handcart")
+	LogisticsManager.buy_vehicle("mule_wagon")
+	var now := int(TimeManager.world_minutes_total)
+	InventoryManager.add_batch_to("warehouse", "crop_carrot", 40, now, "view", "good")
+	InventoryManager.add_batch_to("warehouse", "crop_corn", 30, now, "view", "good")
+	InventoryManager.add_batch_to("warehouse", "honey", 9, now, "view", "fine")
+	# 一张在途单 + 一张等待库位的单，四个页签都有东西看
+	LogisticsManager.dispatch("warehouse", "grain_bin", [{"item": "crop_carrot", "n": 8}], "handcart")
+	LogisticsManager.dispatch("warehouse", "town_shop_back", [{"item": "honey", "n": 3}], "mule_wagon")
+	LogisticsManager.advance_to(now + 12)
+	LogisticsManager.make_schedule("warehouse", "town_shop_back", [{"item": "honey", "n": 2}], "mule_wagon", 8 * 60)
+	var t := _arg_value("--logistics-tab")
+	var tab := 0
+	if t != "":
+		tab = clampi(int(t), 0, 3)
+	hud.call("open_logistics", tab)
+
+
+## v1.45.0 蜂业冒烟（headless）：建箱 → 结算一天 → 收获进袋 → 图标与产物校验
+func _run_beekeeping_smoke() -> void:
+	print("[beekeeping-smoke] start")
+	var ok_all := true
+	SaveManager.suppress_auto_save = true
+	BeekeepingManager.reset()
+	BeekeepingManager.ensure_loaded()
+	TimeManager.season = 0
+	var cell := Vector2i(20, 18)
+	BuildingManager.force_place_facility("beehive", cell, 0)
+	var ids := BeekeepingManager.hive_ids()
+	print("[beekeeping-smoke] hives=", ids.size())
+	if ids.is_empty():
+		ok_all = false
+	var hid := String(ids[0]) if not ids.is_empty() else ""
+	if hid != "":
+		var h: Dictionary = BeekeepingManager.hives[hid]
+		h["health"] = 90
+		h["nectar"] = 12.0
+		h["settle_days_left"] = 0
+		BeekeepingManager.advance_to(int(TimeManager.world_minutes_total) + 3 * 1440)
+		var pend: Dictionary = (BeekeepingManager.hives[hid] as Dictionary).get("pending", {})
+		print("[beekeeping-smoke] pending=", pend)
+		if int(pend.get("honey", 0)) <= 0:
+			ok_all = false
+		var r := BeekeepingManager.harvest_hive(hid, "bag")
+		print("[beekeeping-smoke] harvest=", String(r.get("message", "")))
+		if not bool(r.get("ok", false)):
+			ok_all = false
+	print("[beekeeping-smoke] bag honey=", InventoryManager.count_in("bag", "honey"),
+		" wax=", InventoryManager.count_in("bag", "beeswax"))
+	if InventoryManager.count_in("bag", "honey") <= 0:
+		ok_all = false
+	print("[beekeeping-smoke] RESULT ", "OK" if ok_all else "FAIL")
+	get_tree().quit(0 if ok_all else 1)
+
+
+## v1.45.0 物流冒烟（headless + 真面板）：买手推车 → 仓库面板点「物流调拨」→ 面板模式与环境校验 →
+## 发单 → 到货 → 日报与通知 → 复盘守恒。
+func _run_logistics_smoke() -> void:
+	print("[logistics-smoke] start")
+	var ok_all := true
+	SaveManager.suppress_auto_save = true
+	LogisticsManager.reset_new_game()
+	EconomyManager.money = 6000
+	LogisticsManager.buy_vehicle("handcart")
+	var now := int(TimeManager.world_minutes_total)
+	InventoryManager.add_batch_to("warehouse", "crop_carrot", 30, now, "smoke", "good")
+	hud.call("open_panel", "warehouse")
+	await get_tree().create_timer(0.3).timeout
+	var panels: Control = hud.get("panels")
+	var lg_btn := _find_button_with(panels, "物流调拨")
+	if lg_btn == null:
+		print("[logistics-smoke] 仓库里的物流入口没找到")
+		ok_all = false
+	else:
+		lg_btn.pressed.emit()
+		await get_tree().create_timer(0.3).timeout
+	var pmode := String(panels.get("mode")) if panels != null else ""
+	print("[logistics-smoke] panel mode=", pmode)
+	if pmode != "logistics":
+		ok_all = false
+	var tabs := _find_buttons_containing(panels, "调拨")
+	if tabs.is_empty():
+		print("[logistics-smoke] 四页签缺失")
+		ok_all = false
+	else:
+		tabs[0].pressed.emit()
+		await get_tree().create_timer(0.2).timeout
+	var before := InventoryManager.count_in("warehouse", "crop_carrot")
+	var r := LogisticsManager.dispatch("warehouse", "grain_bin", [{"item": "crop_carrot", "n": 7}], "handcart")
+	print("[logistics-smoke] dispatch=", String(r.get("message", "")))
+	if not bool(r.get("ok", false)):
+		ok_all = false
+	var arrive_at := int((r.get("order") as Dictionary).get("arrive_at", 0))
+	var res := LogisticsManager.advance_to(arrive_at)
+	print("[logistics-smoke] arrived=", (res.get("arrived", []) as Array).size(),
+		" grain_bin=", InventoryManager.count_in("grain_bin", "crop_carrot"))
+	if (res.get("arrived", []) as Array).is_empty():
+		ok_all = false
+	if InventoryManager.count_in("grain_bin", "crop_carrot") != 7:
+		ok_all = false
+	if before - InventoryManager.count_in("warehouse", "crop_carrot") != 7:
+		ok_all = false
+	var rep := LogisticsManager.daily_report()
+	print("[logistics-smoke] report=", String(rep.get("line", "")))
+	if int(rep.get("arrived", 0)) < 1:
+		ok_all = false
+	print("[logistics-smoke] RESULT ", "OK" if ok_all else "FAIL")
+	get_tree().quit(0 if ok_all else 1)
+
+
+func _find_buttons_containing(root: Node, needle: String) -> Array:
+	var out: Array = []
+	if root == null:
+		return out
+	for ch in root.find_children("*", "Button", true, false):
+		if String((ch as Button).text).contains(needle):
+			out.append(ch)
+	return out
 
 
 ## v1.35.0–1.38.0 截图验收入口：--town-shop-view --shop-view=day|night|display|register|upgrade|staff|promo

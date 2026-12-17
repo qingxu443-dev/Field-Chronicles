@@ -64,7 +64,7 @@ func _fresh() -> void:
 func _test_recipe_data() -> void:
 	var ids := KitchenManager.recipe_ids()
 	_check("配方至少 53 道", ids.size() >= 53, str(ids.size()))
-	_check("实装 64 道", ids.size() == 64, str(ids.size()))
+	_check("实装 66 道", ids.size() == 66, str(ids.size()))
 	# 每条配方的原料必须真实存在：物品表 / 作物表 / 别的配方产物
 	var ghosts: Array = []
 	for rid in ids:

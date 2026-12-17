@@ -416,8 +416,14 @@ func run_staff_routine(day_index: int = -1) -> Dictionary:
 func _staff_auto_restock() -> Dictionary:
 	var placed_total := 0
 	var slots_touched: Array = []
-	var entries := bag_food_entries()
+	# v1.44.0：先吃小馆后仓，再吃背包；同一份菜按后仓优先排在人前面
+	var entries := food_entries_in("town_shop_back")
+	entries.append_array(bag_food_entries())
 	entries.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		var ca := String(a.get("container", "bag"))
+		var cb := String(b.get("container", "bag"))
+		if ca != cb:
+			return ca == "town_shop_back"
 		var ea := bool(a.get("expired", false))
 		var eb := bool(b.get("expired", false))
 		if ea != eb:
@@ -445,7 +451,7 @@ func _staff_auto_restock() -> Dictionary:
 			var target := _find_tray_for(item_id, quality, -1)
 			if target < 0:
 				break
-			var res := place_from_bag(item_id, quality, batch_id, default_tier, -1, target)
+			var res := place_from(String(e.get("container", "bag")), item_id, quality, batch_id, default_tier, -1, target)
 			if not bool(res.get("ok", false)):
 				break
 			var got := int(res.get("placed", 0))
@@ -636,12 +642,17 @@ func tray_view(index: int) -> Dictionary:
 
 ## 背包中可上架的成品列表（含批次、保鲜与过期状态），给 UI 选择面板用
 func bag_food_entries() -> Array:
+	return food_entries_in("bag")
+
+
+## 某个容器里能上架的成品菜（背包 / 小馆后仓共用一套成色与新鲜度算法）
+func food_entries_in(cid: String) -> Array:
 	var out: Array = []
-	var c = InventoryManager.get_container("bag")
+	var c = InventoryManager.get_container(cid)
 	if c == null:
 		return out
 	var seen: Dictionary = {}
-	for entry in InventoryManager.list_container("bag"):
+	for entry in InventoryManager.list_container(cid):
 		var e: Dictionary = entry
 		var item_id := String(e.get("id", ""))
 		if seen.has(item_id) or not item_allowed(item_id):
@@ -649,7 +660,7 @@ func bag_food_entries() -> Array:
 		seen[item_id] = true
 		var def := InventoryManager.get_def(item_id)
 		var sname := String(def.get("name", item_id))
-		for raw in InventoryManager.batches_in("bag", item_id):
+		for raw in InventoryManager.batches_in(cid, item_id):
 			var sl: Dictionary = raw
 			var n := int(sl.get("count", 0))
 			if n <= 0:
@@ -660,6 +671,7 @@ func bag_food_entries() -> Array:
 			var fresh := batch_freshness(item_id, q, created, keeping)
 			var shelf_base := InventoryManager.batch_shelf_minutes(item_id, {"created": created, "keeping": keeping, "quality": q})
 			out.append({
+				"container": cid,
 				"key": "%s|%s|%s" % [item_id, String(sl.get("batch_id", "")), q],
 				"item_id": item_id, "name": sname, "quality": q,
 				"quality_name": InventoryManager.quality_display(q),
@@ -731,6 +743,12 @@ func _find_tray_for(item_id: String, quality: String, slot_index: int) -> int:
 
 
 func place_from_bag(item_id: String, quality: String = "", batch_id: String = "", tier: String = "market", count: int = -1, slot_index: int = -1) -> Dictionary:
+	return place_from("bag", item_id, quality, batch_id, tier, count, slot_index)
+
+
+## v1.44.0：从任意容器上架（背包 / 小馆后仓）。逻辑与旧 place_from_bag 完全一致，
+## 只是把「从哪拿」参数化，学徒补货就能先吃后仓、再吃背包。
+func place_from(cid: String, item_id: String, quality: String = "", batch_id: String = "", tier: String = "market", count: int = -1, slot_index: int = -1) -> Dictionary:
 	ensure_loaded()
 	if not owned:
 		return {"ok": false, "reason": "not_owned", "message": "得先把炉边小馆买下来"}
@@ -739,13 +757,13 @@ func place_from_bag(item_id: String, quality: String = "", batch_id: String = ""
 	var now := int(TimeManager.world_minutes_total)
 	var chosen_slice: Dictionary = {}
 	if batch_id == "__untracked__":
-		var un := InventoryManager.untracked_in("bag", item_id)
+		var un := InventoryManager.untracked_in(cid, item_id)
 		if un <= 0:
-			return {"ok": false, "reason": "not_in_bag", "message": "背包里已经没有这份菜了"}
+			return {"ok": false, "reason": "not_in_bag", "message": "这一仓里已经没有这份菜了"}
 		chosen_slice = {"batch_id": "__untracked__", "count": un, "created": now,
 			"keeping": 1.0, "quality": "UNKNOWN"}
 	else:
-		for raw in InventoryManager.batches_in("bag", item_id):
+		for raw in InventoryManager.batches_in(cid, item_id):
 			var sl: Dictionary = raw
 			if int(sl.get("count", 0)) <= 0:
 				continue
@@ -757,7 +775,9 @@ func place_from_bag(item_id: String, quality: String = "", batch_id: String = ""
 				continue
 			break
 	if chosen_slice.is_empty():
-		return {"ok": false, "reason": "not_in_bag", "message": "背包里找不到这一批菜"}
+		return {"ok": false, "reason": "not_in_bag", "message": "这一仓里找不到这一批菜"}
+	if batch_id == "" and String(chosen_slice.get("batch_id", "")) != "__untracked__":
+		batch_id = String(chosen_slice.get("batch_id", ""))
 	var q := _norm_quality(String(chosen_slice.get("quality", "UNKNOWN")))
 	if quality != "" and _norm_quality(quality) != q:
 		return {"ok": false, "reason": "quality_mismatch", "message": "这批菜的成色对不上"}
@@ -783,11 +803,11 @@ func place_from_bag(item_id: String, quality: String = "", batch_id: String = ""
 		return {"ok": false, "reason": "tray_full", "message": "这一格已经放满 %d 份了" % stack_limit()}
 	var got := 0
 	if batch_id == "__untracked__":
-		got = InventoryManager.remove_from("bag", item_id, take)
+		got = InventoryManager.remove_from(cid, item_id, take)
 	else:
-		got = InventoryManager.remove_batch_from("bag", item_id, batch_id, take)
+		got = InventoryManager.remove_batch_from(cid, item_id, batch_id, take)
 	if got <= 0:
-		return {"ok": false, "reason": "remove_failed", "message": "从背包取菜失败"}
+		return {"ok": false, "reason": "remove_failed", "message": "从仓库取菜失败"}
 	if cur_qty <= 0:
 		tray = _new_tray(_norm_tier(tier))
 		tray["item_id"] = item_id

@@ -61,6 +61,8 @@ const WEATHER_VISUAL := preload("res://scripts/world/weather_visual.gd")
 const LAND_OVERLAY := preload("res://scripts/world/land_overlay.gd")
 const GREENHOUSE_OVERLAY := preload("res://scripts/world/greenhouse_overlay.gd")
 const SCENE_DECOR := preload("res://scripts/world/scene_decor.gd")
+const BEE_FX := preload("res://scripts/world/bee_hive_fx.gd")
+const LOGISTICS_FX := preload("res://scripts/world/logistics_fx.gd")
 
 var terrain: TileMapLayer
 var soil_layer: TileMapLayer
@@ -71,6 +73,8 @@ var light: CanvasModulate
 var weather_visual: Node2D
 ## P6 B7 场景细节：围栏/路灯/夜光/收获装饰
 var scene_decor: Node = null
+var bee_fx: Node = null
+var logistics_fx: Node = null
 
 var _crop_sprites: Dictionary = {}
 var _wind_accum: float = 0.0
@@ -298,6 +302,13 @@ func _make_layers() -> void:
 	entities.name = "Entities"
 	entities.y_sort_enabled = true
 	add_child(entities)
+	# v1.42.0：蜂箱上空的蜜蜂。纯表现节点，没有蜂箱时自己不画东西
+	bee_fx = BEE_FX.new()
+	bee_fx.name = "BeeFx"
+	entities.add_child(bee_fx)
+	logistics_fx = LOGISTICS_FX.new()
+	logistics_fx.name = "LogisticsFx"
+	entities.add_child(logistics_fx)
 
 
 func _make_tile_set(tex: Texture2D, cols: int, rows: int, solid: Array = []) -> TileSet:

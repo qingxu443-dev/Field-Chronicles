@@ -307,6 +307,24 @@ func expand_bag(step: int = BAG_EXPAND_STEP) -> Dictionary:
 	return {"ok": added > 0, "reason": "" if added > 0 else "bag_full", "slots": c.slots, "added": added}
 
 
+## 仓库扩容：物流扩建把某个容器的格位加上去（只增不减，封顶 max_slots）。
+## 返回 {ok, slots, added}；已到顶时 added=0。
+func expand_container(cid: String, step: int, max_slots: int = 0) -> Dictionary:
+	_ensure_ready()
+	var c = get_container(cid)
+	if c == null:
+		return {"ok": false, "reason": "no_container", "slots": 0, "added": 0}
+	var before: int = int(c.slots)
+	var cap := before + maxi(1, step)
+	if max_slots > 0:
+		cap = mini(cap, max_slots)
+	c.slots = cap
+	var added := int(c.slots) - before
+	if added > 0:
+		_emit_changed(cid)
+	return {"ok": added > 0, "reason": "" if added > 0 else "at_cap", "slots": c.slots, "added": added}
+
+
 func _emit_changed(cid: String) -> void:
 	container_changed.emit(cid)
 	if cid == "bag":

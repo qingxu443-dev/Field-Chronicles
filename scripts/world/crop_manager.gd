@@ -207,6 +207,9 @@ func harvest(cell_obj, silent: bool = false) -> Dictionary:
 	var fert := float(cell_obj.fertility)
 	var score := (float(cell_obj.variety_yield_factor) - 1.0) * 1.2 + (vkeep - 1.0) * 0.9 \
 		+ (fert - 0.55) * 0.35 + (0.10 if bool(vsum.get("stable", false)) else 0.0)
+	# 蜂箱授粉（v1.42.0）：半径内蜂群健康才加，按最高蜂箱等级 +4%/+8%/+12%，多箱不叠加
+	if BeekeepingManager != null:
+		score += BeekeepingManager.pollination_quality_bonus(cell_obj.cell)
 	var grade := "common"
 	if score >= 0.42:
 		grade = "prime"

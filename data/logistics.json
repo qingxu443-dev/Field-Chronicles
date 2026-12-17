@@ -1,0 +1,188 @@
+{
+ "version": 1,
+ "note": "全局物流仓储配置（v1.43.0）。节点是既有容器的搬运视角：zone 决定能不能远程发货；route 决定耗时与运费；vehicle 决定载量与门槛。数据只描述规则，状态由 LogisticsManager 持有并进存档。",
+ "zones": [
+  {
+   "id": "farm",
+   "name": "农场"
+  },
+  {
+   "id": "town",
+   "name": "村镇"
+  }
+ ],
+ "nodes": [
+  {
+   "container": "bag",
+   "zone": "farm",
+   "label": "随身背包",
+   "movable": false
+  },
+  {
+   "container": "warehouse",
+   "zone": "farm",
+   "label": "农场仓库",
+   "movable": true
+  },
+  {
+   "container": "fridge",
+   "zone": "farm",
+   "label": "冰箱",
+   "movable": true
+  },
+  {
+   "container": "grain_bin",
+   "zone": "farm",
+   "label": "粮桶",
+   "movable": true
+  },
+  {
+   "container": "house_storage",
+   "zone": "farm",
+   "label": "储藏箱",
+   "movable": true
+  },
+  {
+   "container": "house_cabinet",
+   "zone": "farm",
+   "label": "整理柜",
+   "movable": true
+  },
+  {
+   "container": "house_cellar",
+   "zone": "farm",
+   "label": "地窖",
+   "movable": true
+  },
+  {
+   "container": "workshop_stock",
+   "zone": "farm",
+   "label": "工坊材料架",
+   "movable": true
+  },
+  {
+   "container": "counter",
+   "zone": "town",
+   "label": "小馆前柜",
+   "movable": true
+  },
+  {
+   "container": "shop_stock",
+   "zone": "town",
+   "label": "小馆库存",
+   "movable": true
+  },
+  {
+   "container": "town_shop_back",
+   "zone": "town",
+   "label": "小馆后仓",
+   "movable": true
+  },
+  {
+   "container": "community_pantry",
+   "zone": "town",
+   "label": "社区配膳柜",
+   "movable": true
+  }
+ ],
+ "routes": [
+  {
+   "id": "farm_internal",
+   "name": "农场内调拨",
+   "from_zone": "farm",
+   "to_zone": "farm",
+   "minutes": 10,
+   "fee": 0,
+   "requires_vehicle": "",
+   "prep_minutes": 2
+  },
+  {
+   "id": "farm_to_town",
+   "name": "农场→村镇",
+   "from_zone": "farm",
+   "to_zone": "town",
+   "minutes": 45,
+   "fee": 8,
+   "requires_vehicle": "mule_wagon",
+   "prep_minutes": 15
+  },
+  {
+   "id": "town_to_farm",
+   "name": "村镇→农场",
+   "from_zone": "town",
+   "to_zone": "farm",
+   "minutes": 45,
+   "fee": 8,
+   "requires_vehicle": "mule_wagon",
+   "prep_minutes": 15
+  }
+ ],
+ "vehicles": [
+  {
+   "id": "handcart",
+   "name": "手推车",
+   "price": 320,
+   "capacity_slots": 3,
+   "capacity_load": 60,
+   "allows_cold": false,
+   "desc": "农场里推来推去的木轮车，三样东西、六十单位封顶，村镇路走不了。"
+  },
+  {
+   "id": "mule_wagon",
+   "name": "货运马车",
+   "price": 1450,
+   "capacity_slots": 6,
+   "capacity_load": 180,
+   "allows_cold": false,
+   "requires_building": "",
+   "desc": "能上村镇土路的马车，六样、一百八十单位，雨天慢一截。"
+  },
+  {
+   "id": "cold_box",
+   "name": "冷链箱",
+   "price": 980,
+   "capacity_slots": 4,
+   "capacity_load": 80,
+   "allows_cold": true,
+   "desc": "加装在马车上的隔温箱，鲜货腐坏速度按冷藏系数走，单独装载量小。"
+  }
+ ],
+ "weather_multiplier": {
+  "晴": 1.0,
+  "多云": 1.0,
+  "小雨": 1.2,
+  "雷雨": 1.55
+ },
+ "limits": {
+  "max_active_orders": 8,
+  "waiting_days_before_return": 2,
+  "cancel_before_prep_done": true,
+  "fee_refund_on_cancel": true,
+  "fee_refund_on_return": false,
+  "handcart_load_per_slot": 20,
+  "max_schedules": 4
+ },
+ "cold": {
+  "container": "fridge",
+  "fresh_factor": 0.25,
+  "note": "冷链箱到货时按冰箱系数续存，别让鲜货在路上白放"
+ },
+ "expansions": [
+  {
+   "node": "warehouse",
+   "name": "仓库扩建",
+   "step": 20,
+   "max_slots": 200,
+   "cost": 900,
+   "desc": "把农场仓库的货架往北再接一排，每次多 20 格，封顶 200 格。"
+  },
+  {
+   "node": "fridge",
+   "name": "冰箱加层",
+   "step": 4,
+   "max_slots": 40,
+   "cost": 600,
+   "desc": "给冰箱加一层隔板，每次多 4 格，封顶 40 格。"
+  }
+ ]
+}

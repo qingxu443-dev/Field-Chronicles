@@ -2,6 +2,7 @@ extends Control
 
 const DAILY_REPORT_PANEL_SCRIPT := preload("res://scripts/daily_report/daily_report_panel.gd")
 const BEEKEEPING_PANEL_SCRIPT := preload("res://scripts/ui/beekeeping_panel.gd")
+const LOGISTICS_PANEL_SCRIPT := preload("res://scripts/ui/logistics_panel.gd")
 ## 面板容器：背包 / 仓库 / 商店 / 农事手册 / 厨房 / 暂停 / 存档读档
 ## 同一个面板按 mode 重建内容，避免多套界面重复代码
 
@@ -26,6 +27,7 @@ var pending_demolish: String = ""   # 设施拆除二次确认
 var _market_confirm_accept: String = ""  # 市场接单二次确认（订单 id）
 var mill_instance_id: String = ""       # 当前打开的磨坊设施实例
 var beekeeping_focus_id: String = ""   # v1.40.0 当前打开的蜂箱实例
+var logistics_focus_tab: int = 0       # v1.43.0 物流面板默认页签
 var profile_page: String = "overview"     # D23 档案页当前分页
 const WATER_DEF_IDS := ["water_pump", "water_tank", "water_sprinkler", "water_pipe", "water_valve", "windmill", "water_wheel"]
 const AUTOMATION_DEF_IDS := ["seed_drill", "harvester", "auto_care_station"]
@@ -215,6 +217,12 @@ func open_beehive(instance_id: String) -> void:
 	open("beekeeping")
 
 
+## v1.43.0：物流面板（四页签）
+func open_logistics(focus_tab: int = 0) -> void:
+	logistics_focus_tab = focus_tab
+	open("logistics")
+
+
 func open(new_mode: String) -> void:
 	# 换面板/重开面板都清掉接单确认态，避免上次的待确认订单跨面板残留
 	_market_confirm_accept = ""
@@ -316,6 +324,7 @@ func _build() -> void:
 		"town_shop_promo": _build_town_shop_promo()
 		"orchard": _build_orchard()
 		"beekeeping": _build_beekeeping()
+		"logistics": _build_logistics()
 		"industry": _build_industry()
 		"pause": _build_pause()
 		"settings": _build_settings()
@@ -1419,6 +1428,9 @@ func _build_warehouse() -> void:
 		var b2 := _btn("← 取出")
 		b2.pressed.connect(_on_take.bind(id2, n2))
 		rv.add_child(_item_row(id2, n2, [b2]))
+	var lg := _btn("物流调拨 →")
+	lg.pressed.connect(func() -> void: open_logistics(1))
+	right.add_child(lg)
 
 
 ## D6：独立容器界面（冰箱 / 粮桶等），左侧背包、右侧容器，双向搬运
@@ -3610,6 +3622,13 @@ func _industry_def_row(def_id: String) -> Control:
 
 
 # ---------------------------------------------------------------- 果园
+func _build_logistics() -> void:
+	title.text = "物流 · 仓储调拨"
+	var p: Control = LOGISTICS_PANEL_SCRIPT.new()
+	body.add_child(p)
+	p.call("setup", self, logistics_focus_tab)
+
+
 func _build_beekeeping() -> void:
 	title.text = "蜂业 · 蜂箱"
 	var p: Control = BEEKEEPING_PANEL_SCRIPT.new()

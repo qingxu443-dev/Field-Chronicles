@@ -1194,12 +1194,12 @@
       "asset_id": "art.building.beehive",
       "path": "res://art/building_beehive.png",
       "kind": "texture",
-      "source_package": "v1.40.0 placeholder",
+      "source_package": "ARTGEN world_art 2.0.0 buildings",
       "author": "project",
       "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
       "license_ref": "project-generated",
-      "status": "placeholder",
-      "note": "v1.40.0 蜂箱占位图（64×64，透明底），v1.42.0 替换为正式美术；不计入 approved。"
+      "status": "approved",
+      "note": "v1.42.0 正式蜂箱贴图：木箱双层+人字顶+巢门+三只飞蜂，64×64，由 tools/art_generation 手绘脚本生成并经复核；输出 SHA-256 abf791dda222fe174b5256f1007e59d836201e9fd2976936de8510b9b28343b8。"
     }
   ],
   "packages": [

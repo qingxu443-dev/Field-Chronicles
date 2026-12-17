@@ -323,7 +323,9 @@ func _test_activity_preview() -> void:
 	_check("秋收节当天预告说今天", TownEventsManager.festival_preview_text(41).contains("今天就是「秋收节」"), TownEventsManager.festival_preview_text(41))
 	_check("秋收节前一天预告还有 1 天", TownEventsManager.festival_preview_text(40).contains("「秋收节」还有 1 天"), TownEventsManager.festival_preview_text(40))
 	var both := TownEventsManager.activity_preview_text(2)
-	_check("活动预告同时含集市与节庆", both.contains("集市") and both.contains("秋收节"), both)
+	_check("早春期的活动预告同时含集市与「早春蜂蜜集」", both.contains("集市") and both.contains("早春蜂蜜集"), both)
+	var late := TownEventsManager.activity_preview_text(20)
+	_check("过了蜜集之后下一场是秋收节", late.contains("秋收节"), late)
 	_check("活动预告不含未实装的承诺", not both.contains("免费") and not both.contains("奖励"), both)
 
 

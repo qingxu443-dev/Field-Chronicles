@@ -21,7 +21,7 @@ signal saved(slot: int)
 signal deleted(slot: int)
 signal loaded(slot: int)
 
-const SAVE_VERSION := 32
+const SAVE_VERSION := 33
 ## 支持从哪些旧版本迁移（低于此版本一律当 v1 处理）
 const MIN_MIGRATABLE_VERSION := 1
 const SAVE_DIR := "user://saves"
@@ -154,6 +154,8 @@ func _collect(daily_report_override: Dictionary = {}) -> Dictionary:
 		"town_shop": TownShopManager.serialize(),
 		# v1.40.0：蜂业地基（蜂箱等级/健康/花蜜/积压/最近结算与收获时间）
 		"beekeeping": BeekeepingManager.serialize(),
+		# v1.43.0：全局物流（在途/等待/历史单、已购载具、累计流水）
+		"logistics": LogisticsManager.serialize(),
 		# 村镇节庆：按年份记交了什么、发没发回礼；老档没有这块就是"今年还没赶上"
 		"festivals": FestivalManager.serialize(),
 		"orchard": OrchardManager.serialize(),
@@ -396,6 +398,8 @@ func _migrate_step(data: Dictionary, from_version: int) -> Dictionary:
 			out = _migrate_30_to_31(out)
 		31:
 			out = _migrate_31_to_32(out)
+		32:
+			out = _migrate_32_to_33(out)
 	return out
 
 
@@ -482,6 +486,17 @@ func _migrate_31_to_32(data: Dictionary) -> Dictionary:
 		b["version"] = 1
 		out["beekeeping"] = b
 	out["version"] = 32
+	return out
+
+
+## v32 → v33：补空的物流块。旧档一律「没有任何载具、没有在途单」，不补造历史、不白送手推车。
+func _migrate_32_to_33(data: Dictionary) -> Dictionary:
+	var out: Dictionary = data.duplicate(true)
+	if not out.has("logistics") or typeof(out.get("logistics")) != TYPE_DICTIONARY:
+		out["logistics"] = {"version": 1, "orders": [], "history": [], "vehicles": {},
+			"stats": {"dispatched": 0, "arrived": 0, "returned": 0, "cancelled": 0,
+				"units_moved": 0, "fees_paid": 0, "fees_refunded": 0}, "seq": 0}
+	out["version"] = 33
 	return out
 
 
@@ -1185,7 +1200,7 @@ func validate_save_data(data: Dictionary) -> Dictionary:
 			return _res(false, CODE_DATA_INVALID, "资金字段类型错误")
 		if float(eco["money"]) < 0.0 or float(eco["money"]) > 1000000000.0:
 			return _res(false, CODE_DATA_INVALID, "资金数值越界")
-	for optional in ["containers", "room_state", "equipment", "demo_profile", "weather", "kitchen", "community_kitchen", "town_shop", "orchard", "batches", "npcs", "journal", "codex", "research", "pets", "market", "environment", "construction", "crafting", "workshop", "production", "world_objects", "tool_states", "hotbar", "water", "facility_operations", "daily_reports", "festivals", "beekeeping", "breeding", "animals", "regions", "forage", "stream_world", "livestock_trade", "slaughter", "aquaculture", "statistics", "milestones", "play_session"]:
+	for optional in ["containers", "room_state", "equipment", "demo_profile", "weather", "kitchen", "community_kitchen", "town_shop", "orchard", "batches", "npcs", "journal", "codex", "research", "pets", "market", "environment", "construction", "crafting", "workshop", "production", "world_objects", "tool_states", "hotbar", "water", "facility_operations", "daily_reports", "festivals", "beekeeping", "logistics", "breeding", "animals", "regions", "forage", "stream_world", "livestock_trade", "slaughter", "aquaculture", "statistics", "milestones", "play_session"]:
 		if data.has(optional) and typeof(data[optional]) != TYPE_DICTIONARY:
 			return _res(false, CODE_DATA_INVALID, "存档数据块类型错误：%s" % optional, {"key": optional})
 	return _res(true, CODE_OK, "")
@@ -1274,6 +1289,7 @@ func apply_save_data(data: Dictionary) -> Dictionary:
 	BuildingManager.deserialize(data.get("buildings", {}))
 	# v1.40.0：蜂业状态必须在建筑实例恢复后读入，再补登记缺失蜂箱
 	BeekeepingManager.deserialize(data.get("beekeeping", {}))
+	LogisticsManager.deserialize(data.get("logistics", {}))
 	BeekeepingManager.reconcile_buildings()
 	# 产业设施必须在地块与建筑之后恢复：站位要能对上已经落下去的建筑实例
 	IndustryManager.deserialize(data.get("industry", {}))
@@ -1508,6 +1524,7 @@ func start_new_game() -> void:
 	CommunityKitchenManager.reset_new_game()
 	TownShopManager.reset_new_game()
 	BeekeepingManager.reset_new_game()
+	LogisticsManager.reset_new_game()
 	OrchardManager.reset_new_game()
 	SoilManager.build_farm(WorldManager.FARM_RECT)
 	WeatherManager.roll_for_today()

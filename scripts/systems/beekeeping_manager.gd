@@ -138,6 +138,8 @@ func build_hive(instance_id: String, cell: Vector2i) -> Dictionary:
 	if hives.size() >= max_hives():
 		return {"ok": false, "message": "最多只能养 %d 座蜂箱" % max_hives(), "hive_id": hid}
 	_add_hive_state(hid, cell)
+	if CodexManager != null:
+		CodexManager.discover("knowledge", "knowledge_apiary_basics", "建蜂箱")
 	hives_changed.emit()
 	return {"ok": true, "message": "蜂箱已加入蜂场", "hive_id": hid}
 
@@ -688,10 +690,18 @@ func harvest_hive(hid: String, container_id: String = "bag") -> Dictionary:
 	h["pending"] = {"cycles": 0, HONEY: 0, BEESWAX: 0, ROYAL_JELLY: 0}
 	h["last_harvest_minute"] = now
 	stats["harvests"] = int(stats.get("harvests", 0)) + 1
+	if CodexManager != null:
+		CodexManager.discover("knowledge", "knowledge_apiary_basics", "取蜜")
+		CodexManager.discover("knowledge", "knowledge_bee_products", "取蜜")
 	var totals: Dictionary = stats.get("harvested", {})
 	for iid in added.keys():
 		totals[iid] = int(totals.get(iid, 0)) + int(added[iid])
 	stats["harvested"] = totals
+	# 取蜜同时算「第一次得到这种东西」，蜂产品相关的厨房食谱从这里解锁
+	if added.has(HONEY):
+		KitchenManager.note_harvest(HONEY, int(added[HONEY]))
+	if added.has(ROYAL_JELLY):
+		KitchenManager.note_harvest(ROYAL_JELLY, int(added[ROYAL_JELLY]))
 	var res := {"ok": true, "message": "收获了蜂产品", "gained": added, "quality": q, "quality_name": quality_name(q), "cycles": cycles}
 	hives_changed.emit()
 	hive_harvested.emit(hid, res.duplicate(true))

@@ -251,7 +251,24 @@ func harvest(cell: Vector2i) -> Dictionary:
 	if int(p.get("harvests", 0)) >= 3:
 		amount += 1
 	var item := produce_item(pid)
-	var added := InventoryManager.add_item(item, amount)
+	# 蜂箱授粉（v1.42.0）：果园也要吃这份加成，成色按蜂群等级给 good/fine
+	var bee_bonus := 0.0
+	if BeekeepingManager != null:
+		bee_bonus = BeekeepingManager.pollination_quality_bonus(cell)
+	var grade := "UNKNOWN"
+	if bee_bonus >= 0.10:
+		grade = "fine"
+	elif bee_bonus > 0.0:
+		grade = "good"
+	var added := 0
+	if grade == "UNKNOWN":
+		added = InventoryManager.add_item(item, amount)
+	else:
+		added = InventoryManager.add_batch_to("bag", item, amount,
+			TimeManager.get_world_minutes_total(), "orchard", grade)
+		if added <= 0:
+			grade = "UNKNOWN"
+			added = InventoryManager.add_item(item, amount)
 	var overflow := amount - added
 	if overflow > 0:
 		InventoryManager.add_to("warehouse", item, overflow)

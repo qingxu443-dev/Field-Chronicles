@@ -75,7 +75,7 @@ func _first_free_cell(room_id: String = "house", item_id: String = "", rot: int 
 func _test_catalog() -> void:
 	print("[KX1b-1] 家具目录")
 	var all: Dictionary = RoomStateManager.FURNITURE
-	_check("家具目录 18 件", all.size() == 18, str(all.size()))
+	_check("家具目录 19 件", all.size() == 19, str(all.size()))
 	var names := {}
 	var dup := false
 	for k in all.keys():
@@ -246,7 +246,7 @@ func _test_items_json() -> void:
 	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/items.json"))
 	_check("items.json 可解析", typeof(d) == TYPE_DICTIONARY)
 	var furn: Array = (d as Dictionary).get("furniture", [])
-	_check("items.json 家具 18 条", furn.size() == 18, str(furn.size()))
+	_check("items.json 家具 19 条", furn.size() == 19, str(furn.size()))
 	var ids := {}
 	for e in furn:
 		ids[String((e as Dictionary).get("id", ""))] = true
@@ -341,7 +341,7 @@ func _test_legacy_save() -> void:
 
 # ---------------------------------------------------------------- KX-1b-13 买得到
 func _test_shop() -> void:
-	print("[KX1b-13] 木器铺能买齐 18 件")
+	print("[KX1b-13] 木器铺能买齐 19 件")
 	_fresh()
 	var ids: Array = MarketManager.shop_ids()
 	_check("有木器铺", ids.has("furniture_shop"), str(ids))
@@ -350,13 +350,13 @@ func _test_shop() -> void:
 	for k in RoomStateManager.FURNITURE.keys():
 		if not EconomyManager.catalog_entry(String(k)).get("buyable", false):
 			unregistered.append(k)
-	_check("18 件都能买（目录 buyable）", unregistered.is_empty(), str(unregistered))
+	_check("19 件都能买（目录 buyable）", unregistered.is_empty(), str(unregistered))
 	var no_quote: Array = []
 	for k in RoomStateManager.FURNITURE.keys():
 		var q := EconomyManager.quote(String(k), 1, "buy")
 		if int(q.get("total", 0)) <= 0:
 			no_quote.append(k)
-	_check("18 件都有买入报价", no_quote.is_empty(), str(no_quote))
+	_check("19 件都有买入报价", no_quote.is_empty(), str(no_quote))
 	# 价格必须等于目录价（波动后仍在 ±12% 内），不能出现 1 块钱的钢琴
 	var pq := EconomyManager.quote("furniture_piano", 1, "buy")
 	_check("钢琴买价不低于 1400", int(pq.get("total", 0)) >= 1400, str(pq.get("total", 0)))

@@ -177,7 +177,7 @@ func _test_container_contract() -> void:
 		if not data.has("_note"):
 			pass
 	_check("容器 id 无重复", ids.size() == _unique(ids).size(), str(ids))
-	_check("17 个容器 slots 合法", ids.size() == 17 and problems.is_empty(), str(problems))
+	_check("19 个容器 slots 合法", ids.size() == 19 and problems.is_empty(), str(problems))
 	# 存档里出现的容器 id 必须是已定义容器
 	var undeclared: Array = []
 	for cid in InventoryManager.container_ids():
@@ -219,7 +219,7 @@ func _test_recipe_contract() -> void:
 		if InventoryManager.get_def(String(out.get("item", ""))).is_empty():
 			cproblems.append("%s 产物 %s 未登记" % [rid, String(out.get("item", ""))])
 	_check("工坊配方 id 无重复", cids.size() == _unique(cids).size(), str(cids))
-	_check("9 道工坊配方材料/产物合法", cids.size() == 9 and cproblems.is_empty(), str(cproblems))
+	_check("11 道工坊配方材料/产物合法", cids.size() == 11 and cproblems.is_empty(), str(cproblems))
 
 
 # ---------------------------------------------------------------- 加工配方（P3）
