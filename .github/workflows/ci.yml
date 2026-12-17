@@ -246,6 +246,8 @@ jobs:
         with:
           name: windows-logs
           path: |
+            windows-class-scan.log
+            windows-class-scan.err
             windows-assets.log
             windows-assets.err
             windows-import.log
