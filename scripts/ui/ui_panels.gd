@@ -1,6 +1,7 @@
 extends Control
 
 const DAILY_REPORT_PANEL_SCRIPT := preload("res://scripts/daily_report/daily_report_panel.gd")
+const BEEKEEPING_PANEL_SCRIPT := preload("res://scripts/ui/beekeeping_panel.gd")
 ## 面板容器：背包 / 仓库 / 商店 / 农事手册 / 厨房 / 暂停 / 存档读档
 ## 同一个面板按 mode 重建内容，避免多套界面重复代码
 
@@ -24,6 +25,7 @@ var _keep_scroll := -1               # 面板重建时要还原的滚动位置�
 var pending_demolish: String = ""   # 设施拆除二次确认
 var _market_confirm_accept: String = ""  # 市场接单二次确认（订单 id）
 var mill_instance_id: String = ""       # 当前打开的磨坊设施实例
+var beekeeping_focus_id: String = ""   # v1.40.0 当前打开的蜂箱实例
 var profile_page: String = "overview"     # D23 档案页当前分页
 const WATER_DEF_IDS := ["water_pump", "water_tank", "water_sprinkler", "water_pipe", "water_valve", "windmill", "water_wheel"]
 const AUTOMATION_DEF_IDS := ["seed_drill", "harvester", "auto_care_station"]
@@ -31,6 +33,7 @@ const COMPOST_DEF_IDS := ["compost_bin"]
 const PROCESSING_DEF_IDS := ["mill", "jam_workshop", "dryer", "slaughterhouse", "tannery", "loom"]
 const POND_DEF_IDS := ["pond_natural", "pond_pro"]
 const ANIMAL_DEF_IDS := ["chicken_coop", "cow_barn", "sheep_pen", "pig_pen"]
+const BEEHIVE_DEF_IDS := ["beehive"]
 const MARKET_CATEGORY_NAMES := {
 	"produce": "农产品", "seed": "种子", "crafted": "加工品", "tools": "工具",
 	"furniture": "家具", "special": "其他",
@@ -206,6 +209,12 @@ func open_pet(pid: String) -> void:
 	open("pet")
 
 
+## v1.40.0：蜂箱面板（按实例打开）
+func open_beehive(instance_id: String) -> void:
+	beekeeping_focus_id = instance_id
+	open("beekeeping")
+
+
 func open(new_mode: String) -> void:
 	# 换面板/重开面板都清掉接单确认态，避免上次的待确认订单跨面板残留
 	_market_confirm_accept = ""
@@ -306,6 +315,7 @@ func _build() -> void:
 		"town_shop_staff": _build_town_shop_staff()
 		"town_shop_promo": _build_town_shop_promo()
 		"orchard": _build_orchard()
+		"beekeeping": _build_beekeeping()
 		"industry": _build_industry()
 		"pause": _build_pause()
 		"settings": _build_settings()
@@ -3600,6 +3610,13 @@ func _industry_def_row(def_id: String) -> Control:
 
 
 # ---------------------------------------------------------------- 果园
+func _build_beekeeping() -> void:
+	title.text = "蜂业 · 蜂箱"
+	var p: Control = BEEKEEPING_PANEL_SCRIPT.new()
+	body.add_child(p)
+	p.call("setup", self, beekeeping_focus_id)
+
+
 func _build_orchard() -> void:
 	title.text = "果园"
 	var plots: Array = []
@@ -3890,6 +3907,17 @@ func _build_facility() -> void:
 		for def_id in COMPOST_DEF_IDS:
 			if BuildingManager.defs.has(def_id):
 				v.add_child(_facility_build_row(String(def_id)))
+	if not BEEHIVE_DEF_IDS.is_empty():
+		v.add_child(_section("建造蜂业设施"))
+		v.add_child(_hint("蜂箱最多 3 座、占 2×2 格，建造成本从仓库扣。建好后走到蜂箱旁按 E 打开蜂箱面板；周围 6 格内要有开花作物、成熟果树或野花才会产蜜。"))
+		for def_id in BEEHIVE_DEF_IDS:
+			if BuildingManager.defs.has(def_id):
+				v.add_child(_facility_build_row(String(def_id)))
+		var hive_count := 0
+		for inst in BuildingManager.instances:
+			if inst is FacilityInstance and inst.definition_id == "beehive":
+				hive_count += 1
+		v.add_child(_hint("　已建蜂箱 %d/%d 座" % [hive_count, BeekeepingManager.max_hives()]))
 
 	# 畜舍：以前只在 buildings.json 里 default_enabled:false，没有任何建造入口，
 	# 新开一局永远买不了鸡牛羊猪。这里补上正常建造入口（每种限 1 座）。

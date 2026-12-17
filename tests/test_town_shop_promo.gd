@@ -431,4 +431,4 @@ func _test_save_roundtrip_and_cleaning() -> void:
 	TownShopManager.reset_new_game()
 	_check("reset 清空促销与套餐", TownShopManager.promo_mode == "none" and TownShopManager.combo_id == "" and TownShopManager.current_promo_id() == "none")
 	# 存档版本 31（货币统一为金）
-	_check("存档版本常量 31", int(SaveManager.SAVE_VERSION) == 31)
+	_check("存档版本常量 32", int(SaveManager.SAVE_VERSION) == 32)

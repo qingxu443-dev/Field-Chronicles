@@ -12,7 +12,7 @@ extends Node2D
 ## - Esc / B：取消放置（由 Main 路由）。
 
 const TILE := 32
-const WATER_BUILD_IDS := ["water_pump", "water_tank", "water_sprinkler", "water_pipe", "water_valve", "windmill", "water_wheel", "seed_drill", "harvester"]
+const WATER_BUILD_IDS := ["water_pump", "water_tank", "water_sprinkler", "water_pipe", "water_valve", "windmill", "water_wheel", "seed_drill", "harvester", "beehive"]
 
 var active: bool = false
 var definition_id: String = ""

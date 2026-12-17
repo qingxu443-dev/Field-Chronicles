@@ -1282,5 +1282,32 @@
 			"timber": 2
 		},
 		"_note": "买地时自动竖在地头。果园告示牌之外的第二类地块入口：农场规划桌和地图界桩两条路都能进土地面板。"
+	},
+	{
+		"id": "beehive",
+		"name": "蜂箱",
+		"category": "production",
+		"rotation_policy": "none",
+		"max_instances": 3,
+		"sprite": "res://art/building_beehive.png",
+		"size": [
+			2,
+			2
+		],
+		"interact": "open_beehive",
+		"prompt": "打开蜂箱（花源 / 收获 / 升级）",
+		"default_enabled": false,
+		"placement_rules": {
+			"allow_adjacent": false,
+			"allow_farm_edge": true,
+			"need_flat": true
+		},
+		"build_cost": {
+			"plank": 4,
+			"timber": 4,
+			"stone": 2
+		},
+		"save_policy": "instance",
+		"_note": "v1.40.0 蜂业地基：最多 3 座、2×2；贴图为占位，正式贴图与粒子在 v1.42.0 补。状态由 BeekeepingManager 管理。"
 	}
 ]

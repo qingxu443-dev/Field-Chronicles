@@ -1,0 +1,140 @@
+{
+  "version": 1,
+  "max_hives": 3,
+  "flora_radius": 6,
+  "diversity_target": 4,
+  "diversity_bonus": {
+    "4": 0.1,
+    "6": 0.15
+  },
+  "flora_points": {
+    "crop": 1,
+    "orchard": 3,
+    "forage": 1
+  },
+  "flora_stage_keywords": [
+    "开花",
+    "现蕾",
+    "花",
+    "坐果",
+    "结荚",
+    "灌浆",
+    "抽穗"
+  ],
+  "forage_flower_items": [
+    "wild_herb",
+    "wild_berries"
+  ],
+  "settle_days": 1,
+  "tick_hour": 7,
+  "health_initial": 70,
+  "health_min": 35,
+  "health_max": 100,
+  "health_daily_gain": 4,
+  "health_daily_loss": 3,
+  "zero_days_stop": 2,
+  "nectar_maintenance": 1,
+  "weather_factors": {
+    "sunny": 1.0,
+    "cloudy": 0.8,
+    "rain": 0.25,
+    "storm": 0.0
+  },
+  "weather_keys": [
+    "sunny",
+    "cloudy",
+    "rain",
+    "storm"
+  ],
+  "season_factors": {
+    "spring": 1.25,
+    "summer": 1.0,
+    "autumn": 0.75,
+    "winter": 0.0
+  },
+  "season_keys": [
+    "spring",
+    "summer",
+    "autumn",
+    "winter"
+  ],
+  "pollination_health_min": 60,
+  "pollination_bonus": {
+    "1": 0.04,
+    "2": 0.08,
+    "3": 0.12
+  },
+  "quality_score": {
+    "health": 0.5,
+    "diversity": 6.0,
+    "level": 8.0,
+    "weather_max": 8.0
+  },
+  "quality_thresholds": {
+    "perfect": 90,
+    "prime": 75,
+    "fine": 60,
+    "good": 45,
+    "common": 0
+  },
+  "quality_names": {
+    "perfect": "完美",
+    "prime": "优质",
+    "fine": "良好",
+    "good": "普通偏上",
+    "common": "普通"
+  },
+  "hive_levels": [
+    {
+      "level": 1,
+      "name": "木箱蜂巢",
+      "build_cost": {
+        "plank": 4,
+        "timber": 4,
+        "stone": 2
+      },
+      "upgrade_cost": {},
+      "nectar_cap": 12,
+      "nectar_cost": 6,
+      "honey": 3,
+      "beeswax": 1,
+      "royal_jelly": 0,
+      "cycle_hours": 48,
+      "pending_cycles": 2
+    },
+    {
+      "level": 2,
+      "name": "加层蜂箱",
+      "upgrade_cost": {
+        "gold": 1200,
+        "plank": 5,
+        "stone": 3
+      },
+      "nectar_cap": 20,
+      "nectar_cost": 10,
+      "honey": 5,
+      "beeswax": 2,
+      "royal_jelly": 0,
+      "cycle_hours": 48,
+      "pending_cycles": 2
+    },
+    {
+      "level": 3,
+      "name": "标准蜂场",
+      "upgrade_cost": {
+        "gold": 3200,
+        "plank": 8,
+        "stone_block": 4
+      },
+      "nectar_cap": 32,
+      "nectar_cost": 16,
+      "honey": 7,
+      "beeswax": 3,
+      "royal_jelly": 1,
+      "royal_jelly_min_health": 80,
+      "royal_jelly_every_cycles": 2,
+      "cycle_hours": 48,
+      "pending_cycles": 2
+    }
+  ]
+}

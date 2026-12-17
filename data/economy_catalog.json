@@ -1472,6 +1472,30 @@
       "sellable": true,
       "tradeable": true,
       "enabled": true
+    },
+    "beeswax": {
+      "name": "蜂蜡",
+      "category": "special",
+      "source": "items.json",
+      "base_buy": 0,
+      "base_sell": 18,
+      "buyable": false,
+      "sellable": true,
+      "tradeable": true,
+      "enabled": true,
+      "desc": "蜂箱副产，可加工蜂蜡烛与蜂蜡膏。"
+    },
+    "royal_jelly": {
+      "name": "蜂王浆",
+      "category": "ingredient",
+      "source": "items.json",
+      "base_buy": 0,
+      "base_sell": 95,
+      "buyable": false,
+      "sellable": true,
+      "tradeable": true,
+      "enabled": true,
+      "desc": "Lv3 蜂箱低频产出，保质期短。"
     }
   }
 }

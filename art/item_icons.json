@@ -654,5 +654,13 @@
 	"food_tofu_fish_soup": [
 		192,
 		352
+	],
+	"beeswax": [
+		64,
+		96
+	],
+	"royal_jelly": [
+		64,
+		96
 	]
 }

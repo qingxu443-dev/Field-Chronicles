@@ -156,6 +156,8 @@ func _ready() -> void:
 		_apply_camera(false)
 	if _has_arg("--town-shop-view"):
 		_setup_town_shop_view()
+	if _has_arg("--beekeeping-view"):
+		_setup_beekeeping_view()
 	if _has_arg("--town-view"):
 		MapRouter.request("alderbrook_town", "town_west_lane_entry")
 		player.position = WorldManager.cell_to_world(Vector2i(30, 22)) if not _has_arg("--town-west") else WorldManager.cell_to_world(Vector2i(4, 24))
@@ -537,7 +539,7 @@ func _ready() -> void:
 		print("[ui-report] history=", DailyReportManager.get_history().size(), " status=", DailyReportManager.processing_status())
 		hud.call("open_panel", "daily_report")
 		_ui_report_ready = true
-	if _has_arg("--shot") and (_has_arg("--farm-animals") or _has_arg("--land-demo") or _has_arg("--ui-land") or _has_arg("--ui-facility") or _has_arg("--ui-livestock") or _has_arg("--ui-slaughter") or _has_arg("--slaughter-demo") or _has_arg("--tannery-demo") or _has_arg("--loom-demo") or _has_arg("--ui-loom") or _has_arg("--shear-demo") or _has_arg("--ui-animals") or _has_arg("--ui-soil") or _has_arg("--soil-demo") or _has_arg("--ui-pond") or _has_arg("--pond-demo") or _has_arg("--upgrade-demo") or _has_arg("--iron-demo") or _has_arg("--recommend-demo") or _has_arg("--ui-wardrobe") or _has_arg("--wardrobe-demo") or _has_arg("--festival") or _has_arg("--plain") or _has_arg("--ui-profile") or _has_arg("--profile-demo") or _has_arg("--profile-rep") or _has_arg("--profile-stats") or _has_arg("--profile-history") or _has_arg("--profile-collect") or _has_arg("--b7-demo") or _has_arg("--town-view") or _has_arg("--stream-view") or _has_arg("--town-shop-view")):
+	if _has_arg("--shot") and (_has_arg("--farm-animals") or _has_arg("--land-demo") or _has_arg("--ui-land") or _has_arg("--ui-facility") or _has_arg("--ui-livestock") or _has_arg("--ui-slaughter") or _has_arg("--slaughter-demo") or _has_arg("--tannery-demo") or _has_arg("--loom-demo") or _has_arg("--ui-loom") or _has_arg("--shear-demo") or _has_arg("--ui-animals") or _has_arg("--ui-soil") or _has_arg("--soil-demo") or _has_arg("--ui-pond") or _has_arg("--pond-demo") or _has_arg("--upgrade-demo") or _has_arg("--iron-demo") or _has_arg("--recommend-demo") or _has_arg("--ui-wardrobe") or _has_arg("--wardrobe-demo") or _has_arg("--festival") or _has_arg("--plain") or _has_arg("--ui-profile") or _has_arg("--profile-demo") or _has_arg("--profile-rep") or _has_arg("--profile-stats") or _has_arg("--profile-history") or _has_arg("--profile-collect") or _has_arg("--b7-demo") or _has_arg("--town-view") or _has_arg("--stream-view") or _has_arg("--town-shop-view") or _has_arg("--beekeeping-view")):
 		_capture_and_quit()
 
 
@@ -792,6 +794,43 @@ func _find_button_with(root: Node, needle: String) -> Button:
 		if b != null and b.text.find(needle) >= 0 and not b.disabled:
 			return b
 	return null
+
+
+## v1.40.0 截图验收入口：--beekeeping-view（春季晴天、两座蜂箱 + 周边 4 种开花作物，打开蜂箱面板）
+func _setup_beekeeping_view() -> void:
+	SaveManager.suppress_auto_save = true
+	BeekeepingManager.reset()
+	BeekeepingManager.ensure_loaded()
+	TimeManager.season = 0
+	WeatherManager.weather = WeatherManager.Kind.SUNNY
+	if is_instance_valid(WeatherManager):
+		WeatherManager.weather_changed.emit()
+	var hc := Vector2i(18, 16)
+	var crops := [["tomato", Vector2i(20, 16)], ["strawberry", Vector2i(20, 17)], ["potato", Vector2i(20, 18)], ["corn", Vector2i(19, 18)]]
+	for raw in crops:
+		var cid := String(raw[0])
+		var cell: Vector2i = raw[1]
+		if SoilManager.get_cell(cell) == null:
+			continue
+		SoilManager.set_crop(cell, cid, 0)
+		var c = SoilManager.get_cell(cell)
+		if c != null:
+			c.growth = 1.0
+	var id1 := BuildingManager.force_place_facility("beehive", hc, 0)
+	var id2 := BuildingManager.force_place_facility("beehive", Vector2i(24, 16), 0)
+	if id1 == "" or not BeekeepingManager.has_hive(id1):
+		id1 = String(BeekeepingManager.build_hive("view_hive_1", hc).get("hive_id", ""))
+	if id2 == "" or not BeekeepingManager.has_hive(id2):
+		BeekeepingManager.build_hive("view_hive_2", Vector2i(24, 16))
+	if BeekeepingManager.has_hive(id1):
+		var h: Dictionary = BeekeepingManager.hives[id1]
+		h["level"] = 2
+		h["health"] = 86
+		h["nectar"] = 8.5
+		h["settle_days_left"] = 0
+		h["pending"] = {"cycles": 1, "honey": 5, "beeswax": 2, "royal_jelly": 0}
+		hud.set("_toasts", [])
+		hud.call("open_beehive", id1)
 
 
 ## v1.35.0–1.38.0 截图验收入口：--town-shop-view --shop-view=day|night|display|register|upgrade|staff|promo

@@ -23,7 +23,8 @@
       "slots": 20,
       "allow": [
         "food",
-        "produce"
+        "produce",
+        "ingredient"
       ],
       "open": true,
       "fresh_factor": 0.25

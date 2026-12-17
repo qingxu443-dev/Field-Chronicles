@@ -545,6 +545,12 @@ func open_processor(instance_id: String) -> void:
 	open_mill(instance_id)
 
 
+## v1.40.0：打开指定蜂箱的蜂业面板
+func open_beehive(instance_id: String) -> void:
+	AudioManager.play_ui("ui.open")
+	panels.open_beehive(instance_id)
+
+
 func open_panel(mode: String) -> void:
 	AudioManager.play_ui("ui.open")
 	if mode == "shop" or mode == "market":

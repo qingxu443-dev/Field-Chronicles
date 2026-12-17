@@ -706,6 +706,23 @@
       "desc": "自家蜂箱取的蜜，甜点和热饮都爱用。"
     },
     {
+      "id": "beeswax",
+      "name": "蜂蜡",
+      "icon": 5,
+      "price": 18,
+      "type": "special",
+      "desc": "蜂箱里割下来的蜂蜡，能熬成蜡烛和蜂蜡膏，不怕放坏。"
+    },
+    {
+      "id": "royal_jelly",
+      "name": "蜂王浆",
+      "icon": 5,
+      "price": 95,
+      "shelf_hours": 72,
+      "type": "ingredient",
+      "desc": "强壮蜂群才产的一点蜂王浆，珍稀滋补，得尽快冷藏。"
+    },
+    {
       "id": "black_pepper",
       "name": "黑胡椒",
       "icon": 5,

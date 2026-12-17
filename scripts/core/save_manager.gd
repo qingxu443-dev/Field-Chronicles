@@ -21,7 +21,7 @@ signal saved(slot: int)
 signal deleted(slot: int)
 signal loaded(slot: int)
 
-const SAVE_VERSION := 31
+const SAVE_VERSION := 32
 ## 支持从哪些旧版本迁移（低于此版本一律当 v1 处理）
 const MIN_MIGRATABLE_VERSION := 1
 const SAVE_DIR := "user://saves"
@@ -152,6 +152,8 @@ func _collect(daily_report_override: Dictionary = {}) -> Dictionary:
 		"community_kitchen": CommunityKitchenManager.serialize(),
 		# v1.35.0：炉边小馆（是否买下 / 橱窗六格 / 收银台待领 / 账本）
 		"town_shop": TownShopManager.serialize(),
+		# v1.40.0：蜂业地基（蜂箱等级/健康/花蜜/积压/最近结算与收获时间）
+		"beekeeping": BeekeepingManager.serialize(),
 		# 村镇节庆：按年份记交了什么、发没发回礼；老档没有这块就是"今年还没赶上"
 		"festivals": FestivalManager.serialize(),
 		"orchard": OrchardManager.serialize(),
@@ -392,6 +394,8 @@ func _migrate_step(data: Dictionary, from_version: int) -> Dictionary:
 			out = _migrate_29_to_30(out)
 		30:
 			out = _migrate_30_to_31(out)
+		31:
+			out = _migrate_31_to_32(out)
 	return out
 
 
@@ -464,6 +468,23 @@ func _migrate_29_to_30(data: Dictionary) -> Dictionary:
 
 ## v30 → v31：货币统一为「金」。旧版 1 榆叶 = 1 金、1 榆冠 = 100 金，金额数值不缩放；
 ## 只把 economy 元数据从 ALF/ACR 归一为 GOLD，历史流水键 delta_alf 保留兼容日报读取。
+## v31 → v32：补空的蜂业块。旧档不白送蜂箱、不补造花蜜/统计。
+func _migrate_31_to_32(data: Dictionary) -> Dictionary:
+	var out: Dictionary = data.duplicate(true)
+	if not out.has("beekeeping") or typeof(out.get("beekeeping")) != TYPE_DICTIONARY:
+		out["beekeeping"] = {"version": 1, "hives": {}, "stats": {"harvests": 0, "cycles": 0, "harvested": {}}}
+	else:
+		var b: Dictionary = (out["beekeeping"] as Dictionary).duplicate(true)
+		if not b.has("hives") or typeof(b.get("hives")) != TYPE_DICTIONARY:
+			b["hives"] = {}
+		if not b.has("stats") or typeof(b.get("stats")) != TYPE_DICTIONARY:
+			b["stats"] = {"harvests": 0, "cycles": 0, "harvested": {}}
+		b["version"] = 1
+		out["beekeeping"] = b
+	out["version"] = 32
+	return out
+
+
 func _migrate_30_to_31(data: Dictionary) -> Dictionary:
 	var out: Dictionary = data.duplicate(true)
 	var eco: Variant = out.get("economy", {})
@@ -1164,7 +1185,7 @@ func validate_save_data(data: Dictionary) -> Dictionary:
 			return _res(false, CODE_DATA_INVALID, "资金字段类型错误")
 		if float(eco["money"]) < 0.0 or float(eco["money"]) > 1000000000.0:
 			return _res(false, CODE_DATA_INVALID, "资金数值越界")
-	for optional in ["containers", "room_state", "equipment", "demo_profile", "weather", "kitchen", "community_kitchen", "town_shop", "orchard", "batches", "npcs", "journal", "codex", "research", "pets", "market", "environment", "construction", "crafting", "workshop", "production", "world_objects", "tool_states", "hotbar", "water", "facility_operations", "daily_reports", "festivals", "breeding", "animals", "regions", "forage", "stream_world", "livestock_trade", "slaughter", "aquaculture", "statistics", "milestones", "play_session"]:
+	for optional in ["containers", "room_state", "equipment", "demo_profile", "weather", "kitchen", "community_kitchen", "town_shop", "orchard", "batches", "npcs", "journal", "codex", "research", "pets", "market", "environment", "construction", "crafting", "workshop", "production", "world_objects", "tool_states", "hotbar", "water", "facility_operations", "daily_reports", "festivals", "beekeeping", "breeding", "animals", "regions", "forage", "stream_world", "livestock_trade", "slaughter", "aquaculture", "statistics", "milestones", "play_session"]:
 		if data.has(optional) and typeof(data[optional]) != TYPE_DICTIONARY:
 			return _res(false, CODE_DATA_INVALID, "存档数据块类型错误：%s" % optional, {"key": optional})
 	return _res(true, CODE_OK, "")
@@ -1251,6 +1272,9 @@ func apply_save_data(data: Dictionary) -> Dictionary:
 	InventoryManager.apply_legacy_made_at(KitchenManager.made_at)
 	EconomyManager.deserialize(data.get("economy", {}))
 	BuildingManager.deserialize(data.get("buildings", {}))
+	# v1.40.0：蜂业状态必须在建筑实例恢复后读入，再补登记缺失蜂箱
+	BeekeepingManager.deserialize(data.get("beekeeping", {}))
+	BeekeepingManager.reconcile_buildings()
 	# 产业设施必须在地块与建筑之后恢复：站位要能对上已经落下去的建筑实例
 	IndustryManager.deserialize(data.get("industry", {}))
 	VitalityManager.deserialize(data.get("vitality", {}))
@@ -1483,6 +1507,7 @@ func start_new_game() -> void:
 	KitchenManager.reset_new_game()
 	CommunityKitchenManager.reset_new_game()
 	TownShopManager.reset_new_game()
+	BeekeepingManager.reset_new_game()
 	OrchardManager.reset_new_game()
 	SoilManager.build_farm(WorldManager.FARM_RECT)
 	WeatherManager.roll_for_today()

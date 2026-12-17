@@ -26,7 +26,7 @@ const ITEM_FILES := [
 ## 建筑/设施上所有已实现的交互动作，新增动作必须同步登记
 const KNOWN_INTERACTIONS := [
 	"enter", "open_seed_drill", "open_tank", "operate_pump", "rotate_sprinkler", "toggle_valve", "open_mill", "open_processor", "open_animals", "open_slaughter", "open_pond",
-	"open_orchard", "open_industry", "open_land",
+	"open_orchard", "open_industry", "open_land", "open_beehive",
 ]
 
 

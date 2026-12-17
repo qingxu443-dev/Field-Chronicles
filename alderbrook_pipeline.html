@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Alderbrook 七份规格 → 开发流水线（v1.39.0 实装对照）</title>
+<title>Alderbrook 七份规格 → 开发流水线（v1.40.0 实装对照）</title>
 <style>
   :root{
     --ink:#1A1B1C; --sub:#6B7280; --line:#E4E3DD; --bg:#F4F3EE; --card:#FFFFFF;
@@ -1235,7 +1235,36 @@
 <div class="note">新增 <code>tests/test_town_shop_crowd.gd/.tscn</code>（54 条）；<code>test_economy_currency</code>（41 条）、<code>test_daily_report_panel</code>（40 条）、<code>test_scene_decor_b7</code>（41 条）、<code>test_p6_buildings_b6</code>（181 条）同步更新；<code>SAVE_VERSION</code> 30→31；bootstrap 129→130 条命令；版本升 1.39.0 / code 1390；演示档重生成（1.39.0）；全量 125 套 / 0 失败（124 非 UI + <code>ui_smoke</code>）；Windows 本机复验通过（2026-12-18 Windows 11：test_town_shop_crowd 54/0、test_economy_currency 41/0、test_daily_report_panel 40/0、test_scene_decor_b7 41/0、test_p6_buildings_b6 181/0、test_town_shop 100/0、upgrades 95/0、staff 94/0、promo 97/0、alderbrook 158/0、ui_smoke 125/0、两个冒烟 OK、真实窗口客流截图，日志归档 `docs/development/windows_evidence_v1.39.0/`）；详见交付包 <code>测试证据.txt</code>；验收截图 <code>docs/development/screenshots/v1.39.0_town_shop_crowd.png</code> 与 <code>v1.39.0_town_shop_crowd_windows.png</code>；CI Windows 核心 24→25 套（新增 <code>test_town_shop_crowd</code>）。</div>
 </div>
 
-<h2>五十、当前版本边界</h2>
+<h2>五十、v1.40.0：蜂业地基（蜜蜂养殖第一阶段）</h2>
+<p class="lede">按《蜜蜂养殖与全局物流规划案》先落蜂业地基：能建蜂箱、扫周边花源、按天气/季节/健康逐日产蜜与积压、收获蜂蜜/蜂蜡/蜂王浆并升级到标准蜂场；加工配方、市场销路、授粉接入与物流留给 v1.41–v1.45。</p>
+<div class="card flow">
+  <div class="node"><div class="t">数据与物品：<code>data/beekeeping.json</code> + 蜂蜡 / 蜂王浆 + <code>beehive</code> 建筑</div>
+    <div class="d">配置 v1：最多 3 座蜂箱、花源半径 6 格、多样性 4 种 +10% / 6 种 +15%、花源点数作物 1 / 果树 3 / 野花 1。三级蜂箱：Lv1 木箱蜂巢（建造成本 木板×4 木料×4 石料×2，花蜜上限 12，耗蜜 6，产 蜂蜜×3 蜂蜡×1，周期 48h，积压 2 轮）；Lv2 加层蜂箱（1200 金 木板×5 石料×3，上限 20，耗蜜 10，产 蜂蜜×5 蜂蜡×2）；Lv3 标准蜂场（3200 金 木板×8 石砖×4，上限 32，耗蜜 16，产 蜂蜜×7 蜂蜡×3，每 2 轮且健康≥80 额外 蜂王浆×1）。新物品 <code>beeswax</code>（special，18 金，不腐坏）与 <code>royal_jelly</code>（ingredient，95 金，72h），冰箱白名单加入 <code>ingredient</code>。建筑表 35→36：<code>beehive</code> 2×2、上限 3、可贴田边不可占耕地、交互 <code>open_beehive</code>；占位贴图 <code>art/building_beehive.png</code> 64×64（<code>art_manifest</code> placeholder，approved 不增）。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node"><div class="t">逻辑层：<code>BeekeepingManager</code>（autoload）</div>
+    <div class="d">连接 <code>BuildingManager.facility_placed/removed/facilities_cleared</code> 自动登记/清理；真实放置走 <code>FacilityBuildService</code> 扣料事务。升级预检仓库木板/石料/石砖与金后原子扣除，不足整笔回滚。每日 07:00 由 <code>TimeManager.minute_advanced</code> 驱动、<code>advance_to</code> 幂等：花源扫描（开花/现蕾/坐果/结荚/灌浆/抽穗阶段作物、成熟果树、野花 <code>wild_herb/wild_berries</code>，同种只计一次、幼树不计）→ 天气（晴1.0 多云0.8 雨0.25 雷雨0）与季节（春1.25 夏1.0 秋0.75 冬0 休眠不动）→ 花蜜与健康（初始 70，下限 35，上限 100，够维持 +4，缺蜜 −3 且连续 2 天停损；新箱安家 1 天不产首轮）→ 周期进度与积压（花蜜不足不产这一轮、周期保留）。收获整批预检背包、写 <code>beehive</code> 来源与品质，放不下时回滚不丢。品质评分 = 健康×0.5 + 花源种数×6 + 等级×8 + 天气分（≤8），阈值 完美90 / 优质75 / 良好60 / 普通偏上45 / 普通。授粉接口 <code>pollination_quality_bonus</code>（健康≥60 时 1/2/3 种邻近蜂箱 4%/8%/12%，取最高）只提供未接入作物/果园。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node"><div class="t">面板、存档与入口：<code>beekeeping_panel.gd</code> + 存档 v32</div>
+    <div class="d">蜂箱面板标签页用「蜂箱 1/2/3」友好序号并显示剩余空位；状态卡展示等级名称、采蜜中/休眠、健康、花蜜与今日预计、花源种数及多样性×天气×季节、积压轮数与待收蜂蜜/蜂蜡/蜂王浆、距下次产蜜倒计时、每轮耗蜜、预估品质评分；动作按钮显示收获 / 升级（3200 金、木板×8、石砖×4）/ 查看周边花源。入口：<code>player.gd</code> <code>open_beehive</code>、<code>ui_manager</code>/<code>ui_panels</code> 的 <code>beekeeping</code> 模式与设施管理「建造蜂业设施」、<code>facility_placement.WATER_BUILD_IDS</code> 加 <code>beehive</code>。存档 <code>SAVE_VERSION</code> 31→32：<code>_migrate_31_to_32</code> 只补空 <code>beekeeping</code> 块不送蜂箱；读档清洗并 <code>advance_to(now)</code> 幂等补算；<code>reconcile_buildings</code> 对齐真实建筑。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node" style="background:var(--greenBg);border-color:#C9DFCE;"><div class="t">验收：<code>test_beekeeping_core</code> 134 条 + 面板冒烟 + 截图</div>
+    <div class="d">新增 <code>tests/test_beekeeping_core.gd/.tscn</code> 134 条（含真实 <code>FacilityBuildService</code> 仓库扣料建造、信号登记、第 4 座真实建造拒绝且材料不扣）。<code>ui_smoke</code> 末尾新增蜂箱面板用例；<code>test_alderbrook</code>/<code>test_town_shop_promo</code>/<code>test_p6_buildings_b6</code>/<code>test_p6_facilities</code> 同步存档 32 与建筑 36。<code>main.gd</code> 新增 <code>--beekeeping-view --shot</code>（春晴、两座蜂箱、Lv2 场景）；归档 <code>docs/development/screenshots/v1.40.0_beehive_panel.png</code>。bootstrap 130→131 条；CI Windows 核心加入 <code>test_beekeeping_core</code>；版本五处升 1.40.0/code 1400。</div></div>
+</div>
+<div class="card">
+<table>
+  <tr><th>验证点</th><th>验法</th><th>结果</th></tr>
+  <tr><td>配置与资产契约</td><td><code>beekeeping.json</code> v1 字段与三级数值、物品 <code>beeswax/royal_jelly</code>、建筑 36 条含 <code>beehive</code>、<code>art_manifest</code> 占位、冰箱白名单 <code>ingredient</code></td><td>通过</td></tr>
+  <tr><td>建造上限与真实扣料</td><td><code>build_hive</code> 3 座上限制、重复 ID；<code>FacilityBuildService.build</code> 无材料拒绝、扣木板4/木料4/石料2、落位自动登记、第 4 座拒绝且材料不扣</td><td>通过</td></tr>
+  <tr><td>花源 / 天气 / 季节</td><td>半径 6 格边界、阶段关键词、同种去重、幼树不计、觅食花白名单、多样性 4/6 种；晴/多云/雨/雷雨与四季系数；冬季不采不耗、健康与周期不动</td><td>通过</td></tr>
+  <tr><td>健康 / 产蜜 / 升级与收获</td><td>健康保底 35、连续缺蜜 2 天停损、恢复 +4；2 天一轮、花蜜不足不产、积压 2 轮封顶、Lv3 蜂王浆；收获入包带品质与来源、背包满整批拒绝、单格不足回滚；升级扣费/扣料与不足回滚</td><td>通过</td></tr>
+  <tr><td>存档与面板</td><td>序列化往返与幂等清洗、v31→v32 只补空块、validate 拒绝非法类型、<code>minutes</code> 信号驱动；Linux xvfb 1280×720 蜂箱面板截图标签/状态卡/三按钮全部可见</td><td>通过</td></tr>
+  <tr><td>回归与出包</td><td>`test_beekeeping_core` 134/0、`ui_smoke` 141/0、`--town-shop-smoke` / `--map-smoke` RESULT OK；非 UI 全量串行回归 首轮 127/130，3 套暴露的旧断言/登记已修复并独立复跑通过（`test_artgen_crops` 45/0、`test_artgen_generators` 41/0、`test_datacontract` 47/0），最终 130 套非 UI / 0 失败 + `ui_smoke` 141/0 = 131 套 / 0 失败</td><td>通过（非 UI 回归结果见交付包 <code>测试证据.txt</code>）</td></tr>
+  <tr><td>Windows / Android</td><td>Windows 环境离线：仅临时源码包导入成功（exit=0，无脚本错误），本机测试与真实窗口截图未完成；Android 仅构建 debug APK 并通过 aapt 校验，真机待验收</td><td>未完成 / 待验收</td></tr>
+</table>
+<div class="note">新增 <code>tests/test_beekeeping_core.gd/.tscn</code>（134 条）；关联同步 <code>test_alderbrook</code>、<code>test_town_shop_promo</code>、<code>test_p6_buildings_b6</code>、<code>test_p6_facilities</code>、<code>ui_smoke</code>；bootstrap 130→131 条；版本升 1.40.0 / code 1400；APK <code>FieldChronicles-1.40.0.apk</code> 94,761,775 bytes / code 1400 / md5 <code>e6cd4e9a1a14196cb48dbceb9e39a291</code>；Linux 截图 <code>docs/development/screenshots/v1.40.0_beehive_panel.png</code>；Windows 本机复验未完成（环境离线）；Android 真机待验收；详见交付包 <code>测试证据.txt</code>。</div>
+</div>
+
+<h2>五十一、当前版本边界</h2>
 <div class="card">
   <table>
     <tr><th>项</th><th>说明</th></tr>
@@ -1272,7 +1301,7 @@
   </table>
 </div>
 
-<p class="note">口径：本页所有数字取自 v1.39.0（code 1390）仓库与测试输出，随版本变化以代码为准；本页为结构示意，不是美术稿。</p>
+<p class="note">口径：本页所有数字取自 v1.40.0（code 1400）仓库与测试输出，随版本变化以代码为准；本页为结构示意，不是美术稿。</p>
 
 </div>
 </body>

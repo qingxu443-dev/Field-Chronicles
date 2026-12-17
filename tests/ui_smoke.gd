@@ -453,6 +453,80 @@ func _ready() -> void:
 	main.call("_leave_building")
 	await get_tree().process_frame
 
+	# ---- v1.40.0 蜂箱面板：空态 → 去设施管理；有蜂箱后标签/状态卡/花源/收获/升级按钮 ----
+	BeekeepingManager.reset()
+	main.call("_leave_building")
+	await get_tree().process_frame
+	hud.call("open_panel", "beekeeping")
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var bk_empty := _all_text(panels.get("body"))
+	_check("蜂箱空态面板可打开", panels.visible and String(panels.get("title").text).contains("蜂业"))
+	_check("空态提示还没有蜂箱与建造入口", bk_empty.contains("还没有蜂箱") and bk_empty.contains("去设施管理建造蜂箱"), bk_empty.substr(0, 160))
+	var go_fac := _find_button(panels.get("body"), "去设施管理建造蜂箱")
+	if go_fac != null:
+		go_fac.emit_signal("pressed")
+		await get_tree().process_frame
+		await get_tree().process_frame
+		_check("空态按钮能跳到设施管理", String(panels.get("mode")) == "facility")
+	else:
+		_check("空态按钮能跳到设施管理", false, "按钮缺失")
+	panels.call("close")
+	await get_tree().process_frame
+	# 放一座逻辑蜂箱（含周边作物），直接按实例打开面板
+	var bk_cell: Vector2i = WorldManager.FARM_RECT.position + Vector2i(6, 5)
+	for entry in [["tomato", Vector2i(2, 0)], ["strawberry", Vector2i(2, 1)], ["potato", Vector2i(2, 2)], ["corn", Vector2i(1, 2)]]:
+		var scell: Vector2i = bk_cell + (entry[1] as Vector2i)
+		SoilManager.set_crop(scell, String(entry[0]), 0)
+		var sc = SoilManager.get_cell(scell)
+		if sc != null:
+			sc.growth = 1.0
+	var bid_res := BeekeepingManager.build_hive("ui_hive", bk_cell)
+	_check("UI 测试蜂箱登记成功", bool(bid_res.get("ok", false)))
+	var uh: Dictionary = BeekeepingManager.hives["ui_hive"]
+	uh["level"] = 2
+	uh["health"] = 86
+	uh["nectar"] = 8.5
+	uh["settle_days_left"] = 0
+	uh["pending"] = {"cycles": 1, "honey": 5, "beeswax": 2, "royal_jelly": 0}
+	InventoryManager.deserialize({"bag": {}, "warehouse": {}})
+	hud.call("open_beehive", "ui_hive")
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var bk_text := _all_text(panels.get("body"))
+	_check("蜂箱面板标题", String(panels.get("title").text).contains("蜂业"), String(panels.get("title").text))
+	_check("蜂箱面板显示等级与蜂箱序号", bk_text.contains("加层蜂箱") and bk_text.contains("蜂箱 1"), bk_text.substr(0, 200))
+	_check("蜂箱面板显示健康与花蜜", bk_text.contains("蜂群健康 86/100") and bk_text.contains("花蜜 8.5/20"), bk_text.substr(0, 300))
+	_check("蜂箱面板显示花源多样性与天气季节", bk_text.contains("花源：4 种") and bk_text.contains("多样性 +10%") and bk_text.contains("天气 ×") and bk_text.contains("季节 ×1.25"), bk_text.substr(0, 500))
+	_check("蜂箱面板显示积压与预估品质", bk_text.contains("积压 1/2 轮") and bk_text.contains("蜂蜜 ×5") and bk_text.contains("蜂蜡 ×2") and bk_text.contains("预估品质"), bk_text.substr(0, 500))
+	var src_btn := _find_button(panels.get("body"), "查看周边花源")
+	_check("有查看周边花源按钮", src_btn != null)
+	if src_btn != null:
+		src_btn.emit_signal("pressed")
+		await get_tree().process_frame
+		await get_tree().process_frame
+		var bk_src := _all_text(panels.get("body"))
+		_check("展开周边花源列表", bk_src.contains("半径 6 格内") and bk_src.contains("开花作物") and bk_src.contains("番茄"), bk_src.substr(0, 400))
+		var fold_btn := _find_button(panels.get("body"), "收起周边花源")
+		_check("再次点击可收起花源", fold_btn != null)
+	var harvest_btn := _find_button(panels.get("body"), "收获")
+	_check("有可用的收获按钮", harvest_btn != null and not harvest_btn.disabled)
+	if harvest_btn != null:
+		harvest_btn.emit_signal("pressed")
+		await get_tree().process_frame
+		await get_tree().process_frame
+		_check("点收获后蜂产品进背包", InventoryManager.count_in("bag", "honey") == 5 and InventoryManager.count_in("bag", "beeswax") == 2)
+		var after_text := _all_text(panels.get("body"))
+		_check("收获后面板刷新为无积压", after_text.contains("积压 0/2 轮"), after_text.substr(0, 300))
+	var up_lv3 := false
+	for b in _all_buttons(panels.get("body")):
+		if String((b as Button).text).begins_with("升级（") and String((b as Button).text).contains("3200 金") and String((b as Button).text).contains("石砖"):
+			up_lv3 = true
+	_check("Lv2 升级按钮列出 Lv3 费用 3200 金与石砖", up_lv3, bk_text.substr(0, 500))
+	panels.call("close")
+	await get_tree().process_frame
+	BeekeepingManager.reset()
+
 	print("======== UI 通过 %d / 失败 %d ========" % [passed, failed])
 	get_tree().quit(0 if failed == 0 else 1)
 

@@ -1189,6 +1189,17 @@
       "license_ref": "project-generated",
       "status": "approved",
       "note": "v1.39.0 小馆客流表现顾客贴图（2026-12-17）：tools/art_generation/gen_shop_customers.py 直出；邻里阿婆（银灰发髻+紫褐披肩+布包）；输出 SHA-256 5a85ddeacd76dceb0849f5b7b8bda2a349556cd3082ece0519541bc13298aea9。"
+    },
+    {
+      "asset_id": "art.building.beehive",
+      "path": "res://art/building_beehive.png",
+      "kind": "texture",
+      "source_package": "v1.40.0 placeholder",
+      "author": "project",
+      "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
+      "license_ref": "project-generated",
+      "status": "placeholder",
+      "note": "v1.40.0 蜂箱占位图（64×64，透明底），v1.42.0 替换为正式美术；不计入 approved。"
     }
   ],
   "packages": [

@@ -1,6 +1,6 @@
 extends SceneTree
 ## ARTGEN 作物图集 + Manifest 集成测试。
-## 覆盖：配方校验、白名单、12×5 输出、60 帧全覆盖、输入哈希、确定性、生产目录隔离、
+## 覆盖：配方校验、白名单、作物数×阶段输出、全帧覆盖、输入哈希、确定性、生产目录隔离、
 ## manifest 篡改检测、评审/基线场景可加载。
 ## 运行：godot --headless --path . -s tests/test_artgen_crops.gd
 
@@ -58,6 +58,11 @@ func _test_registry() -> void:
 	_check("crop_atlas 版本不匹配被拒绝", not bool(bad.get("ok", true)))
 
 
+func _crop_list() -> Array:
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/crops.json"))
+	return parsed if parsed is Array else []
+
+
 func _test_execute() -> void:
 	var result := Executor.execute(RECIPE)
 	_check("crop 预览执行成功", bool(result.get("ok", false)), str(result.get("errors", [])))
@@ -66,7 +71,7 @@ func _test_execute() -> void:
 	var report: Dictionary = result.get("report", {})
 	_check("报告含 manifest", report.has("manifest"), str(report.keys()))
 	var mi: Dictionary = report.get("manifest", {})
-	_check("报告 manifest 为 60 帧", int(mi.get("frame_count", 0)) == 60, str(mi))
+	_check("报告 manifest 帧数与当前作物数一致", int(mi.get("frame_count", 0)) == _crop_list().size() * 5, str(mi))
 	_check("预览图存在", FileAccess.file_exists(OUTPUT))
 	_check("manifest 文件存在", FileAccess.file_exists(MANIFEST))
 
@@ -82,22 +87,27 @@ func _test_manifest() -> void:
 	if atlases.is_empty():
 		return
 	var atlas: Dictionary = atlases[0]
-	_check("图集 12 列 5 行", int(atlas.get("columns", 0)) == 12 and int(atlas.get("rows", 0)) == 5)
-	_check("图集 384×160", int(atlas.get("width", 0)) == 384 and int(atlas.get("height", 0)) == 160)
+	var raw := _crop_list()
+	var crop_ids: Array = []
+	for c in raw:
+		crop_ids.append(String((c as Dictionary).get("id", "")))
+	_check("图集列数等于作物数、5 个阶段行", int(atlas.get("columns", 0)) == crop_ids.size() and int(atlas.get("rows", 0)) == 5)
+	_check("图集尺寸 = 列数×32 × 行数×32", int(atlas.get("width", 0)) == crop_ids.size() * 32 and int(atlas.get("height", 0)) == 5 * 32)
 	var frames: Array = atlas.get("frames", [])
-	_check("帧数 60", frames.size() == 60, str(frames.size()))
+	_check("帧数 = 作物数×5", frames.size() == crop_ids.size() * 5, str(frames.size()))
 	if frames.is_empty():
 		return
 	_check("第一帧 id 为 crop_wheat:0", String((frames[0] as Dictionary).get("id", "")) == "crop_wheat:0")
-	_check("最后一帧 id 为 crop_soybean:4",
-		String((frames[frames.size() - 1] as Dictionary).get("id", "")) == "crop_soybean:4")
+	var last_id := "crop_%s:4" % String(crop_ids[crop_ids.size() - 1])
+	_check("最后一帧 id 为最后一个作物第 4 阶段",
+		String((frames[frames.size() - 1] as Dictionary).get("id", "")) == last_id, last_id)
 	var ids := {}
 	var crops := {}
 	for f in frames:
 		ids[String((f as Dictionary).get("id", ""))] = true
 		crops[String((f as Dictionary).get("crop_id", ""))] = true
-	_check("60 个帧 id 全部唯一", ids.size() == 60, str(ids.size()))
-	_check("帧表覆盖 12 个作物", crops.size() == 12, str(crops.keys()))
+	_check("全部帧 id 唯一", ids.size() == crop_ids.size() * 5, str(ids.size()))
+	_check("帧表覆盖全部作物", crops.size() == crop_ids.size(), str(crops.size()))
 	_check("manifest 记录 seed", int(man.get("seed", -1)) == 20261214, str(man.get("seed", -1)))
 	var image := Image.new()
 	_check("预览图可解码", image.load_png_from_buffer(FileAccess.get_file_as_bytes(OUTPUT)) == OK)
@@ -119,16 +129,28 @@ func _test_official_layout() -> void:
 		return
 	var man: Dictionary = parsed
 	var atlas: Dictionary = (man.get("atlases", [{}]) as Array)[0]
-	_check("正式图集 9 列 6 行", int(atlas.get("columns", 0)) == 9 and int(atlas.get("rows", 0)) == 6)
-	_check("正式图集 288×192", int(atlas.get("width", 0)) == 288 and int(atlas.get("height", 0)) == 192)
+	var raw := _crop_list()
+	var max_art := -1
+	var art_first := {}
+	for c in raw:
+		var art := int((c as Dictionary).get("art", -1))
+		if art >= 0:
+			max_art = maxi(max_art, art)
+			if not art_first.has(art):
+				art_first[art] = String((c as Dictionary).get("id", ""))
+	var cols := max_art + 1
+	var rows := int(atlas.get("rows", 0))
+	_check("正式图集列数=art 列数、行数=6", int(atlas.get("columns", 0)) == cols and rows == 6)
+	_check("正式图集尺寸 = 列数×32 × 6×32", int(atlas.get("width", 0)) == cols * 32 and int(atlas.get("height", 0)) == 6 * 32)
 	var frames: Array = atlas.get("frames", [])
-	_check("正式图集 54 帧", frames.size() == 54, str(frames.size()))
-	_check("最后一帧为大豆收割后",
-		String((frames[frames.size() - 1] as Dictionary).get("id", "")) == "crop_soybean:harvested")
+	_check("正式图集帧数 = 列数×6", frames.size() == cols * 6, str(frames.size()))
+	var last_art_crop := String(art_first.get(max_art, ""))
+	_check("最后一帧为末列作物收割后",
+		String((frames[frames.size() - 1] as Dictionary).get("id", "")) == "crop_%s:harvested" % last_art_crop)
 	var ids := {}
 	for f in frames:
 		ids[String((f as Dictionary).get("id", ""))] = true
-	_check("54 个正式帧 id 唯一", ids.size() == 54, str(ids.size()))
+	_check("正式帧 id 唯一", ids.size() == cols * 6, str(ids.size()))
 	var image := Image.new()
 	_check("正式图集可解码", image.load_png_from_buffer(FileAccess.get_file_as_bytes(OFFICIAL_OUTPUT)) == OK)
 	if image.get_width() > 0:
