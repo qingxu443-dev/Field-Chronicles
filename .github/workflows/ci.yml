@@ -156,7 +156,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Continue'
-          $suites = @('test_migration','test_save_safety','ui_smoke','test_household','test_contract','test_market_patch','test_market_batch','test_production_chain','test_economy_simulation','test_market_multi_shop','test_market_service','test_contract_dispute','test_workshop_station','test_facility_durability','test_water_network','test_water_save','test_water_valve','test_water_diagnostics','test_facility_interaction')
+          $suites = @('test_migration','test_save_safety','ui_smoke','test_household','test_contract','test_market_patch','test_market_batch','test_production_chain','test_economy_simulation','test_market_multi_shop','test_market_service','test_contract_dispute','test_workshop_station','test_facility_durability','test_water_network','test_water_save','test_water_valve','test_water_diagnostics','test_facility_interaction','test_town_shop','test_alderbrook')
           $failed = @()
           $exe = (Resolve-Path '.tools\godot.exe').Path
           foreach ($s in $suites) {
