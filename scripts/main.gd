@@ -657,6 +657,45 @@ func _run_town_shop_smoke() -> void:
 		pmode = String(panels.get("mode")) if panels != null else ""
 		if pmode != "town_shop_display":
 			ok_all = false
+	# v1.38.0 套餐牌与促销：陈列面板 → 套餐促销 → 选招牌夜宴 → 挂农夫午餐 → 返回橱窗
+	var promo_entry := _find_button_with(panels, "套餐促销")
+	if promo_entry == null:
+		print("[town-shop-smoke] promo entry missing")
+		ok_all = false
+	else:
+		promo_entry.pressed.emit()
+		await get_tree().create_timer(0.2).timeout
+		pmode = String(panels.get("mode")) if panels != null else ""
+		print("[town-shop-smoke] promo panel=", pmode)
+		if pmode != "town_shop_promo":
+			ok_all = false
+		var promo_use := _find_button_with(panels, "招牌夜宴")
+		if promo_use == null:
+			print("[town-shop-smoke] promo use button missing")
+			ok_all = false
+		else:
+			promo_use.pressed.emit()
+			await get_tree().create_timer(0.2).timeout
+		var combo_use := _find_button_with(panels, "农夫午餐")
+		if combo_use == null:
+			print("[town-shop-smoke] combo use button missing")
+			ok_all = false
+		else:
+			combo_use.pressed.emit()
+			await get_tree().create_timer(0.2).timeout
+		print("[town-shop-smoke] promo=", TownShopManager.promo_mode, " combo=", TownShopManager.combo_id)
+		if TownShopManager.promo_mode != "signature_night" or TownShopManager.combo_id != "farmer_lunch":
+			ok_all = false
+		var back_promo := _find_button_with(panels, "返回橱窗")
+		if back_promo == null:
+			print("[town-shop-smoke] promo back button missing")
+			ok_all = false
+		else:
+			back_promo.pressed.emit()
+			await get_tree().create_timer(0.2).timeout
+		pmode = String(panels.get("mode")) if panels != null else ""
+		if pmode != "town_shop_display":
+			ok_all = false
 	var pick_btn := _find_button_with(panels, "选菜上架")
 	if pick_btn == null:
 		print("[town-shop-smoke] pick button missing")
@@ -674,6 +713,15 @@ func _run_town_shop_smoke() -> void:
 	print("[town-shop-smoke] trays=", TownShopManager.total_inventory(), " panel=", String(panels.get("mode")) if panels != null else "")
 	if TownShopManager.total_inventory() != 6:
 		ok_all = false
+	# 套餐第二道菜：黄油烤土豆 4 份放第 2 格，验证农夫午餐备齐
+	InventoryManager.add_batch_to("bag", "food_baked_potato", 4, now - 60, "smoke_combo", "common", false, 1.0, {})
+	var side_bid := ""
+	for raw_jb in InventoryManager.batches_in("bag", "food_baked_potato"):
+		side_bid = String((raw_jb as Dictionary).get("batch_id", ""))
+	var side_res := TownShopManager.place_from_bag("food_baked_potato", "common", side_bid, "market", 4, 1)
+	print("[town-shop-smoke] combo side placed=", bool(side_res.get("ok", false)), " ready=", TownShopManager.selected_combo_ready())
+	if not bool(side_res.get("ok", false)) or not TownShopManager.selected_combo_ready():
+		ok_all = false
 	# 再往背包放 5 份耐放的奶酪面包（common），等日切后看店学徒自动补进空格（汤 18h 保鲜跨夜会过期）
 	InventoryManager.add_batch_to("bag", "food_cheese_bread", 5, now - 60, "smoke_staff", "common", false, 1.0, {})
 	if panels != null and panels.visible:
@@ -686,6 +734,10 @@ func _run_town_shop_smoke() -> void:
 	var money_after_day := int(EconomyManager.money)
 	print("[town-shop-smoke] after day rollover day=", int(TimeManager.day_index), " pending=", pending, " ledger=", TownShopManager.ledger.size(), " money=", money_after_day, " wages=", TownShopManager.staff_total_wages, " restocked=", TownShopManager.staff_total_restocked)
 	if pending != 0 or TownShopManager.ledger.size() < 1 or TownShopManager.staff_total_wages != 160 or TownShopManager.staff_total_restocked != 5 or money_after_day <= 12400:
+		ok_all = false
+	var last_e: Dictionary = TownShopManager.ledger[TownShopManager.ledger.size() - 1] if not TownShopManager.ledger.is_empty() else {}
+	print("[town-shop-smoke] settlement promo=", String(last_e.get("promo_id", "")), " combo_active=", bool(last_e.get("combo_active", false)), " combo_bonus=", int(last_e.get("combo_bonus_revenue", 0)), " guests=", int(last_e.get("guests", 0)))
+	if String(last_e.get("promo_id", "")) != "signature_night" or not bool(last_e.get("combo_active", false)) or int(last_e.get("combo_bonus_revenue", 0)) <= 0:
 		ok_all = false
 	# 收银台：学徒已自动代收，待领应为 0；走近 → 交互 → 核对面板
 	player.position = Vector2(15.5 * 32.0, 4.5 * 32.0)
@@ -721,9 +773,11 @@ func _run_town_shop_smoke() -> void:
 	var saved_staff := bool(saved_shop.get("staff_hired", false))
 	var saved_wages := int(saved_shop.get("staff_total_wages", 0))
 	var saved_restocked := int(saved_shop.get("staff_total_restocked", 0))
+	var saved_promo := String(saved_shop.get("promo_mode", ""))
+	var saved_combo := String(saved_shop.get("combo_id", ""))
 	var snap := TownShopManager.serialize()
-	print("[town-shop-smoke] save ok=", bool(save_res.get("ok", false)), " owned_in_save=", saved_owned, " pending_in_save=", saved_pending, " ledger_in_save=", saved_ledger, " signboard_in_save=", saved_sign, " staff_hired_in_save=", saved_staff, " wages_in_save=", saved_wages, " restocked_in_save=", saved_restocked)
-	if not bool(save_res.get("ok", false)) or not saved_owned or saved_pending != 0 or saved_ledger < 1 or not saved_sign or not saved_staff or saved_wages != 160 or saved_restocked != 5 or not bool(snap.get("owned", false)):
+	print("[town-shop-smoke] save ok=", bool(save_res.get("ok", false)), " owned_in_save=", saved_owned, " pending_in_save=", saved_pending, " ledger_in_save=", saved_ledger, " signboard_in_save=", saved_sign, " staff_hired_in_save=", saved_staff, " wages_in_save=", saved_wages, " restocked_in_save=", saved_restocked, " promo_in_save=", saved_promo, " combo_in_save=", saved_combo)
+	if not bool(save_res.get("ok", false)) or not saved_owned or saved_pending != 0 or saved_ledger < 1 or not saved_sign or not saved_staff or saved_wages != 160 or saved_restocked != 5 or saved_promo != "signature_night" or saved_combo != "farmer_lunch" or not bool(snap.get("owned", false)):
 		ok_all = false
 	print("[town-shop-smoke] RESULT ", "OK" if ok_all else "FAIL")
 	SaveManager.suppress_auto_save = false
@@ -740,14 +794,14 @@ func _find_button_with(root: Node, needle: String) -> Button:
 	return null
 
 
-## v1.35.0–1.37.0 截图验收入口：--town-shop-view --shop-view=day|night|display|register|upgrade|staff
+## v1.35.0–1.38.0 截图验收入口：--town-shop-view --shop-view=day|night|display|register|upgrade|staff|promo
 func _setup_town_shop_view() -> void:
 	SaveManager.suppress_auto_save = true
 	TownShopManager.reset_new_game()
 	var view := _arg_value("--shop-view")
 	if view == "":
 		view = "day"
-	EconomyManager.money = 60000 if view == "upgrade" or view == "staff" else 40000
+	EconomyManager.money = 60000 if view == "upgrade" or view == "staff" or view == "promo" else 40000
 	TownShopManager.buy_shop()
 	if view == "upgrade":
 		TownShopManager.buy_upgrade("big_window")
@@ -788,6 +842,17 @@ func _setup_town_shop_view() -> void:
 		"festival_id": "", "festival_name": "", "events": ["广场集市日"], "date_text": TownEventsManager.date_text(cur_day)}
 	TownShopManager.settle_day(cur_day)
 	# 留一点未卖完的货继续陈列，收银台有待领与账本
+	if view == "promo":
+		# 促销面板截图：额外备齐农夫午餐（奶油奶酪面包 + 黄油烤土豆），让「已备齐」状态可见
+		var combo_pair := [["food_cheese_bread", "fine", 6, 4], ["food_baked_potato", "good", 4, 5]]
+		for cp in combo_pair:
+			InventoryManager.add_batch_to("bag", String(cp[0]), int(cp[2]), now, "shot_kitchen", String(cp[1]), false, 1.0, {})
+			var cbid := ""
+			for raw_cb in InventoryManager.batches_in("bag", String(cp[0])):
+				cbid = String((raw_cb as Dictionary).get("batch_id", ""))
+			TownShopManager.place_from_bag(String(cp[0]), String(cp[1]), cbid, "market", int(cp[2]), int(cp[3]))
+		TownShopManager.set_promo("happy_hour")
+		TownShopManager.set_combo("farmer_lunch")
 	_enter_building("town_shop")
 	await get_tree().create_timer(0.4).timeout
 	if view == "register":
@@ -799,6 +864,9 @@ func _setup_town_shop_view() -> void:
 	elif view == "staff":
 		player.position = Vector2(7.5 * 32.0, 4.5 * 32.0)
 		hud.call("open_panel", "town_shop_staff")
+	elif view == "promo":
+		player.position = Vector2(7.5 * 32.0, 4.5 * 32.0)
+		hud.call("open_panel", "town_shop_promo")
 	else:
 		player.position = Vector2(7.5 * 32.0, 4.5 * 32.0)
 		hud.call("open_panel", "town_shop_display")

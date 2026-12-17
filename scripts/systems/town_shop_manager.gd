@@ -3,6 +3,7 @@ extends Node
 ## 买房（28,000 金一次买断）→ 6 格橱窗上架成品食物并选定价档 → 次日清晨按客流结算到收银台 → 玩家手动领取。
 ## v1.36.0 增加小馆升级：大橱窗（6→8 格）、暖灯招牌（客流 ×1.15）、堂食角（多样性加成提高）。
 ## v1.37.0 增加看店学徒：每日清晨自动收营业款（先扣日薪）并把背包成品自动补进橱窗。
+## v1.38.0 增加套餐牌与今日促销：每日可切换促销倍率并挂一张套餐牌（需备齐套餐菜品）。
 ## 所有收入先进入 pending_cash（不计余额、不产生利息），领取时才 EconomyManager.earn 入账。
 ## 存档块 town_shop 可缺省（旧档按未购买），反序列化对所有字段做白名单清洗。
 
@@ -32,6 +33,8 @@ var staff_total_collected: int = 0
 var staff_total_wages: int = 0
 var staff_total_restocked: int = 0
 var last_staff_day: int = -1
+var promo_mode: String = "none"   # v1.38.0 今日促销 id
+var combo_id: String = ""         # v1.38.0 今日套餐牌 id（空=未挂）
 
 var _loaded := false
 var _day_snapshots: Dictionary = {}
@@ -74,6 +77,8 @@ func reset_new_game() -> void:
 	staff_total_wages = 0
 	staff_total_restocked = 0
 	last_staff_day = -1
+	promo_mode = "none"
+	combo_id = ""
 	trays = _empty_trays()
 	pending_cash = 0
 	ledger = []
@@ -160,6 +165,169 @@ func buy_upgrade(id: String) -> Dictionary:
 			trays.append(_new_tray())
 	shop_changed.emit()
 	return {"ok": true, "id": id, "cost": cost, "message": "小馆升级完成：「%s」" % upgrade_name(id)}
+
+
+# ---------------------------------------------------------------- v1.38.0 套餐牌与今日促销
+func promo_ids() -> Array:
+	var out: Array = []
+	for raw in cfg.get("promo_order", []):
+		var id := String(raw)
+		if (cfg.get("promotions", {}) as Dictionary).has(id):
+			out.append(id)
+	if out.is_empty():
+		out = (cfg.get("promotions", {}) as Dictionary).keys()
+	return out
+
+
+func promo_def(id: String) -> Dictionary:
+	var pd: Dictionary = cfg.get("promotions", {})
+	if pd.has(id) and typeof(pd[id]) == TYPE_DICTIONARY:
+		return pd[id]
+	return {}
+
+
+func promo_name(id: String) -> String:
+	return String(promo_def(id).get("name", id))
+
+
+func current_promo_id() -> String:
+	return promo_mode if promo_ids().has(promo_mode) else "none"
+
+
+func combo_ids() -> Array:
+	var out: Array = []
+	for raw in cfg.get("combo_order", []):
+		var id := String(raw)
+		if (cfg.get("combos", {}) as Dictionary).has(id):
+			out.append(id)
+	if out.is_empty():
+		out = (cfg.get("combos", {}) as Dictionary).keys()
+	return out
+
+
+func combo_def(id: String) -> Dictionary:
+	var cd: Dictionary = cfg.get("combos", {})
+	if cd.has(id) and typeof(cd[id]) == TYPE_DICTIONARY:
+		return cd[id]
+	return {}
+
+
+func combo_name(id: String) -> String:
+	return String(combo_def(id).get("name", id))
+
+
+func combo_items(id: String) -> Array:
+	var out: Array = []
+	for raw in combo_def(id).get("items", []):
+		out.append(String(raw))
+	return out
+
+
+func combo_item_names(id: String) -> Array:
+	var out: Array = []
+	for raw in combo_items(id):
+		var it := String(raw)
+		out.append(String(InventoryManager.get_def(it).get("name", it)))
+	return out
+
+
+func current_combo_id() -> String:
+	return combo_id if combo_ids().has(combo_id) else ""
+
+
+func set_promo(id: String) -> Dictionary:
+	ensure_loaded()
+	if not owned:
+		return {"ok": false, "reason": "not_owned", "message": "得先把炉边小馆买下来才能挂促销"}
+	if promo_def(id).is_empty():
+		return {"ok": false, "reason": "unknown_promo", "message": "没有这项小馆促销"}
+	if current_promo_id() == id:
+		return {"ok": true, "changed": false, "id": id, "message": "今日已经在用「%s」" % promo_name(id)}
+	promo_mode = id
+	shop_changed.emit()
+	return {"ok": true, "changed": true, "id": id, "message": "今日促销已改为「%s」" % promo_name(id)}
+
+
+func set_combo(id: String) -> Dictionary:
+	ensure_loaded()
+	if not owned:
+		return {"ok": false, "reason": "not_owned", "message": "得先把炉边小馆买下来才能挂套餐牌"}
+	var cid := id if id != "none" else ""
+	if cid != "" and combo_def(cid).is_empty():
+		return {"ok": false, "reason": "unknown_combo", "message": "没有这张套餐牌"}
+	if current_combo_id() == cid:
+		return {"ok": true, "changed": false, "id": cid, "message": "套餐牌没有变化"}
+	combo_id = cid
+	shop_changed.emit()
+	if cid == "":
+		return {"ok": true, "changed": true, "id": "", "message": "已撤下今日套餐牌"}
+	return {"ok": true, "changed": true, "id": cid, "message": "今日套餐牌已挂上「%s」" % combo_name(cid)}
+
+
+func _stock_indices() -> Array:
+	var out: Array = []
+	for i in trays.size():
+		if tray_qty(trays[i] as Dictionary) > 0:
+			out.append(i)
+	return out
+
+
+## 套餐要求开卖时套餐里的每道菜都还有货（按 slots 里的 item_id 去重判断）
+func combo_ready(id: String, stock_indices: Array = []) -> bool:
+	var cid := id if id != "none" else ""
+	var def := combo_def(cid)
+	if def.is_empty():
+		return false
+	var items := combo_items(cid)
+	if items.is_empty():
+		return false
+	var have: Dictionary = {}
+	for raw in stock_indices:
+		var i := int(raw)
+		if i < 0 or i >= trays.size():
+			continue
+		var t: Dictionary = trays[i]
+		if tray_qty(t) <= 0:
+			continue
+		have[String(t.get("item_id", ""))] = true
+	for it in items:
+		if not have.has(String(it)):
+			return false
+	return true
+
+
+func selected_combo_ready() -> bool:
+	var cid := current_combo_id()
+	if cid == "":
+		return false
+	return combo_ready(cid, _stock_indices())
+
+
+func is_combo_ready_now(id: String) -> bool:
+	return combo_ready(id, _stock_indices())
+
+
+func combo_missing_items(id: String) -> Array:
+	var have: Dictionary = {}
+	for i in _stock_indices():
+		have[String((trays[i] as Dictionary).get("item_id", ""))] = true
+	var out: Array = []
+	for raw in combo_items(id):
+		if not have.has(String(raw)):
+			out.append(String(raw))
+	return out
+
+
+## 某格在「当前促销 + 当前套餐牌」下的成交预估价（不改基础 unit_price）
+func effective_unit_price(item_id: String, quality: String, tier: String, combo_active: bool = false, combo_member: bool = false) -> int:
+	var base := unit_price(item_id, quality, tier)
+	if base <= 0:
+		return 0
+	var pf := float(promo_def(current_promo_id()).get("price_mult", 1.0))
+	var cf := 1.0
+	if combo_active and combo_member:
+		cf = float(combo_def(current_combo_id()).get("price_mult", 1.0))
+	return maxi(1, int(round(float(base) * pf * cf)))
 
 
 # ---------------------------------------------------------------- v1.37.0 看店学徒
@@ -450,12 +618,17 @@ func tray_view(index: int) -> Dictionary:
 	var tier := _norm_tier(String(tray.get("tier", "")))
 	var fr := tray_freshness(tray) if not empty else {"percent": 100, "factor": 0.0, "expired": 0, "hours_left": 999.0}
 	var def := InventoryManager.get_def(item_id) if not empty else {}
+	var cid := current_combo_id()
+	var c_ready := cid != "" and combo_ready(cid, _stock_indices())
+	var c_member := c_ready and combo_items(cid).has(item_id)
 	return {
 		"index": index, "empty": empty, "item_id": item_id,
 		"name": String(def.get("name", item_id)),
 		"quality": quality, "quality_name": InventoryManager.quality_display(quality) if quality != "" else "",
 		"tier": tier, "tier_name": tier_name(tier), "qty": qty, "cap": stack_limit(),
 		"unit_price": unit_price(item_id, quality, tier) if not empty else 0,
+		"sale_price": effective_unit_price(item_id, quality, tier, c_ready, c_member) if not empty else 0,
+		"combo_member": c_member,
 		"fresh_percent": int(fr.percent), "expired": int(fr.expired),
 		"batches": (tray.get("batches", []) as Array).duplicate(true),
 	}
@@ -777,8 +950,10 @@ func _calc_traffic(snap: Dictionary, stock_indices: Array) -> Dictionary:
 	var fair_bonus := int(tc.get("fair_bonus", 2)) if bool(snap.get("fair", false)) else 0
 	var festival_bonus := int(tc.get("festival_bonus", 4)) if String(snap.get("festival_id", "")) != "" else 0
 	var sign_mult := float(upgrade_def("signboard").get("traffic_mult", 1.0)) if upgrade_owned("signboard") else 1.0
+	var promo := promo_def(current_promo_id())
+	var promo_tm := float(promo.get("traffic_mult", 1.0))
 	var raw_adjusted := maxf(float(int(tc.get("min_guests", 3))), base + float(weather_adj + fair_bonus + festival_bonus))
-	var adjusted := maxf(float(int(tc.get("min_guests", 3))), raw_adjusted * sign_mult)
+	var adjusted := maxf(float(int(tc.get("min_guests", 3))), raw_adjusted * sign_mult * promo_tm)
 	var weighted := 0.0
 	var total_qty := 0
 	var cats: Dictionary = {}
@@ -799,11 +974,21 @@ func _calc_traffic(snap: Dictionary, stock_indices: Array) -> Dictionary:
 		per_cat += float(upgrade_def("dining_corner").get("diversity_per_category_bonus", 0.0))
 		div_cap += float(upgrade_def("dining_corner").get("diversity_cap_bonus", 0.0))
 	var div_bonus := minf(div_cap, per_cat * float(maxi(0, div_count - 1)))
-	var guests := maxi(1, int(round(adjusted * tier_mult * (1.0 + div_bonus))))
+	var cid := current_combo_id()
+	var cdef := combo_def(cid)
+	var combo_active := cid != "" and combo_ready(cid, stock_indices)
+	var combo_bonus := int(cdef.get("traffic_bonus", 0)) if combo_active else 0
+	var combo_pm := float(cdef.get("price_mult", 1.0)) if combo_active else 1.0
+	var guests := maxi(1, int(round(adjusted * tier_mult * (1.0 + div_bonus) + float(combo_bonus))))
 	return {
 		"guests": guests, "base": base, "rep_level": rep_level,
 		"weather_adj": weather_adj, "fair_bonus": fair_bonus, "festival_bonus": festival_bonus,
 		"adjusted": adjusted, "raw_adjusted": raw_adjusted, "sign_mult": sign_mult,
+		"promo_id": current_promo_id(), "promo_name": String(promo.get("name", "")),
+		"promo_traffic_mult": promo_tm, "promo_price_mult": float(promo.get("price_mult", 1.0)),
+		"combo_selected_id": cid, "combo_id": cid if combo_active else "",
+		"combo_name": String(cdef.get("name", "")) if combo_active else "",
+		"combo_active": combo_active, "combo_bonus_guests": combo_bonus, "combo_price_mult": combo_pm,
 		"tier_mult": tier_mult, "diversity_count": div_count,
 		"diversity_bonus": div_bonus, "categories": cats.keys(),
 	}
@@ -832,8 +1017,14 @@ func preview_traffic(snap: Dictionary = {}) -> Dictionary:
 			adj += float(tc.get("festival_bonus", 4))
 		adj = maxf(float(tc.get("min_guests", 3)), adj)
 		var sign_mult := float(upgrade_def("signboard").get("traffic_mult", 1.0)) if upgrade_owned("signboard") else 1.0
-		adj = maxf(float(tc.get("min_guests", 3)), adj * sign_mult)
-		return {"guests": int(round(adj)), "base": base, "adjusted": adj, "raw_adjusted": adj / maxf(0.01, sign_mult), "sign_mult": sign_mult, "tier_mult": 1.0,
+		var promo := promo_def(current_promo_id())
+		var promo_tm := float(promo.get("traffic_mult", 1.0))
+		adj = maxf(float(tc.get("min_guests", 3)), adj * sign_mult * promo_tm)
+		return {"guests": int(round(adj)), "base": base, "adjusted": adj, "raw_adjusted": adj / maxf(0.01, sign_mult * promo_tm), "sign_mult": sign_mult, "tier_mult": 1.0,
+			"promo_id": current_promo_id(), "promo_name": String(promo.get("name", "")),
+			"promo_traffic_mult": promo_tm, "promo_price_mult": float(promo.get("price_mult", 1.0)),
+			"combo_selected_id": current_combo_id(), "combo_id": "", "combo_name": "", "combo_active": false,
+			"combo_bonus_guests": 0, "combo_price_mult": 1.0,
 			"diversity_count": 0, "diversity_bonus": 0.0, "empty": true, "snap": use_snap}
 	var res := _calc_traffic(use_snap, idxs)
 	res["empty"] = false
@@ -895,6 +1086,15 @@ func settle_day(business_day: int) -> Dictionary:
 			"sold": 0, "subtotal": 0, "remaining": remaining_before_sale,
 			"lost": lost_here, "lost_value": lost_value,
 		})
+	var p_id := current_promo_id()
+	var p_def := promo_def(p_id)
+	var p_tm := float(p_def.get("traffic_mult", 1.0))
+	var p_pm := float(p_def.get("price_mult", 1.0))
+	var c_sel := current_combo_id()
+	var c_def := combo_def(c_sel)
+	var c_active := c_sel != "" and combo_ready(c_sel, active)
+	var c_pm := float(c_def.get("price_mult", 1.0)) if c_active else 1.0
+	var c_bonus_g := int(c_def.get("traffic_bonus", 0)) if c_active else 0
 	if active.is_empty():
 		# 全部过期：仍然记一笔损耗账，收银台能看到
 		if lines.is_empty():
@@ -905,6 +1105,10 @@ func settle_day(business_day: int) -> Dictionary:
 			"festival_id": String(snap.festival_id), "festival_name": String(snap.festival_name),
 			"guests": 0, "sold": 0, "revenue": 0, "lost": total_lost, "lost_value": total_lost_value,
 			"lines": lines, "base": 0.0, "tier_mult": 1.0, "diversity_count": 0, "diversity_bonus": 0.0,
+			"promo_id": p_id, "promo_name": String(p_def.get("name", "")),
+			"promo_traffic_mult": p_tm, "promo_price_mult": p_pm,
+			"combo_selected_id": c_sel, "combo_id": "", "combo_name": "", "combo_active": false,
+			"combo_bonus_guests": 0, "combo_price_mult": 1.0, "combo_bonus_revenue": 0,
 		}
 		ledger.append(loss_entry)
 		_trim_ledger()
@@ -915,6 +1119,20 @@ func settle_day(business_day: int) -> Dictionary:
 		return loss_ret
 	var tr := _calc_traffic(snap, active)
 	var guests := int(tr.guests)
+	var combo_members: Dictionary = {}
+	if c_active:
+		for it in combo_items(c_sel):
+			combo_members[String(it)] = true
+	for raw in lines:
+		var ln: Dictionary = raw
+		var b_unit := int(ln.get("unit_price", 0))
+		var ln_item := String(ln.get("item_id", ""))
+		var is_member := c_active and combo_members.has(ln_item)
+		var eff := effective_unit_price(ln_item, String(ln.get("quality", "")), String(ln.get("tier", "market")), c_active, is_member)
+		ln["base_unit_price"] = b_unit
+		ln["unit_price"] = eff
+		ln["combo_member"] = is_member
+		ln["combo_bonus"] = 0
 	# 第二步：按品质 × 保鲜 × 同菜重复衰减算每格权重，最大余数法分配客人
 	var weights: Array = []
 	var caps: Array = []
@@ -966,6 +1184,7 @@ func settle_day(business_day: int) -> Dictionary:
 	# 第三步：按分配结果扣库存（同格内按最早批次先卖），累计收入进待领
 	var total_sold := 0
 	var total_revenue := 0
+	var combo_bonus_revenue := 0
 	for k in active.size():
 		var i := int(active[k])
 		var sold := int(alloc[k])
@@ -977,9 +1196,13 @@ func settle_day(business_day: int) -> Dictionary:
 		if line.is_empty():
 			continue
 		var unit := int(line.unit_price)
+		var base_unit := int(line.get("base_unit_price", unit))
 		var subtotal := sold * unit
 		line["sold"] = sold
 		line["subtotal"] = subtotal
+		if bool(line.get("combo_member", false)):
+			line["combo_bonus"] = maxi(0, (unit - base_unit) * sold)
+			combo_bonus_revenue += int(line["combo_bonus"])
 		total_sold += sold
 		total_revenue += subtotal
 		if sold > 0:
@@ -1014,6 +1237,12 @@ func settle_day(business_day: int) -> Dictionary:
 		"lines": lines, "base": float(tr.base), "adjusted": float(tr.adjusted),
 		"tier_mult": float(tr.tier_mult), "diversity_count": int(tr.diversity_count),
 		"diversity_bonus": float(tr.diversity_bonus),
+		"promo_id": String(tr.get("promo_id", "none")), "promo_name": String(tr.get("promo_name", "")),
+		"promo_traffic_mult": float(tr.get("promo_traffic_mult", 1.0)), "promo_price_mult": float(tr.get("promo_price_mult", 1.0)),
+		"combo_selected_id": String(tr.get("combo_selected_id", "")),
+		"combo_id": String(tr.get("combo_id", "")), "combo_name": String(tr.get("combo_name", "")),
+		"combo_active": c_active, "combo_bonus_guests": c_bonus_g,
+		"combo_price_mult": c_pm, "combo_bonus_revenue": combo_bonus_revenue,
 	}
 	ledger.append(entry)
 	_trim_ledger()
@@ -1072,6 +1301,8 @@ func serialize() -> Dictionary:
 		"staff_total_wages": staff_total_wages,
 		"staff_total_restocked": staff_total_restocked,
 		"last_staff_day": last_staff_day,
+		"promo_mode": promo_mode,
+		"combo_id": combo_id,
 	}
 
 
@@ -1129,6 +1360,12 @@ func deserialize(data: Dictionary) -> void:
 	staff_total_wages = maxi(0, int(data.get("staff_total_wages", 0)))
 	staff_total_restocked = maxi(0, int(data.get("staff_total_restocked", 0)))
 	last_staff_day = int(data.get("last_staff_day", -1))
+	var raw_promo: Variant = data.get("promo_mode", "none")
+	var pmode := String(raw_promo) if typeof(raw_promo) == TYPE_STRING else "none"
+	promo_mode = pmode if promo_ids().has(pmode) else "none"
+	var raw_combo: Variant = data.get("combo_id", "")
+	var cid_load := String(raw_combo) if typeof(raw_combo) == TYPE_STRING else ""
+	combo_id = cid_load if cid_load != "" and combo_ids().has(cid_load) else ""
 	trays = []
 	var raw_trays: Variant = data.get("trays", [])
 	if typeof(raw_trays) != TYPE_ARRAY:
@@ -1156,6 +1393,9 @@ func deserialize(data: Dictionary) -> void:
 					"tier": String(l.get("tier", "market")), "tier_name": String(l.get("tier_name", "")),
 					"category": String(l.get("category", "")),
 					"unit_price": maxi(0, int(l.get("unit_price", 0))),
+					"base_unit_price": maxi(0, int(l.get("base_unit_price", l.get("unit_price", 0)))),
+					"combo_member": bool(l.get("combo_member", false)),
+					"combo_bonus": maxi(0, int(l.get("combo_bonus", 0))),
 					"shelved": maxi(0, int(l.get("shelved", 0))), "available": maxi(0, int(l.get("available", 0))),
 					"sold": maxi(0, int(l.get("sold", 0))), "subtotal": maxi(0, int(l.get("subtotal", 0))),
 					"remaining": maxi(0, int(l.get("remaining", 0))),
@@ -1174,6 +1414,15 @@ func deserialize(data: Dictionary) -> void:
 				"adjusted": float(e.get("adjusted", 0.0)), "tier_mult": float(e.get("tier_mult", 1.0)),
 				"diversity_count": maxi(0, int(e.get("diversity_count", 0))),
 				"diversity_bonus": float(e.get("diversity_bonus", 0.0)),
+				"promo_id": String(e.get("promo_id", "none")), "promo_name": String(e.get("promo_name", "")),
+				"promo_traffic_mult": float(e.get("promo_traffic_mult", 1.0)),
+				"promo_price_mult": float(e.get("promo_price_mult", 1.0)),
+				"combo_selected_id": String(e.get("combo_selected_id", "")),
+				"combo_id": String(e.get("combo_id", "")), "combo_name": String(e.get("combo_name", "")),
+				"combo_active": bool(e.get("combo_active", false)),
+				"combo_bonus_guests": maxi(0, int(e.get("combo_bonus_guests", 0))),
+				"combo_price_mult": float(e.get("combo_price_mult", 1.0)),
+				"combo_bonus_revenue": maxi(0, int(e.get("combo_bonus_revenue", 0))),
 			}
 			ledger.append(cleaned)
 	_trim_ledger()

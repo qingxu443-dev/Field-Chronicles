@@ -304,6 +304,7 @@ func _build() -> void:
 		"town_shop_register": _build_town_shop_register()
 		"town_shop_upgrade": _build_town_shop_upgrade()
 		"town_shop_staff": _build_town_shop_staff()
+		"town_shop_promo": _build_town_shop_promo()
 		"orchard": _build_orchard()
 		"industry": _build_industry()
 		"pause": _build_pause()
@@ -6712,6 +6713,16 @@ func _build_town_shop_display() -> void:
 		_build()
 		_layout_frame())
 	up_row.add_child(staff_btn)
+	var promo_btn := _shop_btn("套餐促销")
+	promo_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	promo_btn.pressed.connect(func() -> void:
+		mode = "town_shop_promo"
+		town_shop_active_slot = -1
+		town_shop_confirm_remove = -1
+		_shop_clear_body()
+		_build()
+		_layout_frame())
+	up_row.add_child(promo_btn)
 	var refresh_btn := _shop_btn("刷新")
 	refresh_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	refresh_btn.pressed.connect(func() -> void: _rebuild())
@@ -6719,6 +6730,14 @@ func _build_town_shop_display() -> void:
 	v.add_child(up_row)
 	var staff_line := "看店学徒：%s（每天清晨自动代收并补货）" % ("已上岗 · " + TownShopManager.staff_name() if TownShopManager.staff_hired else "未雇佣")
 	v.add_child(_hint(staff_line))
+	var cur_combo := TownShopManager.current_combo_id()
+	var combo_text := "未挂套餐牌"
+	if cur_combo != "":
+		combo_text = "「%s」%s" % [TownShopManager.combo_name(cur_combo), "（已备齐，结算生效）" if TownShopManager.is_combo_ready_now(cur_combo) else "（尚未备齐）"]
+	v.add_child(_hint("今日促销：%s（客流 ×%.2f / 售价 ×%.2f）　·　套餐牌：%s" % [
+		TownShopManager.promo_name(TownShopManager.current_promo_id()),
+		float(TownShopManager.promo_def(TownShopManager.current_promo_id()).get("traffic_mult", 1.0)),
+		float(TownShopManager.promo_def(TownShopManager.current_promo_id()).get("price_mult", 1.0)), combo_text]))
 	v.add_child(_hint("目前开放 %d 格橱窗，共可摆 %d 份成品；升级后立刻生效。" % [TownShopManager.slots_count(), TownShopManager.slots_count() * TownShopManager.stack_limit()]))
 	for i in TownShopManager.slots_count():
 		v.add_child(_shop_slot_card(i))
@@ -6762,7 +6781,11 @@ func _shop_slot_card(i: int) -> Control:
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	info.add_theme_constant_override("separation", 1)
 	info.add_child(_label("%s　·　%s　·　%d/%d 份" % [String(tv.get("name", "")), String(tv.get("quality_name", "")), int(tv.get("qty", 0)), int(tv.get("cap", 12))], 16))
-	var fresh_line := "单价 %d 金　·　保鲜 %d%%" % [int(tv.get("unit_price", 0)), int(tv.get("fresh_percent", 100))]
+	var base_line_price := int(tv.get("unit_price", 0))
+	var sale_line_price := int(tv.get("sale_price", base_line_price))
+	var fresh_line := "单价 %d 金　·　保鲜 %d%%" % [sale_line_price, int(tv.get("fresh_percent", 100))]
+	if sale_line_price != base_line_price:
+		fresh_line = "标价 %d 金 → 促销预估 %d 金　·　保鲜 %d%%" % [base_line_price, sale_line_price, int(tv.get("fresh_percent", 100))]
 	if int(tv.get("expired", 0)) > 0:
 		fresh_line += "　·　变质 %d 份（取出将丢弃）" % int(tv.get("expired", 0))
 	var sub := _hint(fresh_line)
@@ -6905,6 +6928,105 @@ func _build_town_shop_staff() -> void:
 	v.add_child(_btn_wide("返回橱窗", func() -> void: _shop_back_to_display()))
 
 
+func _build_town_shop_promo() -> void:
+	TownShopManager.ensure_loaded()
+	title.text = "炉边小馆 · 套餐牌与促销"
+	if not TownShopManager.is_owned():
+		body.add_child(_hint("还没买下炉边小馆。"))
+		body.add_child(_btn_wide("关闭", func() -> void: close()))
+		return
+	var v := _make_scroll()
+	var cur_pid := TownShopManager.current_promo_id()
+	var cur_cid := TownShopManager.current_combo_id()
+	var pv := TownShopManager.preview_traffic()
+	v.add_child(_label("当前促销：%s　·　今日套餐牌：%s" % [
+		TownShopManager.promo_name(cur_pid), TownShopManager.combo_name(cur_cid) if cur_cid != "" else "未挂"], 18))
+	v.add_child(_label("今日预估客流：约 %d 人　·　收银台待领：%d 金" % [int(pv.get("guests", 0)), TownShopManager.pending_cash], 16))
+	v.add_child(_hint("促销和套餐牌都免费切换，明天 00:00 结算刚结束的营业日时生效；同一天结算只结一次。"
+		+ "套餐牌要在开卖时「套餐里的每道菜都还有货」才算备齐，备齐后加客流、套餐成员菜还享受套餐加价。"))
+	v.add_child(_section("今日促销（对全部橱窗菜生效）"))
+	for raw_pid in TownShopManager.promo_ids():
+		var pid := String(raw_pid)
+		var pdef := TownShopManager.promo_def(pid)
+		var card := PanelContainer.new()
+		card.theme_type_variation = "SlotCard"
+		var cv := VBoxContainer.new()
+		cv.add_theme_constant_override("separation", 6)
+		card.add_child(cv)
+		var head := _label("%s%s" % [String(pdef.get("name", pid)), "（使用中）" if pid == cur_pid else ""], 17)
+		if pid == cur_pid:
+			head.add_theme_color_override("font_color", Color("#5c7a45"))
+		cv.add_child(head)
+		cv.add_child(_hint(String(pdef.get("desc", ""))))
+		if pid == cur_pid:
+			var cur_btn := _shop_btn("正在使用")
+			cur_btn.disabled = true
+			cv.add_child(cur_btn)
+		else:
+			var pb := _shop_btn("使用「%s」" % String(pdef.get("name", pid)))
+			var use_id := pid
+			pb.pressed.connect(func() -> void:
+				var res := TownShopManager.set_promo(use_id)
+				GameManager.notify(String(res.get("message", "")))
+				if bool(res.get("ok", false)):
+					_rebuild())
+			cv.add_child(pb)
+		v.add_child(card)
+	v.add_child(_section("今日套餐牌（备齐全部套餐菜才生效）"))
+	if cur_cid != "":
+		var off_btn := _shop_btn("撤下当前套餐牌")
+		off_btn.pressed.connect(func() -> void:
+			var res := TownShopManager.set_combo("")
+			GameManager.notify(String(res.get("message", "")))
+			_rebuild())
+		v.add_child(off_btn)
+	for raw_cid in TownShopManager.combo_ids():
+		var cid := String(raw_cid)
+		var cdef := TownShopManager.combo_def(cid)
+		var card2 := PanelContainer.new()
+		card2.theme_type_variation = "SlotCard"
+		var cv2 := VBoxContainer.new()
+		cv2.add_theme_constant_override("separation", 6)
+		card2.add_child(cv2)
+		var cname := String(cdef.get("name", cid))
+		var selected := cid == cur_cid
+		var head2 := _label("%s%s" % [cname, "（已挂牌）" if selected else ""], 17)
+		if selected:
+			head2.add_theme_color_override("font_color", Color("#5c7a45"))
+		cv2.add_child(head2)
+		cv2.add_child(_hint(String(cdef.get("desc", ""))))
+		var missing := TownShopManager.combo_missing_items(cid)
+		var item_parts: Array = []
+		var items := TownShopManager.combo_items(cid)
+		for j in items.size():
+			var it := String(items[j])
+			var nm := String(InventoryManager.get_def(it).get("name", it))
+			item_parts.append("%s %s" % ["✓" if not missing.has(it) else "✗", nm])
+		var ready_now := missing.is_empty()
+		var state_txt := "已备齐" if ready_now else "还缺 %d 样" % missing.size()
+		var bonus_txt := "客流 +%d 人 · 套餐菜售价 ×%.2f · 当前：%s" % [
+			int(cdef.get("traffic_bonus", 0)), float(cdef.get("price_mult", 1.0)), state_txt]
+		var line_lab := _hint("套餐菜：" + " + ".join(item_parts) + "　·　" + bonus_txt)
+		if ready_now:
+			line_lab.add_theme_color_override("font_color", Color("#5c7a45"))
+		cv2.add_child(line_lab)
+		if selected:
+			var done2 := _shop_btn("当前套餐牌")
+			done2.disabled = true
+			cv2.add_child(done2)
+		else:
+			var cb := _shop_btn("挂上「%s」" % cname)
+			var use_cid := cid
+			cb.pressed.connect(func() -> void:
+				var res := TownShopManager.set_combo(use_cid)
+				GameManager.notify(String(res.get("message", "")))
+				if bool(res.get("ok", false)):
+					_rebuild())
+			cv2.add_child(cb)
+		v.add_child(card2)
+	v.add_child(_btn_wide("返回橱窗", func() -> void: _shop_back_to_display()))
+
+
 func _build_town_shop_pick() -> void:
 	TownShopManager.ensure_loaded()
 	if not TownShopManager.is_owned():
@@ -7020,6 +7142,10 @@ func _build_town_shop_register() -> void:
 			if String(e.get("festival_name", "")) != "":
 				tags.append(String(e.get("festival_name", "")))
 			tags.append("品类多样性 +%d%%" % int(round(float(e.get("diversity_bonus", 0.0)) * 100.0)))
+			if String(e.get("promo_id", "none")) != "none":
+				tags.append("促销 %s" % String(e.get("promo_name", "")))
+			if bool(e.get("combo_active", false)):
+				tags.append("套餐 %s +%d 人" % [String(e.get("combo_name", "")), int(e.get("combo_bonus_guests", 0))])
 			v.add_child(_hint("　".join(tags)))
 			for raw in e.get("lines", []):
 				var l: Dictionary = raw
@@ -7029,6 +7155,8 @@ func _build_town_shop_register() -> void:
 					int(l.get("slot", 0)) + 1, String(l.get("name", "")), String(l.get("quality_name", "")),
 					String(l.get("tier_name", "")), int(l.get("sold", 0)), int(l.get("unit_price", 0)),
 					int(l.get("subtotal", 0)), int(l.get("remaining", 0))]
+				if int(l.get("combo_bonus", 0)) > 0:
+					txt += "（含套餐加成 +%d 金）" % int(l.get("combo_bonus", 0))
 				if int(l.get("lost", 0)) > 0:
 					txt += "；损耗 %d 份（按标价约 %d 金）" % [int(l.get("lost", 0)), int(l.get("lost_value", 0))]
 				v.add_child(_hint(txt))

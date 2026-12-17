@@ -1,5 +1,5 @@
 {
-  "version": 3,
+  "version": 4,
   "id": "hearth_and_ladle",
   "name": "Hearth & Ladle 炉边小馆",
   "price": 28000,
@@ -132,6 +132,75 @@
       "cost": 6600,
       "diversity_per_category_bonus": 0.04,
       "diversity_cap_bonus": 0.16
+    }
+  },
+  "promo_order": [
+    "none",
+    "happy_hour",
+    "sampling",
+    "signature_night"
+  ],
+  "promotions": {
+    "none": {
+      "name": "不挂促销",
+      "desc": "按原价与正常客流营业，不改任何倍率。",
+      "traffic_mult": 1.0,
+      "price_mult": 1.0
+    },
+    "happy_hour": {
+      "name": "傍晚折扣",
+      "desc": "门口挂折扣牌：所有档位售价 ×0.90，客流 ×1.25。",
+      "traffic_mult": 1.25,
+      "price_mult": 0.9
+    },
+    "sampling": {
+      "name": "门口试吃",
+      "desc": "摆一张试吃小桌：所有档位售价 ×0.95，客流 ×1.40。",
+      "traffic_mult": 1.4,
+      "price_mult": 0.95
+    },
+    "signature_night": {
+      "name": "招牌夜宴",
+      "desc": "只做熟客与精品：所有档位售价 ×1.20，客流 ×0.85。",
+      "traffic_mult": 0.85,
+      "price_mult": 1.2
+    }
+  },
+  "combo_order": [
+    "farmer_lunch",
+    "warm_soup",
+    "tea_time"
+  ],
+  "combos": {
+    "farmer_lunch": {
+      "name": "农夫午餐",
+      "desc": "奶油奶酪面包 + 黄油烤土豆。",
+      "items": [
+        "food_cheese_bread",
+        "food_baked_potato"
+      ],
+      "traffic_bonus": 2,
+      "price_mult": 1.1
+    },
+    "warm_soup": {
+      "name": "暖胃炖菜套餐",
+      "desc": "农家蔬菜炖锅 + 蒜香面包。",
+      "items": [
+        "food_farm_vegetable_stew",
+        "food_garlic_bread"
+      ],
+      "traffic_bonus": 2,
+      "price_mult": 1.12
+    },
+    "tea_time": {
+      "name": "午后茶点",
+      "desc": "蓝莓松饼 + 梨塔。",
+      "items": [
+        "food_blueberry_muffin",
+        "food_pear_tart"
+      ],
+      "traffic_bonus": 3,
+      "price_mult": 1.08
     }
   },
   "staff": {

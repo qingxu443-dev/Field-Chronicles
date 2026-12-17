@@ -198,6 +198,8 @@ if [ "$RUN_TESTS" = 1 ]; then
   "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_town_shop_upgrades.tscn
   # --- 1.37.0 新增：看店学徒（自动代收/自动补货）---
   "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_town_shop_staff.tscn
+  # --- 1.38.0 新增：小馆今日促销与套餐牌 ---
+  "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_town_shop_promo.tscn
 
 fi
 
