@@ -51,7 +51,7 @@ static func generate(recipe: Dictionary, profile_data: Dictionary) -> Dictionary
 	var cols := 0
 	var rows := stage_count
 	if art_slots:
-		# 正式图集按 data/crops.json 的 art 列号合并变种，保持 9×6 运行时契约。
+		# 正式图集按 data/crops.json 的 art 列号合并变种；列数由最大 art 列号决定，额外行用于收割后状态。
 		var by_art: Dictionary = {}
 		var max_art := -1
 		for crop in crops:
