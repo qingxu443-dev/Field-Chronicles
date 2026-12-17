@@ -870,6 +870,39 @@
       "license_ref": "project-generated",
       "status": "approved",
       "note": "绵羊；2026-12-15 补体积渐变、修眼睛、加接地影（tools/art_generation/recolor_sheep.py），SHA-256 bf5f08e2668ad09f9eb8001c933e6bee5314c5d496900366da448006273dccdb。"
+    },
+    {
+      "asset_id": "art.npc.eleanor",
+      "path": "res://art/npc_eleanor.png",
+      "kind": "texture",
+      "source_package": "ARTGEN town_npcs 1.0.0",
+      "author": "ARTGEN",
+      "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
+      "license_ref": "project-generated",
+      "status": "approved",
+      "note": "埃莉诺·惠特克专属 32×32 立绘；与图集 NPC 帧同布局，脚本 tools/art_generation/gen_town_npcs.py 生成；SHA-256 e2a03b4e2ddc867791882610b587c24750448b4e98617ef44ba94294913a4fae。"
+    },
+    {
+      "asset_id": "art.npc.miles",
+      "path": "res://art/npc_miles.png",
+      "kind": "texture",
+      "source_package": "ARTGEN town_npcs 1.0.0",
+      "author": "ARTGEN",
+      "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
+      "license_ref": "project-generated",
+      "status": "approved",
+      "note": "迈尔斯·哈珀专属 32×32 立绘；与图集 NPC 帧同布局，脚本 tools/art_generation/gen_town_npcs.py 生成；SHA-256 5c113eb278a589f5f92263fe613bf50943f4a3888e5232335def472f61c6ba16。"
+    },
+    {
+      "asset_id": "art.npc.thomas",
+      "path": "res://art/npc_thomas.png",
+      "kind": "texture",
+      "source_package": "ARTGEN town_npcs 1.0.0",
+      "author": "ARTGEN",
+      "source_url": "https://github.com/qingxu443-dev/Field-Chronicles",
+      "license_ref": "project-generated",
+      "status": "approved",
+      "note": "托马斯·班尼特专属 32×32 立绘；与图集 NPC 帧同布局，脚本 tools/art_generation/gen_town_npcs.py 生成；SHA-256 9fd115ea67afef9bf6636f807b3c312db0552ac9fd911560376266e56b444f0e。"
     }
   ],
   "packages": [

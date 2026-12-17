@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "note": "04 号规格二期：周期性居民委托模板。按世界日每 period_days 天生成一个新实例（quest_id = cycle_<模板>_<周期序号>），duration_days 天内可接可交，过了期限由 NpcManager 标 EXPIRED，不再接受交付也不占新周期。奖励走既有金币 + 关系接口，交付走库存原子事务。",
+  "templates": {
+    "plaza_supplies": {
+      "npc": "eleanor_whitaker",
+      "title": "广场整理物资",
+      "desc": "埃莉诺要把广场东头的公共摊位重新搭一遍，缺一批能打桩的木材。",
+      "hint": "带 8 份木材去广场找埃莉诺，每 7 天一轮新单，5 天内有效。",
+      "deliver": {
+        "timber": 8
+      },
+      "reward_money": 90,
+      "reward_rel": 6,
+      "period_days": 7,
+      "duration_days": 5,
+      "kind": "town_cycle"
+    }
+  }
+}

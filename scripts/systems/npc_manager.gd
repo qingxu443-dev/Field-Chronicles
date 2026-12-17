@@ -18,6 +18,9 @@ signal dialogue_completed(npc_id: String, dialogue_id: String)
 const NPCS_PATH := "res://data/npcs.json"
 const DIALOGUES_PATH := "res://data/dialogues.json"
 const QUESTS_PATH := "res://data/quests.json"
+const TOWN_COMMISSIONS_PATH := "res://data/town_commissions.json"
+const CYCLE_PREFIX := "cycle_"
+const CYCLE_REF := "cycle:"
 
 const STAGE_NAMES := ["陌生", "眼熟", "熟络", "亲近", "家人"]
 ## 关系阶段按 0–100 分五段：0–19 / 20–39 / 40–59 / 60–79 / 80–100
@@ -43,6 +46,8 @@ const SCHEDULE_STEP := 30
 var npc_defs: Dictionary = {}
 var dialogue_defs: Array = []
 var quest_defs: Dictionary = {}
+## 04 号规格二期：周期性居民委托模板（不写进 quests.json，实例按世界日派生）
+var commission_defs: Dictionary = {}
 var npc_state: Dictionary = {}
 var quest_state: Dictionary = {}
 ## 当前打开的对话（UI 只读它，不自己拼对话内容）
@@ -81,6 +86,11 @@ func ensure_loaded() -> void:
 			quest_defs = raw["quests"]
 		else:
 			quest_defs = raw
+	var c: Variant = _read_json(TOWN_COMMISSIONS_PATH)
+	if typeof(c) == TYPE_DICTIONARY:
+		var cdefs: Variant = (c as Dictionary).get("templates", {})
+		if typeof(cdefs) == TYPE_DICTIONARY:
+			commission_defs = cdefs
 
 
 func _read_json(path: String) -> Variant:
@@ -264,8 +274,9 @@ func _on_minute_advanced(total: int) -> void:
 		refresh_schedule(false)
 
 
-func _on_day_started(_day_index: int) -> void:
+func _on_day_started(day_index: int) -> void:
 	refresh_schedule(true)
+	_expire_cycle_quests(int(day_index))
 
 
 # ---------------------------------------------------------------- 状态
@@ -429,16 +440,17 @@ func _conditions_met(cond: Dictionary, npc_id: String = "") -> bool:
 		if not dialogue_done(npc_id, dd):
 			return false
 	if cond.has("quest_available"):
-		var qid := String(cond["quest_available"])
+		# 支持 "cycle:<模板>" 引用：按当前世界日解析成这一期的实例 id
+		var qid := resolve_quest_ref(String(cond["quest_available"]))
 		if quest_state_of(qid) != QUEST_AVAILABLE:
 			return false
 	if cond.has("quest_ready"):
 		# 主线用：目标没做完之前，父母只会催你，不会收下
-		if not quest_ready(String(cond["quest_ready"])):
+		if not quest_ready(resolve_quest_ref(String(cond["quest_ready"]))):
 			return false
 	if cond.has("quest_state"):
 		var qs: Dictionary = cond["quest_state"]
-		var qid2 := String(qs.get("quest", ""))
+		var qid2 := resolve_quest_ref(String(qs.get("quest", "")))
 		var allowed: Array = qs.get("state", [])
 		if not allowed.has(quest_state_of(qid2)):
 			return false
@@ -567,11 +579,11 @@ func _apply_effect(npc_id: String, e: Dictionary) -> Dictionary:
 			InteractionRouter.open_panel("shop")
 			return {"ok": true, "code": "OK", "text": "打开了商店"}
 		"accept_quest":
-			var q := accept_quest(String(e.get("quest", "")))
+			var q := accept_quest(resolve_quest_ref(String(e.get("quest", ""))))
 			return {"ok": bool(q.get("ok", false)), "code": String(q.get("code", "")),
 				"message": String(q.get("message", "")), "text": String(q.get("message", ""))}
 		"deliver_quest":
-			var dq := deliver_quest(String(e.get("quest", "")))
+			var dq := deliver_quest(resolve_quest_ref(String(e.get("quest", ""))))
 			return {"ok": bool(dq.get("ok", false)), "code": String(dq.get("code", "")),
 				"message": String(dq.get("message", "")), "text": String(dq.get("message", ""))}
 		_:
@@ -581,20 +593,100 @@ func _apply_effect(npc_id: String, e: Dictionary) -> Dictionary:
 # ---------------------------------------------------------------- 委托
 func quest_def(quest_id: String) -> Dictionary:
 	ensure_loaded()
-	return quest_defs.get(quest_id, {})
+	if quest_defs.has(quest_id):
+		return quest_defs.get(quest_id, {})
+	return cycle_quest_def(quest_id)
+
+
+## 解析对话/条件里的委托引用："cycle:<模板>" → 当前世界日对应的实例 id；普通 id 原样返回
+func resolve_quest_ref(ref: String) -> String:
+	if not ref.begins_with(CYCLE_REF):
+		return ref
+	return cycle_instance_id(ref.substr(CYCLE_REF.length()))
+
+
+## 某个模板在指定世界日（默认今天）的实例 id：cycle_<模板>_<周期序号>
+func cycle_instance_id(template_id: String, day: int = -1) -> String:
+	ensure_loaded()
+	if not commission_defs.has(template_id):
+		return ""
+	var tpl: Dictionary = commission_defs[template_id]
+	var period := maxi(1, int(tpl.get("period_days", 7)))
+	var d := TimeManager.day_index if day < 0 else day
+	return "%s%s_%d" % [CYCLE_PREFIX, template_id, int(d) / period]
+
+
+## 周期实例定义：从模板复制，并补上 id / deadline_day（过了这天不能接也不能交）
+func cycle_quest_def(quest_id: String) -> Dictionary:
+	ensure_loaded()
+	if not quest_id.begins_with(CYCLE_PREFIX):
+		return {}
+	var cut := quest_id.rfind("_")
+	if cut <= CYCLE_PREFIX.length() - 1:
+		return {}
+	var tpl_id := quest_id.substr(CYCLE_PREFIX.length(), cut - CYCLE_PREFIX.length())
+	var block_s := quest_id.substr(cut + 1)
+	if not block_s.is_valid_int() or not commission_defs.has(tpl_id):
+		return {}
+	var block := int(block_s)
+	var tpl: Dictionary = commission_defs[tpl_id]
+	var period := maxi(1, int(tpl.get("period_days", 7)))
+	var duration := maxi(1, int(tpl.get("duration_days", 5)))
+	var def: Dictionary = tpl.duplicate(true)
+	def["id"] = quest_id
+	def["kind"] = "town_cycle"
+	def["template_id"] = tpl_id
+	def["block"] = block
+	def["start_day"] = block * period
+	def["deadline_day"] = block * period + duration - 1
+	return def
 
 
 func quest_state_of(quest_id: String) -> String:
 	if quest_state.has(quest_id):
 		return String((quest_state[quest_id] as Dictionary).get("state", QUEST_AVAILABLE))
+	# 周期委托：没接过的当期实例算「可接」；过了期限或旧周期的实例一律算「已过期」
+	var cdef := cycle_quest_def(quest_id)
+	if not cdef.is_empty():
+		if int(TimeManager.day_index) > int(cdef.get("deadline_day", -1)):
+			return QUEST_EXPIRED
+		if quest_id == cycle_instance_id(String(cdef.get("template_id", ""))):
+			return QUEST_AVAILABLE
+		return QUEST_EXPIRED
 	return QUEST_AVAILABLE
+
+
+## 每天清晨把已接但超期的周期委托标 EXPIRED，并通知 UI
+func _expire_cycle_quests(day_index: int) -> void:
+	var changed: Array = []
+	for qid in quest_state.keys():
+		var st: Dictionary = quest_state[qid]
+		var state := String(st.get("state", ""))
+		if state != QUEST_ACCEPTED and state != QUEST_IN_PROGRESS:
+			continue
+		var def := quest_def(String(qid))
+		if def.is_empty() or not def.has("deadline_day"):
+			continue
+		if day_index > int(def.get("deadline_day", 0)):
+			st["state"] = QUEST_EXPIRED
+			st["expired_at_day"] = day_index
+			quest_state[qid] = st
+			changed.append(String(qid))
+	for qid2 in changed:
+		quest_changed.emit(String(qid2), QUEST_EXPIRED)
 
 
 func accept_quest(quest_id: String) -> Dictionary:
 	var def := quest_def(quest_id)
 	if def.is_empty():
 		return {"ok": false, "code": "QUEST_UNKNOWN", "message": "没有这个委托"}
-	if quest_state_of(quest_id) != QUEST_AVAILABLE:
+	var cur_state := quest_state_of(quest_id)
+	if cur_state == QUEST_EXPIRED:
+		if not quest_state.has(quest_id):
+			quest_state[quest_id] = {"state": QUEST_EXPIRED, "accepted_at": -1, "completed_at": -1, "baseline": {}}
+			quest_changed.emit(quest_id, QUEST_EXPIRED)
+		return {"ok": false, "code": "QUEST_EXPIRED", "message": "这个委托已经过期了"}
+	if cur_state != QUEST_AVAILABLE:
 		return {"ok": false, "code": "QUEST_TAKEN", "message": "这个委托已经接过了"}
 	if not quest_requires_done(quest_id):
 		return {"ok": false, "code": "QUEST_LOCKED", "message": "前一件事还没办完"}
@@ -741,6 +833,10 @@ func deliver_quest(quest_id: String) -> Dictionary:
 	var st := quest_state_of(quest_id)
 	if st == QUEST_COMPLETED:
 		return {"ok": false, "code": "QUEST_DONE", "message": "这个委托已经结清了"}
+	if st == QUEST_EXPIRED:
+		return {"ok": false, "code": "QUEST_EXPIRED", "message": "这个委托已经过期了，不能再交付"}
+	if st == QUEST_CANCELLED:
+		return {"ok": false, "code": "QUEST_CANCELLED", "message": "这个委托已经取消了"}
 	if st != QUEST_ACCEPTED and st != QUEST_IN_PROGRESS:
 		return {"ok": false, "code": "QUEST_NOT_TAKEN", "message": "还没接这个委托"}
 	if not quest_goal(quest_id).is_empty():
@@ -856,6 +952,16 @@ func deliverable_quests(npc_id: String = "") -> Array:
 			continue
 		if quest_ready(id):
 			out.append({"id": id, "title": String(def.get("title", id))})
+	# 当期周期委托也要列进来，否则 NPC 面板的「可交付」看不到它
+	for tpl_id in commission_defs.keys():
+		var cid := cycle_instance_id(String(tpl_id))
+		if cid == "":
+			continue
+		var cdef := cycle_quest_def(cid)
+		if npc_id != "" and String(cdef.get("npc", "")) != npc_id:
+			continue
+		if quest_ready(cid):
+			out.append({"id": cid, "title": String(cdef.get("title", cid))})
 	return out
 
 

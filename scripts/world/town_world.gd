@@ -534,6 +534,21 @@ func refresh_npcs() -> void:
 
 
 func _make_npc_sprite(npc_id: String, pos: Vector2) -> Node2D:
+	var key := String(NpcManager.sprite_of(npc_id))
+	if key != "":
+		# P6：三名常驻 NPC 已有专属 32×32 独立贴图（art/<key>.png），直接整张画，不走图集
+		var direct := "res://art/%s.png" % key
+		if ResourceLoader.exists(direct):
+			var tex := load(direct) as Texture2D
+			if tex != null:
+				var own := Sprite2D.new()
+				own.name = "NPC_%s" % npc_id
+				own.texture = tex
+				own.position = pos + Vector2(0, -6)
+				own.set_meta("npc_id", npc_id)
+				return own
+	# 回退：农场 NPC 的帧还在 art/interior.png 图集里，坐标是像素坐标（interior.json: name -> [x, y]），
+	# 以前这里误乘了 T，region 跑到 384×288 图集之外，NPC 实际取不到图。
 	var atlas := load("res://art/interior.png") as Texture2D
 	var frames: Dictionary = {}
 	var f := FileAccess.open("res://art/interior.json", FileAccess.READ)
@@ -542,10 +557,7 @@ func _make_npc_sprite(npc_id: String, pos: Vector2) -> Node2D:
 		f.close()
 		if parsed is Dictionary:
 			frames = parsed
-	var key := String(NpcManager.sprite_of(npc_id))
 	if not frames.has(key):
-		# 新居民还没有专属立绘：复用现有三张村民立绘（不同色调区分），
-		# 这是明确标注的临时外观，不冒充已完成的原创美术。
 		var fallback := {"eleanor_whitaker": "npc_shop_clerk_xuhe",
 			"miles_harper": "npc_dad", "thomas_bennett": "npc_artisan"}
 		key = String(fallback.get(npc_id, "npc_dad"))
@@ -555,16 +567,11 @@ func _make_npc_sprite(npc_id: String, pos: Vector2) -> Node2D:
 	spr.name = "NPC_%s" % npc_id
 	spr.texture = atlas
 	spr.region_enabled = true
-	# interior.json 的格式是 name -> [x, y]（格坐标），不是矩形
 	var rc: Array = frames[key]
-	spr.region_rect = Rect2(float(int(rc[0]) * T), float(int(rc[1]) * T), float(T), float(T))
+	spr.region_rect = Rect2(float(int(rc[0])), float(int(rc[1])), float(T), float(T))
 	spr.position = pos + Vector2(0, -6)
-	var tints := {"eleanor_whitaker": Color("#f3e2c8"), "miles_harper": Color("#dce7f0"),
-		"thomas_bennett": Color("#e8e2d4")}
-	spr.modulate = tints.get(npc_id, Color.WHITE)
 	spr.set_meta("npc_id", npc_id)
 	return spr
-
 
 func npc_nodes() -> Array:
 	return _npc_nodes.duplicate()

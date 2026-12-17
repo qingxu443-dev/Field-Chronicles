@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Alderbrook 七份规格 → 开发流水线（v1.26.0 实装对照）</title>
+<title>Alderbrook 七份规格 → 开发流水线（v1.27.0 实装对照）</title>
 <style>
   :root{
     --ink:#1A1B1C; --sub:#6B7280; --line:#E4E3DD; --bg:#F4F3EE; --card:#FFFFFF;
@@ -852,7 +852,80 @@
 <div class="note">新增 <code>tests/test_town_events.gd</code>（89 条）；存档版本仍为 30，没有新增存档字段。</div>
 </div>
 
-<h2>三十五、这一版的边界</h2>
+<h2>三十五、v1.27.0：P6 村镇 NPC 专属立绘 + 图集 region 坐标修复</h2>
+<p class="lede">此前埃莉诺 / 迈尔斯 / 托马斯复用许禾、父亲、工匠的立绘再叠 <code>modulate</code> 染色；更严重的是 <code>town_world</code> 把 <code>interior.json</code> 里的像素坐标又乘了一次 32，region 落到 384×288 图集外，城镇 NPC 实际取不到图。这一版三张立绘各画各的，并让渲染直接吃独立贴图。</p>
+<div class="card flow">
+  <div class="node"><div class="t">三张 32×32 独立贴图</div>
+    <div class="d"><code>art/npc_eleanor.png</code>（赭红短发 + 酒红短外套 + 奶油白衬领 + 账本）、<code>art/npc_miles.png</code>（深蓝短檐帽 + 赭黄马甲 + 行情本）、<code>art/npc_thomas.png</code>（花白鬓角 + 灰胡须 + 扁帽 + 米色围裙）；与图集 NPC 帧同布局同接地影，脚本 <code>tools/art_generation/gen_town_npcs.py</code> 生成。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node"><div class="t">数据与清单</div>
+    <div class="d"><code>data/npcs.json</code> 三个 sprite 键改为 <code>npc_eleanor</code> / <code>npc_miles</code> / <code>npc_thomas</code>；<code>data/art_manifest.json</code> 追加 3 条 <code>status: approved</code>（source_package <code>ARTGEN town_npcs 1.0.0</code>，note 记 SHA-256）。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node" style="background:var(--greenBg);border-color:#C9DFCE;"><div class="t">town_world 渲染修复</div>
+    <div class="d"><code>_make_npc_sprite</code> 先查 <code>res://art/&lt;key&gt;.png</code>，存在则直接整张画、不启用 region、不再染色；回退图集时把 region 改为像素坐标原值 <code>Rect2(rc[0], rc[1], 32, 32)</code>，不再乘 T。</div></div>
+</div>
+<div class="card">
+<table>
+  <tr><th>验证点</th><th>验法</th><th>结果</th></tr>
+  <tr><td>专属键与文件</td><td>三人 sprite 键各不同；三条 PNG 存在、32×32、带 alpha、像素互不相同且不同于旧复用帧</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>TownWorld 实载</td><td>实例化后 3 个节点，均 Sprite2D、texture 为专属 PNG、region_enabled=false、modulate 白</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>旧断言</td><td>test_alderbrook / test_art_assets / test_npc_identity 全部保持通过</td><td><span class="tag ok">通过</span></td></tr>
+</table>
+<div class="note">新增 <code>tests/test_town_npc_art.gd</code>（47 条）。</div>
+</div>
+
+<h2>三十六、v1.27.0：演示存档「满声望」跨设备可带入</h2>
+<p class="lede">账号级档案 <code>user://profile.json</code> 不随 <code>.fcsave</code> 走，别人导入演示档后声望仍 1 级、衣柜里工匠套与庆典套照样锁着。这一版把演示快照放进存档本身，读档时合入本机档案。</p>
+<div class="card flow">
+  <div class="node"><div class="t">写档：快照嵌入槽位</div>
+    <div class="d"><code>demo_save_builder._embed_demo_profile</code> 在 <code>SaveManager.save_game</code> 之后把 <code>demo_profile{schema:1, xp:6000, cosmetics:[cos_artisan, cos_festival]}</code> 写回槽位 JSON；<code>tools/make_demo_save</code> 打包成 <code>.fcsave</code> 时自动带上。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node"><div class="t">读档：在房间状态之前合入</div>
+    <div class="d"><code>SaveManager.apply_demo_profile</code> 只补不扣：当前 XP 低于快照就补差值（来源 <code>demo_snapshot</code>），逐个解锁外观，随后 <code>ReputationManager.sync_level()</code> + <code>save_now()</code>；必须在 <code>RoomStateManager.deserialize</code> 之前调用，否则存档里穿着的声望套装会先被判锁定回退成工装。重复读档 <code>xp_added=0</code>，普通存档无此块完全不触碰档案。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node"><div class="t">校验与兼容</div>
+    <div class="d"><code>validate_save_data</code> 的可选块列表加入 <code>demo_profile</code>（须为字典）；<code>SAVE_VERSION</code> 仍为 30，不升档版。</div></div>
+</div>
+<div class="card">
+<table>
+  <tr><th>验证点</th><th>验法</th><th>结果</th></tr>
+  <tr><td>空档案合入</td><td>reset 后 1 级无套装 → apply → 6000 XP / 10 级 / 两套解锁 / 衣柜判定通过</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>幂等与防扣</td><td>二次 apply 不补经验；更低 XP 快照不扣经验；空快照安全返回</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>普通档隔离</td><td>新档保存再读取后仍 0 经验 1 级</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>套装可穿</td><td>apply 后 set_outfit_ex(3/4) 成功，贴图为 <code>player_artisan.png</code> / <code>player_festival.png</code></td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>真实文件与导入</td><td>解包 <code>field_chronicles_demo.fcsave</code> 确认 version 1.27.0 且含 demo_profile；写进槽位后 load_game 新档案直接 10 级</td><td><span class="tag ok">通过</span></td></tr>
+</table>
+<div class="note">新增 <code>tests/test_demo_profile.gd</code>（39 条）；演示档重生成（1.27.0，269→277 KB 级）。</div>
+</div>
+
+<h2>三十七、v1.27.0：04 号规格二期——周期性居民委托与过期</h2>
+<p class="lede">首期只做了公告栏与日常事件；委托侧仍缺「按周期轮换、带期限、过期就收口」的居民委托模板。二期补上模板表、按世界日派生的实例 id、过期状态机与埃莉诺的对话入口。</p>
+<div class="card flow">
+  <div class="node"><div class="t">模板表 data/town_commissions.json</div>
+    <div class="d"><code>plaza_supplies</code>：发布者埃莉诺·惠特克，交纳 8 份已注册物品 <code>timber</code>，奖励 90 金 + 关系 +6，周期 7 天，期限 5 天；物品与奖励全部取自现有注册表/经济口径，不新造物品。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node"><div class="t">NpcManager 周期实例</div>
+    <div class="d"><code>resolve_quest_ref("cycle:plaza_supplies")</code> → <code>cycle_plaza_supplies_&lt;day/7&gt;</code>；<code>cycle_quest_def</code> 复制模板并补 <code>start_day</code> / <code>deadline_day(block*7+4)</code> / <code>kind=town_cycle</code>；<code>quest_state_of</code> 没接过：当期且未过期→AVAILABLE，过期或旧周期→EXPIRED。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node"><div class="t">接取 / 交付 / 每日过期</div>
+    <div class="d"><code>accept_quest</code> 过期实例返回 <code>QUEST_EXPIRED</code> 并落 EXPIRED 状态；<code>deliver_quest</code> 对 EXPIRED / CANCELLED 直接拒绝，不扣物品不发奖；<code>_on_day_started(day)</code> 调 <code>_expire_cycle_quests</code> 把已接但超期的实例标 EXPIRED 并发 <code>quest_changed</code>；<code>deliverable_quests</code> 把当期可交实例列进 NPC 面板。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node" style="background:var(--greenBg);border-color:#C9DFCE;"><div class="t">对话入口（埃莉诺 +3 条）</div>
+    <div class="d"><code>eleanor_plaza_offer</code>（106，首访完成后且当前期可接，选项走 <code>accept_quest cycle:plaza_supplies</code>，repeat always 以便每周重新出单）/ <code>eleanor_plaza_nudge</code>（105，已接未交催促）/ <code>eleanor_plaza_done</code>（107，可交时结算）。条件与效果里的 <code>cycle:</code> 引用统一由 <code>resolve_quest_ref</code> 解析。</div></div>
+</div>
+<div class="card">
+<table>
+  <tr><th>验证点</th><th>验法</th><th>结果</th></tr>
+  <tr><td>模板与解析</td><td>字段齐全；day0→_0、day7→_1；day0/4 可接、day5 过期、day7 新期可接；deadline/start_day 正确</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>对话接取</td><td>首访未完成不刷周期 offer；标记首访后优先级高于面包委托；选择接受→ACCEPTED；重复接取 QUEST_TAKEN；接后切催促</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>交付与防重</td><td>无料 QUEST_SHORT 不扣钱不扣好感；10 木料交 8 剩 2，金币 +90、好感 +6、状态 COMPLETED；再交 QUEST_DONE 不重复发钱发料</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>过期收口</td><td>day8 接、day12 跨 deadline 标 EXPIRED；quest_ready=false；旧实例不能重接；带 8 料交付被拒 QUEST_EXPIRED 且料钱好感不动；day14 第 2 期可接</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>存档往返</td><td>serialize/deserialize 保留 ACCEPTED 与 COMPLETED，读档后可继续交付</td><td><span class="tag ok">通过</span></td></tr>
+</table>
+<div class="note">新增 <code>tests/test_town_commission.gd</code>（62 条）；数据表 46→47 张。</div>
+</div>
+
+<h2>三十八、这一版的边界</h2>
 <div class="card">
   <table>
     <tr><th>项</th><th>说明</th></tr>
@@ -862,10 +935,13 @@
     <tr><td>地块与建筑底层规则未改</td><td>产业设施仍不能压建筑/压地块边界；只在 check_placement 补了温室占地判定，演示档选地避开老农场</td></tr>
     <tr><td>Windows CI 没跑全量</td><td>Windows job 仍是核心套件 + 启动冒烟 + 日报/ARTGEN（ci.yml 因令牌无 workflow 权限未改），全量在 Linux headless 上跑</td></tr>
     <tr><td>Android 真机走查</td><td>本机无可用设备，仍写“待真机验收”</td></tr>
+    <tr><td>周期委托只有 1 条模板</td><td>只实装 plaza_supplies；社区餐食采购按规格在社区厨房开放前仅作后续模板，不参与生成</td></tr>
+    <tr><td>NPC 立绘仍是程序化像素图</td><td>三张 32×32 与图集同风格，能区分轮廓与配色，但不是外包手绘</td></tr>
+    <tr><td>演示档快照只管声望与外观</td><td>demo_profile 只补 XP 与化妆品解锁，不覆盖本机已有更高等级或已解锁外观</td></tr>
   </table>
 </div>
 
-<p class="note">口径：本页所有数字取自 v1.26.0（code 1260）仓库与测试输出，随版本变化以代码为准；本页为结构示意，不是美术稿。</p>
+<p class="note">口径：本页所有数字取自 v1.27.0（code 1270）仓库与测试输出，随版本变化以代码为准；本页为结构示意，不是美术稿。</p>
 
 </div>
 </body>

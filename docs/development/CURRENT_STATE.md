@@ -1,7 +1,7 @@
 # 当前事实基线（审计 / 交接先读这页）
 
 > 这页是唯一权威的"当前游戏有什么"台账。任何审计、交接、新对话要判断某个功能在不在，先读这里，再决定要不要相信别处看到的结论。
-> 最后核对：2026-12-17 12:30（dev，v1.26.0）
+> 最后核对：2026-12-17 17:35（dev，v1.27.0）
 > Notion 同步页：https://app.notion.com/p/43793483bfdf81e4b883cd544b0d72b6
 
 ## 一、基线（唯一权威）
@@ -9,12 +9,12 @@
 | 项 | 值 |
 | --- | --- |
 | 开发分支 | `dev`（**不是** `feat/market-order-partial`） |
-| HEAD | 本次发布提交（见第六节版本历史 1.25.0 行） |
-| 版本 | 1.26.0 / code 1260 |
+| HEAD | 本次发布提交（见第六节版本历史 1.27.0 行） |
+| 版本 | 1.27.0 / code 1270 |
 | 存档版本 | `SAVE_VERSION = 30`（`scripts/core/save_manager.gd`；v1.19 未再升档，只加可选字段） |
-| 测试 | 107 套 / 0 失败（逐套结果见本版交付包 `测试证据.txt`） |
-| APK | `build/android/FieldChronicles-1.26.0.apk`（code 1260） |
-| CI | Linux headless 跑全量 107 套（`tools/bootstrap.sh` 共 114 条测试命令）；Windows 跑 19 套核心 + 启动冒烟 + 日报/ARTGEN；本机以 107 套串行回归为准 |
+| 测试 | 110 套 / 0 失败（逐套结果见本版交付包 `测试证据.txt`） |
+| APK | `build/android/FieldChronicles-1.27.0.apk`（code 1270） |
+| CI | Linux headless 跑全量 110 套（`tools/bootstrap.sh` 共 117 条测试命令）；Windows 跑 19 套核心 + 启动冒烟 + 日报/ARTGEN；本机以 110 套串行回归为准 |
 
 ### 审计前置规则（三条，缺一条结论就作废）
 
@@ -29,7 +29,7 @@
 | 主线委托链（16 件两章） | 顶栏「委托 (J)」/ 跟父母对话 | `scripts/systems/npc_manager.gd`（`main_chain` / `quest_progress`）+ `data/quests.json` v2 | test_quest_chain |
 | 土地购置（阶梯地价） | 土地 `(L)` → 买下 | `scripts/systems/land_service.gd`（`PARCEL_DEFS`） | test_land_livestock |
 | P0 时间/昼夜/睡眠 | 顶栏 `1x` 速度档 | `scripts/core/time_manager.gd` | — |
-| P1 数据契约与存档 | 自动 | `save_manager.gd`（v30）、`data/*.json` 46 张表 | 存档安全 / 迁移 / 容器 |
+| P1 数据契约与存档 | 自动 | `save_manager.gd`（v30，演示档可选 `demo_profile` 块）、`data/*.json` 47 张表 | 存档安全 / 迁移 / 容器 |
 | P2 市场与订单 | `探索 (M)` → 市场 | `market_manager.gd`、`data/market.json` | 商业与订单 / 批量交易 / 长期合同 |
 | P3 加工·保鲜·厨房 | 设施面板 / 农舍厨房 | `production_manager.gd`、`kitchen_manager.gd` | 加工生产 / 厨房扩展 / 生产链 |
 | P3b 果园（果树/灌木） | 走到果园告示牌前（自动弹）/ 按 E / 土地 `(L)` → 果园管理 | `scripts/systems/orchard_manager.gd` + `data/orchard.json`（7 种） | test_orchard |
@@ -46,6 +46,9 @@
 | 温室（farm_greenhouse） | 规划桌 → 已建成；田里见玻璃罩 | `soil_manager.build_greenhouse` + `greenhouse_overlay.gd` + `crop_manager` 季节放行/温度托底 | test_greenhouse |
 | 地窖（house_cellar） | 东厢室内交互点 `cellar_storage` | `data/containers.json`（24 格、保鲜 0.35 倍）、`construction_projects.json` 完工解锁 | test_cellar |
 | 村镇日常事件 + 公告栏周期刷新（04 号规格首期） | 广场公告栏 / 每天清晨 HUD 提示 | `TownEventsManager`（按世界日确定性派生，不占存档）、`data/town_events.json`、`data/town_notices.json`；集市日每 7 天一次（浮动 ±14%）、行商收菜 +10%、河鲜贩子 +15%、氛围事件标明无奖励 | test_town_events |
+| 周期性居民委托（04 号规格二期） | 广场找埃莉诺对话 / NPC 委托入口 | `data/town_commissions.json` 模板 `plaza_supplies`（埃莉诺，8 木料 → 90 金 + 6 好感，7 天一轮、5 天期限）；`NpcManager` 按世界日派生 `cycle_plaza_supplies_<期>`，`resolve_quest_ref` / `cycle_quest_def` / `quest_state_of` / `_expire_cycle_quests`；过期后接取与交付均返回 `QUEST_EXPIRED` 且不扣料不发奖 | test_town_commission（62） |
+| 村镇 NPC 专属立绘 + 图集 region 修复（P6） | Alderbrook 广场 / 行情牌 / 商店门口 | 埃莉诺 / 迈尔斯 / 托马斯各一张 32×32 独立贴图（`art/npc_eleanor.png` / `npc_miles.png` / `npc_thomas.png`，`tools/art_generation/gen_town_npcs.py` 生成，`data/art_manifest.json` 三条 approved）；`town_world._make_npc_sprite` 直接加载独立贴图，回退图集时修掉像素坐标误乘 T 的 region bug，不再染色复用 | test_town_npc_art（47） |
+| 演示存档满声望可移植 | 导入 `field_chronicles_demo.fcsave` | 演示档写入 `demo_profile{xp:6000,cosmetics:[cos_artisan,cos_festival]}`；读档 `SaveManager.apply_demo_profile` 在 `RoomStateManager.deserialize` 之前合入本机账号档案（只补不扣、幂等），新设备导入即 10 级且两套套装可穿 | test_demo_profile（39） |
 | P7 鱼塘与水产 | 世界里两座鱼塘 | `scripts/world/pond_manager.gd`（638 行）、`data/fish.json` | 水产（51） |
 | D23 农场档案与声望 | 顶栏 `档案 (P)` | `player_profile_store.gd`、`reputation_manager.gd` | 档案（79） |
 | D22/D24 套装与衣柜 | 农舍衣柜 | `room_state_manager.gd`、`art/player_artisan.png`、`player_festival.png` | 衣柜（36） |
@@ -54,7 +57,8 @@
 ## 三、明确未完成（别当作已有）
 
 - **Android 真机验收：没做。** 目前只有 debug APK，跑过的是 headless 回归 + xvfb 截图，没在真机上点过。
-- **P6 正式美术已做完 B1–B4**（地形 / 建筑 / 作物 / 动物，见 `docs/development/p6_art_spec_v2.md`），但**全是程序化像素图 + 人工调校**，不是外包手绘；`test_art_assets` 84 条守尺寸与像素特征，不守"好看"。
+- **P6 正式美术已做完 B1–B4 + 村镇 3 名常驻 NPC 专属立绘**（地形 / 建筑 / 作物 / 动物 / NPC，见 `docs/development/p6_art_spec_v2.md`），但**全是程序化像素图 + 人工调校**，不是外包手绘；`test_art_assets` 84 条守尺寸与像素特征，不守"好看"。
+- **周期委托目前只有 1 条模板**（`plaza_supplies`）；社区餐食采购模板按规格“社区厨房开放前仅作为后续模板，不参与生成”未接入。
 - **512×512 区块流式加载：没做**（路线图里的远期项）。
 - **套装不是可组合图层**：两套是整张 128×128 贴图，不能拆帽子/上衣混搭。
 
@@ -135,6 +139,8 @@ unzip -l build/android/FieldChronicles-1.25.0.apk | grep -E "(player_profile_sto
 | 1.24.0 | 见本节 | 12-17 06:40 | 酸菜炖猪肉（汤锅，酸菜2+猪肉2+盐1，45 分，168 金，收卷心菜解锁）与豆腐鱼汤（汤锅，豆腐1+鱼柳2+洋葱1+盐1，40 分，236 金，收大豆解锁），两道都 servings 3、quality_inherit；新绘两张 32px 食物图标；配方总数 64、汤锅菜 10；`test_kitchen_stew` 42 条；三条既有断言同步；另查出 8 道菜没有任何解锁入口（待下一版） |
 | 1.25.0 | `3039981` | 12-17 10:30 | 补全 19 道菜的解锁入口：收蛋→培根煎蛋、屠宰出猪肉→红烧肉/肉馅/熬猪油（animal_manager.collect 与 slaughter_service.run_once 接 note_harvest）、果园采果→苹果派等 11 道（orchard_manager.harvest 接 note_harvest）、新增两项研究「灶头家常肉菜」（小炒肉+鸡汤）与「慢火炖焖」（炖羊肉+红烧牛肉）及两条知识；KitchenManager.unlock_hint() 区分 作物/果园果/畜产/研究 四种提示；修 ui_smoke 装修提示条竞态（player.refresh_prompt_now）；bootstrap.sh/ps1 预导入建类缓存（ci.yml 因令牌无 workflow 权限未改）；bootstrap.sh 测试清单补齐 41 套（共 112 条命令）；CURRENT_STATE 过期数字修正；新增 test_meat_unlock 69 条；全量 105 套串行回归 |
 | 1.26.0 | 见本节 | 12-17 12:30 | 温室/地窖「看得见、点得开」：演示档预置工坊(35,18)/东厢 Lv1/W1-W3/温室 Rect2i(9,10,6,4)·12℃/地窖完工记录并 reconcile；新增 `greenhouse_overlay.gd` 玻璃罩叠层 + `SoilManager.greenhouse_changed` 信号；采铁场 `enabled:true`（2400 金、日产 0.5/1.0/2.0），演示档落 (54,41)，`check_placement` 补温室占地判定；04 号规格首期：新增 autoload `TownEventsManager` + `data/town_events.json` + `data/town_notices.json`，集市日每 7 天一次（`_day_factor` 平日 ±8% / 集市 ±14%）、7 条日常事件（氛围无奖励 + 行商收菜 +10% / 河鲜贩子 +15%，`quote` 回传 `event`）、周期通知含过期状态、公告栏五段（今日动态/通知/订单/活动预告/委托反馈 + 刷新）；新增 `test_iron_chain` 47 条、`test_town_events` 89 条，`test_industry` 第 7 段改为已开放校验；演示档重生成（game_version 1.26.0）；bootstrap 清单补 2 套共 114 条命令；全量 107 套串行回归 |
+
+| 1.27.0 | 见本节 | 12-17 17:35 | 把上一版交付说明里遗留的三项补齐：① P6 村镇 NPC 专属 32×32 立绘（埃莉诺/迈尔斯/托马斯三张独立 PNG + `art_manifest` 三条 approved，`town_world._make_npc_sprite` 直载独立贴图并修掉图集 region 像素坐标误乘 T 导致越界空白的 bug，移除染色复用）；② 演示存档可移植满声望（`demo_save_builder` 在槽位 JSON 嵌入 `demo_profile` 6000 XP + `cos_artisan`/`cos_festival`，`SaveManager.apply_demo_profile` 读档时在 `RoomStateManager` 之前合入本机档案，只补不扣、幂等，普通档不受影响）；③ 04 号规格二期周期居民委托（新增 `data/town_commissions.json` 模板 `plaza_supplies`：埃莉诺 8 木料→90 金+6 好感，7 天一轮/5 天期限；`NpcManager` 支持 `cycle:` 引用解析、`cycle_quest_def`、当期/过期状态判定、每日 `_expire_cycle_quests`、过期接取/交付拒绝且不扣料、`deliverable_quests` 纳入当期实例；`dialogues.json` +3 条埃莉诺周期对话）。新增 `test_town_commission` 62 条、`test_town_npc_art` 47 条、`test_demo_profile` 39 条；演示档重生成（1.27.0，含 demo_profile）；bootstrap 清单补 3 套共 117 条命令；全量 110 套回归 0 失败 |
 
 ## 七、维护约定
 

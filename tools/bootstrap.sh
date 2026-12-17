@@ -175,6 +175,10 @@ if [ "$RUN_TESTS" = 1 ]; then
   # --- 1.26.0 新增：采铁场铁链端到端 + 村镇日常事件与公告栏 ---
   "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_iron_chain.tscn
   "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_town_events.tscn
+  # --- 1.27.0 新增：周期居民委托 / 村镇 NPC 专属立绘 / 演示档满声望快照 ---
+  "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_town_commission.tscn
+  "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_town_npc_art.tscn
+  "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_demo_profile.tscn
 
 fi
 

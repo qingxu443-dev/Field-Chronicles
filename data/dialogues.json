@@ -1320,5 +1320,81 @@
         "label": "知道了。"
       }
     ]
+  },
+  {
+    "id": "eleanor_plaza_offer",
+    "npc": "eleanor_whitaker",
+    "priority": 106,
+    "repeat": "always",
+    "conditions": {
+      "dialogue_done": "eleanor_first_visit",
+      "quest_available": "cycle:plaza_supplies"
+    },
+    "lines": [
+      "埃莉诺指着广场东头歪掉的摊位架：「每过几天就得重新搭一遍，人手总不够。」",
+      "埃莉诺：「你要是手头有八份木材，拉过来，我按市价另算工钱。」"
+    ],
+    "choices": [
+      {
+        "label": "这活我接了。",
+        "effects": [
+          {
+            "type": "accept_quest",
+            "quest": "cycle:plaza_supplies"
+          }
+        ]
+      },
+      {
+        "label": "我先看看仓库里有没有料。"
+      }
+    ]
+  },
+  {
+    "id": "eleanor_plaza_nudge",
+    "npc": "eleanor_whitaker",
+    "priority": 105,
+    "repeat": "always",
+    "cooldown": 240,
+    "conditions": {
+      "quest_state": {
+        "quest": "cycle:plaza_supplies",
+        "state": [
+          "ACCEPTED",
+          "IN_PROGRESS"
+        ]
+      }
+    },
+    "lines": [
+      "埃莉诺：「摊位架还歪着呢。八份木材，期限前送来就行——过了日子这轮就算了。」"
+    ],
+    "choices": [
+      {
+        "label": "知道了。"
+      }
+    ]
+  },
+  {
+    "id": "eleanor_plaza_done",
+    "npc": "eleanor_whitaker",
+    "priority": 107,
+    "repeat": "always",
+    "conditions": {
+      "quest_ready": "cycle:plaza_supplies"
+    },
+    "lines": [
+      "埃莉诺拍了拍码齐的木料：「行，这回架子能撑到下一场雨。」",
+      "埃莉诺：「工钱收好。过几天广场还要修一回，到时候再找你。」"
+    ],
+    "choices": [
+      {
+        "label": "应该的。",
+        "effects": [
+          {
+            "type": "deliver_quest",
+            "quest": "cycle:plaza_supplies"
+          }
+        ]
+      }
+    ]
   }
 ]

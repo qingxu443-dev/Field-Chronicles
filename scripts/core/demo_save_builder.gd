@@ -282,7 +282,11 @@ func build(slot: int = SLOT_DEFAULT) -> Dictionary:
 	if not bool(r3.get("ok", false)):
 		_log("存档失败：%s" % String(r3.get("message", "")))
 		return {"ok": false, "message": String(r3.get("message", "存档失败")), "log": log_lines.duplicate(), "slot": slot}
-	_log("已写入槽位 %d" % slot)
+	# 9b. 把"满声望 + 两套套装"快照写进演示档本身：账号级 profile 不随存档走，
+	#     只靠本机 profile 的话，别人导入 .fcsave 还是 1 级、衣柜里两套照样锁着。
+	#     读档时 SaveManager.apply_demo_profile 会把这个快照合进本机档案（只补不扣）。
+	_embed_demo_profile(slot)
+	_log("已写入槽位 %d（含满声望/套装快照）" % slot)
 	return {"ok": true, "message": "演示存档已写入槽位 %d" % slot, "log": log_lines.duplicate(), "slot": slot}
 
 ## 把每栋建筑占地矩形（外扩 1 格）内的树石标记为已清理。
@@ -335,3 +339,27 @@ func _find_industry_spot(def_id: String) -> Vector2i:
 				cx += 4
 			cy += 4
 	return Vector2i(-1, -1)
+
+## 把账号级演示快照嵌进已写好的槽位存档 JSON（只改这一块，不动其它字段）
+func _embed_demo_profile(slot: int) -> bool:
+	var path: String = SaveManager.slot_path(slot)
+	var txt := FileAccess.get_file_as_string(path)
+	var parsed: Variant = JSON.parse_string(txt)
+	if typeof(parsed) != TYPE_DICTIONARY:
+		_log("⚠ 演示档快照写入失败：槽位 JSON 读不回来")
+		return false
+	var data: Dictionary = parsed
+	var cos: Array = []
+	for raw in (ReputationManager.config.get("cosmetics", []) as Array):
+		var cid := String((raw as Dictionary).get("id", ""))
+		if cid != "":
+			cos.append(cid)
+	data["demo_profile"] = {"schema": 1, "xp": TARGET_XP, "cosmetics": cos}
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	if f == null:
+		_log("⚠ 演示档快照写入失败：槽位打不开")
+		return false
+	f.store_string(JSON.stringify(data, "\t"))
+	f.close()
+	return true
+

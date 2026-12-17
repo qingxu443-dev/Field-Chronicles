@@ -191,7 +191,7 @@
     "initial_flags": [
       "first_meeting"
     ],
-    "sprite": "npc_shop_clerk_xuhe",
+    "sprite": "npc_eleanor",
     "dialogue_profile": "town_market",
     "home_room": "alderbrook_town",
     "map_id": "alderbrook_town",
@@ -222,7 +222,7 @@
     "initial_flags": [
       "first_meeting"
     ],
-    "sprite": "npc_dad",
+    "sprite": "npc_miles",
     "dialogue_profile": "town_market",
     "home_room": "alderbrook_town",
     "map_id": "alderbrook_town",
@@ -253,7 +253,7 @@
     "initial_flags": [
       "first_meeting"
     ],
-    "sprite": "npc_artisan",
+    "sprite": "npc_thomas",
     "dialogue_profile": "town_shop",
     "home_room": "alderbrook_town",
     "map_id": "alderbrook_town",

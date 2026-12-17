@@ -1134,7 +1134,7 @@ func validate_save_data(data: Dictionary) -> Dictionary:
 			return _res(false, CODE_DATA_INVALID, "资金字段类型错误")
 		if float(eco["money"]) < 0.0 or float(eco["money"]) > 1000000000.0:
 			return _res(false, CODE_DATA_INVALID, "资金数值越界")
-	for optional in ["containers", "room_state", "equipment", "weather", "kitchen", "orchard", "batches", "npcs", "journal", "codex", "research", "pets", "market", "environment", "construction", "crafting", "workshop", "production", "world_objects", "tool_states", "hotbar", "water", "facility_operations", "daily_reports", "festivals", "breeding", "animals", "regions", "forage", "livestock_trade", "slaughter", "aquaculture", "statistics", "milestones", "play_session"]:
+	for optional in ["containers", "room_state", "equipment", "demo_profile", "weather", "kitchen", "orchard", "batches", "npcs", "journal", "codex", "research", "pets", "market", "environment", "construction", "crafting", "workshop", "production", "world_objects", "tool_states", "hotbar", "water", "facility_operations", "daily_reports", "festivals", "breeding", "animals", "regions", "forage", "livestock_trade", "slaughter", "aquaculture", "statistics", "milestones", "play_session"]:
 		if data.has(optional) and typeof(data[optional]) != TYPE_DICTIONARY:
 			return _res(false, CODE_DATA_INVALID, "存档数据块类型错误：%s" % optional, {"key": optional})
 	return _res(true, CODE_OK, "")
@@ -1157,6 +1157,29 @@ func build_save_preview(data: Dictionary, extra: Dictionary = {}) -> Dictionary:
 		"version": int(data.get("version", 0)),
 		"extra": extra,
 	}
+
+
+## 演示档账号快照：只补不扣。把存档里带的演示经验/外观解锁合进本机账号档案，
+## 让"导入一个 .fcsave 就是满声望 + 两套套装可穿"跨设备也成立（账号档案本身不入存档）。
+func apply_demo_profile(snapshot: Dictionary) -> Dictionary:
+	if snapshot.is_empty():
+		return {"ok": true, "applied": false, "xp_added": 0, "unlocked": []}
+	var target_xp := int(snapshot.get("xp", 0))
+	var added := 0
+	var cur := ReputationManager.total_xp()
+	if target_xp > cur:
+		added = target_xp - cur
+		PlayerProfileStore.add_xp(added, "demo_snapshot")
+	var unlocked: Array = []
+	for raw in snapshot.get("cosmetics", []):
+		var cid := String(raw)
+		if cid != "" and PlayerProfileStore.unlock_cosmetic(cid):
+			unlocked.append(cid)
+	var changed := added > 0 or not unlocked.is_empty()
+	if changed:
+		ReputationManager.sync_level()
+		PlayerProfileStore.save_now()
+	return {"ok": true, "applied": changed, "xp_added": added, "unlocked": unlocked}
 
 
 ## apply：唯一把存档写进运行世界的入口；先整体校验，再逐系统反序列化
@@ -1206,6 +1229,10 @@ func apply_save_data(data: Dictionary) -> Dictionary:
 	WaterNetwork.deserialize(data.get("water", {}))
 	# 建设操作幂等窗口必须在 BuildingManager.clear_all 触发的 clear_history 之后恢复。
 	FacilityBuildService.deserialize(data.get("facility_operations", {}))
+	# 演示档携带的账号级快照（满声望 + 两套套装解锁）：必须在 RoomStateManager 之前同步，
+	# 否则存档里穿着声望套装也会因为本机档案还没解锁而被回退成工装。
+	if data.has("demo_profile"):
+		apply_demo_profile(data.get("demo_profile", {}))
 	# D6：房间状态（老档没有这块时给空状态，不猜任何家具/壁炉）
 	RoomStateManager.deserialize(data.get("room_state", {}))
 	# D22：衣柜装备（老档没有这块时按「什么都没穿」处理）
