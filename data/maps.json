@@ -11,9 +11,22 @@
       "ambient": "farm",
       "region_id": "farm",
       "entries": {
-        "farm_spawn": [5, 9],
-        "farm_east_lane": [52, 24],
-        "farm_from_town": [52, 24]
+        "farm_spawn": [
+          5,
+          9
+        ],
+        "farm_east_lane": [
+          52,
+          24
+        ],
+        "farm_from_town": [
+          52,
+          24
+        ],
+        "farm_south_trail": [
+          4,
+          57
+        ]
       },
       "exits": {
         "farm_east_lane_exit": {
@@ -21,8 +34,53 @@
           "to_entry": "town_west_lane_entry",
           "prompt": "往东沿乡间小路去奥德布鲁克",
           "cells": [
-            [54, 22], [54, 23], [54, 24], [54, 25], [54, 26],
-            [55, 23], [55, 24], [55, 25]
+            [
+              54,
+              22
+            ],
+            [
+              54,
+              23
+            ],
+            [
+              54,
+              24
+            ],
+            [
+              54,
+              25
+            ],
+            [
+              54,
+              26
+            ],
+            [
+              55,
+              23
+            ],
+            [
+              55,
+              24
+            ],
+            [
+              55,
+              25
+            ]
+          ]
+        },
+        "farm_south_trail_exit": {
+          "to_map": "south_wilds",
+          "to_entry": "wilds_north_trail",
+          "prompt": "沿农场南边的小路走进南境荒野",
+          "cells": [
+            [
+              4,
+              58
+            ],
+            [
+              5,
+              58
+            ]
           ]
         }
       }
@@ -37,10 +95,22 @@
       "ambient": "town",
       "region_id": "alderbrook",
       "entries": {
-        "town_west_lane_entry": [4, 24],
-        "town_from_shop": [50, 27],
-        "town_from_workshop": [14, 40],
-        "town_spawn": [4, 24]
+        "town_west_lane_entry": [
+          4,
+          24
+        ],
+        "town_from_shop": [
+          50,
+          27
+        ],
+        "town_from_workshop": [
+          14,
+          40
+        ],
+        "town_spawn": [
+          4,
+          24
+        ]
       },
       "exits": {
         "town_west_lane_exit": {
@@ -48,8 +118,80 @@
           "to_entry": "farm_east_lane",
           "prompt": "沿乡间小路回农场",
           "cells": [
-            [0, 22], [0, 23], [0, 24], [0, 25], [0, 26],
-            [1, 22], [1, 23], [1, 24], [1, 25], [1, 26]
+            [
+              0,
+              22
+            ],
+            [
+              0,
+              23
+            ],
+            [
+              0,
+              24
+            ],
+            [
+              0,
+              25
+            ],
+            [
+              0,
+              26
+            ],
+            [
+              1,
+              22
+            ],
+            [
+              1,
+              23
+            ],
+            [
+              1,
+              24
+            ],
+            [
+              1,
+              25
+            ],
+            [
+              1,
+              26
+            ]
+          ]
+        }
+      }
+    },
+    "south_wilds": {
+      "name": "南境荒野",
+      "builder": "stream",
+      "width": 512,
+      "height": 512,
+      "chunk_size": 64,
+      "enabled": true,
+      "default_entry": "wilds_north_trail",
+      "ambient": "farm",
+      "region_id": "south_wilds",
+      "entries": {
+        "wilds_north_trail": [
+          256,
+          12
+        ]
+      },
+      "exits": {
+        "wilds_north_exit": {
+          "to_map": "central_farm",
+          "to_entry": "farm_south_trail",
+          "prompt": "沿原路回中央农场",
+          "cells": [
+            [
+              255,
+              4
+            ],
+            [
+              256,
+              4
+            ]
           ]
         }
       }

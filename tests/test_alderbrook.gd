@@ -76,7 +76,9 @@ func _make_town() -> Node2D:
 func _test_registry() -> void:
 	print("[MAP-001] 注册表")
 	MapRegistry.load_defs()
-	_check("注册表加载两张图", MapRegistry.map_ids().size() == 2, str(MapRegistry.map_ids()))
+	_check("注册表加载三张图", MapRegistry.map_ids().size() == 3, str(MapRegistry.map_ids()))
+	_check("南境荒野尺寸 512×512", MapRegistry.size_of("south_wilds") == Vector2i(512, 512),
+		str(MapRegistry.size_of("south_wilds")))
 	_check("农场 map_id 存在", MapRegistry.has_map("central_farm"))
 	_check("村镇 map_id 存在", MapRegistry.has_map("alderbrook_town"))
 	_check("农场尺寸 80×60", MapRegistry.size_of("central_farm") == Vector2i(80, 60),

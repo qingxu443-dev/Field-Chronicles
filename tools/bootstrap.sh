@@ -191,6 +191,8 @@ if [ "$RUN_TESTS" = 1 ]; then
   # --- 1.33.0 新增：P6 B7 场景细节美术 + Android 触屏收尾 ---
   "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_scene_decor_b7.tscn
   "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_android_touch.tscn
+  # --- 1.34.0 新增：512×512 世界与 64×64 区块流式加载 ---
+  "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_chunk_streaming.tscn
 
 fi
 

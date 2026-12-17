@@ -1078,7 +1078,33 @@
 <div class="note">新增 <code>test_scene_decor_b7</code>（39 条）与 <code>test_android_touch</code>（51 条）并进 bootstrap（122→124 条命令）；版本升 1.33.0 / code 1330；演示档重生成（1.33.0）；全量 117 套 0 失败；B7 验收截图归档 <code>docs/development/screenshots/v1.33.0_b7_*.png</code>。</div>
 </div>
 
-<h2>四十四、这一版的边界</h2>
+<h2>四十四、v1.34.0：512×512 世界与 64×64 区块流式加载</h2>
+<p class="lede">路线图上最大的技术遗留落地：新增第 3 张地图「南境荒野」（512×512 格），按 64×64 切成 8×8 共 64 块，走到哪里只加载周围最多 3×3=9 块，离开地图整图卸载；采集过的树石与走过的区块写进存档，重载不复活。</p>
+<div class="card flow">
+  <div class="node"><div class="t">数据与生成：ChunkGenerator + StreamWorldState</div>
+    <div class="d"><code>scripts/world/chunk_generator.gd</code> 纯数据 <code>RefCounted</code>，固定 <code>GEN_SEED=20261217</code>，地形/装饰/树石按格坐标+seed 确定性生成并单 Chunk 缓存；主路南北/东西跨河自动木桥，自然河流与 5 个椭圆湖塘（水格实心），按林/草甸/高地/草地四生态区混合；采集物复用 <code>WorldObjectManager.LOOT</code>。优化后全图 64 块压力遍历 2195ms。新增 autoload <code>StreamWorldState</code>（<code>cleared</code>/<code>visited</code>），存档追加可选 <code>stream_world</code> 块，<code>SAVE_VERSION</code> 仍 30，旧档缺块按空状态读入。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node"><div class="t">流式世界：StreamWorld（LOAD_RADIUS=1）</div>
+    <div class="d"><code>scripts/world/stream_world.gd</code>：<code>activate(cell)</code>/<code>deactivate()</code>/<code>sync_to_cell(cell,force)</code>/<code>unload_all()</code>；每个 Chunk 子节点持 Terrain/Decor 两个 <code>TileMapLayer</code>（地形层带水体碰撞），树石 <code>StaticBody2D</code> 挂 y-sort 的 <code>entities</code>；提供 <code>is_walkable</code>/<code>nearest_object</code>/<code>harvest_object</code>/<code>refresh_all_visuals</code>/<code>stats</code>；采集写状态，重载跳过已清理格，未改动内容按 seed 恢复；切离地图 loaded=0。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node" style="background:var(--greenBg);border-color:#C9DFCE;"><div class="t">地图入口、总览与验收入口</div>
+    <div class="d"><code>data/maps.json</code> 新增 <code>south_wilds</code>（builder <code>stream</code>，512×512，<code>chunk_size:64</code>）；入口 <code>wilds_north_trail [256,12]</code>、出口 <code>[255,4]/[256,4]</code>；农场新增 <code>farm_south_trail [4,57]</code> 与出口 <code>[4,58]/[5,58]</code> 双向连通。<code>main.gd</code> 接入流式切换与按 <code>MapRegistry.size_of</code> 判定落点越界；<code>map_view.gd</code> 重写为三图总览，荒野用 8×8 Chunk 概览着色、主路/林道示意、黄框标当前加载窗口。新增 <code>--stream-smoke</code> 与 <code>--stream-view</code>（可配 <code>--stream-center/--stream-river/--stream-forest</code>）截图机位。</div></div>
+</div>
+<div class="card">
+<table>
+  <tr><th>验证点</th><th>验法</th><th>结果</th></tr>
+  <tr><td>注册表与规模契约</td><td>三张地图、荒野 512×512 与 8×8=64 块、双向出口格与入口格一致、ChunkSize=64</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>生成器确定性</td><td>同 seed 两次生成一致；主路可走、水格不可走、树石数量与生态区分布稳定</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>流式窗口裁剪</td><td>北口初始 3×2=6 块、中段 3×3=9 块、东南角 2×2=4 块，越界 Chunk 不创建节点</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>卸载与数据保留</td><td><code>deactivate</code> 整图卸载 loaded=0 且 visited 19 块保留；采集后卸载重载不复活，未采大树按 seed 恢复</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>存档往返</td><td><code>StreamWorldState</code> serialize/deserialize 一致；真实 SaveManager 槽位 2 存读档后 cleared/visited 恢复；旧档缺块安全</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>全图压力遍历</td><td>遍历 64 块共 2195ms，加载 176 次/卸载 172 次，峰值同时加载 9 块，总耗时 &lt;20s，节点无泄漏</td><td><span class="tag ok">通过</span></td></tr>
+  <tr><td>主场景冒烟</td><td><code>--stream-smoke</code> RESULT OK：北口 6 块/24576 格/245 对象 → 中段 9 块/36864 格/502 对象 → 采集 stone×1 重载 cleared=true → 回农场 stream_loaded=0</td><td><span class="tag ok">通过</span></td></tr>
+</table>
+<div class="note">新增 <code>tests/test_chunk_streaming.gd/.tscn</code>（110 条），<code>test_alderbrook</code> 地图断言 2→3（158 条）；bootstrap 124→125 条命令；版本升 1.34.0 / code 1340；演示档重生成（1.34.0）；全量 118 套 0 失败、<code>ui_smoke</code> 125/0；验收截图归档 <code>docs/development/screenshots/v1.34.0_stream_*.png</code>。</div>
+</div>
+
+<h2>四十五、这一版的边界</h2>
 <div class="card">
   <table>
     <tr><th>项</th><th>说明</th></tr>
@@ -1096,10 +1122,14 @@
     <tr><td>B7 场景装饰纯视觉</td><td>围栏/路灯/稻草人/草垛/收获装饰不改碰撞、土地判定与存档；夜色光晕只做表现层，不改时间/作物数值</td></tr>
     <tr><td>触屏判定不改 PC 操作</td><td>桌面仍走鼠标键盘；原生触屏只在放置/装修放行模拟鼠标；Android 真机尚未点按验收</td></tr>
     <tr><td>演示档快照只管声望与外观</td><td>demo_profile 只补 XP 与化妆品解锁，不覆盖本机已有更高等级或已解锁外观</td></tr>
+    <tr><td>南境荒野只有地形与可采集树石</td><td>没有 NPC、建筑、任务或新物品；采集产物沿用 <code>WorldObjectManager.LOOT</code> 既有木料/石料等</td></tr>
+    <tr><td>流式加载窗口固定半径 1</td><td>最多同时加载 3×3=9 块，走出窗口即卸载远处 Chunk；窗口内已采集状态从 <code>StreamWorldState</code> 恢复，不保留动态实体（暂无此类实体）</td></tr>
+    <tr><td>荒野总览是 8×8 Chunk 概览</td><td>用块着色 + 主路/林道示意 + 加载窗口黄框，不逐格绘制全部 262144 格，逐格细节在世界里看</td></tr>
+    <tr><td>地图配置 <code>maps.json</code> 被整体重排</td><td>数组改为多行格式，功能等价，diff 较大</td></tr>
   </table>
 </div>
 
-<p class="note">口径：本页所有数字取自 v1.33.0（code 1330）仓库与测试输出，随版本变化以代码为准；本页为结构示意，不是美术稿。</p>
+<p class="note">口径：本页所有数字取自 v1.34.0（code 1340）仓库与测试输出，随版本变化以代码为准；本页为结构示意，不是美术稿。</p>
 
 </div>
 </body>

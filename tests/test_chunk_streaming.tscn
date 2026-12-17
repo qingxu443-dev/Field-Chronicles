@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://tests/test_chunk_streaming.gd" id="1_chunk"]
+
+[node name="TestChunkStreaming" type="Node"]
+script = ExtResource("1_chunk")

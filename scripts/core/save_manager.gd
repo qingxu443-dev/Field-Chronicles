@@ -173,6 +173,8 @@ func _collect(daily_report_override: Dictionary = {}) -> Dictionary:
 		"play_session": PlaySessionTracker.serialize(),
 		"regions": RegionManager.serialize(),
 		"forage": ForageManager.serialize(),
+		# v1.34.0：南境荒野区块世界的清理格与探索记录（视觉 Chunk 可卸载，数据不丢）
+		"stream_world": StreamWorldState.serialize(),
 		"soil": SoilManager.serialize(),
 		"buildings": BuildingManager.serialize(),
 		# P6/P8：水网账本、泵/箱/阀状态与设施建设操作幂等窗口
@@ -680,6 +682,8 @@ func _migrate_20_to_21(data: Dictionary) -> Dictionary:
 		out["regions"] = {"version": 1, "discovered": {"farm": true}}
 	if not out.has("forage"):
 		out["forage"] = {"version": 1, "picked_day": {}}
+	if not out.has("stream_world"):
+		out["stream_world"] = {"version": 1, "cleared": [], "visited": []}
 	out["version"] = 21
 	return out
 
@@ -1137,7 +1141,7 @@ func validate_save_data(data: Dictionary) -> Dictionary:
 			return _res(false, CODE_DATA_INVALID, "资金字段类型错误")
 		if float(eco["money"]) < 0.0 or float(eco["money"]) > 1000000000.0:
 			return _res(false, CODE_DATA_INVALID, "资金数值越界")
-	for optional in ["containers", "room_state", "equipment", "demo_profile", "weather", "kitchen", "community_kitchen", "orchard", "batches", "npcs", "journal", "codex", "research", "pets", "market", "environment", "construction", "crafting", "workshop", "production", "world_objects", "tool_states", "hotbar", "water", "facility_operations", "daily_reports", "festivals", "breeding", "animals", "regions", "forage", "livestock_trade", "slaughter", "aquaculture", "statistics", "milestones", "play_session"]:
+	for optional in ["containers", "room_state", "equipment", "demo_profile", "weather", "kitchen", "community_kitchen", "orchard", "batches", "npcs", "journal", "codex", "research", "pets", "market", "environment", "construction", "crafting", "workshop", "production", "world_objects", "tool_states", "hotbar", "water", "facility_operations", "daily_reports", "festivals", "breeding", "animals", "regions", "forage", "stream_world", "livestock_trade", "slaughter", "aquaculture", "statistics", "milestones", "play_session"]:
 		if data.has(optional) and typeof(data[optional]) != TYPE_DICTIONARY:
 			return _res(false, CODE_DATA_INVALID, "存档数据块类型错误：%s" % optional, {"key": optional})
 	return _res(true, CODE_OK, "")
@@ -1211,6 +1215,7 @@ func apply_save_data(data: Dictionary) -> Dictionary:
 	PlaySessionTracker.deserialize(data.get("play_session", {}))
 	RegionManager.deserialize(data.get("regions", {}))
 	ForageManager.deserialize(data.get("forage", {}))
+	StreamWorldState.deserialize(data.get("stream_world", {}))
 	SoilManager.deserialize(data.get("soil", {}))
 	InventoryManager.deserialize(data.get("inventory", {}))
 	InventoryManager.deserialize_containers(data.get("containers", {}))
@@ -1477,6 +1482,7 @@ func start_new_game() -> void:
 	AnimalManager.reset_new_game()
 	RegionManager.reset_new_game()
 	ForageManager.reset_new_game()
+	StreamWorldState.reset_new_game()
 	# D11：新游戏灯全亮、农舍未扩建
 	InteriorEnvironment.reset()
 	# D19：新游戏工坊回到 W0（未建成时不谈等级，建成后即为 W0）

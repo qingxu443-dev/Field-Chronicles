@@ -3,6 +3,7 @@ extends Node2D
 
 const FARM_WORLD := preload("res://scripts/world/farm_world.gd")
 const TOWN_WORLD := preload("res://scripts/world/town_world.gd")
+const STREAM_WORLD := preload("res://scripts/world/stream_world.gd")
 const PLAYER := preload("res://scripts/world/player.gd")
 const UI := preload("res://scripts/ui/ui_manager.gd")
 const INTERIOR := preload("res://scripts/world/interior_world.gd")
@@ -16,6 +17,7 @@ var hud: CanvasLayer
 var interior: Node2D = null
 var facility_placement: Node2D = null
 var town_world: Node2D = null
+var stream_world: Node2D = null
 var _late_remind_minute: int = -1
 var _ui_report_ready := false
 var _ui_market_ready := false
@@ -56,6 +58,8 @@ func _ready() -> void:
 	# 多地图集成冒烟：农场东侧出口 → 村镇主街 → 进杂货铺 → 出店 → 走回农场
 	if _has_arg("--map-smoke"):
 		_run_map_smoke()
+	if _has_arg("--stream-smoke"):
+		_run_stream_smoke()
 	if OS.get_cmdline_user_args().has("--demo") or OS.get_cmdline_args().has("--demo"):
 		_setup_demo()
 	if _has_arg("--farm-animals"):
@@ -133,6 +137,20 @@ func _ready() -> void:
 		if not BuildingManager.is_placed("cow_barn"):
 			BuildingManager.force_place("cow_barn", Vector2i(22, 32))
 		player.position = WorldManager.cell_to_world(Vector2i(51, 32)) if _has_arg("--b7-orchard") else WorldManager.cell_to_world(Vector2i(7, 13))
+		_apply_camera(false)
+	if _has_arg("--stream-view"):
+		# v1.34.0 验收机位：从农场南口进南境荒野，按参数站到不同区块
+		MapRouter.request("south_wilds", "wilds_north_trail")
+		if _has_arg("--stream-center"):
+			player.position = WorldManager.cell_to_world(Vector2i(256, 256))
+		elif _has_arg("--stream-river"):
+			player.position = WorldManager.cell_to_world(Vector2i(386, 256))
+		elif _has_arg("--stream-forest"):
+			player.position = WorldManager.cell_to_world(Vector2i(96, 160))
+		else:
+			player.position = WorldManager.cell_to_world(Vector2i(256, 30))
+		if stream_world != null and is_instance_valid(stream_world):
+			stream_world.call("activate", WorldManager.world_to_cell(player.position))
 		_apply_camera(false)
 	if _has_arg("--town-view"):
 		MapRouter.request("alderbrook_town", "town_west_lane_entry")
@@ -515,7 +533,7 @@ func _ready() -> void:
 		print("[ui-report] history=", DailyReportManager.get_history().size(), " status=", DailyReportManager.processing_status())
 		hud.call("open_panel", "daily_report")
 		_ui_report_ready = true
-	if _has_arg("--shot") and (_has_arg("--farm-animals") or _has_arg("--land-demo") or _has_arg("--ui-land") or _has_arg("--ui-facility") or _has_arg("--ui-livestock") or _has_arg("--ui-slaughter") or _has_arg("--slaughter-demo") or _has_arg("--tannery-demo") or _has_arg("--loom-demo") or _has_arg("--ui-loom") or _has_arg("--shear-demo") or _has_arg("--ui-animals") or _has_arg("--ui-soil") or _has_arg("--soil-demo") or _has_arg("--ui-pond") or _has_arg("--pond-demo") or _has_arg("--upgrade-demo") or _has_arg("--iron-demo") or _has_arg("--recommend-demo") or _has_arg("--ui-wardrobe") or _has_arg("--wardrobe-demo") or _has_arg("--festival") or _has_arg("--plain") or _has_arg("--ui-profile") or _has_arg("--profile-demo") or _has_arg("--profile-rep") or _has_arg("--profile-stats") or _has_arg("--profile-history") or _has_arg("--profile-collect") or _has_arg("--b7-demo") or _has_arg("--town-view")):
+	if _has_arg("--shot") and (_has_arg("--farm-animals") or _has_arg("--land-demo") or _has_arg("--ui-land") or _has_arg("--ui-facility") or _has_arg("--ui-livestock") or _has_arg("--ui-slaughter") or _has_arg("--slaughter-demo") or _has_arg("--tannery-demo") or _has_arg("--loom-demo") or _has_arg("--ui-loom") or _has_arg("--shear-demo") or _has_arg("--ui-animals") or _has_arg("--ui-soil") or _has_arg("--soil-demo") or _has_arg("--ui-pond") or _has_arg("--pond-demo") or _has_arg("--upgrade-demo") or _has_arg("--iron-demo") or _has_arg("--recommend-demo") or _has_arg("--ui-wardrobe") or _has_arg("--wardrobe-demo") or _has_arg("--festival") or _has_arg("--plain") or _has_arg("--ui-profile") or _has_arg("--profile-demo") or _has_arg("--profile-rep") or _has_arg("--profile-stats") or _has_arg("--profile-history") or _has_arg("--profile-collect") or _has_arg("--b7-demo") or _has_arg("--town-view") or _has_arg("--stream-view")):
 		_capture_and_quit()
 
 
@@ -583,6 +601,80 @@ func _run_map_smoke() -> void:
 	get_tree().quit(0 if ok_all else 1)
 
 
+## v1.34.0 区块流式加载集成冒烟（headless 可跑）：
+## 农场南口 → 南境荒野 → 跨 Chunk 移动验证只保留 3×3 → 采集后卸载重载仍已清理 → 北口回农场。
+func _run_stream_smoke() -> void:
+	print("[stream-smoke] start map=", MapRouter.current_map)
+	var ok_all := true
+	player.position = WorldManager.cell_to_world(Vector2i(4, 58))
+	_suppress_exit_until = 0.0
+	await get_tree().create_timer(0.5).timeout
+	print("[stream-smoke] entered map=", MapRouter.current_map,
+		" cell=", WorldManager.world_to_cell(player.position))
+	if MapRouter.current_map != "south_wilds":
+		ok_all = false
+	if stream_world == null or not is_instance_valid(stream_world):
+		print("[stream-smoke] RESULT FAIL")
+		get_tree().quit(1)
+		return
+	var st: Dictionary = stream_world.call("stats")
+	print("[stream-smoke] stats=", st)
+	if int(st.get("loaded_chunks", 0)) <= 0 or int(st.get("loaded_chunks", 0)) > 9:
+		ok_all = false
+	if int(st.get("loaded_cells", 0)) != int(st.get("loaded_chunks", 0)) * 4096:
+		ok_all = false
+	# 跨到地图中段（Chunk 4,4 一带）后，入口北侧 Chunk (4,0) 必须已卸载
+	player.position = WorldManager.cell_to_world(Vector2i(256, 280))
+	await get_tree().create_timer(0.4).timeout
+	st = stream_world.call("stats")
+	print("[stream-smoke] after move stats=", st)
+	if not bool(stream_world.call("is_chunk_loaded", Vector2i(4, 4))):
+		ok_all = false
+	if bool(stream_world.call("is_chunk_loaded", Vector2i(4, 0))):
+		ok_all = false
+	if int(st.get("loaded_chunks", 0)) > 9:
+		ok_all = false
+	# 真实采集一个可采集树石，再卸载重载，确认不会重新长出来
+	var objs: Array = stream_world.call("live_objects")
+	var picked := {}
+	for raw in objs:
+		var o: Dictionary = raw
+		if WorldObjectManager.is_harvestable(int(o.get("kind", -1))):
+			picked = o
+			break
+	if picked.is_empty():
+		print("[stream-smoke] no harvestable object loaded")
+		ok_all = false
+	else:
+		var cell: Vector2i = picked["cell"]
+		var held := {"cell": cell, "kind": int(picked["kind"])}
+		var hr: Dictionary = stream_world.call("harvest_object", held)
+		print("[stream-smoke] harvest=", cell, " -> ", hr)
+		if not bool(hr.get("ok", false)):
+			ok_all = false
+		player.position = WorldManager.cell_to_world(Vector2i(64, 480))
+		await get_tree().create_timer(0.4).timeout
+		player.position = WorldManager.cell_to_world(Vector2i(256, 280))
+		await get_tree().create_timer(0.4).timeout
+		print("[stream-smoke] after reload cleared=", StreamWorldState.is_cleared(cell),
+			" objects=", stream_world.call("entity_count"))
+		if not StreamWorldState.is_cleared(cell):
+			ok_all = false
+	# 北口回农场；离开时整图卸载（loaded=0）
+	player.position = WorldManager.cell_to_world(Vector2i(256, 4))
+	_suppress_exit_until = 0.0
+	await get_tree().create_timer(0.6).timeout
+	var left_chunks := int(stream_world.call("loaded_chunk_count"))
+	print("[stream-smoke] back map=", MapRouter.current_map,
+		" cell=", WorldManager.world_to_cell(player.position), " stream_loaded=", left_chunks)
+	if MapRouter.current_map != "central_farm":
+		ok_all = false
+	if left_chunks != 0:
+		ok_all = false
+	print("[stream-smoke] RESULT ", "OK" if ok_all else "FAIL")
+	get_tree().quit(0 if ok_all else 1)
+
+
 func _build_world() -> void:
 	MapRegistry.ensure_loaded()
 	MapRouter.handler = Callable(self, "_travel_impl")
@@ -640,11 +732,22 @@ func _ensure_map(map_id: String) -> Node2D:
 			# 否则 TownWorld._ready 里的赋值会盖掉农场引用
 			GameManager.world = world
 		return town_world
+	if map_id == "south_wilds":
+		if stream_world == null or not is_instance_valid(stream_world):
+			stream_world = STREAM_WORLD.new()
+			stream_world.name = "StreamWorld"
+			add_child(stream_world)
+			GameManager.world = world
+		return stream_world
 	return null
 
 
 func _activate_map(map_id: String) -> void:
 	var farm_active := map_id == "central_farm"
+	var town_active := map_id == "alderbrook_town"
+	var stream_active := map_id == "south_wilds"
+	# 先切活动地图尺寸：StreamWorld 的相机/坐标判定都依赖 WorldManager 当前尺寸
+	WorldManager.set_active_map(map_id)
 	if world != null and is_instance_valid(world):
 		world.visible = farm_active
 		world.set_process(farm_active)
@@ -657,23 +760,41 @@ func _activate_map(map_id: String) -> void:
 	if facility_placement != null and is_instance_valid(facility_placement):
 		facility_placement.set_process(farm_active)
 	if town_world != null and is_instance_valid(town_world):
-		var town_active := map_id == "alderbrook_town"
 		town_world.visible = town_active
 		town_world.set_process(town_active)
-	WorldManager.set_active_map(map_id)
-	var target: Node2D = world if farm_active else town_world
+	if stream_world != null and is_instance_valid(stream_world):
+		if stream_active:
+			var at_cell := Vector2i(256, 12)
+			if player != null and is_instance_valid(player):
+				at_cell = WorldManager.world_to_cell(player.position)
+			stream_world.call("activate", at_cell)
+		else:
+			# 切走即整图卸载视觉 Chunk，回来由 StreamWorldState + seed 重建
+			stream_world.call("deactivate")
+	var target: Node2D = world
+	if town_active:
+		target = town_world
+	elif stream_active:
+		target = stream_world
 	GameManager.world = target
 	WorldManager.farm_world = target
 
-
 ## 落点安全判定：目标格不能被建筑/水面占据
 func _spawn_blocked(map_id: String, cell: Vector2i) -> bool:
-	if not WorldManager.is_inside_map(cell):
+	# 目标地图尺寸必须取自 MapRegistry，而不是当前活动地图：切图前玩家还在来源地图
+	var sz := MapRegistry.size_of(map_id)
+	if cell.x < 0 or cell.y < 0 or cell.x >= sz.x or cell.y >= sz.y:
 		return true
 	if map_id == "alderbrook_town":
 		if town_world == null or not is_instance_valid(town_world):
 			return false
 		return not bool(town_world.call("is_walkable", cell))
+	if map_id == "south_wilds":
+		if stream_world == null or not is_instance_valid(stream_world):
+			stream_world = _ensure_map("south_wilds")
+		if stream_world == null or not is_instance_valid(stream_world):
+			return true
+		return not bool(stream_world.call("is_walkable", cell))
 	for fp in BuildingManager.all_footprints():
 		var r: Rect2i = fp if fp is Rect2i else Rect2i()
 		if r.has_area() and r.has_point(cell):
@@ -718,7 +839,7 @@ func _travel_impl(to_map: String, entry_id: String) -> Dictionary:
 	if to_map == "alderbrook_town" and town_world != null:
 		town_world.call("refresh_npcs")
 	AudioManager.set_ambience(AudioManager.active_profile(), 1.2)
-	AudioManager.play_music("music.farm" if to_map == "central_farm" else "music.village", 1.2)
+	AudioManager.play_music("music.village" if to_map == "alderbrook_town" else "music.farm", 1.2)
 	GameManager.notify("到了%s" % MapRegistry.display_name(to_map))
 	# 切换后短时间内不再触发出口，避免站在触发格上来回弹
 	_suppress_exit_until = float(Time.get_ticks_msec()) / 1000.0 + 1.2
