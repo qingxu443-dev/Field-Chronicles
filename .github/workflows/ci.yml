@@ -128,7 +128,7 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $exe = (Resolve-Path '.tools\godot.exe').Path
-          $p = Start-Process -FilePath $exe -ArgumentList @('--headless', '--path', '.', '--import') -PassThru -NoNewWindow -RedirectStandardOutput 'windows-class-scan.log' -RedirectStandardError 'windows-class-scan.err'
+          $p = Start-Process -FilePath $exe -ArgumentList @('--headless', '--editor', '--quit', '--path', '.') -PassThru -NoNewWindow -RedirectStandardOutput 'windows-class-scan.log' -RedirectStandardError 'windows-class-scan.err'
           if (-not $p.WaitForExit(180000)) { $p.Kill(); throw 'Godot 全局脚本类扫描超时 180s' }
           Get-Content windows-class-scan.log -ErrorAction SilentlyContinue
           Get-Content windows-class-scan.err -ErrorAction SilentlyContinue
@@ -147,7 +147,7 @@ jobs:
           Get-Content windows-assets.err -ErrorAction SilentlyContinue
           if ($g.ExitCode -ne 0) { throw "占位美术生成失败，退出码 $($g.ExitCode)" }
           if ((Select-String -Path windows-assets.log,windows-assets.err -Pattern 'SCRIPT ERROR|Parse Error|Failed to load script' -ErrorAction SilentlyContinue)) { throw '占位美术生成期间出现脚本错误' }
-          $p = Start-Process -FilePath $exe -ArgumentList @('--headless', '--path', '.', '--import') -PassThru -NoNewWindow -RedirectStandardOutput 'windows-import.log' -RedirectStandardError 'windows-import.err'
+          $p = Start-Process -FilePath $exe -ArgumentList @('--headless', '--editor', '--quit', '--path', '.') -PassThru -NoNewWindow -RedirectStandardOutput 'windows-import.log' -RedirectStandardError 'windows-import.err'
           if (-not $p.WaitForExit(180000)) { $p.Kill(); throw 'Windows 项目资源导入超时 180s' }
           Get-Content windows-import.log -ErrorAction SilentlyContinue
           Get-Content windows-import.err -ErrorAction SilentlyContinue
