@@ -1,0 +1,210 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+[ToolStateService] 注册 5 件工具，非法 0 条
+======== 沃野纪事 小馆升级测试（v1.36.0）========
+--- 升级定义
+  [PASS] 版本号 v2 数据
+  [PASS] 升级顺序含三项
+  [PASS] 大橱窗名称
+  [PASS] 暖灯招牌名称
+  [PASS] 堂食角名称
+  [PASS] 大橱窗费用 8800
+  [PASS] 暖灯招牌费用 4800
+  [PASS] 堂食角费用 6600
+  [PASS] 大橱窗 +2 格
+  [PASS] 招牌倍率 1.15
+  [PASS] 堂食角每类 +0.04
+  [PASS] 堂食角上限 +0.16
+  [PASS] 默认 6 格
+  [PASS] 默认无升级
+  [PASS] 未知升级返回空定义
+  [PASS] 默认橱窗数组 6 格
+--- 购买限制
+  [PASS] 未买房不能升级
+  [PASS] 未买房不扣钱
+  [PASS] 买房后仍无升级
+  [PASS] 未知升级拒绝
+  [PASS] 未知升级不扣钱
+  [PASS] 差 1 金不能买大橱窗
+  [PASS] 余额不足不扣钱不改状态
+  [PASS] 正好 8800 可买大橱窗
+  [PASS] 大橱窗已生效
+  [PASS] 重复购买大橱窗拒绝
+  [PASS] 重复购买不扣钱
+--- 大橱窗 6→8 格
+  [PASS] 橱窗 8 格
+  [PASS] trays 同步 8 格
+  [PASS] 第 7/8 格为空
+  [PASS] 新格默认定价市价
+  [PASS] 可向第 7 格上架
+  [PASS] 可向第 8 格上架
+  [PASS] 新格库存计入总库存
+  [PASS] 大橱窗总容量 8×12=96
+  [PASS] 前 7 格占满后自动落第 8 格
+  [PASS] 扩容保留第 1 格库存
+--- 暖灯招牌 ×1.15
+  [PASS] 平时空店基准客流 6
+  [PASS] 招牌空店客流 7（6×1.15 四舍五入）
+  [PASS] 招牌口径 sign_mult=1.15
+  [PASS] 招牌不改变基础客流
+  [PASS] 招牌 adjusted=6.9
+  [PASS] 有库存时 adjusted 仍 6.9
+  [PASS] 有库存时客流 7
+  [PASS] 重复预览不重复叠乘
+--- 堂食角多样性加成
+  [PASS] 5 个品类
+  [PASS] 升级前每类 +8% 上限 32%
+  [PASS] 升级后每类 +12% 上限 48%
+  [PASS] 堂食角只影响多样性不改基础
+  [PASS] 3 品类升级前 +16%
+  [PASS] 3 品类升级后 +24%
+  [PASS] 客流因多样性提高
+--- 任意顺序与总价
+  [PASS] 顺序 signboard-dining_corner-big_window 买 signboard
+  [PASS] 顺序 signboard-dining_corner-big_window 买 dining_corner
+  [PASS] 顺序 signboard-dining_corner-big_window 买 big_window
+  [PASS] 顺序 signboard-dining_corner-big_window 总花 20200
+  [PASS] 顺序 signboard-dining_corner-big_window 三项全有且 8 格
+  [PASS] 顺序 dining_corner-big_window-signboard 买 dining_corner
+  [PASS] 顺序 dining_corner-big_window-signboard 买 big_window
+  [PASS] 顺序 dining_corner-big_window-signboard 买 signboard
+  [PASS] 顺序 dining_corner-big_window-signboard 总花 20200
+  [PASS] 顺序 dining_corner-big_window-signboard 三项全有且 8 格
+  [PASS] 顺序 big_window-signboard-dining_corner 买 big_window
+  [PASS] 顺序 big_window-signboard-dining_corner 买 signboard
+  [PASS] 顺序 big_window-signboard-dining_corner 买 dining_corner
+  [PASS] 顺序 big_window-signboard-dining_corner 总花 20200
+  [PASS] 顺序 big_window-signboard-dining_corner 三项全有且 8 格
+--- 扩容后第 7/8 格参与结算
+  [PASS] 第 7/8 格参与结算
+  [PASS] 账本含第 7 格明细
+  [PASS] 账本含第 8 格明细
+  [PASS] 扩容后售出与收入合理
+  [PASS] 剩余库存仍在 8 格内
+--- 存档往返
+  [PASS] 序列化含 upgrades
+  [PASS] 序列化记录 big_window/dining_corner
+  [PASS] 序列化未买 signboard
+  [PASS] 序列化 trays 8 格
+  [PASS] 读档恢复 big_window/dining_corner
+  [PASS] 读档恢复 8 格
+  [PASS] 读档保留第 8 格 3 份菜
+  [PASS] 二次序列化升级一致
+--- 旧档兼容与脏数据清洗
+  [PASS] 旧档默认无升级
+  [PASS] 旧档 6 格且第 1 格保留
+  [PASS] 旧档待领与累计保留
+  [PASS] 合法 big_window=true 保留
+  [PASS] 非 bool signboard 清洗为 false
+  [PASS] 非 bool dining_corner 清洗为 false
+  [PASS] 未知升级键不进 upgrades
+  [PASS] 缺格自动补齐至 8 格
+  [PASS] 负待领/累计清洗为 0
+  [PASS] upgrades 非字典按无升级处理
+  [PASS] 未开大橱窗时多出的 2 格被截断
+--- 新游戏重置
+  [PASS] 重置清空三项升级
+  [PASS] 重置回到 6 格
+  [PASS] 重置清空库存与归属
+  [PASS] 重置后客流回到基准 6
+-------------------------------------
+  [PASS] 版本号 v2 数据
+  [PASS] 升级顺序含三项
+  [PASS] 大橱窗名称
+  [PASS] 暖灯招牌名称
+  [PASS] 堂食角名称
+  [PASS] 大橱窗费用 8800
+  [PASS] 暖灯招牌费用 4800
+  [PASS] 堂食角费用 6600
+  [PASS] 大橱窗 +2 格
+  [PASS] 招牌倍率 1.15
+  [PASS] 堂食角每类 +0.04
+  [PASS] 堂食角上限 +0.16
+  [PASS] 默认 6 格
+  [PASS] 默认无升级
+  [PASS] 未知升级返回空定义
+  [PASS] 默认橱窗数组 6 格
+  [PASS] 未买房不能升级
+  [PASS] 未买房不扣钱
+  [PASS] 买房后仍无升级
+  [PASS] 未知升级拒绝
+  [PASS] 未知升级不扣钱
+  [PASS] 差 1 金不能买大橱窗
+  [PASS] 余额不足不扣钱不改状态
+  [PASS] 正好 8800 可买大橱窗
+  [PASS] 大橱窗已生效
+  [PASS] 重复购买大橱窗拒绝
+  [PASS] 重复购买不扣钱
+  [PASS] 橱窗 8 格
+  [PASS] trays 同步 8 格
+  [PASS] 第 7/8 格为空
+  [PASS] 新格默认定价市价
+  [PASS] 可向第 7 格上架
+  [PASS] 可向第 8 格上架
+  [PASS] 新格库存计入总库存
+  [PASS] 大橱窗总容量 8×12=96
+  [PASS] 前 7 格占满后自动落第 8 格
+  [PASS] 扩容保留第 1 格库存
+  [PASS] 平时空店基准客流 6
+  [PASS] 招牌空店客流 7（6×1.15 四舍五入）
+  [PASS] 招牌口径 sign_mult=1.15
+  [PASS] 招牌不改变基础客流
+  [PASS] 招牌 adjusted=6.9
+  [PASS] 有库存时 adjusted 仍 6.9
+  [PASS] 有库存时客流 7
+  [PASS] 重复预览不重复叠乘
+  [PASS] 5 个品类
+  [PASS] 升级前每类 +8% 上限 32%
+  [PASS] 升级后每类 +12% 上限 48%
+  [PASS] 堂食角只影响多样性不改基础
+  [PASS] 3 品类升级前 +16%
+  [PASS] 3 品类升级后 +24%
+  [PASS] 客流因多样性提高
+  [PASS] 顺序 signboard-dining_corner-big_window 买 signboard
+  [PASS] 顺序 signboard-dining_corner-big_window 买 dining_corner
+  [PASS] 顺序 signboard-dining_corner-big_window 买 big_window
+  [PASS] 顺序 signboard-dining_corner-big_window 总花 20200
+  [PASS] 顺序 signboard-dining_corner-big_window 三项全有且 8 格
+  [PASS] 顺序 dining_corner-big_window-signboard 买 dining_corner
+  [PASS] 顺序 dining_corner-big_window-signboard 买 big_window
+  [PASS] 顺序 dining_corner-big_window-signboard 买 signboard
+  [PASS] 顺序 dining_corner-big_window-signboard 总花 20200
+  [PASS] 顺序 dining_corner-big_window-signboard 三项全有且 8 格
+  [PASS] 顺序 big_window-signboard-dining_corner 买 big_window
+  [PASS] 顺序 big_window-signboard-dining_corner 买 signboard
+  [PASS] 顺序 big_window-signboard-dining_corner 买 dining_corner
+  [PASS] 顺序 big_window-signboard-dining_corner 总花 20200
+  [PASS] 顺序 big_window-signboard-dining_corner 三项全有且 8 格
+  [PASS] 第 7/8 格参与结算
+  [PASS] 账本含第 7 格明细
+  [PASS] 账本含第 8 格明细
+  [PASS] 扩容后售出与收入合理
+  [PASS] 剩余库存仍在 8 格内
+  [PASS] 序列化含 upgrades
+  [PASS] 序列化记录 big_window/dining_corner
+  [PASS] 序列化未买 signboard
+  [PASS] 序列化 trays 8 格
+  [PASS] 读档恢复 big_window/dining_corner
+  [PASS] 读档恢复 8 格
+  [PASS] 读档保留第 8 格 3 份菜
+  [PASS] 二次序列化升级一致
+  [PASS] 旧档默认无升级
+  [PASS] 旧档 6 格且第 1 格保留
+  [PASS] 旧档待领与累计保留
+  [PASS] 合法 big_window=true 保留
+  [PASS] 非 bool signboard 清洗为 false
+  [PASS] 非 bool dining_corner 清洗为 false
+  [PASS] 未知升级键不进 upgrades
+  [PASS] 缺格自动补齐至 8 格
+  [PASS] 负待领/累计清洗为 0
+  [PASS] upgrades 非字典按无升级处理
+  [PASS] 未开大橱窗时多出的 2 格被截断
+  [PASS] 重置清空三项升级
+  [PASS] 重置回到 6 格
+  [PASS] 重置清空库存与归属
+  [PASS] 重置后客流回到基准 6
+======== 小馆升级通过 95 / 失败 0 ========
+WARNING: 12 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)
+ERROR: 3 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)

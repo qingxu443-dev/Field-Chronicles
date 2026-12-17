@@ -12,9 +12,9 @@
 | HEAD | 本次发布提交（见第六节版本历史 1.36.0 行） |
 | 版本 | 1.36.0 / code 1360 |
 | 存档版本 | `SAVE_VERSION = 30`（`scripts/core/save_manager.gd`；v1.19 未再升档，只加可选字段） |
-| 测试 | 120 套 / 0 失败（119 套非 UI + `ui_smoke` 125/0；逐套与重跑说明见本版交付包 `测试证据.txt`）；v1.36.0 新增 `test_town_shop_upgrades` 95/0，既有 `test_town_shop` 100/0、`test_alderbrook` 158/0；Windows 本机本版尚未重跑（v1.35.0 的 Windows 证据见 `docs/development/windows_evidence_v1.35.0/`） |
+| 测试 | 120 套 / 0 失败（119 套非 UI + `ui_smoke` 125/0；逐套与重跑说明见本版交付包 `测试证据.txt`）；v1.36.0 新增 `test_town_shop_upgrades` 95/0，既有 `test_town_shop` 100/0、`test_alderbrook` 158/0；Windows 本机本版已复验通过（`test_town_shop_upgrades` 95/0、`test_town_shop` 100/0、`test_alderbrook` 158/0、`ui_smoke` 125/0、`--town-shop-smoke`/`--map-smoke` OK、真实窗口升级面板截图；证据见 `docs/development/windows_evidence_v1.36.0/`） |
 | APK | `build/android/FieldChronicles-1.36.0.apk`（89M，code 1360，aapt 校验通过，md5 `afbeb7dd600d9192dc1c3361cf711d41`） |
-| CI | Linux headless 跑全量 120 套（`tools/bootstrap.sh` 共 127 条测试命令）；Windows 跑 22 套核心（含 test_town_shop / test_town_shop_upgrades / test_alderbrook）+ 启动冒烟 + 日报/ARTGEN；本机以 120 套回归为准 |
+| CI | Linux headless 跑全量 120 套（`tools/bootstrap.sh` 共 127 条测试命令）；Windows 跑 22 套核心（含 test_town_shop / test_town_shop_upgrades / test_alderbrook，CI 提交 1c7b352）+ 启动冒烟 + 日报/ARTGEN；本机以 120 套回归为准 |
 
 ### 审计前置规则（三条，缺一条结论就作废）
 

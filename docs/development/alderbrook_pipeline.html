@@ -1157,7 +1157,7 @@
   <tr><td>存档与旧档</td><td>serialize/deserialize 升级与 8 格库存往返一致；旧档无 upgrades 按 6 格未升级；非 bool/未知键清洗；缺格补齐/多格截断；新游戏重置</td><td><span class="tag ok">通过</span></td></tr>
   <tr><td>主场景冒烟与截图</td><td><code>--town-shop-smoke</code> RESULT OK（含升级面板买暖灯招牌 14000→9200、落盘 <code>signboard_in_save=true</code>）；<code>--town-shop-view --shop-view=upgrade --shot</code> 归档 1280×720 截图</td><td><span class="tag ok">通过</span></td></tr>
 </table>
-<div class="note">新增 <code>tests/test_town_shop_upgrades.gd/.tscn</code>（95 条）；bootstrap 126→127 条命令；版本升 1.36.0 / code 1360；演示档重生成（1.36.0）；全量 120 套见 <code>测试证据.txt</code>；验收截图 <code>docs/development/screenshots/v1.36.0_town_shop_upgrade.png</code>。</div>
+<div class="note">新增 <code>tests/test_town_shop_upgrades.gd/.tscn</code>（95 条）；bootstrap 126→127 条命令；版本升 1.36.0 / code 1360；演示档重生成（1.36.0）；全量 120 套见 <code>测试证据.txt</code>；验收截图 <code>docs/development/screenshots/v1.36.0_town_shop_upgrade.png</code>。Windows 本机复验通过（2026-12-17 Windows 11 + Godot 4.7.2：test_town_shop_upgrades 95/0、test_town_shop 100/0、test_alderbrook 158/0、ui_smoke 125/0、两个冒烟 OK、真实窗口升级面板截图 <code>v1.36.0_town_shop_upgrade_windows.png</code>，日志归档 <code>docs/development/windows_evidence_v1.36.0/</code>）；CI Windows 核心 22 套（提交 1c7b352）。</div>
 </div>
 
 <h2>四十七、这一版的边界</h2>
