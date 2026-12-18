@@ -202,11 +202,14 @@ func _load_container_defs() -> Array:
 
 ## D22：需要施工完工才开放的容器（地窖等），cid -> 工程 id
 var _container_requires: Dictionary = {}
+## v1.53.0：建容器时的原始格位（不含陈设加成），读档后重算加成用
+var _container_base_slots: Dictionary = {}
 
 
 func _build_containers() -> void:
 	containers.clear()
 	_container_requires.clear()
+	_container_base_slots.clear()
 	for d in _load_container_defs():
 		var cid := String(d.get("id", ""))
 		if cid == "" or containers.has(cid):
@@ -214,10 +217,15 @@ func _build_containers() -> void:
 		var req := String(d.get("requires_construction", ""))
 		if req != "":
 			_container_requires[cid] = req
+		# v1.53.0：屋里买的陈设可以给某个容器加格位（仓库墙架、储藏箱衣柜…）
+		var slot_bonus := 0
+		if FurnitureManager != null and FurnitureManager.has_method("slots_bonus"):
+			slot_bonus = int(FurnitureManager.slots_bonus(cid))
+		_container_base_slots[cid] = int(d.get("slots", 24))
 		containers[cid] = CONTAINER_SCRIPT.new(
 			cid,
 			String(d.get("name", cid)),
-			int(d.get("slots", 24)),
+			int(d.get("slots", 24)) + slot_bonus,
 			d.get("allow", []),
 			bool(d.get("open", true)),
 			_store_for(cid),
@@ -288,6 +296,32 @@ func container_def(cid: String) -> Dictionary:
 		"fresh_factor": c.fresh_factor,
 		"requires_construction": String(_container_requires.get(cid, "")),
 	}
+
+
+## v1.53.0：读档后按陈设重算格位（建容器时还不知道买了什么）
+func refresh_furniture_slots() -> void:
+	_ensure_ready()
+	var bonus_total := 0
+	for cid in containers.keys():
+		var c = containers[cid]
+		var base := int(_container_base_slots.get(cid, int(c.slots)))
+		var bonus := 0
+		if FurnitureManager != null and FurnitureManager.has_method("slots_bonus"):
+			bonus = int(FurnitureManager.slots_bonus(String(cid)))
+		c.slots = base + bonus
+		bonus_total += bonus
+	return
+
+
+## v1.53.0：陈设加格位（买完当场生效，不用重进房间）
+## 返回 {ok, slots, added}
+func add_container_slots(cid: String, n: int) -> Dictionary:
+	var c = get_container(cid)
+	if c == null:
+		return {"ok": false, "slots": 0, "added": 0}
+	var add := maxi(0, n)
+	c.slots = int(c.slots) + add
+	return {"ok": add > 0, "slots": int(c.slots), "added": add}
 
 
 func bag_slots() -> int:

@@ -221,6 +221,9 @@ if [ "$RUN_TESTS" = 1 ]; then
   "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_recipe_books.tscn
   # --- 1.52.0 新增：酒馆室内（真室内场景 / 四处独立交互物 / 四件可解锁陈设）---
   "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_tavern_interior.tscn
+  # --- 1.53.0 新增：商人客群整瓶卖 + 屋里陈设（农舍 / 仓库 / 作坊各两件）---
+  "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_tavern_merchant.tscn
+  "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_room_furniture.tscn
 
 fi
 

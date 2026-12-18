@@ -220,7 +220,7 @@ func _test_sprite_swap() -> void:
 	var plain := String(iw.call("_prop_sprite_name", {"name": "wall_shelf"}))
 	_check("普通陈设不受影响", plain == "wall_shelf", plain)
 	var prompt_locked := String(iw.call("_prop_prompt", {"prompt": "这里能砌一座壁炉", "unlock": "music_corner"}))
-	_check("没买的陈设提示仍是「能砌」", prompt_locked.contains("能"), prompt_locked)
+	_check("没买的陈设提示用数据里的添置文案", prompt_locked.contains("弹一段"), prompt_locked)
 	iw.queue_free()
 
 
@@ -231,7 +231,7 @@ func _test_save() -> void:
 	TavernManager.buy_interior("fireplace")
 	TavernManager.buy_interior("barrel_rack")
 	var slot: Dictionary = TavernManager.serialize()
-	_check("存档块版本 2", int(slot.get("version", 0)) == 2, str(slot.get("version")))
+	_check("存档块版本 3", int(slot.get("version", 0)) == 3, str(slot.get("version")))
 	_check("存档里有 interior", typeof(slot.get("interior")) == TYPE_DICTIONARY)
 
 	TavernManager.reset_new_game()

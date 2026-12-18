@@ -1,0 +1,102 @@
+{
+  "version": 1,
+  "note": "v1.53.0 屋里的陈设：农舍 / 仓库 / 作坊各两件可解锁件。室内没买时摆 box_wood 木箱围挡，买下当场换真家具并生效。uid 全局唯一，效果只有 slots（容器格位）/ comfort（房间舒适度）/ sell_mult（市场卖价倍率）三类。",
+  "rooms": {
+    "house": {
+      "name": "农舍",
+      "items": [
+        {
+          "id": "house_hearth",
+          "name": "砖砌壁炉",
+          "price": 4200,
+          "sprite": "fireplace",
+          "locked_sprite": "box_wood",
+          "cell": [16, 8],
+          "prompt": "砌一座砖壁炉（4,200 金，舒适度 +8）",
+          "seen_prompt": "摸摸壁炉边烘暖的砖",
+          "effect": "comfort",
+          "value": 8,
+          "desc": "冬天回屋有热砖靠着，卧室舒适度 +8，第二天精力上限更容易爬到高档。"
+        },
+        {
+          "id": "house_wardrobe",
+          "name": "榆木大衣柜",
+          "price": 3800,
+          "sprite": "wardrobe",
+          "locked_sprite": "box_wood",
+          "cell": [2, 9],
+          "prompt": "打一个大衣柜（3,800 金，储藏箱 +8 格）",
+          "seen_prompt": "拉开柜门，樟脑味冲出来",
+          "effect": "slots",
+          "value": 8,
+          "container": "house_storage",
+          "desc": "屋里的储藏箱多出 8 格，被褥、罐头、旧物件都有地方塞。"
+        }
+      ]
+    },
+    "warehouse": {
+      "name": "农场仓库",
+      "items": [
+        {
+          "id": "warehouse_rack",
+          "name": "铁艺墙架",
+          "price": 5600,
+          "sprite": "wall_shelf",
+          "locked_sprite": "box_wood",
+          "cell": [17, 4],
+          "prompt": "钉一排铁架（5,600 金，仓库 +12 格）",
+          "seen_prompt": "顺手把歪掉的麻袋扶正",
+          "effect": "slots",
+          "value": 12,
+          "container": "warehouse",
+          "desc": "仓库多出 12 格，谷袋、木料、零件分层放，找东西不用再翻半间屋。"
+        },
+        {
+          "id": "warehouse_desk",
+          "name": "理货记账台",
+          "price": 3400,
+          "sprite": "desk_computer",
+          "locked_sprite": "box_wood",
+          "cell": [1, 4],
+          "prompt": "摆一张记账台（3,400 金，卖价 +3%）",
+          "seen_prompt": "翻开账本，上一页还沾着麦麸",
+          "effect": "sell_mult",
+          "value": 0.03,
+          "desc": "出货前先过一遍账，缺斤短两少了，市场卖价 +3%。"
+        }
+      ]
+    },
+    "workshop": {
+      "name": "作坊",
+      "items": [
+        {
+          "id": "workshop_toolwall",
+          "name": "整面工具墙",
+          "price": 4600,
+          "sprite": "wall_shelf",
+          "locked_sprite": "box_wood",
+          "cell": [2, 5],
+          "prompt": "挂一整面工具墙（4,600 金，材料架 +8 格）",
+          "seen_prompt": "按顺序数一遍凿子和刨",
+          "effect": "slots",
+          "value": 8,
+          "container": "workshop_stock",
+          "desc": "工坊材料架多出 8 格，钉、胶、木楔各归各位。"
+        },
+        {
+          "id": "workshop_sample",
+          "name": "样品陈列架",
+          "price": 5200,
+          "sprite": "bookshelf",
+          "locked_sprite": "box_wood",
+          "cell": [14, 4],
+          "prompt": "做个样品架（5,200 金，卖价 +2%）",
+          "seen_prompt": "擦掉样品上的灰",
+          "effect": "sell_mult",
+          "value": 0.02,
+          "desc": "买家先看样品再谈价，加工品市场卖价 +2%。"
+        }
+      ]
+    }
+  }
+}

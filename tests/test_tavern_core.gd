@@ -79,7 +79,7 @@ func _give_wine(item: String = "wine_white_village", n: int = 12, quality: Strin
 func _test_defs() -> void:
 	_fresh()
 	var cfg: Dictionary = TavernManager.cfg
-	_check("数据表版本 2", int(cfg.get("version", 0)) == 2, str(cfg.get("version")))
+	_check("数据表版本 3", int(cfg.get("version", 0)) == 3, str(cfg.get("version")))
 	_check("买屋 32000", TavernManager.house_price() == 32000, str(TavernManager.house_price()))
 	_check("装修 6000", TavernManager.decor_price() == 6000, str(TavernManager.decor_price()))
 	_check("酒墙 12 格", TavernManager.wall_slots() == 12)
@@ -213,8 +213,11 @@ func _test_settle() -> void:
 	var after_cups := 0
 	for s in TavernManager.wall:
 		after_cups += TavernManager.slot_cups(s)
-	_check("杯数守恒（卖出=减少）", before_cups - after_cups == int(res.get("cups_sold", 0)),
-		"%d-%d vs %d" % [before_cups, after_cups, int(res.get("cups_sold", 0))])
+	# v1.53：商人整瓶买走的酒也占杯数（一瓶 = 6 杯），守恒要把这笔算进去
+	var div0 := maxi(1, int(TavernManager.cfg.get("pour_divisor", 6)))
+	var expect_cups := int(res.get("cups_sold", 0)) + int(res.get("merchant_bottles", 0)) * div0
+	_check("杯数守恒（杯卖 + 商人整瓶 = 减少）", before_cups - after_cups == expect_cups,
+		"%d-%d vs %d" % [before_cups, after_cups, expect_cups])
 	_check("账本 1 条", TavernManager.ledger.size() == 1, str(TavernManager.ledger.size()))
 	var again := TavernManager.settle_day(TimeManager.day_index)
 	_check("同一天不重复结算", not bool(again.get("ok", true)) and String(again.get("reason", "")) == "already_settled")

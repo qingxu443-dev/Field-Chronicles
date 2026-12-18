@@ -65,6 +65,9 @@ func _ready() -> void:
 	if _has_arg("--tavern-interior-smoke"):
 		_run_tavern_interior_smoke()
 		return
+	if _has_arg("--merchant-smoke"):
+		_run_merchant_smoke()
+		return
 	if _has_arg("--tavern-smoke"):
 		_run_tavern_smoke()
 	if _has_arg("--beekeeping-smoke"):
@@ -177,6 +180,12 @@ func _ready() -> void:
 		_setup_winery_view()
 	if _has_arg("--tavern-view"):
 		_setup_tavern_view()
+	if _has_arg("--house-view"):
+		_setup_room_view("house")
+	if _has_arg("--warehouse-view"):
+		_setup_room_view("warehouse")
+	if _has_arg("--workshop-view"):
+		_setup_room_view("workshop")
 	if _has_arg("--book-view"):
 		_setup_book_view()
 	if _has_arg("--town-view"):
@@ -560,7 +569,7 @@ func _ready() -> void:
 		print("[ui-report] history=", DailyReportManager.get_history().size(), " status=", DailyReportManager.processing_status())
 		hud.call("open_panel", "daily_report")
 		_ui_report_ready = true
-	if _has_arg("--shot") and (_has_arg("--farm-animals") or _has_arg("--land-demo") or _has_arg("--ui-land") or _has_arg("--ui-facility") or _has_arg("--ui-livestock") or _has_arg("--ui-slaughter") or _has_arg("--slaughter-demo") or _has_arg("--tannery-demo") or _has_arg("--loom-demo") or _has_arg("--ui-loom") or _has_arg("--shear-demo") or _has_arg("--ui-animals") or _has_arg("--ui-soil") or _has_arg("--soil-demo") or _has_arg("--ui-pond") or _has_arg("--pond-demo") or _has_arg("--upgrade-demo") or _has_arg("--iron-demo") or _has_arg("--recommend-demo") or _has_arg("--ui-wardrobe") or _has_arg("--wardrobe-demo") or _has_arg("--festival") or _has_arg("--plain") or _has_arg("--ui-profile") or _has_arg("--profile-demo") or _has_arg("--profile-rep") or _has_arg("--profile-stats") or _has_arg("--profile-history") or _has_arg("--profile-collect") or _has_arg("--b7-demo") or _has_arg("--town-view") or _has_arg("--stream-view") or _has_arg("--town-shop-view") or _has_arg("--beekeeping-view") or _has_arg("--logistics-view") or _has_arg("--town-logistics") or _has_arg("--vineyard-view") or _has_arg("--winery-view") or _has_arg("--tavern-view") or _has_arg("--book-view")):
+	if _has_arg("--shot") and (_has_arg("--farm-animals") or _has_arg("--land-demo") or _has_arg("--ui-land") or _has_arg("--ui-facility") or _has_arg("--ui-livestock") or _has_arg("--ui-slaughter") or _has_arg("--slaughter-demo") or _has_arg("--tannery-demo") or _has_arg("--loom-demo") or _has_arg("--ui-loom") or _has_arg("--shear-demo") or _has_arg("--ui-animals") or _has_arg("--ui-soil") or _has_arg("--soil-demo") or _has_arg("--ui-pond") or _has_arg("--pond-demo") or _has_arg("--upgrade-demo") or _has_arg("--iron-demo") or _has_arg("--recommend-demo") or _has_arg("--ui-wardrobe") or _has_arg("--wardrobe-demo") or _has_arg("--festival") or _has_arg("--plain") or _has_arg("--ui-profile") or _has_arg("--profile-demo") or _has_arg("--profile-rep") or _has_arg("--profile-stats") or _has_arg("--profile-history") or _has_arg("--profile-collect") or _has_arg("--b7-demo") or _has_arg("--town-view") or _has_arg("--stream-view") or _has_arg("--town-shop-view") or _has_arg("--beekeeping-view") or _has_arg("--logistics-view") or _has_arg("--town-logistics") or _has_arg("--vineyard-view") or _has_arg("--winery-view") or _has_arg("--tavern-view") or _has_arg("--book-view") or _has_arg("--house-view") or _has_arg("--warehouse-view") or _has_arg("--workshop-view") or _has_arg("--in-house") or _has_arg("--in-warehouse") or _has_arg("--in-workshop")):
 		_capture_and_quit()
 
 
@@ -2110,6 +2119,11 @@ func _setup_demo() -> void:
 		if _has_arg(String(pair[0])):
 			TimeManager.apply_preview(-1, int(pair[1]))
 			world.call("_on_season_started", int(pair[1]))
+	# v1.53.0：验收机位用——直接把屋里六件陈设全买下（只看效果，不改数据）
+	if _has_arg("--furniture-bought"):
+		EconomyManager.money = maxi(int(EconomyManager.money), 60000)
+		for it in FurnitureManager.all_items():
+			FurnitureManager.buy(String((it as Dictionary).get("id", "")))
 	# 室内机位：--in-house / --in-warehouse / --in-shop 直接进屋取景
 	if _has_arg("--house-l2"):
 		InteriorEnvironment.apply_expansion(1)
@@ -2247,7 +2261,7 @@ func _capture_and_quit() -> void:
 				(sc as ScrollContainer).scroll_vertical = 1 << 20 if ratio >= 1.0 else int(bar.max_value * ratio)
 		await get_tree().create_timer(0.3).timeout
 	var wait_shot := 1.0
-	if _has_arg("--tavern-view") or _has_arg("--book-view"):
+	if _has_arg("--tavern-view") or _has_arg("--book-view") or _has_arg("--house-view"):
 		wait_shot = 4.0
 	if _has_arg("--slaughter-demo") and not _has_arg("--ui-slaughter"):
 		# 世界机位要给提示条留出消失时间，否则截图被三条“送进待宰队列”盖住
@@ -2510,6 +2524,26 @@ func _setup_tavern_view() -> void:
 		" pending=", TavernManager.pending_cash)
 
 
+## v1.53.0 验收机位：进屋看可解锁陈设（wood crate → 真家具）
+func _setup_room_view(room_id: String) -> void:
+	if room_id == "workshop" and not BuildingManager.is_placed("workshop"):
+		BuildingManager.force_place("workshop", Vector2i(35, 18))
+	EconomyManager.money = maxi(int(EconomyManager.money), 30000)
+	_enter_building(room_id)
+	await get_tree().create_timer(0.4).timeout
+	if _has_arg("--furniture-bought"):
+		EconomyManager.money = maxi(int(EconomyManager.money), 30000)
+		for it in FurnitureManager.all_items():
+			var uid := String((it as Dictionary).get("id", ""))
+			if FurnitureManager.room_of(uid) != room_id:
+				continue
+			var r := FurnitureManager.buy(uid)
+			print("[room-view] buy ", uid, " ok=", bool(r.get("ok", false)))
+	TimeManager.apply_preview(10 * 60)
+	_apply_camera(true)
+	print("[room-view] room=", room_id, " bought=", FurnitureManager.ids_in_room(room_id))
+
+
 ## v1.52.0 酒馆室内冒烟（headless 可跑）
 func _run_tavern_interior_smoke() -> void:
 	print("[tavern-interior-smoke] start")
@@ -2574,3 +2608,69 @@ func _setup_book_view() -> void:
 	if _has_arg("--ui-books"):
 		hud.call("open_panel", "recipe_books")
 	print("[book-view] books=", RecipeBookManager.book_ids().size())
+
+
+## v1.53.0 冒烟：商人客群整瓶买酒 + 屋里陈设（木箱 → 真家具、格位与卖价生效）
+func _run_merchant_smoke() -> void:
+	print("[merchant-smoke] start")
+	SaveManager.suppress_auto_save = true
+	FurnitureManager.reset_new_game()
+	TavernManager.reset_new_game()
+	EconomyManager.money = 150000
+	TavernManager.buy_house()
+	TavernManager.decorate()
+	# 上 10 瓶 fine 红酒（商人只买 fine 及以上）
+	InventoryManager.add_batch_to("bag", "wine_red_village", 10, 0, "smoke", "fine")
+	var bid := ""
+	for raw in InventoryManager.batches_in("bag", "wine_red_village"):
+		bid = String((raw as Dictionary).get("batch_id", ""))
+		break
+	for k in 10:
+		TavernManager.place_to_wall("bag", "wine_red_village", "fine", bid, 1, 0)
+	print("[merchant-smoke] wall=", TavernManager.total_wall_bottles(), " eligible=", TavernManager.merchant_eligible().size())
+	var ok := TavernManager.total_wall_bottles() == 10 and TavernManager.merchant_eligible().size() == 1
+	# 找一晚真有商人来的日子再结
+	var day := -1
+	for d in range(0, 60):
+		TavernManager._snapshot_day(d)
+		var plan := TavernManager.merchant_plan(d, TavernManager._snap_for(d))
+		if int(plan.get("count", 0)) > 0:
+			day = d
+			break
+	print("[merchant-smoke] first_merchant_day=", day)
+	ok = ok and day >= 0
+	if day >= 0:
+		TavernManager._snapshot_day(day)
+		var before := TavernManager.total_wall_bottles()
+		var res := TavernManager.settle_day(day)
+		print("[merchant-smoke] settle guests=", int(res.get("guests", 0)),
+			" cups=", int(res.get("cups_sold", 0)),
+			" merchant=", int(res.get("merchant_guests", 0)),
+			" bottles=", int(res.get("merchant_bottles", 0)),
+			" revenue=", int(res.get("revenue", 0)))
+		ok = ok and bool(res.get("ok", false)) and int(res.get("merchant_bottles", 0)) >= 1
+		ok = ok and TavernManager.total_wall_bottles() < before
+		ok = ok and TavernManager.pending_cash == int(res.get("revenue", 0))
+		var col := TavernManager.collect_cash()
+		print("[merchant-smoke] collect=", String(col.get("message", "")))
+	# 屋里陈设：仓库墙架 +12 格、农舍壁炉 +8 舒适度
+	var wh = InventoryManager.get_container("warehouse")
+	var slots0 := int(wh.slots)
+	var r1 := InteractionRouter.request("furniture_unlock_warehouse_rack", {"room": "warehouse"})
+	print("[merchant-smoke] buy_rack=", bool(r1.get("ok", false)), " warehouse ", slots0, " → ", int(wh.slots))
+	ok = ok and bool(r1.get("ok", false)) and int(wh.slots) == slots0 + 12
+	var c0 := int(RoomStateManager.comfort("house").get("score", 0))
+	var r2 := InteractionRouter.request("furniture_unlock_house_hearth", {"room": "house"})
+	var c1 := int(RoomStateManager.comfort("house").get("score", 0))
+	print("[merchant-smoke] buy_hearth=", bool(r2.get("ok", false)), " comfort ", c0, " → ", c1)
+	ok = ok and bool(r2.get("ok", false)) and c1 == c0 + 8
+	var r3 := InteractionRouter.request("furniture_unlock_warehouse_rack", {"room": "warehouse"})
+	print("[merchant-smoke] repeat=", String(r3.get("message", "")))
+	ok = ok and String(r3.get("message", "")).contains("已经")
+	SaveManager.save_game(0, true)
+	var blocks: Dictionary = SaveManager._collect()
+	print("[merchant-smoke] save furniture=", (blocks.get("furniture", {}) as Dictionary).get("purchased", {}))
+	print("[merchant-smoke] save tavern_merchant_bottles=", (blocks.get("tavern", {}) as Dictionary).get("total_merchant_bottles", 0))
+	ok = ok and (blocks.get("furniture", {}) as Dictionary).has("purchased")
+	print("[merchant-smoke] RESULT ", "OK" if ok else "FAIL")
+	get_tree().quit(0 if ok else 1)

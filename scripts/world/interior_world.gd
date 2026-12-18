@@ -83,6 +83,11 @@ func build(id: String) -> bool:
 		var cb := Callable(self, "_on_tavern_changed")
 		if not TavernManager.tavern_changed.is_connected(cb):
 			TavernManager.tavern_changed.connect(cb)
+	# v1.53.0：农舍 / 仓库 / 作坊的解锁件买完也要当场换图
+	if FurnitureManager != null and FurnitureManager.has_signal("furniture_changed"):
+		var fcb := Callable(self, "_on_furniture_changed")
+		if not FurnitureManager.furniture_changed.is_connected(fcb):
+			FurnitureManager.furniture_changed.connect(fcb)
 	load_defs()
 	## D11：房间 id 仍是 house，实际布局按扩建等级换成 house_l2
 	var layout_id := InteriorEnvironment.layout_for(id)
@@ -349,18 +354,37 @@ func _build_props() -> void:
 
 
 ## v1.52.0：可解锁陈设的贴图名（买了用真家具，没买用占位木箱）
+## v1.53.0：uid 不再只属于酒馆，农舍 / 仓库 / 作坊的解锁件走 FurnitureManager
+func _unlock_def(uid: String) -> Dictionary:
+	if uid == "":
+		return {}
+	if TavernManager != null and TavernManager.has_method("interior_def"):
+		if not TavernManager.interior_def(uid).is_empty():
+			return TavernManager.interior_def(uid)
+	if FurnitureManager != null and FurnitureManager.has_method("def_by_uid"):
+		return FurnitureManager.def_by_uid(uid)
+	return {}
+
+
+func _unlock_owned(uid: String) -> bool:
+	if uid == "":
+		return false
+	if TavernManager != null and TavernManager.has_method("interior_def"):
+		if not TavernManager.interior_def(uid).is_empty():
+			return bool(TavernManager.has_interior(uid))
+	if FurnitureManager != null and FurnitureManager.has_method("has"):
+		return bool(FurnitureManager.has(uid))
+	return false
+
+
 func _prop_sprite_name(item: Dictionary) -> String:
 	var name := String(item.get("name", ""))
 	var uid := String(item.get("unlock", ""))
 	if uid == "":
 		return name
-	var unlocked := false
-	if TavernManager != null and TavernManager.has_method("has_interior"):
-		unlocked = bool(TavernManager.has_interior(uid))
-	if not unlocked:
+	if not _unlock_owned(uid):
 		return String(item.get("locked_sprite", "box_wood"))
-	var d: Dictionary = TavernManager.interior_def(uid)
-	var sp := String(d.get("sprite", ""))
+	var sp := String(_unlock_def(uid).get("sprite", ""))
 	return sp if sp != "" else name
 
 
@@ -369,10 +393,12 @@ func _prop_prompt(item: Dictionary) -> String:
 	var base := String(item.get("prompt", ""))
 	if uid == "":
 		return base
-	if TavernManager != null and TavernManager.has_method("has_interior") and TavernManager.has_interior(uid):
-		var d: Dictionary = TavernManager.interior_def(uid)
+	var d := _unlock_def(uid)
+	if _unlock_owned(uid):
 		return String(d.get("seen_prompt", "摸摸这件东西"))
-	return base
+	# 没买时优先用家具数据里的「添置」文案（带价格与效果），没有再用木箱默认提示
+	var buy_prompt := String(d.get("prompt", ""))
+	return buy_prompt if buy_prompt != "" else base
 
 
 func _build_door() -> void:
@@ -566,6 +592,13 @@ func _on_tavern_changed() -> void:
 	if building_id != "tavern":
 		return
 	_on_layout_changed("tavern")
+
+
+## v1.53.0：这一间房添了陈设 → 当场重建，玩家还站在原地
+func _on_furniture_changed(room_id: String) -> void:
+	if building_id == "" or room_id != building_id:
+		return
+	_on_layout_changed(building_id)
 
 
 func _on_layout_changed(room_id: String) -> void:

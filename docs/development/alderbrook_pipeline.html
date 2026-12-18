@@ -1361,16 +1361,31 @@
   <p class="note">新增 <code>test_tavern_interior</code> 65 条；室内冒烟 <code>--tavern-interior-smoke</code> RESULT OK；<code>test_interaction</code> 目标总数 56→65（功能类 52→61）；<code>test_tavern_core</code> 数据表版本 1→2；<code>SAVE_VERSION</code> 37→38；室内与面板截图 <code>v1.52.0_tavern_inside.png</code>、<code>v1.52.0_tavern_inside_panel.png</code>。</p>
 </div>
 
-<h2>五十五、当前版本边界（v1.52.0）</h2>
+<h2>五十五、v1.53.0：商人客群整瓶卖 + 屋里陈设铺到三间房</h2>
+<div class="card">
+  <table>
+    <tr><th>项</th><th>做法</th></tr>
+    <tr><td>商人客群</td><td><code>data/tavern.json</code> 升 v3，新增 <code>merchant</code> 段：最多 2 位、只买 fine 及以上、每单 1–2 瓶、一晚 6 瓶、瓶价 ×1.35、雷雨不来；随机按营业日定种子</td></tr>
+    <tr><td>整瓶结算</td><td><code>TavernManager.merchant_plan()</code> 先算计划（不动库存），<code>settle_day()</code> 里用 <code>_take_sealed()</code> 只扣未开封的瓶（先扣最老批次），收入併进 <code>pending_cash</code>，账本记 <code>merchant_guests/bottles/revenue/lines</code></td></tr>
+    <tr><td>屋里陈设</td><td>新增 <code>data/furniture.json</code> + autoload <code>FurnitureManager</code>：农舍（壁炉 4,200 / 衣柜 3,800）、仓库（墙架 5,600 / 记账台 3,400）、作坊（工具墙 4,600 / 样品架 5,200）</td></tr>
+    <tr><td>三类真实效果</td><td>格位 → <code>InventoryManager</code>（买完当场加，读档 <code>refresh_furniture_slots()</code> 重算）；舒适度 → <code>RoomStateManager.comfort()</code> 新增 <code>fixture_bonus</code>；卖价 → <code>MarketManager.quote()</code> 卖出侧（<code>unit_base</code> 记原价）</td></tr>
+    <tr><td>交互</td><td>新类型 <code>furniture_unlock</code>（<code>action_id = furniture_unlock_&lt;uid&gt;</code>），走统一路由；错房间拒绝、重复买不扣钱；<code>InteriorWorld</code> 接 <code>furniture_changed</code> 当场重建房间换图</td></tr>
+    <tr><td>存档</td><td><code>SAVE_VERSION</code> 38 → 39：新增 <code>furniture</code> 可选块（只认数据里定义过的 uid 且只认真 true），<code>tavern</code> 块升 v3 加商人累计</td></tr>
+    <tr><td>面板 / 机位</td><td>酒馆面板新增「门口收货的商人」一节与账本商人尾巴；新机位 <code>--house-view / --warehouse-view / --workshop-view</code>，配 <code>--furniture-bought</code> 一键买齐</td></tr>
+  </table>
+  <p class="note">新增 <code>test_tavern_merchant</code> 35 条、<code>test_room_furniture</code> 103 条；全量 142 套 0 失败；冒烟 <code>--merchant-smoke</code> RESULT OK（10 瓶上墙 → 商人 1 位买 2 瓶 → 349 金 → 领取 → 仓库 100→112 → 舒适度 0→8）；<code>test_interaction</code> 目标总数 65→71（功能类 67）；截图 <code>v1.53.0_house_crates.png</code>、<code>v1.53.0_house_hearth.png</code>、<code>v1.53.0_tavern_merchant.png</code>。</p>
+</div>
+
+<h2>五十六、当前版本边界（v1.53.0）</h2>
 <div class="card">
   <table>
     <tr><th>项</th><th>说明</th></tr>
-    <tr><td>可解锁陈设只接在酒馆</td><td>农舍 / 仓库 / 作坊仍是静态陈设，这套「木箱位 → 买下换图」的机制目前只有 <code>tavern</code> 房间在用</td></tr>
-    <tr><td>陈设只加数值</td><td>壁炉不做燃料与取暖，钢琴不做弹奏小游戏；四件都是纯数值加成</td></tr>
-    <tr><td>解锁位是固定四格</td><td>酒窖上限 36 格、座位上限 10、酒墙仍 12 格，不能继续叠加</td></tr>
-    <tr><td>首位客人仍只喝 1 杯</td><td>整瓶卖、商人客群、包场未做（<code>settle.bottle_chance = 0</code>）</td></tr>
+    <tr><td>商人只有账与预估</td><td>没有专门的商人 NPC 贴图、进门动画与议价；整瓶价固定 ×1.35，不看声望/关系</td></tr>
+    <tr><td>商人收货有上限</td><td>一晚最多 2 位 6 瓶；不占商人自己的库存，也不做预订</td></tr>
+    <tr><td>屋里陈设只三类效果</td><td>格位 / 舒适度 / 卖价；壁炉不做燃料取暖、工具墙不做加工加速</td></tr>
+    <tr><td>可解锁件只铺了三间房</td><td>农舍、仓库、作坊；小店、储藏间、会堂仍是静态陈设；酒馆四件仍归 <code>TavernManager</code></td></tr>
+    <tr><td>木箱仍是占位美术</td><td>用现有 <code>box_wood</code>，不是专门的施工围挡贴图</td></tr>
     <tr><td>营业时段只做表现</td><td>面板显示 18:00–02:00，结算固定 00:00 日切</td></tr>
-    <tr><td>木箱是占位美术</td><td>用的是现有 <code>box_wood</code>，不是专门的施工围挡贴图</td></tr>
     <tr><td>Windows / Android 实机未验收</td><td>本机只有 Linux，APK 仅做 aapt 与 md5 校验</td></tr>
   </table>
 </div>

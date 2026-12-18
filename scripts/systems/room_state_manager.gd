@@ -477,6 +477,11 @@ func furniture_comfort(item_id: String, quality: String) -> float:
 func comfort(room_id: String) -> Dictionary:
 	var list: Array = ensure_room(room_id).get("furniture", [])
 	var raw := 0.0
+	# v1.53.0：屋里买下的固定陈设（壁炉之类）也算这间房的舒适度，家具一件没摆也生效
+	var bonus_fix := 0.0
+	if FurnitureManager != null and FurnitureManager.has_method("comfort_bonus"):
+		bonus_fix = float(FurnitureManager.comfort_bonus(room_id))
+		raw += bonus_fix
 	for raw_entry in list:
 		if typeof(raw_entry) != TYPE_DICTIONARY:
 			continue  # 脏档条目当作不存在，不让整间屋子的舒适度读取崩掉
@@ -493,6 +498,7 @@ func comfort(room_id: String) -> Dictionary:
 		"tier": String(tier.get("label", "简陋")),
 		"bonus": int(tier.get("bonus", 0)),
 		"count": list.size(),
+		"fixture_bonus": int(round(bonus_fix)),
 	}
 
 

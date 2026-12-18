@@ -1,62 +1,60 @@
-沃野纪事 v1.52.0 测试证据（2026-12-18，Linux headless，Godot 4.7.2）
+沃野纪事 v1.53.0 测试证据（2026-12-18，Linux headless，Godot 4.7.2）
 
 一、测试矩阵
-- 全量逻辑回归：140 套，0 失败（.ci/results.txt 每行「退出码 套件名」，139 行全 0 + ui_smoke 0）
-  非 UI 139 套 + ui_smoke（新增 test_tavern_core / test_tavern_pricing / test_recipe_books / test_tavern_interior 后由 136 → 140）
+- 全量逻辑回归：142 套，0 失败（.ci/results.txt 每行「退出码 套件名」，141 行全 0 + ui_smoke 0 + 末行 ALLDONE）
+  非 UI 141 套 + ui_smoke（v1.53.0 新增 test_tavern_merchant / test_room_furniture 后由 140 → 142）
+  首轮唯一红项 test_demo_profile（演示档仍是 1.52.0），用 tools/make_demo_save.tscn 重生成后复跑 39/0
 - ui_smoke：UI 通过 141 / 失败 0
-- 新增 test_tavern_core：酒馆通过 80 / 失败 0
-  覆盖：买屋 32,000 / 装修 6,000 的原子扣钱与重复拒绝、上架规则（非成品酒拒绝 / 满 12 瓶换格 / 换款开新格）、
-        取下、酒窖↔酒墙↔背包互搬、结算杯数守恒与收入、同日幂等、账本 14 条、断货标记、
-        收银台领取与空台拒绝、存档往返、旧档空块不炸
-- 新增 test_tavern_pricing：酒馆定价通过 26 / 失败 0
-  覆盖：三档数值（0.88/1.25、1.0/1.0、1.18/0.78）、切档、售价随档位/品质/瓶陈变化（young<ready，past 回落 0.8）、
-        客流随档位与天气/集市变化、结算金额与明细一致、杯价 = 瓶价 ÷ 6
-- 新增 test_recipe_books：配方书通过 33 / 失败 0
-  覆盖：5 本书与低价（≤60 金）、全部 66 道菜谱被覆盖且覆盖数等于菜谱总数、买书扣钱与整类全解锁、
-        书页四步含设备名与分钟、酒谱 6 款含 42 天与 12 瓶字样、蜂蜜酒含蜂蜜数、存档与脏数据清洗
-- 新增 test_tavern_interior：酒馆室内通过 65 / 失败 0
-  覆盖：tavern 房间 20×11 / 门口 [8,10] / 34 件陈设、所有贴图都在室内图集里、
-        四处独立交互物（tavern_bar / tavern_wall / tavern_cellar / tavern_register）与四个解锁位登记、
-        解锁位坐标与数据一致、ROOM_IDS 与 5 个新类型、房间结构体检、
-        没买房/只买房没装修时全部拒绝、开张后放行、别的房间点酒墙被拒、
-        四件陈设价格与购买（最低 3,600 / 最高 6,500）、重复买与钱不够不扣钱、未知 id 被拒、
-        长条卡座座位 +2、酒桶架 24→36 且数组同步、壁炉 +1 客流、音乐角 ×1.08、
-        木箱→真家具的贴图切换、存档块 v2 往返、旧档能读、脏键与非 bool 清洗
-- 复跑修正的 2 套（首轮失败，已修断言后独立复跑全过）：
-  test_pet 86/0（交互矩阵目标数 56 → 65）
-  test_winery_aging 87/0（存档版本断言改为对齐常量）
-- 同步修正的断言：test_interaction（目标总数 56→65、功能类 52→61）、
-  test_tavern_core（数据表版本 1→2、存档版本改常量）、test_alderbrook（建筑数 15→17）
+- 新增 test_tavern_merchant：商人客群通过 35 / 失败 0
+  覆盖：merchant 段配置（最多 2 位 / fine 及以上 / ×1.35 / 数据表版本 3）、资格判定（good 不招商人、fine 够格）、
+        同一营业日两次计划完全一致且预估不扣酒、40 天内至少一天有商人、只有 common 时 eligible=0、
+        雷雨一律不成交、结算真扣未开封的瓶（整瓶减少 = bottles_used，其中商人那部分单独记账）、
+        整瓶价 ≥ 瓶价 ×1.34、同日幂等、开过的瓶不算整瓶货且照常按杯卖、
+        存档块 v3 往返、旧档（无商人字段）照读且累计归零
+- 新增 test_room_furniture：屋里陈设通过 103 / 失败 0
+  覆盖：furniture.json 可解析（三间房各两件、uid 以房名开头、价格 3,000–6,000、效果在三类内、uid 不重复）、
+        interiors.json 里六件都有实体且格子/action_id 与数据一致、房间内没有重叠格子、
+        木箱 → 真家具与文案切换（酒馆四件仍归 TavernManager 不受影响）、
+        购买与拒绝（扣钱、重复买不扣钱、未知 uid、钱不够、room_of）、
+        格位效果（仓库 100→112、储藏箱 +8、材料架 +8，重置与读档后格位能重算回来）、
+        舒适度效果（壁炉 +8、fixture_bonus、仓库不跟着涨、封顶 100）、
+        卖价效果（记账台 1.03、再买样品架 1.05）、
+        路由（三间房体检、农舍登记壁炉、错房间拒绝、买了再点「已经摆在这儿了」）、
+        存档（脏 uid 丢掉、非 true 不当已买、空块不炸、主存档带 furniture 块）
+- 同步修正的断言：test_tavern_core（数据表版本 2→3、杯数守恒改为「杯卖 + 商人整瓶×6」）、
+  test_tavern_interior（存档块版本 2→3、越权提示文案改为按数据取值）、
+  test_interaction（目标总数 65→71、功能类 61→67、house 18 / warehouse 7 / workshop 7）、
+  test_pet（矩阵 65→71）
 
 二、冒烟
-- --tavern-smoke：买屋 → 装修 → 三款酒上墙 30 瓶 → 结算 guests=10 cups=10 revenue=192 → 领取
-  → 存档校验 owned=true wall=12 → 买《灶头入门》「新学会 23 道」→ RESULT OK
-- --tavern-interior-smoke：进屋 → 四处独立交互物 + 四个解锁位都在 → 买壁炉（82,000 → 77,200）
-  → 重复买不再扣钱且回「已经摆在这儿了」→ 请求酒墙成功 → 存档 interior={"fireplace": true} → RESULT OK
+- --merchant-smoke：10 瓶 fine 红酒上墙 → 第 0 天来商人 1 位买 2 瓶 → 结算 guests=7 cups=7 revenue=349
+  → 领取 349 金 → 仓库墙架 100→112 格 → 农舍壁炉舒适度 0→8 → 重复买回「已经摆在这儿了」
+  → 存档 furniture={"warehouse_rack":true,"house_hearth":true}、tavern 累计整瓶 2 → RESULT OK
+- --tavern-smoke：30 瓶上墙 → 结算 guests=10 cups=10 revenue=378（含商人那 2 瓶）→ 领取 → 存档 wall=12
+  → 买《灶头入门》新学会 23 道 → RESULT OK
 
 三、版本一致性
 - python3 tools/check_version.py → 通过
-  project.godot 1.52.0 / README 1.52.0 / Windows 1.52.0.0 / Android 1.52.0 (code 1520)
+  project.godot 1.53.0 / README 1.53.0 / Windows 1.53.0.0 / Android 1.53.0 (code 1530)
 
 四、APK
-- build/android/FieldChronicles-1.52.0.apk
-- 97,368,272 bytes
-- aapt: versionCode 1520 / versionName 1.52.0（package com.fieldchronicles.prototype）
-- md5: fa0cba307cd0d72f70fcf40954f33f20
+- build/android/FieldChronicles-1.53.0.apk
+- 98,218,131 bytes
+- aapt: versionCode 1530 / versionName 1.53.0（package com.fieldchronicles.prototype）
+- md5: f328962ceba1dbfe4de9d653c45c9c1f
 - 状态：debug 包，本机无 Android 设备，未真机验收
 
 五、截图
-- docs/development/screenshots/v1.51.0_tavern_front.png（村镇炉边巷酒馆，已装修营业，门口提示 [E] 进店）
-- docs/development/screenshots/v1.51.0_recipe_books.png（旧书摊《灶头入门》书页：原料 + 四步做法）
-- docs/development/screenshots/v1.52.0_tavern_inside.png（酒馆室内 20×11：吧台+高脚凳、酒架、桌椅、四个木箱围挡、后窖酒桶、门口）
-- docs/development/screenshots/v1.52.0_tavern_inside_panel.png（室内「酒墙」打开的酒馆面板）
+- docs/development/screenshots/v1.53.0_house_crates.png（农舍：左下与右下两处木箱围挡）
+- docs/development/screenshots/v1.53.0_house_hearth.png（买下后：右下砖砌壁炉带火、左下榆木大衣柜）
+- docs/development/screenshots/v1.53.0_tavern_merchant.png（酒馆面板「门口收货的商人」：规则 + 今晚预估 1 位 / 1 瓶 / 567 金）
 
 六、没做 / 待验收
-- Windows 实机复验：本机无 Windows 环境
-- Android 真机：无设备，APK 只做 aapt 与 md5 校验
-- 可解锁陈设只接在酒馆房间；农舍/仓库/作坊仍是静态陈设
-- 四件陈设只加数值（壁炉不做燃料与取暖、钢琴不做弹奏小游戏）
-- 酒墙仍 12 格、酒窖上限 36 格、座位上限 10，不可继续叠加
-- 首位客人仍只喝 1 杯（整瓶卖、商人客群、包场留后续版本）
+- 商人没有专门 NPC 贴图、进门动画与议价；整瓶价固定 ×1.35，不看声望/关系
+- 商人一晚最多 2 位 6 瓶，不做预订、不占库存
+- 屋里陈设只三类效果（格位 / 舒适度 / 卖价）；壁炉不做燃料取暖、工具墙不做加工加速
+- 可解锁件只铺了农舍 / 仓库 / 作坊，小店、储藏间、会堂仍是静态陈设
 - 木箱是占位美术（box_wood），不是专门的施工围挡贴图
 - 营业时段 18:00–02:00 仍只做表现，结算固定 00:00 日切
+- Windows 实机复验：本机无 Windows 环境
+- Android 真机：无设备，APK 只做 aapt 与 md5 校验

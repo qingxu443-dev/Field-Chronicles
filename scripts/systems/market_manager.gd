@@ -874,6 +874,22 @@ func supply_factor(item_id: String, side: String) -> float:
 # ---------------------------------------------------------------- 报价（统一入口，实现在 EconomyManager）
 func quote(item_id: String, qty: int = 1, side: String = "sell", extra: Dictionary = {}) -> Dictionary:
 	var q := EconomyManager.quote(item_id, qty, side, extra)
+	# v1.53.0：仓库记账台 / 作坊样品架这类陈设抬高卖出价（预览与成交走同一条路，不会对不上）
+	if side != "buy" and not q.is_empty():
+		var mult := 1.0
+		if FurnitureManager != null and FurnitureManager.has_method("sell_mult"):
+			mult = float(FurnitureManager.sell_mult())
+		if mult > 1.0:
+			var unit0 := int(q.get("unit", 0))
+			var total0 := int(q.get("total", 0))
+			var unit1 := int(round(float(unit0) * mult))
+			q = q.duplicate(true)
+			q["unit_base"] = unit0
+			q["unit"] = unit1
+			q["total"] = unit1 * maxi(1, qty)
+			q["furniture_mult"] = mult
+			if total0 == 0:
+				q["total"] = 0
 	_record_quote(item_id, q, side)
 	return q
 

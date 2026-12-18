@@ -1,7 +1,7 @@
 # 当前事实基线（审计 / 交接先读这页）
 
 > 这页是唯一权威的"当前游戏有什么"台账。任何审计、交接、新对话要判断某个功能在不在，先读这里，再决定要不要相信别处看到的结论。
-> 最后核对：2026-12-18（dev，v1.52.0）
+> 最后核对：2026-12-18（dev，v1.53.0）
 > Notion 同步页：https://app.notion.com/p/43793483bfdf81e4b883cd544b0d72b6
 
 ## 一、基线（唯一权威）
@@ -9,11 +9,11 @@
 | 项 | 值 |
 | --- | --- |
 | 开发分支 | `dev`（**不是** `feat/market-order-partial`） |
-| HEAD | v1.52.0（酒馆室内 + 可解锁陈设），本地已提交并推 dev |
-| 版本 | 1.52.0 / code 1520 |
-| 存档版本 | `SAVE_VERSION = 38`（`scripts/core/save_manager.gd`；v37→v38 为 `tavern` 块升 v2 加 `interior`；v36→v37 新增 `tavern`/`recipe_books` 可选块；v35→v36 为 `winery` 块升 v2 加 `barrels`/`bottled_total`；v34→v35 新增 `winery` 酿酒棚块；v33→v34 为 `vineyard` 葡萄园块，v1.48 在块内加 `care`/`stats`；v31→v32 为 `beekeeping` 蜂业块；v30→v31 为货币统一） |
-| 测试 | 非 UI 139 套 + `ui_smoke` 141 条 = **140 套 0 失败**（v1.51.0 新增 `test_tavern_core` 80 / `test_tavern_pricing` 26 / `test_recipe_books` 33，v1.52.0 新增 `test_tavern_interior` 65；首轮 `test_pet` 与 `test_winery_aging` 因计数与存档版本断言失败，修断言后独立复跑 86/0、87/0；`test_interaction` 目标数 56→65、功能类 52→61；演示档重生成 1.52.0 / save 38） |
-| APK | `build/android/FieldChronicles-1.52.0.apk`（97,368,272 bytes，code 1520，versionName 1.52.0，aapt 校验通过，md5 `fa0cba307cd0d72f70fcf40954f33f20`；未真机验收） |
+| HEAD | v1.53.0（商人客群整瓶卖 + 屋里陈设铺到农舍/仓库/作坊） |
+| 版本 | 1.53.0 / code 1530 |
+| 存档版本 | `SAVE_VERSION = 39`（v38→v39 新增 `furniture` 可选块、`tavern` 块升 v3 加商人累计；`SAVE_VERSION = 38`（`scripts/core/save_manager.gd`；v37→v38 为 `tavern` 块升 v2 加 `interior`；v36→v37 新增 `tavern`/`recipe_books` 可选块；v35→v36 为 `winery` 块升 v2 加 `barrels`/`bottled_total`；v34→v35 新增 `winery` 酿酒棚块；v33→v34 为 `vineyard` 葡萄园块，v1.48 在块内加 `care`/`stats`；v31→v32 为 `beekeeping` 蜂业块；v30→v31 为货币统一） |
+| 测试 | 非 UI 141 套 + `ui_smoke` 141 条 = **142 套 0 失败**（v1.53.0 新增 `test_tavern_merchant` 35 / `test_room_furniture` 103；`test_interaction` 目标数 65→71、功能类 67；`test_tavern_core` 80/0、`test_tavern_interior` 65/0；演示档重生成 1.53.0 / save 39） |
+| APK | `build/android/FieldChronicles-1.53.0.apk`（98,218,131 bytes，code 1530，versionName 1.53.0，aapt 校验通过，md5 `f328962ceba1dbfe4de9d653c45c9c1f`；未真机验收） |
 | CI | Linux headless 跑全量（非 UI 串行 + `ui_smoke`；`tools/bootstrap.sh` 共 131 条测试命令）；Windows 核心套件加入 `test_beekeeping_core`；本机以全量回归为准（bootstrap 136 条命令） |
 
 ### 审计前置规则（三条，缺一条结论就作废）

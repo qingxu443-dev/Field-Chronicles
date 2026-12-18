@@ -1,5 +1,5 @@
 {
- "version": 2,
+ "version": 3,
  "name": "橡木塞酒馆 · The Cork & Cask",
  "house_price": 32000,
  "decor_price": 6000,
@@ -53,7 +53,19 @@
   "cups_per_guest": 1,
   "bottle_chance": 0.0,
   "ledger_limit": 14,
-  "note": "首版每位客人只喝 1 杯（1/6 瓶）；瓶卖与商人客群留给 v1.52"
+  "note": "每位客人先喝 1 杯（1/6 瓶）；另有商人客群整瓶买走高端酒，见 merchant 段"
+ },
+ "merchant": {
+  "note": "商人客群：每晚最多来 2 位跑单的商人，只买 fine 及以上的整瓶酒（不参与杯卖），给瓶价 1.35 倍。随机按「营业日」定种子，同一晚读档重算结果不变。",
+  "max_guests": 2,
+  "min_quality_rank": 3,
+  "qty_min": 1,
+  "qty_max": 2,
+  "price_mult": 1.35,
+  "storm_block": true,
+  "nightly_cap": 6,
+  "premium_bonus_chance": 0.35,
+  "seed_salt": 7919
  },
  "open_hours": {
   "from": 1080,

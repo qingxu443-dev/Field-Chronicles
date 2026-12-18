@@ -448,6 +448,30 @@
      9
     ],
     "solid": false
+   },
+   {
+    "name": "box_wood",
+    "cell": [
+     16,
+     8
+    ],
+    "solid": true,
+    "unlock": "house_hearth",
+    "action_type": "furniture_unlock",
+    "action_id": "furniture_unlock_house_hearth",
+    "prompt": "这里堆着一只木箱，可以添件东西"
+   },
+   {
+    "name": "box_wood",
+    "cell": [
+     2,
+     9
+    ],
+    "solid": true,
+    "unlock": "house_wardrobe",
+    "action_type": "furniture_unlock",
+    "action_id": "furniture_unlock_house_wardrobe",
+    "prompt": "这里堆着一只木箱，可以添件东西"
    }
   ]
  },
@@ -776,6 +800,30 @@
      7
     ],
     "solid": false
+   },
+   {
+    "name": "box_wood",
+    "cell": [
+     17,
+     4
+    ],
+    "solid": true,
+    "unlock": "warehouse_rack",
+    "action_type": "furniture_unlock",
+    "action_id": "furniture_unlock_warehouse_rack",
+    "prompt": "这里堆着一只木箱，可以添件东西"
+   },
+   {
+    "name": "box_wood",
+    "cell": [
+     1,
+     4
+    ],
+    "solid": true,
+    "unlock": "warehouse_desk",
+    "action_type": "furniture_unlock",
+    "action_id": "furniture_unlock_warehouse_desk",
+    "prompt": "这里堆着一只木箱，可以添件东西"
    }
   ]
  },
@@ -1395,6 +1443,30 @@
      16,
      6
     ]
+   },
+   {
+    "name": "box_wood",
+    "cell": [
+     2,
+     5
+    ],
+    "solid": true,
+    "unlock": "workshop_toolwall",
+    "action_type": "furniture_unlock",
+    "action_id": "furniture_unlock_workshop_toolwall",
+    "prompt": "这里堆着一只木箱，可以添件东西"
+   },
+   {
+    "name": "box_wood",
+    "cell": [
+     14,
+     4
+    ],
+    "solid": true,
+    "unlock": "workshop_sample",
+    "action_type": "furniture_unlock",
+    "action_id": "furniture_unlock_workshop_sample",
+    "prompt": "这里堆着一只木箱，可以添件东西"
    }
   ]
  },

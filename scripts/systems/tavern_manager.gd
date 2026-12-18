@@ -27,6 +27,9 @@ var last_settled_day: int = -1
 var total_cups: int = 0
 var total_bottles: int = 0
 var total_revenue: int = 0
+## v1.53.0：商人客群累计（整瓶卖的酒不入杯数统计）
+var total_merchant_bottles: int = 0
+var total_merchant_revenue: int = 0
 ## v1.52.0：店内独立交互物（壁炉 / 音乐角 / 长条卡座 / 后窖酒桶架）
 var interior: Dictionary = {}
 
@@ -77,6 +80,8 @@ func reset_new_game() -> void:
 	total_cups = 0
 	total_bottles = 0
 	total_revenue = 0
+	total_merchant_bottles = 0
+	total_merchant_revenue = 0
 	interior = {}
 	_day_snapshots.clear()
 	_snapshot_day(TimeManager.day_index)
@@ -697,6 +702,132 @@ func calc_traffic(snap: Dictionary = {}) -> Dictionary:
 	}
 
 
+# ---------------------------------------------------------------- v1.53.0 商人客群
+func merchant_cfg() -> Dictionary:
+	return cfg.get("merchant", {})
+
+
+## 酒墙上有几瓶能整瓶卖的（开过的那瓶不算，open 只是杯卖进度）
+func _sealed_bottles(slot: Dictionary) -> int:
+	if slot.is_empty():
+		return 0
+	return maxi(0, slot_qty(slot))
+
+
+func _quality_rank(q: String) -> int:
+	return maxi(0, Q_IDS.find(_norm_quality(q)))
+
+
+## 哪些格子够格让商人整瓶买（fine 及以上，且有未开封的瓶）
+func merchant_eligible() -> Array:
+	var min_rank := int(merchant_cfg().get("min_quality_rank", 3))
+	var out: Array = []
+	for i in wall.size():
+		var slot: Dictionary = wall[i]
+		if slot.is_empty():
+			continue
+		if _quality_rank(String(slot.get("quality", ""))) < min_rank:
+			continue
+		if _sealed_bottles(slot) <= 0:
+			continue
+		out.append(i)
+	return out
+
+
+## 这一晚的商人计划：按营业日定种子，同一晚怎么读档重算都一样
+func merchant_plan(business_day: int, snap: Dictionary = {}) -> Dictionary:
+	ensure_loaded()
+	var mc := merchant_cfg()
+	var empty := {"count": 0, "lines": [], "bottles": 0, "revenue": 0, "eligible": 0}
+	if mc.is_empty() or business_day < 0:
+		return empty
+	var eligible := merchant_eligible()
+	if eligible.is_empty():
+		return empty
+	var s: Dictionary = snap if not snap.is_empty() else _snap_for(business_day)
+	if bool(mc.get("storm_block", true)) and int(s.get("weather", 0)) == 3:
+		return {"count": 0, "lines": [], "bottles": 0, "revenue": 0,
+			"eligible": eligible.size(), "blocked": "storm"}
+	var rng := RandomNumberGenerator.new()
+	rng.seed = business_day * 100003 + int(mc.get("seed_salt", 7919))
+	var maxg := maxi(0, int(mc.get("max_guests", 2)))
+	var count := rng.randi_range(0, maxg)
+	# 精品档更招商人：概率上多来一位
+	if count < maxg and count > 0 and rng.randf() < float(mc.get("premium_bonus_chance", 0.35)):
+		count += 1
+	if count <= 0:
+		return {"count": 0, "lines": [], "bottles": 0, "revenue": 0, "eligible": eligible.size()}
+	var qmin := maxi(1, int(mc.get("qty_min", 1)))
+	var qmax := maxi(qmin, int(mc.get("qty_max", 2)))
+	var cap := maxi(1, int(mc.get("nightly_cap", 6)))
+	var pmult := float(mc.get("price_mult", 1.35))
+	var avail: Dictionary = {}
+	for i in eligible:
+		avail[i] = _sealed_bottles(wall[i])
+	var lines: Array = []
+	var bottles := 0
+	var revenue := 0
+	for g in count:
+		var pool: Array = []
+		for i in eligible:
+			if int(avail.get(i, 0)) > 0:
+				pool.append(i)
+		if pool.is_empty() or bottles >= cap:
+			break
+		var pick: int = int(pool[rng.randi_range(0, pool.size() - 1)])
+		var slot: Dictionary = wall[pick]
+		var item_id := String(slot.get("item_id", ""))
+		var quality := String(slot.get("quality", ""))
+		var created := 0
+		var bs: Array = slot.get("batches", [])
+		if not bs.is_empty():
+			created = int((bs[0] as Dictionary).get("created", 0))
+		var want := rng.randi_range(qmin, qmax)
+		want = mini(want, mini(int(avail.get(pick, 0)), cap - bottles))
+		if want <= 0:
+			continue
+		avail[pick] = int(avail.get(pick, 0)) - want
+		var unit := int(round(float(bottle_price(item_id, quality, created)) * pmult))
+		var line_rev := unit * want
+		lines.append({
+			"slot": pick, "item_id": item_id, "name": wine_name(item_id),
+			"quality": quality, "quality_name": InventoryManager.quality_display(quality),
+			"bottles": want, "unit_price": unit, "revenue": line_rev,
+		})
+		bottles += want
+		revenue += line_rev
+	return {"count": lines.size(), "lines": lines, "bottles": bottles,
+		"revenue": revenue, "eligible": eligible.size()}
+
+
+## 从这一格扣掉 n 瓶未开封的酒（不碰 open）
+func _take_sealed(slot: Dictionary, n: int) -> int:
+	var left := n
+	var batches: Array = slot.get("batches", [])
+	var taken := 0
+	while left > 0 and not batches.is_empty():
+		var b: Dictionary = batches[0]
+		var qty := int(b.get("qty", 0))
+		if qty <= 0:
+			batches.pop_front()
+			continue
+		qty -= 1
+		left -= 1
+		taken += 1
+		if qty <= 0:
+			batches.pop_front()
+		else:
+			b["qty"] = qty
+			batches[0] = b
+	slot["batches"] = batches
+	return taken
+
+
+func preview_merchant() -> Dictionary:
+	ensure_loaded()
+	return merchant_plan(TimeManager.day_index, _snap_for(TimeManager.day_index))
+
+
 func preview_traffic() -> Dictionary:
 	ensure_loaded()
 	return calc_traffic(_snap_for(TimeManager.day_index))
@@ -770,9 +901,11 @@ func settle_day(business_day: int) -> Dictionary:
 	var cups_avail := 0
 	for s in wall:
 		cups_avail += slot_cups(s)
-	if cups_avail <= 0:
-		return {"ok": true, "empty": true, "skipped": false, "sold": 0, "revenue": 0}
 	var snap := _snap_for(business_day)
+	# v1.53.0：酒墙上一杯都没有时，只要还有商人肯整瓶买，这一晚也照常结
+	var mplan := merchant_plan(business_day, snap)
+	if cups_avail <= 0 and int(mplan.get("bottles", 0)) <= 0:
+		return {"ok": true, "empty": true, "skipped": false, "sold": 0, "revenue": 0}
 	var tr := calc_traffic(snap)
 	var div := maxi(1, int(cfg.get("pour_divisor", 6)))
 	var guests := int(tr.get("guests", 0))
@@ -846,6 +979,32 @@ func settle_day(business_day: int) -> Dictionary:
 		bottles_used += int(ceil(float(got) / float(div)))
 		if slot_qty(slot2) == 0 and int(slot2.get("open", 0)) == 0:
 			wall[i] = {}
+	# v1.53.0：散场前来的商人在门口收货，整瓶买走高端酒（不占杯数，也不动开过的那瓶）
+	var m_lines: Array = []
+	var m_bottles := 0
+	var m_revenue := 0
+	for raw_line in mplan.get("lines", []):
+		var ml: Dictionary = raw_line
+		var si := int(ml.get("slot", -1))
+		if si < 0 or si >= wall.size():
+			continue
+		var slot3: Dictionary = wall[si]
+		if slot3.is_empty():
+			continue
+		var got_b := _take_sealed(slot3, int(ml.get("bottles", 0)))
+		if got_b <= 0:
+			continue
+		var line3 := ml.duplicate(true)
+		line3["bottles"] = got_b
+		line3["revenue"] = int(ml.get("unit_price", 0)) * got_b
+		line3["cups_left"] = slot_cups(slot3)
+		m_lines.append(line3)
+		m_bottles += got_b
+		m_revenue += int(line3.get("revenue", 0))
+		if slot_qty(slot3) == 0 and int(slot3.get("open", 0)) == 0:
+			wall[si] = {}
+	revenue += m_revenue
+	bottles_used += m_bottles
 	var entry := {
 		"day": business_day, "date_text": String(snap.get("date_text", "")),
 		"weather": int(snap.get("weather", 0)), "weather_name": String(snap.get("weather_name", "")),
@@ -853,6 +1012,8 @@ func settle_day(business_day: int) -> Dictionary:
 		"festival_id": String(snap.get("festival_id", "")), "festival_name": String(snap.get("festival_name", "")),
 		"guests": to_serve, "guests_raw": guests, "stockout": stockout,
 		"cups_sold": cups_sold, "bottles_used": bottles_used,
+		"merchant_guests": int(m_lines.size()), "merchant_bottles": m_bottles,
+		"merchant_revenue": m_revenue, "merchant_lines": m_lines,
 		"revenue": revenue, "lines": lines,
 		"base": float(tr.get("base", 0)), "tier": current_tier(),
 		"tier_name": tier_name(current_tier()), "tier_mult": float(tr.get("tier_mult", 1.0)),
@@ -865,6 +1026,8 @@ func settle_day(business_day: int) -> Dictionary:
 	total_cups += cups_sold
 	total_bottles += bottles_used
 	total_revenue += revenue
+	total_merchant_bottles += m_bottles
+	total_merchant_revenue += m_revenue
 	tavern_changed.emit()
 	settled.emit(entry)
 	var ret := entry.duplicate(true)
@@ -901,13 +1064,14 @@ func ledger_entries(count: int = 14) -> Array:
 func serialize() -> Dictionary:
 	ensure_loaded()
 	return {
-		"version": 2,
+		"version": 3,
 		"owned": owned, "decorated": decorated, "tier": current_tier(),
 		"interior": interior.duplicate(true),
 		"wall": wall.duplicate(true), "cellar": cellar.duplicate(true),
 		"pending_cash": pending_cash, "ledger": ledger.duplicate(true),
 		"last_settled_day": last_settled_day,
 		"total_cups": total_cups, "total_bottles": total_bottles, "total_revenue": total_revenue,
+		"total_merchant_bottles": total_merchant_bottles, "total_merchant_revenue": total_merchant_revenue,
 	}
 
 
@@ -971,6 +1135,8 @@ func deserialize(data: Variant) -> void:
 	total_cups = maxi(0, int(d.get("total_cups", 0)))
 	total_bottles = maxi(0, int(d.get("total_bottles", 0)))
 	total_revenue = maxi(0, int(d.get("total_revenue", 0)))
+	total_merchant_bottles = maxi(0, int(d.get("total_merchant_bottles", 0)))
+	total_merchant_revenue = maxi(0, int(d.get("total_merchant_revenue", 0)))
 	_snapshot_day(TimeManager.day_index)
 	tavern_changed.emit()
 

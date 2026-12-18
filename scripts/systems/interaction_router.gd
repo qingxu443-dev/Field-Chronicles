@@ -286,10 +286,18 @@ const TYPE_DEFS := {
 		"ok": "添了一件陈设",
 		"fail": "这件东西现在还添不了",
 	},
+	# v1.53.0：农舍 / 仓库 / 作坊里的可解锁陈设（木箱围挡 → 真家具）
+	"furniture_unlock": {
+		"category": "functional",
+		"business": "买下一件屋里的陈设（壁炉 / 衣柜 / 货架 / 工具墙 / 记账台）",
+		"save": "furniture",
+		"ok": "添了一件陈设",
+		"fail": "这件东西现在还添不了",
+	},
 }
 
 ## 存档字段 → 允许的映射（"none" 表示不依赖存档块）
-const SAVE_FIELDS := ["calendar", "economy", "inventory", "kitchen", "community_kitchen", "town_shop", "tavern", "soil", "buildings", "containers", "room_state", "player", "npcs", "pets", "market", "environment", "construction", "crafting", "world_objects", "none"]
+const SAVE_FIELDS := ["calendar", "economy", "inventory", "kitchen", "community_kitchen", "town_shop", "tavern", "furniture", "soil", "buildings", "containers", "room_state", "player", "npcs", "pets", "market", "environment", "construction", "crafting", "world_objects", "none"]
 
 ## 门在房间里自动生成；每间可进入的房都要登记在这里，check_all_rooms 会逐间体检
 const ROOM_IDS := ["house", "warehouse", "shop", "workshop", "storage", "workroom", "bakery", "inn", "hall", "town_shop", "tavern"]
@@ -585,6 +593,8 @@ func _service_of(action_type: String) -> String:
 			return "TownShopManager + HUD"
 		"tavern_wall", "tavern_bar", "tavern_cellar", "tavern_register", "tavern_unlock":
 			return "TavernManager + HUD"
+		"furniture_unlock":
+			return "FurnitureManager + InteriorWorld"
 		"container", "grain_storage":
 			return "InventoryManager + HUD"
 		"shop", "seed_bin", "fertilizer_catalog", "ledger":
@@ -628,6 +638,8 @@ func _prerequisite_text(d: Dictionary) -> String:
 			return "房间必须是炉边小馆，且小馆已购买"
 		"tavern_wall", "tavern_bar", "tavern_cellar", "tavern_register", "tavern_unlock":
 			return "房间必须是橡木塞酒馆，且酒馆已买下并装修"
+		"furniture_unlock":
+			return "这一件事必须摆在它自己那间房里"
 		"container", "grain_storage":
 			return "容器已开放"
 		"fireplace":
@@ -727,6 +739,14 @@ func _validate_def(d: Dictionary, ctx: Dictionary) -> Dictionary:
 				var uid_v := String(d.get("action_id", "")).trim_prefix("tavern_unlock_")
 				if uid_v == "" or TavernManager.interior_def(uid_v).is_empty():
 					return {"ok": false, "reason": "没有这件陈设"}
+		"furniture_unlock":
+			var fuid := String(d.get("action_id", d.get("unlock", ""))).trim_prefix("furniture_unlock_")
+			if fuid == "" or FurnitureManager.def_by_uid(fuid).is_empty():
+				return {"ok": false, "reason": "没有这件陈设"}
+			var froom := String(ctx.get("room", d.get("room", "")))
+			var fdef := FurnitureManager.def_by_uid(fuid)
+			if froom != "" and froom != String(fdef.get("room", "")):
+				return {"ok": false, "reason": "这件东西不摆在这一间房"}
 		"pet":
 			var pid := _pet_of(d, ctx)
 			if pid == "" or not PetManager.has_pet(pid):
@@ -925,6 +945,17 @@ func _dispatch(d: Dictionary, ctx: Dictionary) -> Dictionary:
 					"message": String(bought.get("message", "添不了")), "category": String(d.get("category", "")),
 					"handled": false}
 			return _ok(d, String(bought.get("message", "")))
+		"furniture_unlock":
+			var fuid2 := String(d.get("action_id", d.get("unlock", ""))).trim_prefix("furniture_unlock_")
+			if FurnitureManager.has(fuid2):
+				var fseen: Dictionary = FurnitureManager.def_by_uid(fuid2)
+				return _ok(d, "%s已经摆在这儿了：%s" % [String(fseen.get("name", "")), String(fseen.get("desc", ""))])
+			var fbought: Dictionary = FurnitureManager.buy(fuid2)
+			if not bool(fbought.get("ok", false)):
+				return {"ok": false, "action_id": String(d.get("action_id", "")),
+					"message": String(fbought.get("message", "添不了")), "category": String(d.get("category", "")),
+					"handled": false}
+			return _ok(d, String(fbought.get("message", "")))
 		"community_kitchen":
 			_open_panel("community_kitchen")
 			return _ok(d)

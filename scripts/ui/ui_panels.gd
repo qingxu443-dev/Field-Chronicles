@@ -7993,6 +7993,20 @@ func _build_tavern() -> void:
 		% [int(pv.get("cups", 0)), int(pv.get("servings", 0)), TavernManager.pending_cash]))
 
 	var anchors := {}
+	# ---------------- 商人客群（v1.53.0）
+	var mc := TavernManager.merchant_cfg()
+	var mp := TavernManager.preview_merchant()
+	var m_sec := _section("门口收货的商人")
+	v.add_child(m_sec)
+	v.add_child(_hint("商人只整瓶买 fine 及以上的酒，给瓶价 ×%.2f；一晚最多 %d 位、%d 瓶，雷雨夜不来。"
+		% [float(mc.get("price_mult", 1.35)), int(mc.get("max_guests", 2)), int(mc.get("nightly_cap", 6))]))
+	if int(mp.get("eligible", 0)) <= 0:
+		v.add_child(_hint("　酒墙上还没有 fine 或更好的酒，商人不会进门。"))
+	elif String(mp.get("blocked", "")) == "storm":
+		v.add_child(_hint("　今晚雷雨，路上没人跑单，商人今晚不来。"))
+	else:
+		v.add_child(_hint("　预估今晚 %d 位商人，整瓶买走 %d 瓶，约 %d 金（实际按日切前的酒墙算）。" % [
+			int(mp.get("count", 0)), int(mp.get("bottles", 0)), int(mp.get("revenue", 0))]))
 	# ---------------- 定价
 	var bar_sec := _section("今晚的定价档")
 	anchors["bar"] = bar_sec
@@ -8142,6 +8156,9 @@ func _build_tavern() -> void:
 		for raw in hist:
 			var e: Dictionary = raw
 			var tail := "断货" if bool(e.get("stockout", false)) else ""
+			if int(e.get("merchant_bottles", 0)) > 0:
+				tail += " · 商人 %d 位整瓶 %d 瓶（%d 金）" % [
+					int(e.get("merchant_guests", 0)), int(e.get("merchant_bottles", 0)), int(e.get("merchant_revenue", 0))]
 			v.add_child(_hint("　%s · %s · %d 位客人 · %d 杯 · %d 金 %s" % [
 				String(e.get("date_text", "")), String(e.get("tier_name", "")),
 				int(e.get("guests", 0)), int(e.get("cups_sold", 0)), int(e.get("revenue", 0)), tail]))
