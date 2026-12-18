@@ -190,6 +190,10 @@ func _ready() -> void:
 		_setup_room_view("shop")
 	if _has_arg("--storage-view"):
 		_setup_room_view("storage")
+	if _has_arg("--hall-view"):
+		_setup_room_view("hall")
+	if _has_arg("--bakery-view"):
+		_setup_room_view("bakery")
 	if _has_arg("--book-view"):
 		_setup_book_view()
 	if _has_arg("--town-view"):
@@ -573,7 +577,7 @@ func _ready() -> void:
 		print("[ui-report] history=", DailyReportManager.get_history().size(), " status=", DailyReportManager.processing_status())
 		hud.call("open_panel", "daily_report")
 		_ui_report_ready = true
-	if _has_arg("--shot") and (_has_arg("--farm-animals") or _has_arg("--land-demo") or _has_arg("--ui-land") or _has_arg("--ui-facility") or _has_arg("--ui-livestock") or _has_arg("--ui-slaughter") or _has_arg("--slaughter-demo") or _has_arg("--tannery-demo") or _has_arg("--loom-demo") or _has_arg("--ui-loom") or _has_arg("--shear-demo") or _has_arg("--ui-animals") or _has_arg("--ui-soil") or _has_arg("--soil-demo") or _has_arg("--ui-pond") or _has_arg("--pond-demo") or _has_arg("--upgrade-demo") or _has_arg("--iron-demo") or _has_arg("--recommend-demo") or _has_arg("--ui-wardrobe") or _has_arg("--wardrobe-demo") or _has_arg("--festival") or _has_arg("--plain") or _has_arg("--ui-profile") or _has_arg("--profile-demo") or _has_arg("--profile-rep") or _has_arg("--profile-stats") or _has_arg("--profile-history") or _has_arg("--profile-collect") or _has_arg("--b7-demo") or _has_arg("--town-view") or _has_arg("--stream-view") or _has_arg("--town-shop-view") or _has_arg("--beekeeping-view") or _has_arg("--logistics-view") or _has_arg("--town-logistics") or _has_arg("--vineyard-view") or _has_arg("--winery-view") or _has_arg("--tavern-view") or _has_arg("--book-view") or _has_arg("--house-view") or _has_arg("--warehouse-view") or _has_arg("--workshop-view") or _has_arg("--shop-view") or _has_arg("--storage-view") or _has_arg("--in-house") or _has_arg("--in-warehouse") or _has_arg("--in-workshop")):
+	if _has_arg("--shot") and (_has_arg("--farm-animals") or _has_arg("--land-demo") or _has_arg("--ui-land") or _has_arg("--ui-facility") or _has_arg("--ui-livestock") or _has_arg("--ui-slaughter") or _has_arg("--slaughter-demo") or _has_arg("--tannery-demo") or _has_arg("--loom-demo") or _has_arg("--ui-loom") or _has_arg("--shear-demo") or _has_arg("--ui-animals") or _has_arg("--ui-soil") or _has_arg("--soil-demo") or _has_arg("--ui-pond") or _has_arg("--pond-demo") or _has_arg("--upgrade-demo") or _has_arg("--iron-demo") or _has_arg("--recommend-demo") or _has_arg("--ui-wardrobe") or _has_arg("--wardrobe-demo") or _has_arg("--festival") or _has_arg("--plain") or _has_arg("--ui-profile") or _has_arg("--profile-demo") or _has_arg("--profile-rep") or _has_arg("--profile-stats") or _has_arg("--profile-history") or _has_arg("--profile-collect") or _has_arg("--b7-demo") or _has_arg("--town-view") or _has_arg("--stream-view") or _has_arg("--town-shop-view") or _has_arg("--beekeeping-view") or _has_arg("--logistics-view") or _has_arg("--town-logistics") or _has_arg("--vineyard-view") or _has_arg("--winery-view") or _has_arg("--tavern-view") or _has_arg("--book-view") or _has_arg("--house-view") or _has_arg("--warehouse-view") or _has_arg("--workshop-view") or _has_arg("--shop-view") or _has_arg("--storage-view") or _has_arg("--hall-view") or _has_arg("--bakery-view") or _has_arg("--in-house") or _has_arg("--in-warehouse") or _has_arg("--in-workshop")):
 		_capture_and_quit()
 
 
@@ -2267,7 +2271,8 @@ func _capture_and_quit() -> void:
 	var wait_shot := 1.0
 	if _has_arg("--tavern-view") or _has_arg("--book-view") or _has_arg("--house-view") \
 			or _has_arg("--shop-view") or _has_arg("--storage-view") \
-			or _has_arg("--warehouse-view") or _has_arg("--workshop-view"):
+			or _has_arg("--warehouse-view") or _has_arg("--workshop-view") \
+			or _has_arg("--hall-view") or _has_arg("--bakery-view"):
 		wait_shot = 4.0
 	if _has_arg("--slaughter-demo") and not _has_arg("--ui-slaughter"):
 		# 世界机位要给提示条留出消失时间，否则截图被三条“送进待宰队列”盖住
@@ -2671,6 +2676,17 @@ func _run_merchant_smoke() -> void:
 		print("[merchant-smoke] npc visiting@20:00=", visiting_night, " @12:00=", visiting_noon,
 			" brief_ok=", bool(brief.get("ok", false)), " spot=", TavernManager.merchant_spot())
 		ok = ok and visiting_night and not visiting_noon and bool(brief.get("ok", false))
+		# v1.55.0：再搭一次话能还价，谈成当晚这一单更值钱（先回到营业时段）
+		TimeManager.apply_preview(20 * 60)
+		var rev_before := int(TavernManager.merchant_plan(day).get("revenue", 0))
+		var t1: Dictionary = TavernManager.merchant_talk()
+		var t2: Dictionary = TavernManager.merchant_talk()
+		var rev_after := int(TavernManager.merchant_plan(day).get("revenue", 0))
+		print("[merchant-smoke] bargain stage=", String(t2.get("stage", "")),
+			" revenue ", rev_before, " → ", rev_after)
+		ok = ok and String(t1.get("stage", "")) == "brief"
+		ok = ok and String(t2.get("stage", "")) in ["bargain_ok", "bargain_no"]
+		ok = ok and rev_after >= rev_before
 		TimeManager.apply_preview(back_min)
 		TimeManager.day_index = back_day
 		TavernManager._snapshot_day(day)

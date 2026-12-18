@@ -1,6 +1,6 @@
 {
-  "version": 2,
-  "note": "v1.54.0 屋里的陈设：农舍 / 农场仓库 / 作坊 / 小店 / 储藏间，共十件可解锁件。室内没买时摆 box_wood 木箱围挡，买下当场换真家具并生效。uid 全局唯一，效果只有 slots（容器格位）/ comfort（房间舒适度）/ sell_mult（市场卖价倍率）三类。",
+  "version": 3,
+  "note": "v1.55.0 屋里的陈设：农舍 / 农场仓库 / 作坊 / 小店 / 储藏间 / 社区会堂 / 面包房，共十四件可解锁件。室内没买时摆 box_wood 木箱围挡，买下当场换真家具并生效。uid 全局唯一，效果只有 slots（容器格位）/ comfort（房间舒适度）/ sell_mult（市场卖价倍率）三类。",
   "rooms": {
     "house": {
       "name": "农舍",
@@ -191,6 +191,82 @@
           "value": 8,
           "container": "warehouse",
           "desc": "两只带盖货箱，仓库多 8 格，零碎东西有了去处。"
+        }
+      ]
+    },
+    "hall": {
+      "name": "社区会堂",
+      "items": [
+        {
+          "id": "hall_serving_shelf",
+          "name": "会堂餐具墙架",
+          "price": 4400,
+          "sprite": "wall_shelf",
+          "locked_sprite": "box_wood",
+          "cell": [
+            17,
+            2
+          ],
+          "prompt": "钉一排餐具墙架（4,400 金，配膳柜 +8 格）",
+          "seen_prompt": "数了一遍还缺几只碗",
+          "effect": "slots",
+          "value": 8,
+          "container": "community_pantry",
+          "desc": "会堂西墙多出一排架子，社区配膳柜多 8 格，办席时碗碟不用来回搬。"
+        },
+        {
+          "id": "hall_signup_desk",
+          "name": "会堂登记台",
+          "price": 3800,
+          "sprite": "desk_computer",
+          "locked_sprite": "box_wood",
+          "cell": [
+            18,
+            3
+          ],
+          "prompt": "摆一张登记台（3,800 金，卖价 +2%）",
+          "seen_prompt": "翻了翻登记簿，上一条是秋收节",
+          "effect": "sell_mult",
+          "value": 0.02,
+          "desc": "谁家有余粮、谁要出货都在这儿登记，镇上的行情摸得更准，卖价 +2%。"
+        }
+      ]
+    },
+    "bakery": {
+      "name": "面包房",
+      "items": [
+        {
+          "id": "bakery_proof_cabinet",
+          "name": "发酵面柜",
+          "price": 4800,
+          "sprite": "dresser",
+          "locked_sprite": "box_wood",
+          "cell": [
+            18,
+            7
+          ],
+          "prompt": "打一只发酵面柜（4,800 金，粮桶 +8 格）",
+          "seen_prompt": "掀开柜门，一股酵母的酸香",
+          "effect": "slots",
+          "value": 8,
+          "container": "grain_bin",
+          "desc": "恒温木柜让面团发得匀，粮桶多 8 格，面粉和酵母不必堆在案板下。"
+        },
+        {
+          "id": "bakery_window_case",
+          "name": "临街展示柜",
+          "price": 3600,
+          "sprite": "kitchen_counter",
+          "locked_sprite": "box_wood",
+          "cell": [
+            18,
+            5
+          ],
+          "prompt": "摆一只临街展示柜（3,600 金，卖价 +2%）",
+          "seen_prompt": "隔着玻璃看了看今天出炉的",
+          "effect": "sell_mult",
+          "value": 0.02,
+          "desc": "面包摆进临街玻璃柜，过路的人闻着味就进来了，卖价 +2%。"
         }
       ]
     }

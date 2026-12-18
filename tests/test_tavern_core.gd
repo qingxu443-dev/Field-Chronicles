@@ -79,7 +79,7 @@ func _give_wine(item: String = "wine_white_village", n: int = 12, quality: Strin
 func _test_defs() -> void:
 	_fresh()
 	var cfg: Dictionary = TavernManager.cfg
-	_check("数据表版本 3", int(cfg.get("version", 0)) == 3, str(cfg.get("version")))
+	_check("数据表版本 4（v1.55 加议价段）", int(cfg.get("version", 0)) == 4, str(cfg.get("version")))
 	_check("买屋 32000", TavernManager.house_price() == 32000, str(TavernManager.house_price()))
 	_check("装修 6000", TavernManager.decor_price() == 6000, str(TavernManager.decor_price()))
 	_check("酒墙 12 格", TavernManager.wall_slots() == 12)

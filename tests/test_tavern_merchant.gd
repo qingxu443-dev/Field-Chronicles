@@ -72,7 +72,7 @@ func _test_cfg() -> void:
 	_check("整瓶加价 1.35", is_equal_approx(float(mc.get("price_mult", 0.0)), 1.35))
 	var f := FileAccess.get_file_as_string("res://data/tavern.json")
 	var data: Variant = JSON.parse_string(f)
-	_check("数据表版本升到 3", typeof(data) == TYPE_DICTIONARY and int((data as Dictionary).get("version", 0)) == 3)
+	_check("数据表版本升到 4（v1.55 议价段）", typeof(data) == TYPE_DICTIONARY and int((data as Dictionary).get("version", 0)) == 4)
 
 
 # ---------------------------------------------------------------- 资格

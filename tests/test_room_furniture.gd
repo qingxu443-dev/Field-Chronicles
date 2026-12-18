@@ -1,15 +1,16 @@
 extends Node
-## 屋里的陈设（v1.53.0 起，v1.54.0 扩到五间房）：农舍 / 仓库 / 作坊 / 小店 / 储藏间各两件
+## 屋里的陈设（v1.53.0 起，v1.55.0 扩到七间房）：农舍 / 仓库 / 作坊 / 小店 / 储藏间 / 会堂 / 面包房各两件
 ## 运行：godot --headless --path <project> res://tests/test_room_furniture.tscn
 
 var passed := 0
 var failed := 0
 var lines: Array = []
 
-const ROOMS := ["house", "warehouse", "workshop", "shop", "storage"]
+const ROOMS := ["house", "warehouse", "workshop", "shop", "storage", "hall", "bakery"]
 const UIDS := ["house_hearth", "house_wardrobe", "warehouse_rack", "warehouse_desk",
 	"workshop_toolwall", "workshop_sample", "shop_rack_iron", "shop_counter_long",
-	"storage_dry_rack", "storage_spare_crate"]
+	"storage_dry_rack", "storage_spare_crate",
+	"hall_serving_shelf", "hall_signup_desk", "bakery_proof_cabinet", "bakery_window_case"]
 
 
 func _ready() -> void:
@@ -68,11 +69,11 @@ func _test_data() -> void:
 			if eff == "slots":
 				_check("%s 指明了容器" % uid, String(it.get("container", "")) != ""
 					and InventoryManager.has_container(String(it.get("container", ""))))
-	_check("全部 uid 都在册", FurnitureManager.all_items().size() == 10)
+	_check("全部 uid 都在册", FurnitureManager.all_items().size() == 14)
 	var uniq := {}
 	for raw_item in FurnitureManager.all_items():
 		uniq[String((raw_item as Dictionary).get("id", ""))] = true
-	_check("uid 不重复", uniq.size() == 10)
+	_check("uid 不重复", uniq.size() == 14)
 
 
 func _test_props() -> void:
@@ -163,6 +164,14 @@ func _test_slots_effect() -> void:
 	var wb := int(ws.slots)
 	FurnitureManager.buy("workshop_toolwall")
 	_check("材料架多 8 格", int(ws.slots) == wb + 8)
+	var cp = InventoryManager.get_container("community_pantry")
+	var cpb := int(cp.slots)
+	FurnitureManager.buy("hall_serving_shelf")
+	_check("会堂配膳柜多 8 格", int(cp.slots) == cpb + 8, "%d → %d" % [cpb, int(cp.slots)])
+	var gb = InventoryManager.get_container("grain_bin")
+	var gbb := int(gb.slots)
+	FurnitureManager.buy("bakery_proof_cabinet")
+	_check("面包房粮桶多 8 格", int(gb.slots) == gbb + 8, "%d → %d" % [gbb, int(gb.slots)])
 	# 存档重建容器时也要把加成算回来
 	var snap := FurnitureManager.serialize()
 	FurnitureManager.reset_new_game()
@@ -196,6 +205,10 @@ func _test_sell_mult() -> void:
 	_check("记账台 +3%", is_equal_approx(FurnitureManager.sell_mult(), 1.03))
 	FurnitureManager.buy("workshop_sample")
 	_check("样品架再 +2%", is_equal_approx(FurnitureManager.sell_mult(), 1.05))
+	FurnitureManager.buy("hall_signup_desk")
+	_check("会堂登记台再 +2%", is_equal_approx(FurnitureManager.sell_mult(), 1.07))
+	FurnitureManager.buy("bakery_window_case")
+	_check("面包房展示柜再 +2%", is_equal_approx(FurnitureManager.sell_mult(), 1.09))
 
 
 # ---------------------------------------------------------------- 路由

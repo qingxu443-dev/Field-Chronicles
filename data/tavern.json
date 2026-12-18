@@ -1,5 +1,5 @@
 {
- "version": 3,
+ "version": 4,
  "name": "橡木塞酒馆 · The Cork & Cask",
  "house_price": 32000,
  "decor_price": 6000,
@@ -65,7 +65,17 @@
   "storm_block": true,
   "nightly_cap": 6,
   "premium_bonus_chance": 0.35,
-  "seed_salt": 7919
+  "seed_salt": 7919,
+  "bargain": {
+   "note": "v1.55.0 讨价还价：声望 base_level 之上每级 +per_level（封顶 max_bonus）；再搭一次话掷一次还价，成功率随声望升，谈成当晚每瓶再加 bargain_gain，跨天自动作废。",
+   "base_level": 3,
+   "per_level": 0.02,
+   "max_bonus": 0.12,
+   "bargain_gain": 0.06,
+   "chance_base": 0.30,
+   "chance_per_level": 0.06,
+   "max_chance": 0.85
+  }
  },
  "open_hours": {
   "from": 1080,

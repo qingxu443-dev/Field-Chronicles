@@ -1391,15 +1391,31 @@
   <p class="note">新增 <code>test_merchant_npc</code> 35 条；<code>test_room_furniture</code> 103 → 145；<code>test_interaction</code> 目标总数 71 → 76（功能类 72）；<code>test_pet</code> 矩阵 76；全量 143 套；冒烟 <code>--merchant-smoke</code> 加商人 NPC 判定（visiting@20:00 / @12:00 / brief_ok / spot）。</p>
 </div>
 
-<h2>五十八、当前版本边界（v1.54.0）</h2>
+<h2>五十九、v1.55.0：商人讨价还价 + 陈设铺到会堂与面包房</h2>
+<div class="card">
+  <table>
+    <tr><th>项</th><th>做法</th></tr>
+    <tr><td>老主顾加价</td><td><code>TavernManager.rep_price_bonus()</code>：账号声望 Lv.3 起每级每瓶 +2%，封顶 +12%（Lv.9 顶格）；数值在 <code>data/tavern.json</code> 的 <code>merchant.bargain</code>（表升 v4）</td></tr>
+    <tr><td>再搭一次话 = 还价</td><td><code>merchant_talk()</code> 三段：第一次只报行情（末尾提示可以再谈）→ 第二次掷还价（成功当晚每瓶再 +6%，失败当晚不能再试）→ 第三次只说「价说定了」</td></tr>
+    <tr><td>成功率</td><td><code>chance_base 0.30 + 每级 0.06</code>，封顶 0.85；种子 = 当晚 × 100003 + 声望等级 × 31 + 991，同一晚读档重算结果一致</td></tr>
+    <tr><td>作用范围</td><td>只影响商人整瓶收货的单价与这一单总额，杯卖价与市场报价不动；谈成的那一档带日期，跨天自动作废</td></tr>
+    <tr><td>存档</td><td><code>tavern</code> 块新增可选键 <code>talk_day / bargain_day / bargain_ok</code>，旧档缺键按「没聊过、没谈过」处理，<code>SAVE_VERSION</code> 仍 39</td></tr>
+    <tr><td>陈设扩到七间房</td><td><code>data/furniture.json</code> 升 v3：会堂（餐具墙架 4,400 → <code>community_pantry</code> +8；登记台 3,800 → 卖价 +2%）、面包房（发酵面柜 4,800 → <code>grain_bin</code> +8；临街展示柜 3,600 → 卖价 +2%），合计 14 件</td></tr>
+    <tr><td>机位</td><td>新增 <code>--hall-view</code> / <code>--bakery-view</code> + <code>--furniture-bought</code>；<code>--merchant-smoke</code> 增加议价判定并打印谈前/谈后 revenue</td></tr>
+  </table>
+  <p class="note">新增 <code>test_tavern_bargain</code> 52 条；<code>test_room_furniture</code> 145 → 189（七间房十四件）；<code>test_interaction</code> 目标总数 76 → 80（功能类 76，hall 5 / bakery 5）；<code>test_pet</code> 矩阵 80；全量 144 套 0 失败；<code>--merchant-smoke</code> RESULT OK（<code>bargain stage=bargain_no revenue 244 → 244</code>，结算 349 金）。</p>
+</div>
+
+<h2>六十、当前版本边界（v1.55.0）</h2>
 <div class="card">
   <table>
     <tr><th>项</th><th>说明</th></tr>
-    <tr><td>商人只会站定搭话</td><td>不走动、不坐下、不带车队；整瓶价固定 ×1.35，不议价、不看声望</td></tr>
-    <tr><td>商人只在酒馆室内</td><td>村镇街上没有他的身影，白天与打烊后都不出现</td></tr>
-    <tr><td>商人收货有上限</td><td>一晚最多 2 位 6 瓶；不占商人自己的库存，也不做预订</td></tr>
-    <tr><td>陈设仍三类效果</td><td>格位 / 舒适度 / 卖价；这版新增四件全是格位，壁炉不做燃料取暖、工具墙不做加工加速</td></tr>
-    <tr><td>五间房有可解锁件</td><td>农舍、仓库、作坊、小店、储藏间；会堂、面包房、旅店、工作间仍是静态陈设；酒馆四件仍归 <code>TavernManager</code></td></tr>
+    <tr><td>商人仍站定不动</td><td>不走动巡逻、不坐下、不带车队；只在酒馆室内出现，街上没有身影</td></tr>
+    <tr><td>还价一晚一次</td><td>没谈成当晚不能重试；谈成只当晚有效，第二天要重新谈</td></tr>
+    <tr><td>议价只作用于整瓶收货</td><td>不影响杯卖价、市场报价与订单结算</td></tr>
+    <tr><td>商人收货仍有上限</td><td>一晚最多 2 位 6 瓶；不做预订、不占商人库存</td></tr>
+    <tr><td>陈设仍三类效果</td><td>格位 / 舒适度 / 卖价；会堂与面包房这四件是两格位 + 两卖价，不做取暖、发酵加速等专属机制</td></tr>
+    <tr><td>七间房有可解锁件</td><td>农舍、仓库、作坊、小店、储藏间、会堂、面包房；旅店、工作间仍是静态陈设；酒馆四件仍归 <code>TavernManager</code></td></tr>
     <tr><td>储藏间 / 工作间要先扩建</td><td>由农舍扩建（<code>house_storage_room</code> / <code>house_workroom</code>）造出来才进得去</td></tr>
     <tr><td>木箱仍是占位美术</td><td>用现有 <code>box_wood</code>，不是专门的施工围挡贴图</td></tr>
     <tr><td>营业时段只做表现</td><td>面板显示 18:00–02:00，结算固定 00:00 日切</td></tr>

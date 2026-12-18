@@ -32,6 +32,10 @@ var total_merchant_bottles: int = 0
 var total_merchant_revenue: int = 0
 ## v1.52.0：店内独立交互物（壁炉 / 音乐角 / 长条卡座 / 后窖酒桶架）
 var interior: Dictionary = {}
+## v1.55.0：议价。_talk_day/_bargain_day 记「哪一晚聊过 / 哪一晚谈过价」，跟着存档走
+var _talk_day: int = -1
+var _bargain_day: int = -1
+var _bargain_ok: bool = false
 
 var _loaded := false
 var _day_snapshots: Dictionary = {}
@@ -82,6 +86,9 @@ func reset_new_game() -> void:
 	total_revenue = 0
 	total_merchant_bottles = 0
 	total_merchant_revenue = 0
+	_talk_day = -1
+	_bargain_day = -1
+	_bargain_ok = false
 	interior = {}
 	_day_snapshots.clear()
 	_snapshot_day(TimeManager.day_index)
@@ -707,6 +714,67 @@ func merchant_cfg() -> Dictionary:
 	return cfg.get("merchant", {})
 
 
+# ---------------------------------------------------------------- v1.55.0 讨价还价
+func bargain_cfg() -> Dictionary:
+	return cfg.get("merchant", {}).get("bargain", {})
+
+
+## 账号级声望等级（老主顾行情看这个）
+func rep_level() -> int:
+	if ReputationManager != null and ReputationManager.has_method("current_level"):
+		return int(ReputationManager.current_level())
+	return 1
+
+
+## 老主顾加成：base_level 之上每级 +per_level，封顶 max_bonus
+func rep_price_bonus() -> float:
+	var b := bargain_cfg()
+	if b.is_empty():
+		return 0.0
+	var base := int(b.get("base_level", 3))
+	var per := float(b.get("per_level", 0.02))
+	var cap := float(b.get("max_bonus", 0.12))
+	var lv := rep_level()
+	if lv <= base:
+		return 0.0
+	return minf(cap, float(lv - base) * per)
+
+
+## 某一晚谈成的那一档加价：只有谈过的那一晚有效，次日自动作废
+func bargain_bonus(day: int) -> float:
+	var b := bargain_cfg()
+	if b.is_empty() or not _bargain_ok:
+		return 0.0
+	if _bargain_day != day:
+		return 0.0
+	return float(b.get("bargain_gain", 0.06))
+
+
+## 还价成功率：声望越高越容易谈成，封顶 max_chance
+func bargain_chance() -> float:
+	var b := bargain_cfg()
+	if b.is_empty():
+		return 0.0
+	var base := float(b.get("chance_base", 0.3))
+	var per := float(b.get("chance_per_level", 0.06))
+	var cap := float(b.get("max_chance", 0.85))
+	var base_lv := int(b.get("base_level", 3))
+	return clampf(base + float(maxi(0, rep_level() - base_lv)) * per, 0.0, cap)
+
+
+func talked_tonight() -> bool:
+	return _talk_day == int(TimeManager.day_index)
+
+
+func bargained_tonight() -> bool:
+	return _bargain_day == int(TimeManager.day_index)
+
+
+## 今晚这一单的单价总倍率（牌价 × 声望 × 谈成的那一档）
+func merchant_markup(day: int) -> float:
+	return 1.0 + rep_price_bonus() + bargain_bonus(day)
+
+
 ## 酒墙上有几瓶能整瓶卖的（开过的那瓶不算，open 只是杯卖进度）
 func _sealed_bottles(slot: Dictionary) -> int:
 	if slot.is_empty():
@@ -761,6 +829,8 @@ func merchant_plan(business_day: int, snap: Dictionary = {}) -> Dictionary:
 	var qmax := maxi(qmin, int(mc.get("qty_max", 2)))
 	var cap := maxi(1, int(mc.get("nightly_cap", 6)))
 	var pmult := float(mc.get("price_mult", 1.35))
+	# v1.55.0：声望带来的老主顾加价，加上当晚谈成的那一档
+	var markup := merchant_markup(business_day)
 	var avail: Dictionary = {}
 	for i in eligible:
 		avail[i] = _sealed_bottles(wall[i])
@@ -787,7 +857,7 @@ func merchant_plan(business_day: int, snap: Dictionary = {}) -> Dictionary:
 		if want <= 0:
 			continue
 		avail[pick] = int(avail.get(pick, 0)) - want
-		var unit := int(round(float(bottle_price(item_id, quality, created)) * pmult))
+		var unit := int(round(float(bottle_price(item_id, quality, created)) * pmult * markup))
 		var line_rev := unit * want
 		lines.append({
 			"slot": pick, "item_id": item_id, "name": wine_name(item_id),
@@ -896,8 +966,53 @@ func merchant_brief() -> Dictionary:
 	var body := "「我这一趟专收整瓶的。」他拍了拍肩上的钱袋，报了个数：\n"
 	body += "、".join(parts)
 	body += "\n一共 %d 瓶，约 %d 金，比你按杯卖划算。" % [int(plan.get("bottles", 0)), int(plan.get("revenue", 0))]
+	var rb := rep_price_bonus()
+	if rb > 0.0:
+		var ttl := "Lv.%d" % rep_level()
+		if ReputationManager != null and ReputationManager.has_method("title_of"):
+			ttl = "Lv.%d %s" % [rep_level(), ReputationManager.title_of(rep_level())]
+		body += "\n他认得你（%s），每瓶照牌价再多给 %d%%。" % [ttl, int(round(rb * 100.0))]
 	body += "\n打烊后他自己来结，钱进收银台，记得去取。"
 	return {"ok": true, "text": body, "plan": plan}
+
+
+## v1.55.0：跟商人搭话。第一次只说行情，再搭一次就能还价（一晚一次）
+func merchant_talk() -> Dictionary:
+	ensure_loaded()
+	var brief := merchant_brief()
+	if not bool(brief.get("ok", false)):
+		return brief
+	var day := int(TimeManager.day_index)
+	if _talk_day != day:
+		_talk_day = day
+		var t := String(brief.get("text", ""))
+		if _bargain_day != day:
+			t += "\n他压低声音：「熟人好说话——想再争两个铜板，就再跟我搭一次话。」"
+		return {"ok": true, "text": t, "plan": brief.get("plan", {}), "stage": "brief"}
+	if _bargain_day != day:
+		return _bargain(day)
+	var t2 := String(brief.get("text", ""))
+	if _bargain_ok:
+		t2 += "\n「价说定了，多给你的那几个铜板记在账上。」"
+	else:
+		t2 += "\n「价已经说定了，就按这个数。」"
+	return {"ok": true, "text": t2, "plan": brief.get("plan", {}), "stage": "done"}
+
+
+## 掷一次还价：按当晚定种子，同一晚读档重算结果不变
+func _bargain(day: int) -> Dictionary:
+	_bargain_day = day
+	var rng := RandomNumberGenerator.new()
+	rng.seed = day * 100003 + rep_level() * 31 + 991
+	_bargain_ok = rng.randf() < bargain_chance()
+	tavern_changed.emit()
+	var plan := preview_merchant()
+	if _bargain_ok:
+		return {"ok": true, "stage": "bargain_ok", "bargain": true, "plan": plan,
+			"text": "你把话绕回价上。他想了想，把算盘珠子往你这边拨了一格：\n「成了，今晚每瓶再给你加 %d%%，一共 %d 金。」\n（打烊后照旧进收银台）" % [
+				int(round(bargain_bonus(day) * 100.0)), int(plan.get("revenue", 0))]}
+	return {"ok": true, "stage": "bargain_no", "bargain": false, "plan": plan,
+		"text": "你试着把价往上抬了抬。他笑着摇头：\n「小本生意，就这个数，今晚我不赚你第二次。」\n（今晚不能再谈了）"}
 
 
 func preview_traffic() -> Dictionary:
@@ -1144,6 +1259,7 @@ func serialize() -> Dictionary:
 		"last_settled_day": last_settled_day,
 		"total_cups": total_cups, "total_bottles": total_bottles, "total_revenue": total_revenue,
 		"total_merchant_bottles": total_merchant_bottles, "total_merchant_revenue": total_merchant_revenue,
+		"talk_day": _talk_day, "bargain_day": _bargain_day, "bargain_ok": _bargain_ok,
 	}
 
 
@@ -1209,6 +1325,9 @@ func deserialize(data: Variant) -> void:
 	total_revenue = maxi(0, int(d.get("total_revenue", 0)))
 	total_merchant_bottles = maxi(0, int(d.get("total_merchant_bottles", 0)))
 	total_merchant_revenue = maxi(0, int(d.get("total_merchant_revenue", 0)))
+	_talk_day = int(d.get("talk_day", -1))
+	_bargain_day = int(d.get("bargain_day", -1))
+	_bargain_ok = bool(d.get("bargain_ok", false))
 	_snapshot_day(TimeManager.day_index)
 	tavern_changed.emit()
 

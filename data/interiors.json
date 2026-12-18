@@ -2015,6 +2015,30 @@
      9
     ],
     "solid": false
+   },
+   {
+    "name": "box_wood",
+    "cell": [
+     18,
+     7
+    ],
+    "solid": true,
+    "action_type": "furniture_unlock",
+    "action_id": "furniture_unlock_bakery_proof_cabinet",
+    "prompt": "这里堆着一只木箱，可以添件东西",
+    "unlock": "bakery_proof_cabinet"
+   },
+   {
+    "name": "box_wood",
+    "cell": [
+     18,
+     5
+    ],
+    "solid": true,
+    "action_type": "furniture_unlock",
+    "action_id": "furniture_unlock_bakery_window_case",
+    "prompt": "这里堆着一只木箱，可以添件东西",
+    "unlock": "bakery_window_case"
    }
   ]
  },
@@ -2405,6 +2429,30 @@
      10
     ],
     "solid": false
+   },
+   {
+    "name": "box_wood",
+    "cell": [
+     17,
+     2
+    ],
+    "solid": true,
+    "action_type": "furniture_unlock",
+    "action_id": "furniture_unlock_hall_serving_shelf",
+    "prompt": "这里堆着一只木箱，可以添件东西",
+    "unlock": "hall_serving_shelf"
+   },
+   {
+    "name": "box_wood",
+    "cell": [
+     18,
+     3
+    ],
+    "solid": true,
+    "action_type": "furniture_unlock",
+    "action_id": "furniture_unlock_hall_signup_desk",
+    "prompt": "这里堆着一只木箱，可以添件东西",
+    "unlock": "hall_signup_desk"
    }
   ]
  },

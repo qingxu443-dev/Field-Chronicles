@@ -1,47 +1,50 @@
-沃野纪事 v1.54.0 测试证据
-版本 1.54.0 / code 1540 · 分支 dev · Godot 4.7.2 · 存档版本 39（不变）
+沃野纪事 v1.55.0 测试证据
+版本 1.55.0 / code 1550 · 分支 dev · Godot 4.7.2 · 存档版本 39（不变）
 
 一、本版新增/变更的套件
-- test_merchant_npc（新）        35 / 0   营业时段（含跨零点）、谁在店里、走位不穿家具、搭话内容、路由拒绝、图集帧与 visitor 标记
-- test_room_furniture           145 / 0   原 103 扩到五间房十件：数据、摆位不重叠、木箱→真家具、购买与拒绝、三种效果、路由、存档
-- test_interaction               82 / 0   目标总数 71→76（65 配置 + 11 自动出口），功能类 72，shop 10、storage 4
-- test_pet                       86 / 0   矩阵 76
-- test_datacontract              47 / 0   验收流程改走 TimeManager.apply_preview()，不再直写 total_minutes
-- test_tavern_core               80 / 0
-- test_tavern_interior           65 / 0
-- test_tavern_merchant           35 / 0
-- test_demo_profile              39 / 0   演示档重生成 1.54.0 / save 39（281,386 bytes）
-- ui_smoke                      141 / 0   headless
+- test_tavern_bargain（新）      52 / 0   配置区间；Lv.1/3/6/9/10 的老主顾加价与封顶；单价 ×1.12；两次搭话才谈价、第三次不再掷骰；谈成当晚 +6% 且次日作废；路由与存档
+- test_room_furniture          189 / 0   七间房十四件：会堂配膳柜 +8、面包房粮桶 +8、两件 +2% 卖价；摆位不重叠、木箱→真家具、购买与拒绝、读档重算
+- test_interaction              84 / 0   目标总数 76 → 80（69 配置 + 11 自动出口），功能类 76，hall 5、bakery 5
+- test_pet                      86 / 0   矩阵 80
+- test_tavern_core              80 / 0   tavern.json 升 v4（新增 merchant.bargain 段）
+- test_tavern_merchant          35 / 0   数据表版本 v4；整瓶 ×1.35 与结算不变
+- test_tavern_interior          65 / 0
+- test_datacontract             47 / 0   冒烟仍走 TimeManager.apply_preview()
+- test_demo_profile             39 / 0   演示档重生成 1.55.0 / save 39（281,452 bytes）
+- ui_smoke                     141 / 0   headless
 
 二、全量回归
-- .ci/list.txt 143 套（非 UI 142 + ui_smoke）
-- 结果：143 套 0 失败（.ci/results.txt 143 行结果 + ALLDONE，无非零退出码）
+- .ci/list.txt 144 套（非 UI 143 + ui_smoke）
+- 结果：144 套 0 失败（.ci/results.txt 144 行结果 + ALLDONE，无非零退出码）
 
 三、冒烟
 - --merchant-smoke  RESULT OK
-  wall=10 eligible=1 → 白天/夜里在场判定 npc visiting@20:00=true @12:00=false brief_ok=true spot=(6, 9)
+  wall=10 eligible=1 → npc visiting@20:00=true @12:00=false brief_ok=true spot=(6, 9)
+  → bargain stage=bargain_no revenue 244 → 244（那晚 Lv.1，没谈成，计划价不变）
   → 结算 guests=7 cups=7 merchant=1 bottles=2 revenue=349 → 收银台入账 349 金
   → 仓库墙架 100→112 → 农舍壁炉舒适度 0→8 → 重复买不扣钱 → 存档 furniture / tavern 块齐全
-- --tavern-smoke    RESULT OK（30 瓶上墙，结算 378 金含商人那笔，买书学会 23 道）
+- --tavern-smoke    RESULT OK（10 位客人 10 杯，结算 378 金，含商人那笔）
 
 四、APK
-- build/android/FieldChronicles-1.54.0.apk
-- 98,226,323 bytes · versionCode 1540 · versionName 1.54.0 · debug 包
-- md5 1dae4db5d4d845203a76e880d184434a
+- build/android/FieldChronicles-1.55.0.apk
+- 98,337,905 bytes · versionCode 1550 · versionName 1.55.0 · debug 包
+- md5 97d7e560dce45d5ff881cfbbc740a597
 - aapt 校验通过；未真机验收（本机无 Android 设备）
 
 五、版本一致性
-- python3 tools/check_version.py → 通过（1.54.0 / code 1540，Windows 1.54.0.0 / Android 1.54.0 (1540)）
+- python3 tools/check_version.py → 通过（1.55.0 / code 1550，Windows 1.55.0.0 / Android 1.55.0 (1550)）
 
 六、截图（docs/development/screenshots/）
-- v1.54.0_tavern_merchant_npc.png   酒馆室内：商人站在门口内侧 [6,9]
-- v1.54.0_shop_crates.png           小店：两处木箱围挡
-- v1.54.0_shop_bought.png           小店买后：铁皮货架 + 加长柜台
-- v1.54.0_storage_bought.png        储藏间买后：通风货架 + 备用货箱
+- v1.55.0_hall_crates.png    社区会堂：两处木箱围挡（未买）
+- v1.55.0_hall_bought.png    会堂买后：餐具墙架 + 登记台
+- v1.55.0_bakery_crates.png  面包房：两处木箱围挡（未买）
+- v1.55.0_bakery_bought.png  面包房买后：发酵面柜 + 临街展示柜
 
 七、边界
-- 商人只站定搭话，不走动、不议价；只在酒馆室内出现
-- 陈设效果仍三类（格位/舒适度/卖价），小店与储藏间四件全是格位
+- 商人仍只站定搭话；只在酒馆室内出现
+- 还价一晚一次、只当晚有效；没谈成当晚不能重试
+- 议价只作用于商人整瓶收货，不影响杯卖价与市场报价
+- 陈设仍是格位/舒适度/卖价三类，会堂与面包房这四件是两格位 + 两卖价
 - 储藏间/工作间要先在农舍扩建造出来
-- 室内图集重打包后必须 --import 重导入，否则运行时用旧 .ctex 缓存
+- 室内图集重打包后必须 --import 重导入
 - Windows 实机、Android 真机未验收；远端 CI 未复核（PAT 无 workflow scope）

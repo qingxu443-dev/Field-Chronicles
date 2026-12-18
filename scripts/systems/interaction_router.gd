@@ -295,9 +295,10 @@ const TYPE_DEFS := {
 		"fail": "这件东西现在还添不了",
 	},
 	# v1.54.0：晚上守在酒馆门口收货的商人（人在店里才聊得上）
+	# v1.55.0：第一次搭话报行情，再搭一次话就能还价（一晚一次，谈成当晚每瓶加价）
 	"tavern_merchant": {
 		"category": "functional",
-		"business": "跟商人聊今晚这一单：打算收几瓶、什么价、钱进收银台",
+		"business": "跟商人聊今晚这一单：收几瓶、什么价、钱进收银台；再搭一次话可以还价",
 		"save": "tavern",
 		"ok": "跟商人聊了两句",
 		"fail": "这会儿门口没人",
@@ -950,7 +951,8 @@ func _dispatch(d: Dictionary, ctx: Dictionary) -> Dictionary:
 			_open_panel("tavern_register")
 			return _ok(d)
 		"tavern_merchant":
-			var brief: Dictionary = TavernManager.merchant_brief()
+			# v1.55.0：第一次是行情，再搭一次话就是还价（一晚一次）
+			var brief: Dictionary = TavernManager.merchant_talk()
 			if not bool(brief.get("ok", false)):
 				return {"ok": false, "action_id": String(d.get("action_id", "")),
 					"message": String(brief.get("text", "这会儿门口没人")),

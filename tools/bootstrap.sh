@@ -225,6 +225,7 @@ if [ "$RUN_TESTS" = 1 ]; then
   "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_tavern_merchant.tscn
   "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_room_furniture.tscn
   "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_merchant_npc.tscn
+  "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_tavern_bargain.tscn
 
 fi
 

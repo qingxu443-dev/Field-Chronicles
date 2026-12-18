@@ -1,7 +1,7 @@
 # 当前事实基线（审计 / 交接先读这页）
 
 > 这页是唯一权威的"当前游戏有什么"台账。任何审计、交接、新对话要判断某个功能在不在，先读这里，再决定要不要相信别处看到的结论。
-> 最后核对：2026-12-18（dev，v1.54.0）
+> 最后核对：2026-12-19（dev，v1.55.0）
 > Notion 同步页：https://app.notion.com/p/43793483bfdf81e4b883cd544b0d72b6
 
 ## 一、基线（唯一权威）
@@ -9,11 +9,11 @@
 | 项 | 值 |
 | --- | --- |
 | 开发分支 | `dev`（**不是** `feat/market-order-partial`） |
-| HEAD | v1.54.0（收货商人变真人 + 可解锁陈设铺到小店/储藏间） |
-| 版本 | 1.54.0 / code 1540 |
+| HEAD | v1.55.0（商人讨价还价 + 可解锁陈设铺到会堂/面包房） |
+| 版本 | 1.55.0 / code 1550 |
 | 存档版本 | `SAVE_VERSION = 39`（v38→v39 新增 `furniture` 可选块、`tavern` 块升 v3 加商人累计；`SAVE_VERSION = 38`（`scripts/core/save_manager.gd`；v37→v38 为 `tavern` 块升 v2 加 `interior`；v36→v37 新增 `tavern`/`recipe_books` 可选块；v35→v36 为 `winery` 块升 v2 加 `barrels`/`bottled_total`；v34→v35 新增 `winery` 酿酒棚块；v33→v34 为 `vineyard` 葡萄园块，v1.48 在块内加 `care`/`stats`；v31→v32 为 `beekeeping` 蜂业块；v30→v31 为货币统一） |
-| 测试 | 非 UI 142 套 + `ui_smoke` 141 条 = **143 套 0 失败**（v1.54.0 新增 `test_merchant_npc` 35；`test_room_furniture` 103→145；`test_interaction` 目标数 71→76、功能类 72；`test_pet` 矩阵 76；演示档重生成 1.54.0 / save 39） |
-| APK | `build/android/FieldChronicles-1.54.0.apk`（code 1540，versionName 1.54.0，aapt 校验通过；未真机验收） |
+| 测试 | 非 UI 143 套 + `ui_smoke` 141 条 = **144 套 0 失败**（v1.55.0 新增 `test_tavern_bargain` 52；`test_room_furniture` 145→189（七间房十四件）；`test_interaction` 目标数 76→80、功能类 76、hall 5 / bakery 5；`test_pet` 矩阵 80；演示档重生成 1.55.0 / save 39） |
+| APK | `build/android/FieldChronicles-1.55.0.apk`（code 1550，versionName 1.55.0，aapt 校验通过；未真机验收） |
 | CI | Linux headless 跑全量（非 UI 串行 + `ui_smoke`；`tools/bootstrap.sh` 共 131 条测试命令）；Windows 核心套件加入 `test_beekeeping_core`；本机以全量回归为准（bootstrap 136 条命令） |
 
 ### 审计前置规则（三条，缺一条结论就作废）
