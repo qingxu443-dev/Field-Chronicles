@@ -956,6 +956,33 @@
       "shelf_hours": 360,
       "type": "ingredient",
       "desc": "霜打过的葡萄，糖分浓缩，一年只有一小批。"
+    },
+    {
+      "id": "grape_juice",
+      "name": "葡萄汁",
+      "icon": 5,
+      "price": 44,
+      "shelf_hours": 48,
+      "type": "ingredient",
+      "desc": "压出来还带着果肉，两天内必须进罐，放久了只剩酸味。"
+    },
+    {
+      "id": "wine_base",
+      "name": "原酒",
+      "icon": 5,
+      "price": 96,
+      "shelf_hours": 1440,
+      "type": "ingredient",
+      "desc": "刚发完酵的新酒，桶陈装瓶之后才算成品。"
+    },
+    {
+      "id": "grape_vinegar",
+      "name": "葡萄醋",
+      "icon": 5,
+      "price": 40,
+      "shelf_hours": 720,
+      "type": "special",
+      "desc": "发酵温度太高酸败出来的醋，做菜能用，卖不上酒的价。"
     }
   ],
   "furniture": [

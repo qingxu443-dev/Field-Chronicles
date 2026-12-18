@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "_note": "v1.49.0 压榨与发酵。压榨按游戏分钟走（2 小时），发酵按天走（7 天）。罐外温 = 天气基准温（已含季节）+ 棚内偏移：夏天与外面同温、冬天棚里凉 2℃；罐内 >26℃ 连着两天出醋味，<14℃ 发酵停滞 +3 天；加冰 30 金降 4℃。",
+  "building": {
+    "cost": {
+      "plank": 8,
+      "timber": 6,
+      "stone": 4
+    }
+  },
+  "press": {
+    "minutes": 120,
+    "grapes": 10,
+    "juice_item": "grape_juice",
+    "yield_by_grade": {
+      "perfect": 0.92,
+      "prime": 0.88,
+      "fine": 0.84,
+      "good": 0.78,
+      "common": 0.7
+    }
+  },
+  "ferment": {
+    "tanks": 3,
+    "days": 7,
+    "hot_temp": 26.0,
+    "hot_days": 2,
+    "stall_temp": 14.0,
+    "stall_extra_days": 3,
+    "ice_gold": 30,
+    "ice_drop": 4.0,
+    "wine_item": "wine_base",
+    "vinegar_item": "grape_vinegar"
+  },
+  "season_temp": {
+    "0": 0.0,
+    "1": 0.0,
+    "2": 0.0,
+    "3": -2.0
+  },
+  "notes": {
+    "yeast": "首版不引入酵母物品，发酵只吃果汁；规划案里的酵母留到有加工链再补。",
+    "barrel": "桶陈与装瓶在 v1.50.0，这一版只出原酒。"
+  }
+}

@@ -64,7 +64,7 @@ func _test_buildings_table() -> void:
 	print("[B1] buildings.json 中 12 座 B6 建筑路径与占地")
 	var by_id := _load_buildings()
 	_check("buildings.json 可解析", not by_id.is_empty())
-	_check("建筑表扩到 36 条（v1.40 追加蜂箱）", by_id.size() == 36 and by_id.has("beehive"), str(by_id.size()))
+	_check("建筑表扩到 37 条（v1.49 追加酿酒棚）", by_id.size() == 37 and by_id.has("beehive") and by_id.has("winery"), str(by_id.size()))
 	for bid in EXPECT:
 		_check("%s 在 buildings.json 中" % bid, by_id.has(bid))
 		if not by_id.has(bid):

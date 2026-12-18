@@ -551,6 +551,12 @@ func open_beehive(instance_id: String) -> void:
 	panels.open_beehive(instance_id)
 
 
+## v1.49.0：打开酿酒棚（压榨 + 三个发酵罐）
+func open_winery(instance_id: String) -> void:
+	AudioManager.play_ui("ui.open")
+	panels.open_winery(instance_id)
+
+
 func open_logistics(focus_tab: int = 0) -> void:
 	AudioManager.play_ui("ui.open")
 	panels.open_logistics(focus_tab)

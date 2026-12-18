@@ -1592,6 +1592,42 @@
       "tradeable": true,
       "enabled": true,
       "desc": "霜打过的葡萄，糖分浓缩，一年只有一小批。"
+    },
+    "grape_juice": {
+      "name": "葡萄汁",
+      "category": "ingredient",
+      "source": "items.json",
+      "base_buy": 0,
+      "base_sell": 44,
+      "buyable": false,
+      "sellable": true,
+      "tradeable": true,
+      "enabled": true,
+      "desc": "压榨产物，48 小时内进罐。"
+    },
+    "wine_base": {
+      "name": "原酒",
+      "category": "ingredient",
+      "source": "items.json",
+      "base_buy": 0,
+      "base_sell": 96,
+      "buyable": false,
+      "sellable": true,
+      "tradeable": true,
+      "enabled": true,
+      "desc": "发酵完成的原酒，等桶陈装瓶。"
+    },
+    "grape_vinegar": {
+      "name": "葡萄醋",
+      "category": "special",
+      "source": "items.json",
+      "base_buy": 0,
+      "base_sell": 40,
+      "buyable": false,
+      "sellable": true,
+      "tradeable": true,
+      "enabled": true,
+      "desc": "酸败产物，只能当醋卖。"
     }
   }
 }

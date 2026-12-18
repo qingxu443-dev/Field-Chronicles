@@ -27,6 +27,7 @@ var pending_demolish: String = ""   # 设施拆除二次确认
 var _market_confirm_accept: String = ""  # 市场接单二次确认（订单 id）
 var mill_instance_id: String = ""       # 当前打开的磨坊设施实例
 var beekeeping_focus_id: String = ""   # v1.40.0 当前打开的蜂箱实例
+var winery_focus_id: String = ""      # v1.49.0 当前打开的酿酒棚实例
 var logistics_focus_tab: int = 0       # v1.43.0 物流面板默认页签
 var profile_page: String = "overview"     # D23 档案页当前分页
 const WATER_DEF_IDS := ["water_pump", "water_tank", "water_sprinkler", "water_pipe", "water_valve", "windmill", "water_wheel"]
@@ -36,6 +37,7 @@ const PROCESSING_DEF_IDS := ["mill", "jam_workshop", "dryer", "slaughterhouse", 
 const POND_DEF_IDS := ["pond_natural", "pond_pro"]
 const ANIMAL_DEF_IDS := ["chicken_coop", "cow_barn", "sheep_pen", "pig_pen"]
 const BEEHIVE_DEF_IDS := ["beehive"]
+const WINERY_DEF_IDS := ["winery"]
 const MARKET_CATEGORY_NAMES := {
 	"produce": "农产品", "seed": "种子", "crafted": "加工品", "tools": "工具",
 	"furniture": "家具", "special": "其他",
@@ -211,6 +213,12 @@ func open_pet(pid: String) -> void:
 	open("pet")
 
 
+## v1.49.0：酿酒棚面板（按实例打开）
+func open_winery(instance_id: String) -> void:
+	winery_focus_id = instance_id
+	open("winery")
+
+
 ## v1.40.0：蜂箱面板（按实例打开）
 func open_beehive(instance_id: String) -> void:
 	beekeeping_focus_id = instance_id
@@ -333,6 +341,7 @@ func _build() -> void:
 		"orchard": _build_orchard()
 		"vineyard": _build_vineyard()
 		"beekeeping": _build_beekeeping()
+		"winery": _build_winery()
 		"logistics": _build_logistics()
 		"industry": _build_industry()
 		"pause": _build_pause()
@@ -3650,6 +3659,141 @@ func _build_beekeeping() -> void:
 	p.call("setup", self, beekeeping_focus_id)
 
 
+func _winery_busy_tanks() -> int:
+	var n := 0
+	for i in WineryManager.tank_count():
+		if not WineryManager.tank_state(i).is_empty():
+			n += 1
+	return n
+
+
+## v1.49.0：酿酒棚。压榨读葡萄批次成色，发酵读温度——夏天不降温就等着出醋。
+func _build_winery() -> void:
+	title.text = "酿酒棚 · 压榨与发酵"
+	var v := _make_scroll()
+	var amb := WineryManager.ambient_temp()
+	var ft: Dictionary = WineryManager.cfg.get("ferment", {})
+	v.add_child(_hint("今日罐温 %.0f℃（%s季%s）。高于 %d℃ 连着两天就酸败出醋，低于 %d℃ 发酵停 3 天；加冰 %d 金降 %.0f℃，按罐按天算。" % [
+			amb, TimeManager.get_season_name(),
+			"·下雨" if (WeatherManager != null and WeatherManager.is_raining()) else "",
+			int(ft.get("hot_temp", 26)), int(ft.get("stall_temp", 14)),
+			int(ft.get("ice_gold", 30)), float(ft.get("ice_drop", 3.0))]))
+
+	# ---------------- 压榨
+	v.add_child(_section("压榨机"))
+	if WineryManager.press_busy():
+		var pct := int(round(WineryManager.press_progress() * 100.0))
+		v.add_child(_hint("正在压榨：%s（%s）×%d，进度 %d%%，到点自动出汁进背包。" % [
+			InventoryManager.item_name(String(WineryManager.press.get("item", ""))),
+			InventoryManager.quality_display(String(WineryManager.press.get("grade", "common"))),
+			int(WineryManager.press.get("count", 0)), pct]))
+		var bar := ProgressBar.new()
+		bar.min_value = 0.0
+		bar.max_value = 100.0
+		bar.value = float(pct)
+		bar.custom_minimum_size = Vector2(0, 14)
+		v.add_child(bar)
+	else:
+		var cands: Array = WineryManager.press_candidates()
+		if cands.is_empty():
+			v.add_child(_hint("背包和仓库里没有葡萄。先去葡萄园采收，同一成色凑够 %d 串才能上机。" % int((WineryManager.cfg.get("press", {}) as Dictionary).get("grapes", 10))))
+		else:
+			v.add_child(_hint("一次投 %d 串同成色的葡萄、压 2 小时；成色越好出汁率越高（%d%%–%d%%）。" % [
+				int((WineryManager.cfg.get("press", {}) as Dictionary).get("grapes", 10)), 70, 92]))
+			for raw in cands:
+				var c: Dictionary = raw
+				v.add_child(_winery_press_row(c))
+
+	# ---------------- 发酵罐
+	v.add_child(_section("发酵罐 · 3 个"))
+	var juice_id := String((WineryManager.cfg.get("press", {}) as Dictionary).get("juice_item", "grape_juice"))
+	var juice_grades: Array = WineryManager.juice_grades()
+	for i in WineryManager.tank_count():
+		v.add_child(_winery_tank_row(i, juice_id, juice_grades))
+	v.add_child(_hint("原酒继承果汁那一批的成色；一旦出醋味就固定按 common 出葡萄醋，没有救回来的办法。"))
+
+	var shut := _btn("关上棚门")
+	shut.pressed.connect(func() -> void: close())
+	v.add_child(shut)
+
+
+func _winery_press_row(c: Dictionary) -> Control:
+	var item_id := String(c.get("item", ""))
+	var grade := String(c.get("grade", "common"))
+	var have := int(c.get("count", 0))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	var info := VBoxContainer.new()
+	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	info.add_theme_constant_override("separation", 1)
+	info.add_child(_label("%s · %s" % [InventoryManager.item_name(item_id), InventoryManager.quality_display(grade)], 16))
+	info.add_child(_hint("现有 %d 串" % have))
+	row.add_child(info)
+	var b := _btn("压榨")
+	b.custom_minimum_size = Vector2(82, 36)
+	b.pressed.connect(func() -> void:
+		var r := WineryManager.start_press(item_id, grade)
+		GameManager.notify(String(r.get("message", "")))
+		_rebuild())
+	row.add_child(b)
+	return row
+
+
+func _winery_tank_row(i: int, juice_id: String, juice_grades: Array) -> Control:
+	var tank: Dictionary = WineryManager.tank_state(i)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 2)
+	box.add_child(_label("第 %d 号罐" % (i + 1), 16))
+	if tank.is_empty():
+		box.add_child(_hint("　空罐"))
+		if juice_grades.is_empty():
+			box.add_child(_hint("　没有果汁可装，先去压榨。"))
+			return box
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 6)
+		for raw in juice_grades:
+			var g := String(raw)
+			var bb := _btn("装 %s" % InventoryManager.quality_display(g))
+			bb.pressed.connect(func() -> void:
+				var r := WineryManager.tank_put(i, g)
+				GameManager.notify(String(r.get("message", "")))
+				_rebuild())
+			row.add_child(bb)
+		box.add_child(row)
+		return box
+
+	var temp := WineryManager.tank_temp(i)
+	var left := WineryManager.tank_days_left(i)
+	var ft: Dictionary = WineryManager.cfg.get("ferment", {})
+	var line := "　%s果汁 · 罐温 %.0f℃" % [InventoryManager.quality_display(String(tank.get("grade", "common"))), temp]
+	if temp > float(ft.get("hot_temp", 26.0)):
+		line += " · 偏热，今天再热就酸了"
+	if bool(tank.get("stalled", false)):
+		line += " · 冷过，多等 %d 天" % int(ft.get("stall_extra_days", 3))
+	box.add_child(_hint(line))
+	if String(tank.get("defect", "")) == "vinegar":
+		box.add_child(_hint("　已经走成醋了（酸败），取出来只能按葡萄醋卖。"))
+	else:
+		box.add_child(_hint("　%s" % ("可以出酒了" if left <= 0 else "还要 %d 天" % left)))
+	var row2 := HBoxContainer.new()
+	row2.add_theme_constant_override("separation", 6)
+	var iceb := _btn("加冰（%d 金）" % int(ft.get("ice_gold", 30)))
+	iceb.pressed.connect(func() -> void:
+		var r := WineryManager.tank_ice(i)
+		GameManager.notify(String(r.get("message", "")))
+		_rebuild())
+	row2.add_child(iceb)
+	var takeb := _btn("取酒" if String(tank.get("defect", "")) == "" else "取醋")
+	takeb.disabled = not WineryManager.tank_ready(i)
+	takeb.pressed.connect(func() -> void:
+		var r := WineryManager.tank_take(i)
+		GameManager.notify(String(r.get("message", "")))
+		_rebuild())
+	row2.add_child(takeb)
+	box.add_child(row2)
+	return box
+
+
 ## v1.47.0：葡萄园。每天只照顾几株，但「什么时候采」决定这一年的酒能卖多少钱。
 func _build_vineyard() -> void:
 	title.text = "葡萄园"
@@ -4148,6 +4292,19 @@ func _build_facility() -> void:
 			if inst is FacilityInstance and inst.definition_id == "beehive":
 				hive_count += 1
 		v.add_child(_hint("　已建蜂箱 %d/%d 座" % [hive_count, BeekeepingManager.max_hives()]))
+
+	if not WINERY_DEF_IDS.is_empty():
+		v.add_child(_section("建造酿酒设施"))
+		v.add_child(_hint("酿酒棚占 3×3 格、只建一座，材料：木板×8、木料×6、石块×4。建好后走过去按 E 打开：一台压榨机（2 小时出汁）、三个发酵罐（7 天出原酒）。"))
+		for def_id in WINERY_DEF_IDS:
+			if BuildingManager.defs.has(def_id):
+				v.add_child(_facility_build_row(String(def_id)))
+		var winery_built := 0
+		for inst in BuildingManager.instances:
+			if inst is FacilityInstance and inst.definition_id == "winery":
+				winery_built += 1
+		if winery_built > 0:
+			v.add_child(_hint("　已建酿酒棚 %d/1 座 · 罐内 %d 罐在发酵" % [winery_built, _winery_busy_tanks()]))
 
 	# 畜舍：以前只在 buildings.json 里 default_enabled:false，没有任何建造入口，
 	# 新开一局永远买不了鸡牛羊猪。这里补上正常建造入口（每种限 1 座）。

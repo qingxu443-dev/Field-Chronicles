@@ -53,7 +53,7 @@ func _test_buildings_table() -> void:
 		if sp.contains("water_placeholders/"):
 			leftovers.append(bid)
 	_check("全表无建筑再引用 water_placeholders/", leftovers.is_empty(), str(leftovers))
-	_check("建筑表扩到 36 条（v1.40 追加蜂箱）", parsed.size() == 36, str(parsed.size()))
+	_check("建筑表扩到 37 条（v1.49 追加酿酒棚）", parsed.size() == 37, str(parsed.size()))
 	for bid in FACILITIES:
 		_check("%s 在 buildings.json 中" % bid, by_id.has(bid))
 		if not by_id.has(bid):

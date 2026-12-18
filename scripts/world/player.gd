@@ -771,6 +771,8 @@ func _interact() -> void:
 			GameManager.hud.call("open_panel", "pond")
 		"open_beehive":
 			GameManager.hud.call("open_beehive", String(target.get("instance_id", "")))
+		"open_winery":
+			GameManager.hud.call("open_winery", String(target.get("instance_id", "")))
 		"open_animals":
 			GameManager.hud.call("open_panel", "animals")
 		"open_orchard":
