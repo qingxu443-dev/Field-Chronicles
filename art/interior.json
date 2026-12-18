@@ -1,8 +1,4 @@
 {
- "_meta": {
-  "atlas_md5": "1d8ff5cad378a5f12f3fad14472085ce",
-  "version": 3
- },
  "armchair_brown": [
   0,
   0
@@ -11,17 +7,9 @@
   32,
   0
  ],
- "bed_blue#wide": [
-  64,
-  160
- ],
  "bed_red": [
   64,
   0
- ],
- "bed_red#wide": [
-  0,
-  160
  ],
  "bookshelf": [
   96,
@@ -36,87 +24,83 @@
   0
  ],
  "candle_bee": [
-  224,
-  128
+  192,
+  0
  ],
  "cat_orange": [
-  192,
+  224,
   0
  ],
  "chair_wood": [
-  224,
+  256,
   0
  ],
  "chest_toy": [
-  256,
+  288,
   0
  ],
  "desk_computer": [
-  288,
+  320,
   0
  ],
  "dining_table_set": [
-  320,
-  0
- ],
- "dining_table_set#wide": [
-  128,
-  192
- ],
- "dog_brown": [
   352,
   0
  ],
- "door_red": [
+ "dog_brown": [
   0,
   32
  ],
- "door_wood": [
+ "door_red": [
   32,
   32
  ],
- "doormat": [
+ "door_wood": [
   64,
   32
  ],
- "dresser": [
+ "doormat": [
   96,
   32
  ],
- "fireplace": [
+ "dresser": [
   128,
   32
  ],
- "floor_dark": [
+ "fireplace": [
   160,
   32
  ],
- "floor_lamp_top": [
+ "floor_dark": [
   192,
   32
  ],
- "floor_oak": [
+ "floor_lamp_top": [
   224,
   32
  ],
- "floor_parquet": [
+ "floor_oak": [
   256,
   32
  ],
- "floor_stone": [
+ "floor_parquet": [
   288,
   32
  ],
- "flower_vase": [
+ "floor_stone": [
   320,
   32
  ],
- "fridge": [
+ "flower_vase": [
   352,
   32
  ],
- "kitchen_counter": [
+ "fridge": [
   0,
+  64
+ ],
+ "kitchen_counter": [
+  32,
   64
  ],
  "kitchen_counter#wide": [
@@ -124,147 +108,167 @@
   192
  ],
  "kitchen_sink": [
-  32,
+  96,
   64
  ],
  "mirror": [
-  64,
+  128,
   64
  ],
  "nightstand_lamp": [
-  96,
-  64
- ],
- "npc_artisan": [
-  128,
-  64
- ],
- "npc_dad": [
   160,
   64
  ],
- "npc_shop_clerk_xuhe": [
+ "npc_artisan": [
   192,
   64
  ],
- "painting_landscape": [
+ "npc_dad": [
   224,
   64
  ],
- "painting_sunset": [
+ "npc_merchant": [
   256,
   64
  ],
- "pet_bowl": [
+ "npc_shop_clerk_xuhe": [
   288,
   64
  ],
- "piano": [
+ "painting_landscape": [
   320,
   64
  ],
- "piano#wide": [
-  192,
-  192
- ],
- "potted_plant": [
+ "painting_sunset": [
   352,
   64
  ],
- "potted_plant_dark": [
+ "pet_bowl": [
   0,
   96
  ],
- "rug_blue": [
+ "piano": [
   32,
   96
  ],
- "rug_blue#wide": [
-  320,
-  160
- ],
- "rug_red": [
+ "potted_plant": [
   64,
   96
  ],
- "rug_red#wide": [
-  256,
-  160
- ],
- "rug_round_purple": [
+ "potted_plant_dark": [
   96,
   96
  ],
- "sofa_blue#wide": [
-  192,
-  160
- ],
- "sofa_red": [
+ "rug_blue": [
   128,
   96
+ ],
+ "rug_red": [
+  160,
+  96
+ ],
+ "rug_round_purple": [
+  192,
+  96
+ ],
+ "sofa_red": [
+  224,
+  96
+ ],
+ "stool": [
+  256,
+  96
+ ],
+ "stove": [
+  288,
+  96
+ ],
+ "table_wood": [
+  320,
+  96
+ ],
+ "wall_clock": [
+  352,
+  96
+ ],
+ "wall_face_brick": [
+  0,
+  128
+ ],
+ "wall_face_cream": [
+  32,
+  128
+ ],
+ "wall_face_wood_panel": [
+  64,
+  128
+ ],
+ "wall_sconce": [
+  96,
+  128
+ ],
+ "wall_shelf": [
+  128,
+  128
+ ],
+ "wall_top_dark": [
+  160,
+  128
+ ],
+ "wall_top_light": [
+  192,
+  128
+ ],
+ "wardrobe": [
+  224,
+  128
+ ],
+ "window": [
+  256,
+  128
+ ],
+ "window_curtains": [
+  288,
+  128
+ ],
+ "bed_red#wide": [
+  0,
+  160
+ ],
+ "bed_blue#wide": [
+  64,
+  160
  ],
  "sofa_red#wide": [
   128,
   160
  ],
- "stool": [
-  160,
-  96
- ],
- "stove": [
+ "sofa_blue#wide": [
   192,
-  96
+  160
  ],
- "table_wood": [
-  224,
-  96
+ "rug_red#wide": [
+  256,
+  160
+ ],
+ "rug_blue#wide": [
+  320,
+  160
  ],
  "table_wood#wide": [
   0,
   192
  ],
- "wall_clock": [
-  256,
-  96
- ],
- "wall_face_brick": [
-  288,
-  96
- ],
- "wall_face_cream": [
-  320,
-  96
- ],
- "wall_face_wood_panel": [
-  352,
-  96
- ],
- "wall_sconce": [
-  0,
-  128
- ],
- "wall_shelf": [
-  32,
-  128
- ],
- "wall_top_dark": [
-  64,
-  128
- ],
- "wall_top_light": [
-  96,
-  128
- ],
- "wardrobe": [
+ "dining_table_set#wide": [
   128,
-  128
+  192
  ],
- "window": [
-  160,
-  128
- ],
- "window_curtains": [
+ "piano#wide": [
   192,
-  128
- ]
+  192
+ ],
+ "_meta": {
+  "atlas_md5": "750683739ef67d5a71d73e376970a3de",
+  "version": 3
+ }
 }

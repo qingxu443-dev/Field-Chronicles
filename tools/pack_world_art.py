@@ -1312,7 +1312,9 @@ def _person(name: str) -> Image.Image:
     """三个 NPC 的站立立绘：发色 / 衣服 / 围裙各不相同。"""
     im = canvas(T, T)
     d = ImageDraw.Draw(im)
-    if name == "npc_dad":
+    if name == "npc_merchant":
+        hair, shirt, apron = (58, 46, 38, 255), (92, 78, 104, 255), (168, 140, 96, 255)
+    elif name == "npc_dad":
         hair, shirt, apron = HAIR, (86, 122, 176, 255), None
     elif name == "npc_artisan":
         hair, shirt, apron = (70, 54, 40, 255), (150, 118, 82, 255), (196, 168, 120, 255)
@@ -1334,6 +1336,14 @@ def _person(name: str) -> Image.Image:
     if name == "npc_shop_clerk_xuhe":
         d.rectangle([21, 7, 25, 9], fill=hair)                   # 低马尾
         d.rectangle([21, 9, 24, 14], fill=hair)
+    if name == "npc_merchant":
+        d.rectangle([9, 2, 22, 3], fill=(52, 42, 36, 255))       # 宽檐旅行帽
+        d.rectangle([12, 0, 19, 3], fill=(70, 58, 50, 255))
+        d.rectangle([7, 3, 24, 4], fill=(40, 32, 28, 255))
+        d.rectangle([20, 15, 25, 22], fill=(150, 122, 82, 255))   # 肩上的钱袋
+        d.rectangle([20, 15, 25, 16], fill=(112, 88, 58, 255))
+        d.rectangle([17, 12, 19, 15], fill=(214, 194, 150, 255))  # 胸前账本
+        d.rectangle([17, 12, 19, 13], fill=(168, 146, 104, 255))
     d.rectangle([13, 8, 14, 9], fill=INK)                        # 眼睛
     d.rectangle([17, 8, 18, 9], fill=INK)
     return im
@@ -1414,9 +1424,13 @@ def wide_art(name: str) -> Image.Image:
     return _furniture(name)
 
 
+## 房间配置里不直接写、但运行时会摆进室内的帧（RoomStateManager 的家具目录）
+EXTRA_INTERIOR = ("candle_bee",)
+
+
 def interior_names() -> list[str]:
     """按 data/interiors*.json 实际引用的名字收集，保证清单不会漏项。"""
-    used: set[str] = set()
+    used: set[str] = set(EXTRA_INTERIOR)
     for rel in ("data/interiors.json", "data/interiors_l2.json"):
         p = ROOT / rel
         if not p.exists():

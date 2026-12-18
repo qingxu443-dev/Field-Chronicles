@@ -828,6 +828,78 @@ func preview_merchant() -> Dictionary:
 	return merchant_plan(TimeManager.day_index, _snap_for(TimeManager.day_index))
 
 
+# ---------------------------------------------------------------- v1.54.0 商人是个人
+## 现在是不是营业时段（open_hours 支持跨零点，如 18:00–02:00）
+func is_open_now() -> bool:
+	var oh: Dictionary = cfg.get("open_hours", {})
+	if oh.is_empty():
+		return true
+	var f := int(oh.get("from", 0))
+	var t := int(oh.get("to", 1440))
+	var now := TimeManager.total_minutes
+	# to 超过 24:00（如 18:00–02:00）就是跨零点：前半段到午夜，后半段是 to-1440 之前
+	if t > 1440:
+		return now >= f or now < (t - 1440)
+	if f <= t:
+		return now >= f and now < t
+	return now >= f or now < t
+
+
+## 商人此刻站在店里吗：店开张 + 在营业时段 + 今晚这单不是空的
+func merchant_visiting() -> bool:
+	ensure_loaded()
+	if not can_open():
+		return false
+	if not is_open_now():
+		return false
+	return int(preview_merchant().get("count", 0)) > 0
+
+
+## 进店站位（室内格子）：从门口一路走到这里
+func merchant_spot() -> Vector2i:
+	return Vector2i(6, 9)
+
+
+## 商人进出店的一条走位（门 → 站位），用于入场动画
+func merchant_path() -> Array:
+	var door := Vector2i(8, 10)
+	for p in (cfg.get("interior", {}).get("path", []) as Array):
+		var c: Array = p
+		if c.size() == 2:
+			door = Vector2i(int(c[0]), int(c[1]))
+			break
+	return [door, Vector2i(6, 10), merchant_spot()]
+
+
+## 跟他聊的内容：先说来意，再说今晚打算收什么
+func merchant_brief() -> Dictionary:
+	ensure_loaded()
+	var plan := preview_merchant()
+	if not can_open():
+		return {"ok": false, "text": "门口的黑影在打烊的酒馆前站了站，又走了。"}
+	if not is_open_now():
+		return {"ok": false, "text": "现在还不到开门的时候，门口没有商人。"}
+	if int(plan.get("count", 0)) <= 0:
+		var why := ""
+		if String(plan.get("blocked", "")) == "storm":
+			why = "外面雷雨，他说这天气上路要赔本，今晚不来了。"
+		elif int(plan.get("eligible", 0)) <= 0:
+			why = "他扫了一眼酒墙：「瓶上没个名号，我不敢整箱带走。」"
+		else:
+			why = "他今晚没打算收货。"
+		return {"ok": false, "text": "「%s」" % why}
+	var lines: Array = plan.get("lines", [])
+	var parts: Array = []
+	for l in lines:
+		var d: Dictionary = l
+		parts.append("%s（%s）×%d" % [d.get("name", ""), d.get("quality_name", ""), int(d.get("bottles", 0))])
+	var body := "「我这一趟专收整瓶的。」他拍了拍肩上的钱袋，报了个数：\n"
+	body += "、".join(parts)
+	body += "\n一共 %d 瓶，约 %d 金，比你按杯卖划算。" % [int(plan.get("bottles", 0)), int(plan.get("revenue", 0))]
+	body += "\n打烊后他自己来结，钱进收银台，记得去取。"
+	return {"ok": true, "text": body, "plan": plan}
+
+
 func preview_traffic() -> Dictionary:
 	ensure_loaded()
 	return calc_traffic(_snap_for(TimeManager.day_index))

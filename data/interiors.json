@@ -1165,6 +1165,30 @@
      8
     ],
     "solid": false
+   },
+   {
+    "name": "box_wood",
+    "cell": [
+     16,
+     5
+    ],
+    "solid": true,
+    "unlock": "shop_rack_iron",
+    "action_type": "furniture_unlock",
+    "action_id": "furniture_unlock_shop_rack_iron",
+    "prompt": "这里堆着一只木箱，可以添件东西"
+   },
+   {
+    "name": "box_wood",
+    "cell": [
+     2,
+     8
+    ],
+    "solid": true,
+    "unlock": "shop_counter_long",
+    "action_type": "furniture_unlock",
+    "action_id": "furniture_unlock_shop_counter_long",
+    "prompt": "这里堆着一只木箱，可以添件东西"
    }
   ]
  },
@@ -1620,6 +1644,30 @@
      10,
      6
     ]
+   },
+   {
+    "name": "box_wood",
+    "cell": [
+     2,
+     4
+    ],
+    "solid": true,
+    "unlock": "storage_dry_rack",
+    "action_type": "furniture_unlock",
+    "action_id": "furniture_unlock_storage_dry_rack",
+    "prompt": "这里堆着一只木箱，可以添件东西"
+   },
+   {
+    "name": "box_wood",
+    "cell": [
+     9,
+     4
+    ],
+    "solid": true,
+    "unlock": "storage_spare_crate",
+    "action_type": "furniture_unlock",
+    "action_id": "furniture_unlock_storage_spare_crate",
+    "prompt": "这里堆着一只木箱，可以添件东西"
    }
   ]
  },
@@ -2919,6 +2967,18 @@
      18,
      6
     ]
+   },
+   {
+    "name": "npc_merchant",
+    "cell": [
+     6,
+     9
+    ],
+    "solid": false,
+    "visitor": "merchant",
+    "action_type": "tavern_merchant",
+    "action_id": "tavern_merchant",
+    "prompt": "和门口收货的商人说话"
    }
   ]
  }

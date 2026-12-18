@@ -29,6 +29,11 @@ var _interactables: Array = []
 var _furniture_nodes: Array = []
 ## D7：按日程动态摆放的 NPC 节点（贴图 + 碰撞）
 var _npc_nodes: Array = []
+## v1.54.0：晚上守在店里的商人（贴图 + 入场动画，不进日程系统）
+var _merchant_node: Node2D = null
+var _merchant_tween: Tween = null
+var _merchant_here := false
+var _merchant_spawns := 0
 ## D9：宠物节点（猫狗按低频行为换位置，不进常驻 AI）
 var _pet_nodes: Array = []
 ## D11：随季节主题染色的装饰（窗 / 窗帘 / 地毯 / 床品），只在重建或换季时设一次 modulate
@@ -121,6 +126,8 @@ func build(id: String) -> bool:
 	refresh_npcs()
 	# D9：宠物不是静态贴图，位置由 PetManager 按行为算出来
 	refresh_pets()
+	# v1.54.0：商人按营业时段进店，人不在就不摆、也不给提示
+	refresh_merchant()
 	# D5：出口保护 / 家具占位一旦有问题，构建阶段就报出来（不静默）
 	var chk: Dictionary = InteractionRouter.check_room(id)
 	if not bool(chk.get("ok", true)):
@@ -132,6 +139,11 @@ func build(id: String) -> bool:
 
 
 func clear() -> void:
+	_merchant_node = null
+	_merchant_here = false
+	if _merchant_tween != null and _merchant_tween.is_valid():
+		_merchant_tween.kill()
+	_merchant_tween = null
 	exit_decorate()
 	for c in get_children():
 		remove_child(c)
@@ -304,6 +316,9 @@ func _build_props() -> void:
 			continue
 		if item.has("npc"):
 			# D7：NPC 由 refresh_npcs() 按日程动态摆放，不静态贴图，也不在这里注册交互
+			continue
+		if item.has("visitor"):
+			# v1.54.0：临时来客（收货商人）由 refresh_merchant() 按营业时段摆，不静态贴图
 			continue
 		if String(item.get("action_type", item.get("action", ""))) == "pet":
 			# D9：宠物由 refresh_pets() 按行为动态摆放
@@ -506,6 +521,9 @@ func _apply_room_state() -> void:
 		RoomStateManager.room_state_changed.connect(_on_room_state_changed)
 	if not TimeManager.minute_advanced.is_connected(_on_minute_advanced):
 		TimeManager.minute_advanced.connect(_on_minute_advanced)
+	# v1.54.0：验收机位会直接改时间（apply_preview），时钟刷新时也重算商人在不在
+	if not TimeManager.clock_changed.is_connected(refresh_merchant):
+		TimeManager.clock_changed.connect(refresh_merchant)
 	# D7：日程变化（NPC 进/出这间房）时只重建 NPC 层
 	if not NpcManager.npc_state_changed.is_connected(_on_npc_state_changed):
 		NpcManager.npc_state_changed.connect(_on_npc_state_changed)
@@ -528,6 +546,9 @@ func _on_room_state_changed(room_id: String) -> void:
 
 func _on_minute_advanced(total: int) -> void:
 	refresh_ambient()
+	# v1.54.0：营业时段开始/结束，或过了零点这单换了，商人自然进出店
+	if building_id == "tavern" and total % 5 == 0:
+		refresh_merchant()
 	# D9：宠物位置每半小时抽样刷新一次，不逐帧跑逻辑
 	if total % 30 == 0 and building_id != "":
 		refresh_pets()
@@ -672,6 +693,83 @@ func _on_npc_state_changed(_npc_id: String) -> void:
 
 
 ## 只按 NpcManager 给出的「当前房间」摆人：在就出现并可对话，不在就完全不出现
+## v1.54.0：收货商人——只在这间房、这单非空、且在营业时段时出现；
+## 出现时从门口沿走位走进来（约 1.7 秒），走完停在自己的格子上等你说活
+func refresh_merchant() -> void:
+	# 时钟每次刷新都会喊到这里：状态没变就别重建，否则入场动画会被反复打断
+	var want := building_id == "tavern" and TavernManager != null \
+		and TavernManager.has_method("merchant_visiting") and TavernManager.merchant_visiting()
+	if want and _merchant_here and _merchant_node != null and is_instance_valid(_merchant_node):
+		return
+	if not want and not _merchant_here:
+		return
+	if _merchant_node != null and is_instance_valid(_merchant_node):
+		_merchant_node.queue_free()
+	_merchant_node = null
+	if _merchant_tween != null and _merchant_tween.is_valid():
+		_merchant_tween.kill()
+	_merchant_tween = null
+	var kept: Array = []
+	for it in _interactables:
+		if String((it as Dictionary).get("action_type", "")) != "tavern_merchant":
+			kept.append(it)
+	_interactables = kept
+	_merchant_here = false
+	if building_id != "tavern":
+		return
+	if TavernManager == null or not TavernManager.has_method("merchant_visiting"):
+		return
+	if not TavernManager.merchant_visiting():
+		return
+	_ensure_entities()
+	var path: Array = TavernManager.merchant_path()
+	var start: Vector2i = path[0] if not path.is_empty() else Vector2i(8, 10)
+	var spot: Vector2i = TavernManager.merchant_spot()
+	var pos := Vector2(start.x * T + T * 0.5, start.y * T + T * 0.5)
+	var spr := _spawn_sprite_in(entities, "npc_merchant", pos)
+	if spr == null:
+		return
+	spr.modulate = Color(1, 1, 1, 0)
+	_merchant_node = spr
+	_merchant_here = true
+	_merchant_spawns += 1
+	_merchant_tween = create_tween()
+	_merchant_tween.tween_property(spr, "modulate:a", 1.0, 0.25)
+	for i in range(1, path.size()):
+		var c: Vector2i = path[i]
+		var p := Vector2(c.x * T + T * 0.5, c.y * T + T * 0.5)
+		_merchant_tween.tween_property(spr, "position", p, 0.45)
+	_interactables.append({
+		"cell": spot,
+		"action": "tavern_merchant",
+		"action_type": "tavern_merchant",
+		"action_id": "tavern_merchant",
+		"npc": "",
+		"facility": "",
+		"name": "npc_merchant",
+		"prompt": "和收货的商人说话",
+		"text": "",
+	})
+
+
+## 商人此刻在不在店里（测试 / 冒烟用）
+## 调试：商人在哪、多大、画不画得出来
+func merchant_debug() -> Dictionary:
+	if _merchant_node == null or not is_instance_valid(_merchant_node):
+		return {"here": false}
+	var spr := _merchant_node as Sprite2D
+	var out := {"here": _merchant_here, "spawns": _merchant_spawns, "now": Time.get_ticks_msec(), "tween": _merchant_tween != null and _merchant_tween.is_running(), "pos": spr.position,
+		"screen": spr.get_global_transform_with_canvas().origin, "alpha": spr.modulate.a,
+		"visible": spr.visible, "frame": spr.region_rect}
+	if spr.texture != null:
+		out["tex"] = spr.texture.get_size()
+	return out
+
+
+func merchant_present() -> bool:
+	return _merchant_here and _merchant_node != null and is_instance_valid(_merchant_node)
+
+
 func refresh_npcs() -> void:
 	_ensure_entities()
 	for n in _npc_nodes:

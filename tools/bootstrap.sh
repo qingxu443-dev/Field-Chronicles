@@ -224,6 +224,7 @@ if [ "$RUN_TESTS" = 1 ]; then
   # --- 1.53.0 新增：商人客群整瓶卖 + 屋里陈设（农舍 / 仓库 / 作坊各两件）---
   "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_tavern_merchant.tscn
   "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_room_furniture.tscn
+  "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_merchant_npc.tscn
 
 fi
 

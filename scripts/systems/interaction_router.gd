@@ -294,6 +294,15 @@ const TYPE_DEFS := {
 		"ok": "添了一件陈设",
 		"fail": "这件东西现在还添不了",
 	},
+	# v1.54.0：晚上守在酒馆门口收货的商人（人在店里才聊得上）
+	"tavern_merchant": {
+		"category": "functional",
+		"business": "跟商人聊今晚这一单：打算收几瓶、什么价、钱进收银台",
+		"save": "tavern",
+		"ok": "跟商人聊了两句",
+		"fail": "这会儿门口没人",
+	},
+	# v1.54.0：小店 / 储藏间的陈设沿用 furniture_unlock（FurnitureManager 按房间判定）
 }
 
 ## 存档字段 → 允许的映射（"none" 表示不依赖存档块）
@@ -593,6 +602,8 @@ func _service_of(action_type: String) -> String:
 			return "TownShopManager + HUD"
 		"tavern_wall", "tavern_bar", "tavern_cellar", "tavern_register", "tavern_unlock":
 			return "TavernManager + HUD"
+		"tavern_merchant":
+			return "TavernManager（营业时段 / 今晚那一单）"
 		"furniture_unlock":
 			return "FurnitureManager + InteriorWorld"
 		"container", "grain_storage":
@@ -638,6 +649,8 @@ func _prerequisite_text(d: Dictionary) -> String:
 			return "房间必须是炉边小馆，且小馆已购买"
 		"tavern_wall", "tavern_bar", "tavern_cellar", "tavern_register", "tavern_unlock":
 			return "房间必须是橡木塞酒馆，且酒馆已买下并装修"
+		"tavern_merchant":
+			return "须在酒馆内、营业时段（18:00–02:00），且今晚这单非空"
 		"furniture_unlock":
 			return "这一件事必须摆在它自己那间房里"
 		"container", "grain_storage":
@@ -739,6 +752,8 @@ func _validate_def(d: Dictionary, ctx: Dictionary) -> Dictionary:
 				var uid_v := String(d.get("action_id", "")).trim_prefix("tavern_unlock_")
 				if uid_v == "" or TavernManager.interior_def(uid_v).is_empty():
 					return {"ok": false, "reason": "没有这件陈设"}
+			if t == "tavern_merchant" and not TavernManager.merchant_visiting():
+				return {"ok": false, "reason": "这会儿门口没人"}
 		"furniture_unlock":
 			var fuid := String(d.get("action_id", d.get("unlock", ""))).trim_prefix("furniture_unlock_")
 			if fuid == "" or FurnitureManager.def_by_uid(fuid).is_empty():
@@ -934,6 +949,13 @@ func _dispatch(d: Dictionary, ctx: Dictionary) -> Dictionary:
 		"tavern_register":
 			_open_panel("tavern_register")
 			return _ok(d)
+		"tavern_merchant":
+			var brief: Dictionary = TavernManager.merchant_brief()
+			if not bool(brief.get("ok", false)):
+				return {"ok": false, "action_id": String(d.get("action_id", "")),
+					"message": String(brief.get("text", "这会儿门口没人")),
+					"category": String(d.get("category", "")), "handled": false}
+			return _ok(d, String(brief.get("text", "")))
 		"tavern_unlock":
 			var uid := String(d.get("action_id", "")).trim_prefix("tavern_unlock_")
 			if TavernManager.has_interior(uid):

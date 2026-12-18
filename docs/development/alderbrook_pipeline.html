@@ -1376,14 +1376,31 @@
   <p class="note">新增 <code>test_tavern_merchant</code> 35 条、<code>test_room_furniture</code> 103 条；全量 142 套 0 失败；冒烟 <code>--merchant-smoke</code> RESULT OK（10 瓶上墙 → 商人 1 位买 2 瓶 → 349 金 → 领取 → 仓库 100→112 → 舒适度 0→8）；<code>test_interaction</code> 目标总数 65→71（功能类 67）；截图 <code>v1.53.0_house_crates.png</code>、<code>v1.53.0_house_hearth.png</code>、<code>v1.53.0_tavern_merchant.png</code>。</p>
 </div>
 
-<h2>五十六、当前版本边界（v1.53.0）</h2>
+<h2>五十七、v1.54.0：收货商人变真人 + 陈设铺到小店与储藏间</h2>
+<div class="card">
+  <table>
+    <tr><th>项</th><th>做法</th></tr>
+    <tr><td>商人贴图</td><td>室内图集新增 <code>npc_merchant</code> 帧：宽檐旅行帽、深紫外套、肩上钱袋、胸前账本；由 <code>tools/pack_world_art.py</code> 的 <code>_person()</code> 画出后重打包（重打包后必须 <code>--import</code> 重导入）</td></tr>
+    <tr><td>在场判定</td><td><code>TavernManager.merchant_visiting()</code>：已买下并装修 + 营业时段（<code>open_hours</code> 18:00–02:00，支持跨零点）+ 当晚这单非空；<code>is_open_now()</code> 单独处理跨零点</td></tr>
+    <tr><td>进店动画</td><td>从门 [8,10] 淡入，沿 [6,10] → 站位 [6,9] 走两段（各 0.45 秒）；<code>InteriorWorld.refresh_merchant()</code> 只在状态变化时重建，时钟刷新不会打断动画</td></tr>
+    <tr><td>搭话</td><td>新路由类型 <code>tavern_merchant</code>（存档归 <code>tavern</code>）：说清今晚收什么酒、几瓶、多少钱，并提示钱进收银台；人不在时直接拒「这会儿门口没人」</td></tr>
+    <tr><td>陈设扩到五间房</td><td><code>data/furniture.json</code> 升 v2：小店（铁皮货架 5,200 → <code>shop_stock</code> +8；加长柜台 3,600 → <code>counter</code> +6）、储藏间（通风货架 3,400 → <code>grain_bin</code> +6；备用货箱 4,200 → <code>warehouse</code> +8）</td></tr>
+    <tr><td>机位</td><td><code>--tavern-view --interior</code> 自动挑商人会来的日子并定到 20:00；新增 <code>--shop-view</code> / <code>--storage-view</code> + <code>--furniture-bought</code></td></tr>
+    <tr><td>数据契约</td><td>验收流程改走 <code>TimeManager.apply_preview()</code>，不再在 <code>main.gd</code> 直接写 <code>total_minutes</code>（<code>test_datacontract</code> 会抓）</td></tr>
+  </table>
+  <p class="note">新增 <code>test_merchant_npc</code> 35 条；<code>test_room_furniture</code> 103 → 145；<code>test_interaction</code> 目标总数 71 → 76（功能类 72）；<code>test_pet</code> 矩阵 76；全量 143 套；冒烟 <code>--merchant-smoke</code> 加商人 NPC 判定（visiting@20:00 / @12:00 / brief_ok / spot）。</p>
+</div>
+
+<h2>五十八、当前版本边界（v1.54.0）</h2>
 <div class="card">
   <table>
     <tr><th>项</th><th>说明</th></tr>
-    <tr><td>商人只有账与预估</td><td>没有专门的商人 NPC 贴图、进门动画与议价；整瓶价固定 ×1.35，不看声望/关系</td></tr>
+    <tr><td>商人只会站定搭话</td><td>不走动、不坐下、不带车队；整瓶价固定 ×1.35，不议价、不看声望</td></tr>
+    <tr><td>商人只在酒馆室内</td><td>村镇街上没有他的身影，白天与打烊后都不出现</td></tr>
     <tr><td>商人收货有上限</td><td>一晚最多 2 位 6 瓶；不占商人自己的库存，也不做预订</td></tr>
-    <tr><td>屋里陈设只三类效果</td><td>格位 / 舒适度 / 卖价；壁炉不做燃料取暖、工具墙不做加工加速</td></tr>
-    <tr><td>可解锁件只铺了三间房</td><td>农舍、仓库、作坊；小店、储藏间、会堂仍是静态陈设；酒馆四件仍归 <code>TavernManager</code></td></tr>
+    <tr><td>陈设仍三类效果</td><td>格位 / 舒适度 / 卖价；这版新增四件全是格位，壁炉不做燃料取暖、工具墙不做加工加速</td></tr>
+    <tr><td>五间房有可解锁件</td><td>农舍、仓库、作坊、小店、储藏间；会堂、面包房、旅店、工作间仍是静态陈设；酒馆四件仍归 <code>TavernManager</code></td></tr>
+    <tr><td>储藏间 / 工作间要先扩建</td><td>由农舍扩建（<code>house_storage_room</code> / <code>house_workroom</code>）造出来才进得去</td></tr>
     <tr><td>木箱仍是占位美术</td><td>用现有 <code>box_wood</code>，不是专门的施工围挡贴图</td></tr>
     <tr><td>营业时段只做表现</td><td>面板显示 18:00–02:00，结算固定 00:00 日切</td></tr>
     <tr><td>Windows / Android 实机未验收</td><td>本机只有 Linux，APK 仅做 aapt 与 md5 校验</td></tr>

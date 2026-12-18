@@ -1,14 +1,15 @@
 extends Node
-## 屋里的陈设（v1.53.0）：农舍 / 仓库 / 作坊各两件可解锁件
+## 屋里的陈设（v1.53.0 起，v1.54.0 扩到五间房）：农舍 / 仓库 / 作坊 / 小店 / 储藏间各两件
 ## 运行：godot --headless --path <project> res://tests/test_room_furniture.tscn
 
 var passed := 0
 var failed := 0
 var lines: Array = []
 
-const ROOMS := ["house", "warehouse", "workshop"]
+const ROOMS := ["house", "warehouse", "workshop", "shop", "storage"]
 const UIDS := ["house_hearth", "house_wardrobe", "warehouse_rack", "warehouse_desk",
-	"workshop_toolwall", "workshop_sample"]
+	"workshop_toolwall", "workshop_sample", "shop_rack_iron", "shop_counter_long",
+	"storage_dry_rack", "storage_spare_crate"]
 
 
 func _ready() -> void:
@@ -67,11 +68,11 @@ func _test_data() -> void:
 			if eff == "slots":
 				_check("%s 指明了容器" % uid, String(it.get("container", "")) != ""
 					and InventoryManager.has_container(String(it.get("container", ""))))
-	_check("全部 uid 都在册", FurnitureManager.all_items().size() == 6)
+	_check("全部 uid 都在册", FurnitureManager.all_items().size() == 10)
 	var uniq := {}
 	for raw_item in FurnitureManager.all_items():
 		uniq[String((raw_item as Dictionary).get("id", ""))] = true
-	_check("uid 不重复", uniq.size() == 6)
+	_check("uid 不重复", uniq.size() == 10)
 
 
 func _test_props() -> void:
