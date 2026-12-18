@@ -1,0 +1,14 @@
+{
+ "version": 1,
+ "note": "v1.56.0 旅店上门推销：Fox & Thistle 的老板娘按市价的 85% 收几份成菜与酒，一次最多 3 件、同一种最多 2 件，一天只收一趟，钱当场结。先听需求（stage=offer），再搭一次话才成交。",
+ "price_mult": 0.85,
+ "max_units": 3,
+ "max_per_kind": 2,
+ "min_unit_price": 4,
+ "seed_salt": 4409,
+ "open_hours": {
+  "from": 420,
+  "to": 1320,
+  "note": "07:00–22:00，老板娘白天才在柜台后收货"
+ }
+}

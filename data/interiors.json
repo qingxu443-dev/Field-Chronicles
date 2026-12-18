@@ -1771,7 +1771,12 @@
     "cell": [
      11,
      5
-    ]
+    ],
+    "action_type": "furniture_unlock",
+    "action_id": "furniture_unlock_workroom_herbarium",
+    "unlock": "workroom_herbarium",
+    "prompt": "这里堆着一只木箱，可以添件东西",
+    "solid": true
    },
    {
     "name": "potted_plant",
@@ -1818,6 +1823,18 @@
      2,
      7
     ]
+   },
+   {
+    "name": "box_wood",
+    "cell": [
+     10,
+     3
+    ],
+    "solid": true,
+    "action_type": "furniture_unlock",
+    "action_id": "furniture_unlock_workroom_oak_desk",
+    "unlock": "workroom_oak_desk",
+    "prompt": "这里堆着一只木箱，可以添件东西"
    }
   ]
  },
@@ -2211,6 +2228,17 @@
      9
     ],
     "solid": false
+   },
+   {
+    "name": "kitchen_counter",
+    "cell": [
+     11,
+     3
+    ],
+    "solid": true,
+    "action_type": "inn_pitch",
+    "action_id": "inn_pitch",
+    "prompt": "跟老板娘说说今天带的菜和酒"
    }
   ]
  },

@@ -1,6 +1,6 @@
 {
-  "version": 3,
-  "note": "v1.55.0 屋里的陈设：农舍 / 农场仓库 / 作坊 / 小店 / 储藏间 / 社区会堂 / 面包房，共十四件可解锁件。室内没买时摆 box_wood 木箱围挡，买下当场换真家具并生效。uid 全局唯一，效果只有 slots（容器格位）/ comfort（房间舒适度）/ sell_mult（市场卖价倍率）三类。",
+  "version": 4,
+  "note": "v1.56.0 屋里的陈设：农舍 / 农场仓库 / 作坊 / 小店 / 储藏间 / 社区会堂 / 面包房 / 工作间，共十六件可解锁件。室内没买时摆 box_wood 木箱围挡，买下当场换真家具并生效。uid 全局唯一，效果只有 slots（容器格位）/ comfort（房间舒适度）/ sell_mult（市场卖价倍率）三类。",
   "rooms": {
     "house": {
       "name": "农舍",
@@ -267,6 +267,44 @@
           "effect": "sell_mult",
           "value": 0.02,
           "desc": "面包摆进临街玻璃柜，过路的人闻着味就进来了，卖价 +2%。"
+        }
+      ]
+    },
+    "workroom": {
+      "name": "工作间",
+      "items": [
+        {
+          "id": "workroom_oak_desk",
+          "name": "橡木大书桌",
+          "price": 4200,
+          "sprite": "desk_computer",
+          "locked_sprite": "box_wood",
+          "cell": [
+            10,
+            3
+          ],
+          "prompt": "打一张橡木大书桌（4,200 金，整理柜 +6 格）",
+          "seen_prompt": "把摊开的农书合上",
+          "effect": "slots",
+          "value": 6,
+          "container": "house_cabinet",
+          "desc": "桌面铺得开账本和种子袋，农舍整理柜多 6 格，笔记不再压在枕头底下。"
+        },
+        {
+          "id": "workroom_herbarium",
+          "name": "作物标本柜",
+          "price": 3800,
+          "sprite": "bookshelf",
+          "locked_sprite": "box_wood",
+          "cell": [
+            11,
+            5
+          ],
+          "prompt": "钉一只作物标本柜（3,800 金，卖价 +2%）",
+          "seen_prompt": "拉开抽屉，麦穗还带着去年的颜色",
+          "effect": "sell_mult",
+          "value": 0.02,
+          "desc": "历年收成与行情都记在标本旁，什么价该等一等心里有数，卖价 +2%。"
         }
       ]
     }

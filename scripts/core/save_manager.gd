@@ -21,7 +21,7 @@ signal saved(slot: int)
 signal deleted(slot: int)
 signal loaded(slot: int)
 
-const SAVE_VERSION := 39
+const SAVE_VERSION := 40
 ## 支持从哪些旧版本迁移（低于此版本一律当 v1 处理）
 const MIN_MIGRATABLE_VERSION := 1
 const SAVE_DIR := "user://saves"
@@ -154,6 +154,8 @@ func _collect(daily_report_override: Dictionary = {}) -> Dictionary:
 		"town_shop": TownShopManager.serialize(),
 		"tavern": TavernManager.serialize(),
 		"furniture": FurnitureManager.serialize(),
+		# v1.56.0：旅店上门推销（今天聊过 / 卖过、累计件数与收入）
+		"inn_pitch": InnPitchManager.serialize(),
 		"recipe_books": RecipeBookManager.serialize(),
 		# v1.40.0：蜂业地基（蜂箱等级/健康/花蜜/积压/最近结算与收获时间）
 		"beekeeping": BeekeepingManager.serialize(),
@@ -1207,7 +1209,7 @@ func validate_save_data(data: Dictionary) -> Dictionary:
 			return _res(false, CODE_DATA_INVALID, "资金字段类型错误")
 		if float(eco["money"]) < 0.0 or float(eco["money"]) > 1000000000.0:
 			return _res(false, CODE_DATA_INVALID, "资金数值越界")
-	for optional in ["winery", "vineyard", "containers", "room_state", "equipment", "demo_profile", "weather", "kitchen", "community_kitchen", "town_shop", "tavern", "furniture", "recipe_books", "orchard", "batches", "npcs", "journal", "codex", "research", "pets", "market", "environment", "construction", "crafting", "workshop", "production", "world_objects", "tool_states", "hotbar", "water", "facility_operations", "daily_reports", "festivals", "beekeeping", "logistics", "breeding", "animals", "regions", "forage", "stream_world", "livestock_trade", "slaughter", "aquaculture", "statistics", "milestones", "play_session"]:
+	for optional in ["winery", "vineyard", "containers", "room_state", "equipment", "demo_profile", "weather", "kitchen", "community_kitchen", "town_shop", "tavern", "furniture", "inn_pitch", "recipe_books", "orchard", "batches", "npcs", "journal", "codex", "research", "pets", "market", "environment", "construction", "crafting", "workshop", "production", "world_objects", "tool_states", "hotbar", "water", "facility_operations", "daily_reports", "festivals", "beekeeping", "logistics", "breeding", "animals", "regions", "forage", "stream_world", "livestock_trade", "slaughter", "aquaculture", "statistics", "milestones", "play_session"]:
 		if data.has(optional) and typeof(data[optional]) != TYPE_DICTIONARY:
 			return _res(false, CODE_DATA_INVALID, "存档数据块类型错误：%s" % optional, {"key": optional})
 	return _res(true, CODE_OK, "")
@@ -1290,6 +1292,7 @@ func apply_save_data(data: Dictionary) -> Dictionary:
 	TownShopManager.deserialize(data.get("town_shop", {}))
 	TavernManager.deserialize(data.get("tavern", {}))
 	FurnitureManager.deserialize(data.get("furniture", {}))
+	InnPitchManager.deserialize(data.get("inn_pitch", {}))
 	InventoryManager.refresh_furniture_slots()
 	RecipeBookManager.deserialize(data.get("recipe_books", {}))
 	FestivalManager.deserialize(data.get("festivals", {}))
@@ -1543,6 +1546,7 @@ func start_new_game() -> void:
 	WineryManager.reset_new_game()
 	TavernManager.reset_new_game()
 	FurnitureManager.reset_new_game()
+	InnPitchManager.reset_new_game()
 	SoilManager.build_farm(WorldManager.FARM_RECT)
 	WeatherManager.roll_for_today()
 	# D6：新游戏清空房间状态（炉子熄着、没摆家具、穿工装）

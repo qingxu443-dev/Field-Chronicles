@@ -215,6 +215,14 @@ const TYPE_DEFS := {
 		"ok": "在旅店睡了一晚",
 		"fail": "这张床今晚有人了",
 	},
+	# v1.56.0：给旅店老板娘兜售成菜与酒（量很小，一天一趟）
+	"inn_pitch": {
+		"category": "functional",
+		"business": "向旅店老板娘推销几份成菜或酒：先听她要什么，再搭一次话成交，钱当场结",
+		"save": "inn_pitch",
+		"ok": "跟老板娘谈了这一趟",
+		"fail": "这趟没谈成",
+	},
 	"festival_stall": {
 		"category": "functional",
 		"business": "秋收节的长桌：交祭品、领回礼（只在节庆当天的白天开）",
@@ -307,7 +315,7 @@ const TYPE_DEFS := {
 }
 
 ## 存档字段 → 允许的映射（"none" 表示不依赖存档块）
-const SAVE_FIELDS := ["calendar", "economy", "inventory", "kitchen", "community_kitchen", "town_shop", "tavern", "furniture", "soil", "buildings", "containers", "room_state", "player", "npcs", "pets", "market", "environment", "construction", "crafting", "world_objects", "none"]
+const SAVE_FIELDS := ["calendar", "economy", "inventory", "kitchen", "community_kitchen", "town_shop", "tavern", "furniture", "inn_pitch", "soil", "buildings", "containers", "room_state", "player", "npcs", "pets", "market", "environment", "construction", "crafting", "world_objects", "none"]
 
 ## 门在房间里自动生成；每间可进入的房都要登记在这里，check_all_rooms 会逐间体检
 const ROOM_IDS := ["house", "warehouse", "shop", "workshop", "storage", "workroom", "bakery", "inn", "hall", "town_shop", "tavern"]
@@ -605,6 +613,8 @@ func _service_of(action_type: String) -> String:
 			return "TavernManager + HUD"
 		"tavern_merchant":
 			return "TavernManager（营业时段 / 今晚那一单）"
+		"inn_pitch":
+			return "InnPitchManager（营业时段 / 当天的收购单）"
 		"furniture_unlock":
 			return "FurnitureManager + InteriorWorld"
 		"container", "grain_storage":
@@ -652,6 +662,8 @@ func _prerequisite_text(d: Dictionary) -> String:
 			return "房间必须是橡木塞酒馆，且酒馆已买下并装修"
 		"tavern_merchant":
 			return "须在酒馆内、营业时段（18:00–02:00），且今晚这单非空"
+		"inn_pitch":
+			return "须在 Fox & Thistle 旅店内、07:00–22:00，且手里有成菜或酒"
 		"furniture_unlock":
 			return "这一件事必须摆在它自己那间房里"
 		"container", "grain_storage":
@@ -723,6 +735,12 @@ func _validate_def(d: Dictionary, ctx: Dictionary) -> Dictionary:
 			# 房费在这里先判，避免「睡完才发现钱不够」这种扣不动又推进了时间的半成品状态
 			if int(EconomyManager.money) < INN_FEE:
 				return {"ok": false, "reason": "住一晚要 %d 金，你现在不够（还有 %d 金）" % [INN_FEE, int(EconomyManager.money)]}
+		"inn_pitch":
+			var proom2 := String(ctx.get("room", d.get("room", "")))
+			if proom2 != "inn":
+				return {"ok": false, "reason": String(d.get("fail_text", "旅店柜台在 Fox & Thistle 里"))}
+			if not InnPitchManager.is_open_now():
+				return {"ok": false, "reason": "老板娘这会儿不在柜台后（07:00–22:00 收货）"}
 		"fireplace":
 			var froom := String(ctx.get("room", d.get("room", "")))
 			if not RoomStateManager.has_fireplace(froom):
@@ -1025,6 +1043,13 @@ func _dispatch(d: Dictionary, ctx: Dictionary) -> Dictionary:
 			if not bool(inn_saved.get("ok", false)):
 				inn_msg = "%s（自动存档失败：%s）" % [inn_msg, String(inn_saved.get("message", ""))]
 			return _ok(d, inn_msg)
+		"inn_pitch":
+			var pr: Dictionary = InnPitchManager.talk()
+			if not bool(pr.get("ok", false)):
+				return {"ok": false, "action_id": String(d.get("action_id", "")),
+					"message": String(pr.get("text", "这趟没谈成")),
+					"category": String(d.get("category", "")), "handled": false}
+			return _ok(d, String(pr.get("text", "")))
 		"festival_stall":
 			_open_panel("festival")
 			return _ok(d)

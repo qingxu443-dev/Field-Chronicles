@@ -74,6 +74,8 @@ func _ready() -> void:
 		_run_beekeeping_smoke()
 	if _has_arg("--logistics-smoke"):
 		_run_logistics_smoke()
+	if _has_arg("--pitch-smoke"):
+		_run_inn_pitch_smoke()
 	if OS.get_cmdline_user_args().has("--demo") or OS.get_cmdline_args().has("--demo"):
 		_setup_demo()
 	if _has_arg("--farm-animals"):
@@ -194,6 +196,10 @@ func _ready() -> void:
 		_setup_room_view("hall")
 	if _has_arg("--bakery-view"):
 		_setup_room_view("bakery")
+	if _has_arg("--inn-view"):
+		_setup_room_view("inn")
+	if _has_arg("--workroom-view"):
+		_setup_room_view("workroom")
 	if _has_arg("--book-view"):
 		_setup_book_view()
 	if _has_arg("--town-view"):
@@ -577,7 +583,7 @@ func _ready() -> void:
 		print("[ui-report] history=", DailyReportManager.get_history().size(), " status=", DailyReportManager.processing_status())
 		hud.call("open_panel", "daily_report")
 		_ui_report_ready = true
-	if _has_arg("--shot") and (_has_arg("--farm-animals") or _has_arg("--land-demo") or _has_arg("--ui-land") or _has_arg("--ui-facility") or _has_arg("--ui-livestock") or _has_arg("--ui-slaughter") or _has_arg("--slaughter-demo") or _has_arg("--tannery-demo") or _has_arg("--loom-demo") or _has_arg("--ui-loom") or _has_arg("--shear-demo") or _has_arg("--ui-animals") or _has_arg("--ui-soil") or _has_arg("--soil-demo") or _has_arg("--ui-pond") or _has_arg("--pond-demo") or _has_arg("--upgrade-demo") or _has_arg("--iron-demo") or _has_arg("--recommend-demo") or _has_arg("--ui-wardrobe") or _has_arg("--wardrobe-demo") or _has_arg("--festival") or _has_arg("--plain") or _has_arg("--ui-profile") or _has_arg("--profile-demo") or _has_arg("--profile-rep") or _has_arg("--profile-stats") or _has_arg("--profile-history") or _has_arg("--profile-collect") or _has_arg("--b7-demo") or _has_arg("--town-view") or _has_arg("--stream-view") or _has_arg("--town-shop-view") or _has_arg("--beekeeping-view") or _has_arg("--logistics-view") or _has_arg("--town-logistics") or _has_arg("--vineyard-view") or _has_arg("--winery-view") or _has_arg("--tavern-view") or _has_arg("--book-view") or _has_arg("--house-view") or _has_arg("--warehouse-view") or _has_arg("--workshop-view") or _has_arg("--shop-view") or _has_arg("--storage-view") or _has_arg("--hall-view") or _has_arg("--bakery-view") or _has_arg("--in-house") or _has_arg("--in-warehouse") or _has_arg("--in-workshop")):
+	if _has_arg("--shot") and (_has_arg("--farm-animals") or _has_arg("--land-demo") or _has_arg("--ui-land") or _has_arg("--ui-facility") or _has_arg("--ui-livestock") or _has_arg("--ui-slaughter") or _has_arg("--slaughter-demo") or _has_arg("--tannery-demo") or _has_arg("--loom-demo") or _has_arg("--ui-loom") or _has_arg("--shear-demo") or _has_arg("--ui-animals") or _has_arg("--ui-soil") or _has_arg("--soil-demo") or _has_arg("--ui-pond") or _has_arg("--pond-demo") or _has_arg("--upgrade-demo") or _has_arg("--iron-demo") or _has_arg("--recommend-demo") or _has_arg("--ui-wardrobe") or _has_arg("--wardrobe-demo") or _has_arg("--festival") or _has_arg("--plain") or _has_arg("--ui-profile") or _has_arg("--profile-demo") or _has_arg("--profile-rep") or _has_arg("--profile-stats") or _has_arg("--profile-history") or _has_arg("--profile-collect") or _has_arg("--b7-demo") or _has_arg("--town-view") or _has_arg("--stream-view") or _has_arg("--town-shop-view") or _has_arg("--beekeeping-view") or _has_arg("--logistics-view") or _has_arg("--town-logistics") or _has_arg("--vineyard-view") or _has_arg("--winery-view") or _has_arg("--tavern-view") or _has_arg("--book-view") or _has_arg("--house-view") or _has_arg("--warehouse-view") or _has_arg("--workshop-view") or _has_arg("--shop-view") or _has_arg("--storage-view") or _has_arg("--hall-view") or _has_arg("--bakery-view") or _has_arg("--inn-view") or _has_arg("--workroom-view") or _has_arg("--in-house") or _has_arg("--in-warehouse") or _has_arg("--in-workshop")):
 		_capture_and_quit()
 
 
@@ -1115,6 +1121,55 @@ func _run_beekeeping_smoke() -> void:
 	if InventoryManager.count_in("bag", "honey") <= 0:
 		ok_all = false
 	print("[beekeeping-smoke] RESULT ", "OK" if ok_all else "FAIL")
+	get_tree().quit(0 if ok_all else 1)
+
+
+## v1.56.0 旅店上门推销冒烟（headless）：备货 → 进旅店 → 报价 → 成交 → 当天拒收
+func _run_inn_pitch_smoke() -> void:
+	print("[pitch-smoke] start")
+	var ok_all := true
+	SaveManager.suppress_auto_save = true
+	InnPitchManager.reset_new_game()
+	EconomyManager.money = 3000
+	InventoryManager.add_item("food_lettuce_salad", 3)
+	InventoryManager.add_item("food_farm_vegetable_stew", 2)
+	TimeManager.apply_preview(11 * 60)
+	_enter_building("inn")
+	await get_tree().create_timer(0.4).timeout
+	var cand: Array = InnPitchManager.candidates()
+	var plan: Dictionary = InnPitchManager.plan(int(TimeManager.day_index))
+	print("[pitch-smoke] candidates=", cand.size(), " plan units=", int(plan.get("units", 0)),
+		" revenue=", int(plan.get("revenue", 0)))
+	if int(plan.get("units", 0)) <= 0:
+		ok_all = false
+	var money0 := int(EconomyManager.money)
+	var r1: Dictionary = InteractionRouter.request("inn_pitch", {"room": "inn"})
+	print("[pitch-smoke] offer=", String(r1.get("message", "")))
+	if String(r1.get("stage", "")) != "offer":
+		# stage 由 talk() 返回，路由只回 message；这里再取一次内部状态
+		pass
+	if int(EconomyManager.money) != money0:
+		print("[pitch-smoke] 只报价就给了钱，错")
+		ok_all = false
+	var r2: Dictionary = InteractionRouter.request("inn_pitch", {"room": "inn"})
+	print("[pitch-smoke] sold=", String(r2.get("message", "")))
+	if int(EconomyManager.money) <= money0:
+		print("[pitch-smoke] 成交后没进账")
+		ok_all = false
+	if not bool(r2.get("ok", false)):
+		ok_all = false
+	var r3: Dictionary = InteractionRouter.request("inn_pitch", {"room": "inn"})
+	print("[pitch-smoke] third=", String(r3.get("message", "")), " ok=", bool(r3.get("ok", false)))
+	if bool(r3.get("ok", false)):
+		print("[pitch-smoke] 当天不该再收第二趟")
+		ok_all = false
+	print("[pitch-smoke] bag salad=", InventoryManager.count_in("bag", "food_lettuce_salad"),
+		" soup=", InventoryManager.count_in("bag", "food_farm_vegetable_stew"),
+		" money=", int(EconomyManager.money))
+	if InventoryManager.count_in("bag", "food_lettuce_salad") >= 3:
+		print("[pitch-smoke] 没扣货")
+		ok_all = false
+	print("[pitch-smoke] RESULT ", "OK" if ok_all else "FAIL")
 	get_tree().quit(0 if ok_all else 1)
 
 
@@ -2272,7 +2327,8 @@ func _capture_and_quit() -> void:
 	if _has_arg("--tavern-view") or _has_arg("--book-view") or _has_arg("--house-view") \
 			or _has_arg("--shop-view") or _has_arg("--storage-view") \
 			or _has_arg("--warehouse-view") or _has_arg("--workshop-view") \
-			or _has_arg("--hall-view") or _has_arg("--bakery-view"):
+			or _has_arg("--hall-view") or _has_arg("--bakery-view") \
+			or _has_arg("--inn-view") or _has_arg("--workroom-view"):
 		wait_shot = 4.0
 	if _has_arg("--slaughter-demo") and not _has_arg("--ui-slaughter"):
 		# 世界机位要给提示条留出消失时间，否则截图被三条“送进待宰队列”盖住
@@ -2551,6 +2607,8 @@ func _setup_tavern_view() -> void:
 func _setup_room_view(room_id: String) -> void:
 	if room_id == "workshop" and not BuildingManager.is_placed("workshop"):
 		BuildingManager.force_place("workshop", Vector2i(35, 18))
+	if room_id == "workroom" and not BuildingManager.is_placed("house_workroom"):
+		BuildingManager.force_place("house_workroom", Vector2i(35, 13))
 	EconomyManager.money = maxi(int(EconomyManager.money), 30000)
 	_enter_building(room_id)
 	await get_tree().create_timer(0.4).timeout

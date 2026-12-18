@@ -241,8 +241,9 @@ func deserialize(data: Variant) -> void:
 		return
 	for k in (raw as Dictionary).keys():
 		var uid := String(k)
-		# 只认数据里定义过的 uid，且只认真正的 true：脏档/旧档不炸
+		# 只认数据里定义过的 uid，且只认真正的 true：脏档（"yes"、1、null）一律当没买，不炸档
 		if not knows(uid):
 			continue
-		if bool((raw as Dictionary)[k]):
+		var v: Variant = (raw as Dictionary)[uid]
+		if typeof(v) == TYPE_BOOL and bool(v):
 			purchased[uid] = true

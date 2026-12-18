@@ -1406,7 +1406,40 @@
   <p class="note">新增 <code>test_tavern_bargain</code> 52 条；<code>test_room_furniture</code> 145 → 189（七间房十四件）；<code>test_interaction</code> 目标总数 76 → 80（功能类 76，hall 5 / bakery 5）；<code>test_pet</code> 矩阵 80；全量 144 套 0 失败；<code>--merchant-smoke</code> RESULT OK（<code>bargain stage=bargain_no revenue 244 → 244</code>，结算 349 金）。</p>
 </div>
 
-<h2>六十、当前版本边界（v1.55.0）</h2>
+<h2>六十一、v1.56.0：旅店改成老板娘开的 + 上门推销 + 陈设铺到工作间</h2>
+<div class="card">
+  <table>
+    <tr><th>项</th><th>做法</th></tr>
+    <tr><td>旅店归 NPC</td><td>Fox &amp; Thistle 仍只有两张床（25 金/晚）与吧台便条，但柜台后站着老板娘；玩家不经手旅店经营，只做上门供货的小农户</td></tr>
+    <tr><td>推销点</td><td><code>data/interiors.json</code> 的 <code>inn</code> 在 [11,3] 新增柜台交互 <code>inn_pitch</code>（提示「跟老板娘说说今天带的菜和酒」），props 19 → 20</td></tr>
+    <tr><td>收什么</td><td>只认成品菜 <code>food_*</code>（厨房按 <code>recipes.json</code> 注册）与酒 <code>wine_*</code>（<code>TavernManager.is_wine()</code>）；原料、作物、蜂蜜不收；只从背包与农场仓库凑货</td></tr>
+    <tr><td>多少钱</td><td>单价 = <code>EconomyManager.sell_price()</code>（空则物品定义价）× <code>price_mult 0.85</code>，最低 4 金；数值在 <code>data/inn_pitch.json</code> v1（<code>max_units 3</code> / <code>max_per_kind 2</code> / <code>seed_salt 4409</code> / <code>open_hours 420–1320</code>）</td></tr>
+    <tr><td>一天一趟</td><td><code>plan(day)</code> 用 <code>day*10007 + seed_salt</code> 洗牌挑 1–2 种、总数 ≤3、同种 ≤2；同日读档重算一致；成交后记 <code>pitched_day</code>，当天再来只回「明天再来」</td></tr>
+    <tr><td>两段式</td><td><code>talk()</code>：第一次 <code>stage=offer</code> 只报价不扣货；第二次 <code>stage=sold</code> 先扣背包再扣仓库，<code>EconomyManager.earn()</code> 当场进袋；夜里 <code>closed</code>、空手 <code>empty</code></td></tr>
+    <tr><td>接线</td><td><code>InteractionRouter</code> 新增 <code>inn_pitch</code> 类型（<code>_service_of</code> → <code>InnPitchManager</code>）、validate 校验房间=inn 且 07:00–22:00；<code>SAVE_FIELDS</code> 补 <code>inn_pitch</code></td></tr>
+    <tr><td>存档</td><td><code>save_manager</code> 新增 <code>inn_pitch</code> 可选块（<code>talk_day / pitched_day / total_units / total_revenue</code>，脏值归零），<code>SAVE_VERSION</code> 39 → 40；新游戏重置顺序接在 <code>FurnitureManager</code> 之后</td></tr>
+    <tr><td>陈设铺到工作间</td><td><code>data/furniture.json</code> 升 v4（八间房十六件）：橡木大书桌 4,200 → <code>house_cabinet</code> +6 格；作物标本柜 3,800 → 卖价 +2%；<code>data/interiors.json</code> 的 <code>workroom</code> 两处 <code>box_wood</code> 改成 unlock 位</td></tr>
+    <tr><td>顺手修的坑</td><td><code>furniture_manager.deserialize()</code> 不再对脏值调 <code>bool()</code>（Godot 4.7 会抛 <code>Nonexistent 'bool' constructor</code> 中断读档）；<code>test_room_furniture</code> 里误用的 <code>dispatch()</code> / <code>targets_in_room()</code> 改成真实接口，此前 211 条是截断后的假绿</td></tr>
+    <tr><td>机位与冒烟</td><td>新增 <code>--inn-view</code> / <code>--workroom-view</code>（后者自动补建 <code>house_workroom</code>）配 <code>--furniture-bought</code>；新增 <code>--pitch-smoke</code>（报价不动钱 → 成交进账扣货 → 当天拒收）</td></tr>
+  </table>
+  <p class="note">新增 <code>test_inn_pitch</code> 55 条；<code>test_room_furniture</code> 189 → 216（修好后多跑 5 条）；<code>test_interaction</code> 目标总数 80 → 83（功能类 79，workroom 4 / inn 5）；<code>test_pet</code> 矩阵 83；全量 145 套 0 失败；<code>--pitch-smoke</code> RESULT OK（报价「生菜沙拉 ×2、农家蔬菜炖锅 ×1」，成交 59 金）。</p>
+</div>
+
+<h2>六十二、当前版本边界（v1.56.0）</h2>
+<div class="card">
+  <table>
+    <tr><th>项</th><th>说明</th></tr>
+    <tr><td>只收成菜与酒</td><td>蜂蜜、蜂蜡、蜂王浆这类半成品不收；想走蜂产品得去小馆或市场</td></tr>
+    <tr><td>价格与数量都硬</td><td>固定八五折，不跟声望/天气/集市联动；一天一趟、一趟最多 3 件、同种最多 2 件</td></tr>
+    <tr><td>旅店没有经营层</td><td>仍是「睡觉 + 卖货」两个功能，没有用餐、住客、床位数、雇人之类玩法</td></tr>
+    <tr><td>工作间要先造</td><td>农舍扩建 <code>house_workroom</code>（1,700 金 + 木材 24 + 石料 10，前置作坊）造好才进得去，才买得到那两件陈设</td></tr>
+    <tr><td>陈设仍三类效果</td><td>格位 / 舒适度 / 卖价；工作间两件是「一格位 + 一卖价」，没有专属机制</td></tr>
+    <tr><td>木箱仍是占位美术</td><td>用现有 <code>box_wood</code>，不是专门的施工围挡贴图</td></tr>
+    <tr><td>Android 触屏未动</td><td>本版没改触屏逻辑，仍是待真机验收状态</td></tr>
+    <tr><td>Windows / Android 实机未验收</td><td>本机只有 Linux，APK 仅做 aapt 与 md5 校验</td></tr>
+  </table>
+</div>
+</body>
 <div class="card">
   <table>
     <tr><th>项</th><th>说明</th></tr>

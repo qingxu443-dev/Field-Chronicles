@@ -6,11 +6,12 @@ var passed := 0
 var failed := 0
 var lines: Array = []
 
-const ROOMS := ["house", "warehouse", "workshop", "shop", "storage", "hall", "bakery"]
+const ROOMS := ["house", "warehouse", "workshop", "shop", "storage", "hall", "bakery", "workroom"]
 const UIDS := ["house_hearth", "house_wardrobe", "warehouse_rack", "warehouse_desk",
 	"workshop_toolwall", "workshop_sample", "shop_rack_iron", "shop_counter_long",
 	"storage_dry_rack", "storage_spare_crate",
-	"hall_serving_shelf", "hall_signup_desk", "bakery_proof_cabinet", "bakery_window_case"]
+	"hall_serving_shelf", "hall_signup_desk", "bakery_proof_cabinet", "bakery_window_case",
+	"workroom_oak_desk", "workroom_herbarium"]
 
 
 func _ready() -> void:
@@ -69,11 +70,11 @@ func _test_data() -> void:
 			if eff == "slots":
 				_check("%s 指明了容器" % uid, String(it.get("container", "")) != ""
 					and InventoryManager.has_container(String(it.get("container", ""))))
-	_check("全部 uid 都在册", FurnitureManager.all_items().size() == 14)
+	_check("全部 uid 都在册", FurnitureManager.all_items().size() == 16)
 	var uniq := {}
 	for raw_item in FurnitureManager.all_items():
 		uniq[String((raw_item as Dictionary).get("id", ""))] = true
-	_check("uid 不重复", uniq.size() == 14)
+	_check("uid 不重复", uniq.size() == 16)
 
 
 func _test_props() -> void:
@@ -172,6 +173,10 @@ func _test_slots_effect() -> void:
 	var gbb := int(gb.slots)
 	FurnitureManager.buy("bakery_proof_cabinet")
 	_check("面包房粮桶多 8 格", int(gb.slots) == gbb + 8, "%d → %d" % [gbb, int(gb.slots)])
+	var hc = InventoryManager.get_container("house_cabinet")
+	var hcb := int(hc.slots)
+	FurnitureManager.buy("workroom_oak_desk")
+	_check("工作间书桌让整理柜多 6 格", int(hc.slots) == hcb + 6, "%d → %d" % [hcb, int(hc.slots)])
 	# 存档重建容器时也要把加成算回来
 	var snap := FurnitureManager.serialize()
 	FurnitureManager.reset_new_game()
@@ -209,6 +214,8 @@ func _test_sell_mult() -> void:
 	_check("会堂登记台再 +2%", is_equal_approx(FurnitureManager.sell_mult(), 1.07))
 	FurnitureManager.buy("bakery_window_case")
 	_check("面包房展示柜再 +2%", is_equal_approx(FurnitureManager.sell_mult(), 1.09))
+	FurnitureManager.buy("workroom_herbarium")
+	_check("工作间标本柜再 +2%", is_equal_approx(FurnitureManager.sell_mult(), 1.11))
 
 
 # ---------------------------------------------------------------- 路由
@@ -217,22 +224,19 @@ func _test_router() -> void:
 	for rid in ROOMS:
 		var chk: Dictionary = InteractionRouter.check_room(rid)
 		_check("%s 房间体检通过" % rid, bool(chk.get("ok", false)), str(chk.get("issues", [])))
-	var targets: Array = InteractionRouter.targets_in_room("house")
+	var targets: Array = InteractionRouter.for_room("house")
 	var has_h := false
 	for t in targets:
 		if String((t as Dictionary).get("action_id", "")) == "furniture_unlock_house_hearth":
 			has_h = true
 	_check("农舍登记了壁炉这个交互点", has_h)
 	_fresh()
-	var wrong: Dictionary = InteractionRouter.dispatch({"action_type": "furniture_unlock",
-		"action_id": "furniture_unlock_warehouse_rack"}, {"room": "house"})
+	var wrong: Dictionary = InteractionRouter.request("furniture_unlock_warehouse_rack", {"room": "house"})
 	_check("在农舍点仓库的架子会被拒", not bool(wrong.get("ok", true)))
-	var ok: Dictionary = InteractionRouter.dispatch({"action_type": "furniture_unlock",
-		"action_id": "furniture_unlock_house_hearth"}, {"room": "house"})
+	var ok: Dictionary = InteractionRouter.request("furniture_unlock_house_hearth", {"room": "house"})
 	_check("在农舍点壁炉能买下", bool(ok.get("ok", false)), str(ok))
 	_check("真的扣了钱", EconomyManager.money == 100000 - 4200)
-	var seen: Dictionary = InteractionRouter.dispatch({"action_type": "furniture_unlock",
-		"action_id": "furniture_unlock_house_hearth"}, {"room": "house"})
+	var seen: Dictionary = InteractionRouter.request("furniture_unlock_house_hearth", {"room": "house"})
 	_check("买过再点是「已经摆在这儿了」", bool(seen.get("ok", false))
 		and String(seen.get("message", "")).find("已经摆") >= 0)
 

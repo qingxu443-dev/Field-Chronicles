@@ -8,7 +8,7 @@ var lines: Array = []
 var modes: Array = []
 var exit_hits := 0
 
-const ROOMS := ["house", "warehouse", "shop", "workshop", "storage", "workroom", "hall", "bakery"]
+const ROOMS := ["house", "warehouse", "shop", "workshop", "storage", "workroom", "hall", "bakery", "inn"]
 const NARRATIVE_ONLY := ["say", "wardrobe", "fireplace", "music", "dialogue", "variety_showcase"]
 
 
@@ -83,14 +83,14 @@ func _test_registry() -> void:
 			doors += 1
 		else:
 			configs += 1
-	_check("目标总数 = 80（69 配置 + 11 自动出口；v1.55 会堂/面包房各加两件）", rows.size() == 80 and configs == 69 and doors == 11, "实际 %d（%d+%d）" % [rows.size(), configs, doors])
+	_check("目标总数 = 83（72 配置 + 11 自动出口；v1.56 工作间两件 + 旅店推销点）", rows.size() == 83 and configs == 72 and doors == 11, "实际 %d（%d+%d）" % [rows.size(), configs, doors])
 	_check("action_id 无重复", InteractionRouter.duplicate_ids().is_empty(), str(InteractionRouter.duplicate_ids()))
 	_check("action_id 列表与矩阵等长", ids.size() == rows.size())
 	_check("三间房出口 ID 齐全", InteractionRouter.has("house_door") and InteractionRouter.has("warehouse_door") and InteractionRouter.has("shop_door"))
 	_check("农舍床注册为 sleep", String(InteractionRouter.definition("house_bed").get("action_type", "")) == "sleep")
 	_check("冰箱注册为 container 且指向 fridge 容器", String(InteractionRouter.definition("house_fridge").get("container", "")) == "fridge")
 	_check("粮桶注册为 grain_storage 且指向 grain_bin", String(InteractionRouter.definition("warehouse_grain").get("container", "")) == "grain_bin")
-	var per_room := {"house": 0, "warehouse": 0, "shop": 0, "workshop": 0, "storage": 0, "workroom": 0, "hall": 0, "bakery": 0}
+	var per_room := {"house": 0, "warehouse": 0, "shop": 0, "workshop": 0, "storage": 0, "workroom": 0, "hall": 0, "bakery": 0, "inn": 0}
 	for r in ROOMS:
 		per_room[r] = InteractionRouter.for_room(String(r)).size()
 	_check("house 目标数 = 17 配置 + 门（D11 两盏灯，v1.53 壁炉/衣柜）", int(per_room["house"]) == 18, str(per_room["house"]))
@@ -99,7 +99,8 @@ func _test_registry() -> void:
 	_check("workshop 目标数 = 6 配置 + 门（图纸/木工台/材料架/管理站 + v1.53 工具墙/样品架）", int(per_room["workshop"]) == 7, str(per_room["workshop"]))
 	_check("工匠对话目标按日程现算", not InteractionRouter.definition("artisan_talk").is_empty())
 	_check("storage 目标数 = 3 配置 + 门（v1.54 通风货架/备用货箱）", int(per_room["storage"]) == 4, str(per_room["storage"]))
-	_check("workroom 目标数 = 1 配置 + 门", int(per_room["workroom"]) == 2, str(per_room["workroom"]))
+	_check("workroom 目标数 = 3 配置 + 门（v1.56 书桌/标本柜）", int(per_room["workroom"]) == 4, str(per_room["workroom"]))
+	_check("inn 目标数 = 4 配置 + 门（v1.56 老板娘推销点）", int(per_room["inn"]) == 5, str(per_room["inn"]))
 	_check("hall 目标数 = 4 配置 + 门（v1.55 餐具墙架/登记台）", int(per_room["hall"]) == 5, str(per_room["hall"]))
 	_check("bakery 目标数 = 4 配置 + 门（v1.55 发酵面柜/临街展示柜）", int(per_room["bakery"]) == 5, str(per_room["bakery"]))
 
@@ -127,7 +128,7 @@ func _test_types() -> void:
 			narrative += 1
 	_check("所有 action_type 都在白名单", bad_type == 0, "越界 %d" % bad_type)
 	_check("所有目标都有合法分类", bad_cat == 0, "非法 %d" % bad_cat)
-	_check("功能类 76 个 / 叙事类 4 个（含舞台、酒馆室内四处交互物、商人、四件店内陈设与十四件屋里陈设）", functional == 76 and narrative == 4, "%d/%d" % [functional, narrative])
+	_check("功能类 79 个 / 叙事类 4 个（含舞台、酒馆四处交互物、商人、四件店内陈设、十六件屋里陈设与旅店推销点）", functional == 79 and narrative == 4, "%d/%d" % [functional, narrative])
 	var exit_cat := true
 	for r in ROOMS:
 		var d := InteractionRouter.definition("%s_door" % String(r))
