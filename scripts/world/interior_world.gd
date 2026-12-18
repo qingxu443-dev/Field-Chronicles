@@ -79,6 +79,10 @@ func room_name(id: String) -> String:
 
 func build(id: String) -> bool:
 	clear()
+	if TavernManager != null and TavernManager.has_method("has_signal"):
+		var cb := Callable(self, "_on_tavern_changed")
+		if not TavernManager.tavern_changed.is_connected(cb):
+			TavernManager.tavern_changed.connect(cb)
 	load_defs()
 	## D11：房间 id 仍是 house，实际布局按扩建等级换成 house_l2
 	var layout_id := InteriorEnvironment.layout_for(id)
@@ -299,6 +303,8 @@ func _build_props() -> void:
 		if String(item.get("action_type", item.get("action", ""))) == "pet":
 			# D9：宠物由 refresh_pets() 按行为动态摆放
 			continue
+		# v1.52.0：可解锁的店内陈设——没买时是木箱/围挡，买了之后当场换成真家具
+		var draw_name := _prop_sprite_name(item)
 		var pos := Vector2(cell.x * T + T * 0.5, cell.y * T + T * 0.5)
 		var wide_key := "%s#wide" % name
 		# 同一件家具占 N 格（床/沙发/tai桌/地毯/柜台）就整块出图，横向拉到 N 格宽，
@@ -315,7 +321,7 @@ func _build_props() -> void:
 			if spr != null:
 				spr.scale = Vector2(float(run) / 2.0, 1.0)
 		else:
-			spr = _spawn_sprite(name, pos)
+			spr = _spawn_sprite(draw_name, pos)
 		# D11：窗 / 窗帘 / 地毯 / 床品记下来，换季和变天时只改这几张图的 modulate
 		if spr != null:
 			var kind := _theme_kind(name)
@@ -337,9 +343,36 @@ func _build_props() -> void:
 				"action_id": String(item.get("action_id", "")),
 				"facility": String(item.get("facility", "")),
 				"name": name,
-				"prompt": String(item.get("prompt", "")),
+				"prompt": _prop_prompt(item),
 				"text": String(item.get("text", "")),
 			})
+
+
+## v1.52.0：可解锁陈设的贴图名（买了用真家具，没买用占位木箱）
+func _prop_sprite_name(item: Dictionary) -> String:
+	var name := String(item.get("name", ""))
+	var uid := String(item.get("unlock", ""))
+	if uid == "":
+		return name
+	var unlocked := false
+	if TavernManager != null and TavernManager.has_method("has_interior"):
+		unlocked = bool(TavernManager.has_interior(uid))
+	if not unlocked:
+		return String(item.get("locked_sprite", "box_wood"))
+	var d: Dictionary = TavernManager.interior_def(uid)
+	var sp := String(d.get("sprite", ""))
+	return sp if sp != "" else name
+
+
+func _prop_prompt(item: Dictionary) -> String:
+	var uid := String(item.get("unlock", ""))
+	var base := String(item.get("prompt", ""))
+	if uid == "":
+		return base
+	if TavernManager != null and TavernManager.has_method("has_interior") and TavernManager.has_interior(uid):
+		var d: Dictionary = TavernManager.interior_def(uid)
+		return String(d.get("seen_prompt", "摸摸这件东西"))
+	return base
 
 
 func _build_door() -> void:
@@ -528,6 +561,13 @@ func _on_environment_changed(room_id: String) -> void:
 
 
 ## D11：扩建完成时如果人正站在农舍里，就地重建布局，并把玩家放回新的门内一格
+## v1.52.0：店里添了陈设 → 当场重建这间房，玩家还站在原地
+func _on_tavern_changed() -> void:
+	if building_id != "tavern":
+		return
+	_on_layout_changed("tavern")
+
+
 func _on_layout_changed(room_id: String) -> void:
 	if building_id == "" or room_id != building_id:
 		return

@@ -1,39 +1,62 @@
-沃野纪事 v1.50.0 测试证据（2026-12-18，Linux headless，Godot 4.7.2）
+沃野纪事 v1.52.0 测试证据（2026-12-18，Linux headless，Godot 4.7.2）
 
 一、测试矩阵
-- 全量逻辑回归：136 套，0 失败（.ci/results.txt 每行「退出码 套件名」，全部 0）
-  非 UI 135 套 + ui_smoke（新增 test_winery_aging 后由 135 → 136）
+- 全量逻辑回归：140 套，0 失败（.ci/results.txt 每行「退出码 套件名」，139 行全 0 + ui_smoke 0）
+  非 UI 139 套 + ui_smoke（新增 test_tavern_core / test_tavern_pricing / test_recipe_books / test_tavern_interior 后由 136 → 140）
 - ui_smoke：UI 通过 141 / 失败 0
-- 新增 test_winery_aging：酒窖通过 87 / 失败 0
-  覆盖：酒窖定义（2 桶 / 7 天尝一口 / 42 天过桶 / 一桶 12 瓶 / 空瓶 6 金 / 瓶陈 14 天 / 六款酒）、
-        八个新物品与酒类经济目录登记、没有原酒不能入桶、入桶扣料与品种成色记账、
-        旧桶不加档 / 新桶 +1 档、已占用的桶拒绝二次入桶、桶内天数按天走、
-        冰酒 59 天不可装瓶 / 60 天可装瓶、尝一口 7 天间隔与同天只能一次、
-        42 天成色不变 / 43 天过桶 −1 档、过桶后尝出木味、
-        买一打空瓶扣 72 金、钱不够不能买、没空瓶不能装瓶、装瓶出 12 瓶并清空空瓶与桶、
-        bottled_total 累计、村庄红/桃红（早收）/赤岩珍藏（新桶 42 天）三款判定、
-        瓶陈 young 0.7 / ready 1.0 / past 0.8 三档评价、蜜醪链路（蜂蜜×12 → 入桶 → 30 天成蜂蜜酒）、
-        存档带 barrels 与 bottled_total、读档恢复桶型与天数、SAVE_VERSION 36
-- 复跑修正的 1 套：test_demo_profile 39/0（升版本重生成演示档 tools/make_demo_save.tscn 后复跑）
-- test_winery_core：存档版本硬断言改为对齐 SaveManager.SAVE_VERSION，本轮 71/0 未变
+- 新增 test_tavern_core：酒馆通过 80 / 失败 0
+  覆盖：买屋 32,000 / 装修 6,000 的原子扣钱与重复拒绝、上架规则（非成品酒拒绝 / 满 12 瓶换格 / 换款开新格）、
+        取下、酒窖↔酒墙↔背包互搬、结算杯数守恒与收入、同日幂等、账本 14 条、断货标记、
+        收银台领取与空台拒绝、存档往返、旧档空块不炸
+- 新增 test_tavern_pricing：酒馆定价通过 26 / 失败 0
+  覆盖：三档数值（0.88/1.25、1.0/1.0、1.18/0.78）、切档、售价随档位/品质/瓶陈变化（young<ready，past 回落 0.8）、
+        客流随档位与天气/集市变化、结算金额与明细一致、杯价 = 瓶价 ÷ 6
+- 新增 test_recipe_books：配方书通过 33 / 失败 0
+  覆盖：5 本书与低价（≤60 金）、全部 66 道菜谱被覆盖且覆盖数等于菜谱总数、买书扣钱与整类全解锁、
+        书页四步含设备名与分钟、酒谱 6 款含 42 天与 12 瓶字样、蜂蜜酒含蜂蜜数、存档与脏数据清洗
+- 新增 test_tavern_interior：酒馆室内通过 65 / 失败 0
+  覆盖：tavern 房间 20×11 / 门口 [8,10] / 34 件陈设、所有贴图都在室内图集里、
+        四处独立交互物（tavern_bar / tavern_wall / tavern_cellar / tavern_register）与四个解锁位登记、
+        解锁位坐标与数据一致、ROOM_IDS 与 5 个新类型、房间结构体检、
+        没买房/只买房没装修时全部拒绝、开张后放行、别的房间点酒墙被拒、
+        四件陈设价格与购买（最低 3,600 / 最高 6,500）、重复买与钱不够不扣钱、未知 id 被拒、
+        长条卡座座位 +2、酒桶架 24→36 且数组同步、壁炉 +1 客流、音乐角 ×1.08、
+        木箱→真家具的贴图切换、存档块 v2 往返、旧档能读、脏键与非 bool 清洗
+- 复跑修正的 2 套（首轮失败，已修断言后独立复跑全过）：
+  test_pet 86/0（交互矩阵目标数 56 → 65）
+  test_winery_aging 87/0（存档版本断言改为对齐常量）
+- 同步修正的断言：test_interaction（目标总数 56→65、功能类 52→61）、
+  test_tavern_core（数据表版本 1→2、存档版本改常量）、test_alderbrook（建筑数 15→17）
 
-二、版本一致性
+二、冒烟
+- --tavern-smoke：买屋 → 装修 → 三款酒上墙 30 瓶 → 结算 guests=10 cups=10 revenue=192 → 领取
+  → 存档校验 owned=true wall=12 → 买《灶头入门》「新学会 23 道」→ RESULT OK
+- --tavern-interior-smoke：进屋 → 四处独立交互物 + 四个解锁位都在 → 买壁炉（82,000 → 77,200）
+  → 重复买不再扣钱且回「已经摆在这儿了」→ 请求酒墙成功 → 存档 interior={"fireplace": true} → RESULT OK
+
+三、版本一致性
 - python3 tools/check_version.py → 通过
-  project.godot 1.50.0 / README 1.50.0 / Windows 1.50.0.0 / Android 1.50.0 (code 1500)
+  project.godot 1.52.0 / README 1.52.0 / Windows 1.52.0.0 / Android 1.52.0 (code 1520)
 
-三、APK
-- build/android/FieldChronicles-1.50.0.apk
-- 97,305,657 bytes
-- aapt: versionCode 1500 / versionName 1.50.0（package com.fieldchronicles.prototype）
-- md5: 825bc9d734b3c55c36279f6882f832a9
+四、APK
+- build/android/FieldChronicles-1.52.0.apk
+- 97,368,272 bytes
+- aapt: versionCode 1520 / versionName 1.52.0（package com.fieldchronicles.prototype）
+- md5: fa0cba307cd0d72f70fcf40954f33f20
 - 状态：debug 包，本机无 Android 设备，未真机验收
 
-四、截图
-- docs/development/screenshots/v1.50.0_winery_world.png（南坡葡萄园 + 酿酒棚，酒窖已启用）
-- docs/development/screenshots/v1.50.0_winery_cellar.png（酒窖区块：2 号桶状态、空瓶 12、酒款与适饮窗口表、仓里的酒）
+五、截图
+- docs/development/screenshots/v1.51.0_tavern_front.png（村镇炉边巷酒馆，已装修营业，门口提示 [E] 进店）
+- docs/development/screenshots/v1.51.0_recipe_books.png（旧书摊《灶头入门》书页：原料 + 四步做法）
+- docs/development/screenshots/v1.52.0_tavern_inside.png（酒馆室内 20×11：吧台+高脚凳、酒架、桌椅、四个木箱围挡、后窖酒桶、门口）
+- docs/development/screenshots/v1.52.0_tavern_inside_panel.png（室内「酒墙」打开的酒馆面板）
 
-五、没做 / 待验收
+六、没做 / 待验收
 - Windows 实机复验：本机无 Windows 环境
 - Android 真机：无设备，APK 只做 aapt 与 md5 校验
-- 瓶陈售价系数已实现但未接进售价计算（v1.51 接酒馆上架时一并接）
-- 酒馆（买屋 + 上架 + 次日结算）排到 v1.51
+- 可解锁陈设只接在酒馆房间；农舍/仓库/作坊仍是静态陈设
+- 四件陈设只加数值（壁炉不做燃料与取暖、钢琴不做弹奏小游戏）
+- 酒墙仍 12 格、酒窖上限 36 格、座位上限 10，不可继续叠加
+- 首位客人仍只喝 1 杯（整瓶卖、商人客群、包场留后续版本）
+- 木箱是占位美术（box_wood），不是专门的施工围挡贴图
+- 营业时段 18:00–02:00 仍只做表现，结算固定 00:00 日切

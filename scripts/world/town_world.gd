@@ -79,9 +79,15 @@ const BUILDINGS := [
 	{"id": "hearth_and_ladle", "name": "Hearth & Ladle 炉边小馆", "sprite": "res://art/building_town_shop_for_sale.png",
 		"cell": [33, 31], "size": [5, 4], "door": [35, 35], "interact": "town_shop_door",
 		"prompt": "看看待售的炉边小馆（28,000 金）", "tint": "#ffffff"},
+	{"id": "the_cork_and_cask", "name": "橡木塞酒馆 The Cork & Cask", "sprite": "res://art/building_tavern_for_sale.png",
+		"cell": [39, 30], "size": [5, 4], "door": [41, 34], "interact": "tavern_door",
+		"prompt": "看看炉边巷尽头的旧屋（32,000 金）", "tint": "#ffffff"},
 	{"id": "market_service_desk", "name": "市场服务台", "sprite": "res://art/building_storage.png",
 		"cell": [30, 14], "size": [4, 3], "door": [31, 17], "interact": "town_service_desk",
 		"prompt": "走到市场服务台前（公告·行情·商户）", "tint": "#d9cfae"},
+	{"id": "book_stall", "name": "旧书摊 · 麦穗与墨", "sprite": "res://art/building_book_stall.png",
+		"cell": [24, 19], "size": [2, 2], "door": [24, 21], "interact": "recipe_books",
+		"prompt": "翻翻旧书摊的配方书", "tint": "#ffffff"},
 	{"id": "notice_board", "name": "村镇公告栏", "sprite": "res://art/building_orchard_sign.png",
 		"cell": [22, 17], "size": [1, 1], "door": [22, 18], "interact": "town_notice_board",
 		"prompt": "看公告栏", "tint": "#ffffff"},
@@ -114,6 +120,7 @@ var _solid_rects: Array = []     # 用于测试与备用出生点判定：建筑
 var _built := false
 var scene_decor: Node = null
 var _shop_sprite: Sprite2D = null
+var _tavern_sprite: Sprite2D = null
 var _shop_crowd: Node = null
 
 
@@ -128,6 +135,9 @@ func _ready() -> void:
 	if TownShopManager != null and not TownShopManager.shop_changed.is_connected(_on_shop_changed):
 		TownShopManager.shop_changed.connect(_on_shop_changed)
 	refresh_town_shop_visual()
+	if TavernManager != null and not TavernManager.tavern_changed.is_connected(_on_tavern_changed):
+		TavernManager.tavern_changed.connect(_on_tavern_changed)
+	refresh_tavern_visual()
 
 
 ## 换天必定重算（节庆可能就在今天）
@@ -457,6 +467,8 @@ func _build_buildings() -> void:
 		node.add_child(spr)
 		if String(b["id"]) == "hearth_and_ladle":
 			_shop_sprite = spr
+		if String(b["id"]) == "the_cork_and_cask":
+			_tavern_sprite = spr
 
 		# 墙体碰撞：只覆盖建筑主体（上 70%），门口一格留空，避免「贴着墙进不去」
 		var body := StaticBody2D.new()
@@ -654,6 +666,34 @@ func refresh_town_shop_visual() -> void:
 
 func _on_shop_changed() -> void:
 	refresh_town_shop_visual()
+
+
+## v1.51.0：酒馆随买屋/装修状态换外观与门口提示（未购=钉窗待售旧屋，装修后=亮灯开业）
+func refresh_tavern_visual() -> void:
+	if TavernManager == null:
+		return
+	var opened := TavernManager.can_open()
+	var bought := TavernManager.is_owned()
+	if _tavern_sprite != null and is_instance_valid(_tavern_sprite):
+		var path := "res://art/building_tavern_open.png" if opened else "res://art/building_tavern_for_sale.png"
+		var tex := load(path) as Texture2D
+		if tex != null:
+			_tavern_sprite.texture = tex
+		_tavern_sprite.modulate = Color("#ffffff") if opened else Color(0.95, 0.95, 0.95, 1.0)
+	for it in _interact_points:
+		var p: Dictionary = it
+		if String(p.get("id", "")) != "the_cork_and_cask":
+			continue
+		if opened:
+			p["prompt"] = "进橡木塞酒馆（开门营业）"
+		elif bought:
+			p["prompt"] = "装修酒馆（6,000 金）"
+		else:
+			p["prompt"] = "看看炉边巷尽头的旧屋（32,000 金）"
+
+
+func _on_tavern_changed() -> void:
+	refresh_tavern_visual()
 
 
 func _apply_light() -> void:

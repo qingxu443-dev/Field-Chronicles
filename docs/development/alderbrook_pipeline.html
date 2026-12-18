@@ -1219,8 +1219,160 @@
   <p class="note">口径：截图 <code>v1.46.0_town_wagon.png</code>、<code>v1.46.0_schedule_form.png</code> 为 Linux xvfb 渲染；Windows 实机与 Android 真机仍是待验收项。</p>
 </div>
 
-<p class="note">口径：本页数字取自 v1.46.0（code 1460）仓库与测试输出，随版本变化以代码为准；本页为结构示意，不是美术稿。</p>
+<h2>四十九、v1.47.0：南坡葡萄园地基（独立地块 + 三品种 + 成色评分）</h2>
+<div class="card">
+  <p>规划案《葡萄种植·酿酒·酒馆》七版排期的第一版：葡萄不占农田，单开一块「南坡葡萄园」地块，先把种、长、采、评成色这条链立住。</p>
+  <table>
+    <tr><th>模块</th><th>玩家怎么用</th><th>代码落点</th></tr>
+    <tr><td>独立葡萄园地块</td><td>土地 <code>(L)</code> → 买「南坡葡萄园」（[32,26,12,8]，1,800 金）→ 土地页「葡萄园管理」</td><td><code>land_service.gd</code>（<code>vineyard</code> 用途 + <code>parcel_east_d</code>）、<code>data/vineyard.json</code></td></tr>
+    <tr><td>立架与栽种</td><td>立架 木料×2 + 60 金（架面成色 +6）；三类苗：白羽（24 天，6–8 串，26 金）、赤岩（30 天，7–9 串，34 金）、霜挂（34 天，3–4 串，52 金，限夏秋）</td><td><code>scripts/systems/vineyard_manager.gd</code></td></tr>
+    <tr><td>采收时机</td><td>逐株选「早收 −6 / 正常 / 晚收 +4（产量 ×0.9）」</td><td>同上（<code>harvest</code> 写 KX-10 批次品质）</td></tr>
+    <tr><td>成色评分</td><td>架面 / 天气 / 时机 / 蜂箱授粉 合算五档，面板能看拆分明细</td><td><code>score_breakdown()</code></td></tr>
+    <tr><td>世界表现</td><td>地块上直接画出立架、藤蔓与成熟度</td><td><code>scripts/world/vineyard_fx.gd</code></td></tr>
+  </table>
+  <pre class="ascii">买地块 → 立架 → 栽苗 → 等天数（睡觉照算）
+                    ↓
+        成色 = 架面 + 天气 + 时机 + 授粉
+                    ↓
+   采收：批次带 grape / mode（早收·正常·晚收）→ 一路传到成品酒
+                    ↓
+        串装进背包，背包满溢出仓库</pre>
+  <p class="note">新增 <code>test_vineyard</code> 54 条；全量 133 套 0 失败、<code>ui_smoke</code> 141/0；版本 1.47.0 / code 1470；APK 95,993,256 bytes / md5 <code>57ad270a4e40186d4bfb4cc3ddf5409a</code>；提交 <code>0535026</code>。</p>
+</div>
 
+<h2>五十、v1.48.0：园务管理（修剪 / 疏果 / 除叶 / 熏烟 / 埋土）</h2>
+<div class="card">
+  <p>葡萄不是种下就完事：一株藤的成色，多半靠园务。这一版把五个动作、天气日结与越冬翻页补齐。</p>
+  <table>
+    <tr><th>动作</th><th>季节 / 条件</th><th>效果</th></tr>
+    <tr><td>修剪</td><td>春</td><td>成色 +3，累计封顶 +9</td></tr>
+    <tr><td>疏果</td><td>夏</td><td>成色 +3，封顶同上</td></tr>
+    <tr><td>除叶</td><td>夏</td><td>成色 +3，封顶同上</td></tr>
+    <tr><td>熏烟</td><td>≤2℃ 的夜里，麦麸×1</td><td>成色 +2 且当夜免冻伤</td></tr>
+    <tr><td>埋土</td><td>冬，麦麸×2</td><td>来年成熟 ×0.9；没埋则 ×1.3（冻伤代价）</td></tr>
+  </table>
+  <p>成色拆分明细从四项扩到八项（新增 soil / care / frost / rot）；<code>rain_streak</code>、<code>frost_nights</code> 随日切累计，连雨与霜夜会压低成色。越冬翻页会把 <code>harvests</code> 清空并写入 <code>grow_mult</code>，<code>vineyard</code> 存档块结构升 v2。</p>
+  <p class="note">新增 <code>test_vineyard_care</code> 51 条；<code>test_runner</code> 性能阈值按宿主机重标定为 9000ms（附同环境 8027ms 对照）；提交 <code>369ba7a</code>。</p>
+</div>
+
+<h2>五十一、v1.49.0：压榨与发酵（酿酒棚 + 三罐 + 温控）</h2>
+<div class="card">
+  <p>第三版：葡萄变成果汁、果汁变成原酒。酿酒棚是 3×3 独立设施，棚内一次只能放 3 罐，温控每天结算。</p>
+  <table>
+    <tr><th>项</th><th>值</th></tr>
+    <tr><td>建筑</td><td>3×3 上限 1 座；木板 8 / 木料 6 / 石料 4；<code>art/building_winery.png</code></td></tr>
+    <tr><td>压榨</td><td>一次 10 串 / 120 分钟；出汁率 70%（common）–92%（perfect）</td></tr>
+    <tr><td>发酵</td><td>3 罐位 / 7 天；>26℃ 连 2 天出醋；<14℃ 停滞 +3 天</td></tr>
+    <tr><td>加冰</td><td>30 金，罐温 −4℃</td></tr>
+    <tr><td>棚内温度</td><td>夏 0 / 冬 −2 / 雨 −1（在室外温度上偏移）</td></tr>
+    <tr><td>新物品</td><td><code>grape_juice</code> 葡萄汁 / <code>wine_base</code> 原酒 / <code>grape_vinegar</code> 葡萄醋（图集 256×608→640）</td></tr>
+  </table>
+  <pre class="ascii">串 → 压榨（120 分钟，按成色出汁率）→ 葡萄汁
+        ↓ 装罐（3 罐位）
+   发酵 7 天：每天按罐温判定
+        ├─ >26℃ 连续 2 天 → 葡萄醋（失败品，仍可卖）
+        ├─ <14℃ → 停滞 +3 天
+        └─ 正常 → 原酒 wine_base
+        ↓
+   入桶（v1.50）/ 直接卖原酒</pre>
+  <p class="note">新增 <code>test_winery_core</code> 71 条；<code>test_datacontract</code> 登记 <code>open_winery</code>；建筑数断言 36→37；全量 135 套 0 失败；版本 1.49.0 / code 1490；APK 96,834,127 bytes / md5 <code>58cb9f580f87bd02bef3560e5ca02f05</code>；提交 <code>4c9f16a</code>。</p>
+</div>
+
+<h2>五十二、v1.50.0：陈酿与装瓶（橡木桶 / 尝一口 / 六款酒 / 瓶陈窗口）</h2>
+<div class="card">
+  <p>第四版：原酒进桶躺着，每 7 天能尝一口；新桶只给一次 +1 档成色，超过 42 天过桶掉一档；到天数买空瓶装成 12 瓶，出瓶后还要瓶陈 14 天才到适饮期。</p>
+  <table>
+    <tr><th>项</th><th>值</th></tr>
+    <tr><td>橡木桶</td><td>固定 2 个；新桶一次性 +1 档成色；>42 天成色 −1 档</td></tr>
+    <tr><td>尝一口</td><td>每 7 天一次，不消耗酒，只给文字反馈（还生 / 顺口了 / 木头味压过果味）</td></tr>
+    <tr><td>装瓶</td><td>一桶 12 瓶；空瓶 <code>wine_bottle</code> 6 金/个（按打买 72 金）；需满 min_days</td></tr>
+    <tr><td>瓶陈</td><td>未到适饮 ×0.7 / 正适饮 ×1.0 / 过窗口 ×0.8</td></tr>
+    <tr><td>蜂蜜酒</td><td>蜂蜜×12 → 蜜醪 → 入桶 30 天 → 蜂蜜酒 150 金</td></tr>
+  </table>
+  <table>
+    <tr><th>酒款</th><th>判定</th><th>桶陈</th><th>适饮窗口</th><th>单价</th></tr>
+    <tr><td>村庄白</td><td>白羽，任意桶</td><td>28 天</td><td>14–60 天</td><td>96</td></tr>
+    <tr><td>村庄红</td><td>赤岩，非早收</td><td>28 天</td><td>21–90 天</td><td>128</td></tr>
+    <tr><td>赤岩珍藏</td><td>赤岩 + 新桶 ≥42 天</td><td>42 天</td><td>45–150 天</td><td>268</td></tr>
+    <tr><td>桃红</td><td>赤岩 + 早收</td><td>14 天</td><td>14–45 天</td><td>84</td></tr>
+    <tr><td>霜挂冰酒</td><td>霜挂葡萄</td><td>60 天</td><td>60–240 天</td><td>420</td></tr>
+    <tr><td>蜂蜜酒</td><td>蜜醪</td><td>30 天</td><td>30–120 天</td><td>150</td></tr>
+  </table>
+  <p>六款酒靠批次属性判定：采收写 <code>grape</code>/<code>mode</code> → 压榨写进果汁 → 发酵写进原酒 → 入桶记进桶 → 装瓶写进成品批次。</p>
+  <p class="note">新增 <code>test_winery_aging</code> 87 条；<code>SAVE_VERSION</code> 35→36（<code>winery</code> 块升 v2）；全量 136 套 0 失败、<code>ui_smoke</code> 141/0；版本 1.50.0 / code 1500；APK 97,305,657 bytes / md5 <code>825bc9d734b3c55c36279f6882f832a9</code>；截图 <code>v1.50.0_winery_world.png</code>、<code>v1.50.0_winery_cellar.png</code>；提交 <code>3171d9b</code>。瓶陈系数已算好，售价接入留到 v1.51。</p>
+</div>
+
+<h2>五十三、v1.51.0：酒馆开业（买屋 / 酒墙 / 次日结算）+ 旧书摊配方书</h2>
+<div class="card">
+  <p>第五版：村镇炉边巷新增「橡木塞 The Cork &amp; Cask」——买下旧屋、装修吧台与酒墙，把瓶装酒摆上去，次日早上回店开收银台。同版按用户追加要求加了旧书摊「麦穗与墨」，低价卖配方，书页把原料与每一步做法写全。</p>
+  <table>
+    <tr><th>模块</th><th>玩家怎么用</th><th>代码落点</th></tr>
+    <tr><td>买屋 / 装修</td><td>村镇门口按 E → 32,000 金买屋 → 6,000 金装修 → 再按 E 开店内面板</td><td><code>scripts/systems/tavern_manager.gd</code>、<code>data/tavern.json</code></td></tr>
+    <tr><td>酒墙 / 酒窖</td><td>背包或仓库的酒上墙（12 格 × 12 瓶）、进酒窖（24 格）、两处互搬、随时取下</td><td>同上（<code>place_to_wall</code> / <code>wall_to_cellar</code> / <code>take_from_wall</code>）</td></tr>
+    <tr><td>定价三档</td><td>面板切「实惠 0.88×1.25 / 市价 1.0 / 精品 1.18×0.78」</td><td><code>bottle_price</code> / <code>cup_price</code></td></tr>
+    <tr><td>次日结算</td><td>00:00 日切按客流结算，钱进收银台，回店按钮领取；账本留 14 条</td><td><code>settle_day</code> / <code>collect_cash</code></td></tr>
+    <tr><td>建筑换图</td><td>未买=钉窗待售，装修后=亮窗开门 + 门灯</td><td><code>town_world.refresh_tavern_visual()</code>、<code>gen_tavern.py</code></td></tr>
+    <tr><td>旧书摊</td><td>广场边按 E → 5 本手抄方子 40–55 金 → 买下即全解锁该类菜谱，书页列原料与四步做法</td><td><code>scripts/systems/recipe_book_manager.gd</code>、<code>data/recipe_books.json</code></td></tr>
+  </table>
+  <h3>一晚结算的数据流</h3>
+  <pre class="ascii">酒墙 12 格（每格 12 瓶）──┐
+                          ├─ 日切 settle_day()
+客数 = 声望等级÷2 + 天气 + 集市/节庆  │       ↓
+     × 定价档客流 × 酒款多样性(≤+35%)│   杯数 = 客数 × 1
+     封顶 8 座                     │       ↓
+                                    │   按各格瓶价权重最大余数分配杯数
+                                    │       ↓
+                                    │   从最老批次扣瓶，12 瓶喝空才开新瓶
+                                    ↓
+                           收入 = Σ 杯数 × 杯价（瓶价 ÷ 6）
+                                    ↓
+                           pending_cash（收银台）→ 玩家自己领取</pre>
+  <p class="note">新增三套测试：<code>test_tavern_core</code> 80 条、<code>test_tavern_pricing</code> 26 条、<code>test_recipe_books</code> 33 条；<code>--tavern-smoke</code> RESULT OK（<code>guests=10 cups=10 revenue=192</code>）；村镇建筑 15→17；<code>SAVE_VERSION</code> 36→37；截图 <code>v1.51.0_tavern_front.png</code>、<code>v1.51.0_tavern_panel.png</code>、<code>v1.51.0_recipe_books.png</code>。</p>
+</div>
+
+<h2>五十四、v1.52.0：酒馆真室内场景 + 四处独立交互物 + 四件可解锁陈设</h2>
+<div class="card">
+  <p>v1.51 把酒馆做成了「门口一张大面板」，这一版补上屋里：酒馆有了 20×11 的真室内，吧台 / 酒墙 / 后窖 / 收银台各自是独立交互物，面板按你摸的那件东西直接滚到对应区块。另外四件陈设可以单独解锁，没买时是木箱围挡，买完当场换成真家具。</p>
+  <table>
+    <tr><th>模块</th><th>玩家怎么用</th><th>代码落点</th></tr>
+    <tr><td>真室内</td><td>买屋 + 装修后，村镇门口按 E 进屋（不再是弹面板）</td><td><code>data/interiors.json</code> 的 <code>tavern</code> 房间 + <code>player.gd</code>（<code>request_enter("tavern")</code>）</td></tr>
+    <tr><td>四处独立交互物</td><td>吧台 → 定价档；酒墙 → 12 格酒墙；后窖 → 酒窖；收银台 → 待领营业额与账本</td><td><code>interaction_router.gd</code>（<code>tavern_bar/wall/cellar/register</code>）+ <code>ui_panels._build_tavern_at()</code></td></tr>
+    <tr><td>四件可解锁陈设</td><td>走到木箱按 E，或在面板「店里的陈设」点添置</td><td><code>TavernManager.buy_interior()</code>、<code>interior_world._prop_sprite_name()</code></td></tr>
+    <tr><td>当场换图</td><td>买完木箱立刻变壁炉/钢琴/沙发/酒桶，人不用出门重进</td><td><code>interior_world._on_tavern_changed()</code> → 重建房间</td></tr>
+    <tr><td>存档</td><td>—</td><td><code>tavern</code> 块 v1→v2 加 <code>interior</code>，<code>SAVE_VERSION</code> 37→38</td></tr>
+  </table>
+  <table>
+    <tr><th>陈设</th><th>价格</th><th>效果</th></tr>
+    <tr><td>砖砌壁炉</td><td>4,800 金</td><td>客流 +1 位/晚</td></tr>
+    <tr><td>音乐角·旧钢琴</td><td>3,600 金</td><td>客流 ×1.08</td></tr>
+    <tr><td>长条卡座</td><td>5,200 金</td><td>座位 +2（8 → 10）</td></tr>
+    <tr><td>后窖酒桶架</td><td>6,500 金</td><td>酒窖 +12 格（24 → 36）</td></tr>
+  </table>
+  <pre class="ascii">村镇门口 [E]
+      ↓  已买屋 + 已装修
+进 tavern 室内（20×11，相机铺满 16:9）
+      ├─ 吧台 [2,4]      → 面板·定价档
+      ├─ 酒墙 [2,1]      → 面板·12 格酒墙
+      ├─ 后窖 [15,7]     → 面板·酒窖
+      ├─ 收银台 [12,4]   → 面板·待领营业额
+      └─ 四个木箱位 [E]  → buy_interior(uid)
+                ↓ 扣钱成功
+        tavern_changed → 室内重建 → 木箱变真家具（数值同时生效）</pre>
+  <p class="note">新增 <code>test_tavern_interior</code> 65 条；室内冒烟 <code>--tavern-interior-smoke</code> RESULT OK；<code>test_interaction</code> 目标总数 56→65（功能类 52→61）；<code>test_tavern_core</code> 数据表版本 1→2；<code>SAVE_VERSION</code> 37→38；室内与面板截图 <code>v1.52.0_tavern_inside.png</code>、<code>v1.52.0_tavern_inside_panel.png</code>。</p>
+</div>
+
+<h2>五十五、当前版本边界（v1.52.0）</h2>
+<div class="card">
+  <table>
+    <tr><th>项</th><th>说明</th></tr>
+    <tr><td>可解锁陈设只接在酒馆</td><td>农舍 / 仓库 / 作坊仍是静态陈设，这套「木箱位 → 买下换图」的机制目前只有 <code>tavern</code> 房间在用</td></tr>
+    <tr><td>陈设只加数值</td><td>壁炉不做燃料与取暖，钢琴不做弹奏小游戏；四件都是纯数值加成</td></tr>
+    <tr><td>解锁位是固定四格</td><td>酒窖上限 36 格、座位上限 10、酒墙仍 12 格，不能继续叠加</td></tr>
+    <tr><td>首位客人仍只喝 1 杯</td><td>整瓶卖、商人客群、包场未做（<code>settle.bottle_chance = 0</code>）</td></tr>
+    <tr><td>营业时段只做表现</td><td>面板显示 18:00–02:00，结算固定 00:00 日切</td></tr>
+    <tr><td>木箱是占位美术</td><td>用的是现有 <code>box_wood</code>，不是专门的施工围挡贴图</td></tr>
+    <tr><td>Windows / Android 实机未验收</td><td>本机只有 Linux，APK 仅做 aapt 与 md5 校验</td></tr>
+  </table>
 </div>
 </body>
 </html>

@@ -813,6 +813,14 @@ func _interact() -> void:
 			GameManager.request_enter("inn")
 		"town_enter_hall":
 			GameManager.request_enter("hall")
+		"recipe_books":
+			GameManager.hud.call("open_panel", "recipe_books")
+		"tavern_door":
+			# v1.52.0：装修完就是真进屋——室内有吧台 / 酒墙 / 后窖 / 收银台四件独立交互物
+			if TavernManager.can_open():
+				GameManager.request_enter("tavern")
+			else:
+				GameManager.hud.call("open_panel", "tavern_buy")
 		"town_shop_door":
 			if TownShopManager.is_owned():
 				GameManager.request_enter("town_shop")

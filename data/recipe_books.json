@@ -1,0 +1,60 @@
+{
+  "version": 1,
+  "vendor": {
+    "name": "旧书摊 · 麦穗与墨",
+    "note": "广场边一张旧木桌，摊主只卖手抄的方子，价钱压得很低。"
+  },
+  "books": [
+    {
+      "id": "book_counter_stove",
+      "name": "《灶头入门》",
+      "kind": "cooking",
+      "facilities": [
+        "counter",
+        "stove"
+      ],
+      "price": 45,
+      "desc": "切拌与快炒的基础，一本管住厨房里最常用的两样家什。"
+    },
+    {
+      "id": "book_oven",
+      "name": "《炉火与烤箱》",
+      "kind": "cooking",
+      "facilities": [
+        "oven"
+      ],
+      "price": 55,
+      "desc": "发面、包馅、掌控炉温，烤坏了多少次才写成的这一本。"
+    },
+    {
+      "id": "book_kettle_teapot",
+      "name": "《汤锅与茶壶》",
+      "kind": "cooking",
+      "facilities": [
+        "kettle",
+        "teapot"
+      ],
+      "price": 45,
+      "desc": "慢炖出味、煮茶有度，汤与茶都在这本里。"
+    },
+    {
+      "id": "book_fruit_herb",
+      "name": "《果香与花草》",
+      "kind": "cooking",
+      "facilities": [
+        "juicer",
+        "herb_drying_rack"
+      ],
+      "price": 40,
+      "desc": "榨汁、晒干、配花草，把夏天的果子留到冬天。"
+    },
+    {
+      "id": "book_cask_notes",
+      "name": "《橡木桶笔记》",
+      "kind": "brewing",
+      "facilities": [],
+      "price": 50,
+      "desc": "从葡萄下架到酒液入瓶的全套手记，字迹歪但说得清楚。"
+    }
+  ]
+}

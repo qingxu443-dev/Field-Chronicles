@@ -342,6 +342,13 @@ func _build() -> void:
 		"vineyard": _build_vineyard()
 		"beekeeping": _build_beekeeping()
 		"winery": _build_winery()
+		"tavern_buy": _build_tavern_buy()
+		"tavern": _build_tavern()
+		"tavern_bar": _build_tavern_at("bar")
+		"tavern_wall": _build_tavern_at("wall")
+		"tavern_cellar": _build_tavern_at("cellar")
+		"tavern_register": _build_tavern_at("register")
+		"recipe_books": _build_recipe_books()
 		"logistics": _build_logistics()
 		"industry": _build_industry()
 		"pause": _build_pause()
@@ -7903,3 +7910,365 @@ func _comfort_bonus_text() -> String:
 	if b <= 0:
 		return "现在还没有加成，舒适 ≥45 起每档 +5"
 	return "现在 +%d" % b
+
+
+# ================================================================ v1.51.0 橡木塞酒馆
+func _build_tavern_buy() -> void:
+	TavernManager.ensure_loaded()
+	title.text = "橡木塞酒馆 · 炉边巷尽头的旧屋"
+	var v := _make_scroll()
+	v.add_child(_hint("炉边巷尽头有一栋空了很久的旧屋，窗板钉死、屋顶塌了一角。买下来、再花一笔装修钱，"
+		+ "它就是你在村镇的第二家店：白天酿好的酒摆上 12 格酒墙，夜里开门，第二天 00:00 自动结算，"
+		+ "货款先落进收银台，等你亲自去领。"))
+	v.add_child(_section("买屋与装修"))
+	v.add_child(_label("旧屋：%d 金（永久产权，一次买断）" % TavernManager.house_price(), 18))
+	v.add_child(_label("装修：%d 金（吧台 / 12 格酒墙 / 24 格酒窖 / 四张卡座）" % TavernManager.decor_price(), 18))
+	v.add_child(_label("你现在的钱袋：%d 金" % int(EconomyManager.money), 18))
+	v.add_child(_hint("经营口径：酒墙只收装瓶的酒（村庄白 / 村庄红 / 赤岩珍藏 / 桃红 / 霜挂冰酒 / 蜂蜜酒），"
+		+ "每格同酒款同品质，最多 12 瓶；一杯按 1/6 瓶算，售价随品质、瓶陈适饮期与定价档浮动。"))
+	if not TavernManager.is_owned():
+		var can_buy := EconomyManager.can_afford(TavernManager.house_price())
+		var bb := _btn_wide("买下旧屋 · 支付 %d 金" % TavernManager.house_price(), func() -> void:
+			var r := TavernManager.buy_house()
+			GameManager.notify(String(r.get("message", "")))
+			_rebuild())
+		bb.disabled = not can_buy
+		v.add_child(bb)
+		if not can_buy:
+			var warn := _hint("还差 %d 金。先把酒卖了或多种几茬。" % (TavernManager.house_price() - int(EconomyManager.money)))
+			warn.add_theme_color_override("font_color", Color("#a2543a"))
+			v.add_child(warn)
+	else:
+		v.add_child(_label("房子已经买下。", 18))
+		if not TavernManager.is_decorated():
+			var can_d := EconomyManager.can_afford(TavernManager.decor_price())
+			var db := _btn_wide("开始装修 · 支付 %d 金" % TavernManager.decor_price(), func() -> void:
+				var r := TavernManager.decorate()
+				GameManager.notify(String(r.get("message", "")))
+				_rebuild())
+			db.disabled = not can_d
+			v.add_child(db)
+			if not can_d:
+				v.add_child(_hint("装修还差 %d 金。" % (TavernManager.decor_price() - int(EconomyManager.money))))
+		else:
+			v.add_child(_btn_wide("进店看看（已开张）", func() -> void:
+				mode = "tavern"
+				_rebuild()))
+	v.add_child(_btn_wide("先不买，回村镇看看", func() -> void: close()))
+
+
+var _tavern_focus := ""
+
+
+## v1.52.0：室内四处独立交互物各自开同一张酒馆面板，但落在对应区块
+func _build_tavern_at(which: String) -> void:
+	_tavern_focus = which
+	_build_tavern()
+
+
+func _scroll_to_ctrl(ctrl: Control) -> void:
+	if ctrl == null or not is_instance_valid(ctrl):
+		return
+	var n: Node = ctrl.get_parent()
+	while n != null and not (n is ScrollContainer):
+		n = n.get_parent()
+	if n is ScrollContainer:
+		(n as ScrollContainer).ensure_control_visible(ctrl)
+
+
+func _build_tavern() -> void:
+	TavernManager.ensure_loaded()
+	title.text = "橡木塞酒馆 · 夜色里的酒墙"
+	if not TavernManager.can_open():
+		body.add_child(_hint("酒馆还没开张，先去门口买屋、装修。"))
+		body.add_child(_btn_wide("关闭", func() -> void: close()))
+		return
+	var v := _make_scroll()
+	var tr := TavernManager.preview_traffic()
+	var pv := TavernManager.preview_revenue()
+	v.add_child(_hint("今晚预估客流约 %d 人（基础 %d + 声望 %d + 天气 %d + 集市/节庆 + 酒款多样性 %d%%），"
+		% [int(tr.get("guests", 0)), int(tr.get("base", 0)), int(tr.get("rep_level", 0)),
+			int(tr.get("weather_adj", 0)), int(round(float(tr.get("diversity_bonus", 0.0)) * 100.0))]
+		+ "每位客人喝 1 杯（1/6 瓶）；酒墙现有 %d 杯，最多能供 %d 人。收银台待领 %d 金。"
+		% [int(pv.get("cups", 0)), int(pv.get("servings", 0)), TavernManager.pending_cash]))
+
+	var anchors := {}
+	# ---------------- 定价
+	var bar_sec := _section("今晚的定价档")
+	anchors["bar"] = bar_sec
+	v.add_child(bar_sec)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 6)
+	for tid in TavernManager.TIER_IDS:
+		var td := TavernManager.tier_def(tid)
+		var on: bool = TavernManager.current_tier() == tid
+		var btn := _btn("%s%s" % [String(td.get("name", tid)), "（当前）" if on else ""])
+		btn.disabled = on
+		var target := String(tid)
+		btn.pressed.connect(func() -> void:
+			var r := TavernManager.set_tier(target)
+			GameManager.notify(String(r.get("message", "")))
+			_rebuild())
+		row.add_child(btn)
+	v.add_child(row)
+	var cur := TavernManager.tier_def(TavernManager.current_tier())
+	v.add_child(_hint("售价 ×%.2f · 客流 ×%.2f。%s" % [
+		float(cur.get("price_mult", 1.0)), float(cur.get("traffic_mult", 1.0)),
+		String(cur.get("note", ""))]))
+
+	# ---------------- 可上架的酒
+	v.add_child(_section("背包与仓库里的酒"))
+	var any_wine := false
+	for cid in ["bag", "warehouse"]:
+		for wid in TavernManager.wine_ids():
+			for raw in InventoryManager.batches_in(cid, String(wid)):
+				var b: Dictionary = raw
+				var n := int(b.get("count", 0))
+				if n <= 0:
+					continue
+				any_wine = true
+				var item := String(wid)
+				var q := String(b.get("quality", ""))
+				var bid := String(b.get("batch_id", ""))
+				var created := int(b.get("created", 0))
+				var ap := WineryManager.bottle_appraisal(item, b) if WineryManager != null else {}
+				var bp := TavernManager.bottle_price(item, q, created)
+				var cp := int(round(float(bp) / 6.0))
+				var line := "%s · %s ×%d · %d 金/瓶（%d 金/杯）· %s" % [
+					TavernManager.wine_name(item), InventoryManager.quality_display(q), n,
+					bp, cp, WineryManager.bottle_stage_text(String(ap.get("stage", ""))) if not ap.is_empty() else ""]
+				var rr := HBoxContainer.new()
+				rr.add_theme_constant_override("separation", 6)
+				var lb := _label(line, 15)
+				lb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				rr.add_child(lb)
+				var up := _btn("上墙")
+				var c1 := String(cid)
+				up.pressed.connect(func() -> void:
+					var r := TavernManager.place_to_wall(c1, item, q, bid)
+					GameManager.notify(String(r.get("message", "")))
+					_rebuild())
+				rr.add_child(up)
+				var cc := _btn("存窖")
+				cc.pressed.connect(func() -> void:
+					var r := TavernManager.place_to_cellar(c1, item, q, bid)
+					GameManager.notify(String(r.get("message", "")))
+					_rebuild())
+				rr.add_child(cc)
+				v.add_child(rr)
+	if not any_wine:
+		v.add_child(_hint("背包和仓库里没有装瓶的酒。先去酿酒棚把桶里的酒装成瓶。"))
+
+	# ---------------- 酒墙
+	var wall_sec := _section("酒墙 · %d 格（每格 %d 瓶）" % [TavernManager.wall_slots(), TavernManager.wall_capacity()])
+	anchors["wall"] = wall_sec
+	v.add_child(wall_sec)
+	for i in TavernManager.wall_slots():
+		v.add_child(_tavern_wall_row(i))
+
+	# ---------------- 店内陈设（v1.52.0 可解锁独立交互物）
+	var up_sec := _section("店里的陈设")
+	anchors["upgrade"] = up_sec
+	v.add_child(up_sec)
+	v.add_child(_hint("墙上、墙角、后窖那几处空位，进去按 E 就能添：壁炉 / 音乐角 / 长条卡座 / 后窖酒桶架。也可以在这里直接点。"))
+	for raw_up in TavernManager.interior_defs():
+		var ud: Dictionary = raw_up
+		var uid := String(ud.get("id", ""))
+		var ur := HBoxContainer.new()
+		ur.add_theme_constant_override("separation", 6)
+		var have := TavernManager.has_interior(uid)
+		var ul := _label("%s · %d 金 · %s" % [String(ud.get("name", uid)), int(ud.get("price", 0)),
+			"已摆好" if have else String(ud.get("desc", ""))], 15)
+		ul.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		ur.add_child(ul)
+		var ub := _btn("已摆好" if have else "添置")
+		ub.disabled = have
+		ub.pressed.connect(func() -> void:
+			var r := TavernManager.buy_interior(uid)
+			GameManager.notify(String(r.get("message", "")))
+			_rebuild())
+		ur.add_child(ub)
+		v.add_child(ur)
+
+	# ---------------- 酒窖
+	var cellar_sec := _section("酒窖 · %d 格（存放不衰减）" % TavernManager.cellar_slots())
+	anchors["cellar"] = cellar_sec
+	v.add_child(cellar_sec)
+	var cellar_empty := true
+	for i in TavernManager.cellar_slots():
+		var s: Dictionary = TavernManager.cellar_slot(i)
+		if TavernManager.slot_qty(s) <= 0:
+			continue
+		cellar_empty = false
+		var rr2 := HBoxContainer.new()
+		rr2.add_theme_constant_override("separation", 6)
+		var lb2 := _label("%d. %s · %s ×%d" % [i + 1, TavernManager.wine_name(String(s.get("item_id", ""))),
+			InventoryManager.quality_display(String(s.get("quality", ""))), TavernManager.slot_qty(s)], 15)
+		lb2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		rr2.add_child(lb2)
+		var idx := i
+		var to_wall := _btn("上墙")
+		to_wall.pressed.connect(func() -> void:
+			var r := TavernManager.cellar_to_wall(idx)
+			GameManager.notify(String(r.get("message", "")))
+			_rebuild())
+		rr2.add_child(to_wall)
+		var take := _btn("取出")
+		take.pressed.connect(func() -> void:
+			var r := TavernManager.take_from_cellar(idx)
+			GameManager.notify(String(r.get("message", "")))
+			_rebuild())
+		rr2.add_child(take)
+		v.add_child(rr2)
+	if cellar_empty:
+		v.add_child(_hint("　酒窖还空着。存进来的酒不会因为瓶陈掉价，适合压着等适饮期。"))
+
+	# ---------------- 收银台
+	var reg_sec := _section("收银台")
+	anchors["register"] = reg_sec
+	v.add_child(reg_sec)
+	v.add_child(_label("待领营业额：%d 金" % TavernManager.pending_cash, 18))
+	var collect := _btn_wide("领取待收货款", func() -> void:
+		var r := TavernManager.collect_cash()
+		GameManager.notify(String(r.get("message", "")))
+		_rebuild())
+	collect.disabled = TavernManager.pending_cash <= 0
+	v.add_child(collect)
+	var hist := TavernManager.ledger_entries(7)
+	if hist.is_empty():
+		v.add_child(_hint("还没有营业记录。摆上酒，过了今晚 00:00 就会有第一笔账。"))
+	else:
+		v.add_child(_hint("近 %d 个营业日：" % hist.size()))
+		for raw in hist:
+			var e: Dictionary = raw
+			var tail := "断货" if bool(e.get("stockout", false)) else ""
+			v.add_child(_hint("　%s · %s · %d 位客人 · %d 杯 · %d 金 %s" % [
+				String(e.get("date_text", "")), String(e.get("tier_name", "")),
+				int(e.get("guests", 0)), int(e.get("cups_sold", 0)), int(e.get("revenue", 0)), tail]))
+	v.add_child(_btn_wide("关上店门（Esc）", func() -> void: close()))
+	if _tavern_focus != "":
+		var target: Control = anchors.get(_tavern_focus, null)
+		_tavern_focus = ""
+		if target != null:
+			await get_tree().create_timer(0.25).timeout
+			_scroll_to_ctrl(target)
+
+
+func _tavern_wall_row(i: int) -> Control:
+	var slot: Dictionary = TavernManager.wall_slot(i)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 2)
+	if slot.is_empty() or TavernManager.slot_cups(slot) <= 0:
+		box.add_child(_hint("%d. 空格" % (i + 1)))
+		return box
+	var item := String(slot.get("item_id", ""))
+	var q := String(slot.get("quality", ""))
+	var qty := TavernManager.slot_qty(slot)
+	var cups := TavernManager.slot_cups(slot)
+	var created := 0
+	var bs: Array = slot.get("batches", [])
+	if not bs.is_empty():
+		created = int((bs[0] as Dictionary).get("created", 0))
+	var bp := TavernManager.bottle_price(item, q, created)
+	var line := "%d. %s · %s · %d 瓶 / %d 杯 · %d 金/瓶" % [
+		i + 1, TavernManager.wine_name(item), InventoryManager.quality_display(q), qty, cups, bp]
+	box.add_child(_label(line, 16))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 6)
+	var idx := i
+	var take := _btn("取下")
+	take.pressed.connect(func() -> void:
+		var r := TavernManager.take_from_wall(idx)
+		GameManager.notify(String(r.get("message", "")))
+		_rebuild())
+	row.add_child(take)
+	var mv := _btn("挪进酒窖")
+	mv.disabled = cups != qty * 6
+	mv.pressed.connect(func() -> void:
+		var r := TavernManager.wall_to_cellar(idx)
+		GameManager.notify(String(r.get("message", "")))
+		_rebuild())
+	row.add_child(mv)
+	box.add_child(row)
+	return box
+
+
+# ================================================================ v1.51.0 旧书摊
+func _build_recipe_books() -> void:
+	RecipeBookManager.ensure_loaded()
+	title.text = "旧书摊 · 麦穗与墨"
+	var v := _make_scroll()
+	v.add_child(_hint("广场边一张旧木桌，摊主把各家各户的方子手抄成册，价压得比酒钱还低。"
+		+ "买下一本就等于把那一类菜谱全抄回家——原料多少、几步做完、卖多少钱，书页上都写着。"))
+	v.add_child(_label("你现在的钱袋：%d 金" % int(EconomyManager.money), 18))
+	for bid in RecipeBookManager.book_ids():
+		v.add_child(_recipe_book_block(String(bid)))
+	v.add_child(_btn_wide("合上书摊（Esc）", func() -> void: close()))
+
+
+func _recipe_book_block(book_id: String) -> Control:
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 3)
+	var def := RecipeBookManager.book_def(book_id)
+	var owned := RecipeBookManager.is_owned(book_id)
+	box.add_child(_section("%s　%d 金%s" % [
+		RecipeBookManager.book_name(book_id), RecipeBookManager.book_price(book_id),
+		"　（已买）" if owned else ""]))
+	box.add_child(_hint(String(def.get("desc", ""))))
+	var kind := String(def.get("kind", ""))
+	if kind == "brewing":
+		box.add_child(_hint("收录 %d 款酒的完整酿法（含压榨、发酵、桶陈天数与适饮窗口）。" % RecipeBookManager.item_count(book_id)))
+	else:
+		var st := RecipeBookManager.learn_stats(book_id)
+		box.add_child(_hint("收录 %d 道菜，其中已会做 %d 道。" % [int(st.get("total", 0)), int(st.get("known", 0))]))
+	if not owned:
+		var can := EconomyManager.can_afford(RecipeBookManager.book_price(book_id))
+		var b := _btn("买下 · %d 金" % RecipeBookManager.book_price(book_id))
+		var id := book_id
+		b.pressed.connect(func() -> void:
+			var r := RecipeBookManager.buy(id)
+			GameManager.notify(String(r.get("message", "")))
+			_rebuild())
+		b.disabled = not can
+		box.add_child(b)
+		if not can:
+			box.add_child(_hint("　还差 %d 金。" % (RecipeBookManager.book_price(book_id) - int(EconomyManager.money))))
+		return box
+	# 已买：展开书页
+	if kind == "brewing":
+		for raw in RecipeBookManager.wine_ids(book_id):
+			box.add_child(_wine_page(String(raw)))
+	else:
+		for raw in RecipeBookManager.recipe_ids(book_id):
+			box.add_child(_recipe_page(String(raw)))
+	return box
+
+
+func _recipe_page(recipe_id: String) -> Control:
+	var pg := RecipeBookManager.recipe_page(recipe_id)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 1)
+	if pg.is_empty():
+		box.add_child(_hint("（找不到这道菜）"))
+		return box
+	box.add_child(_label("· %s%s" % [String(pg.get("name", "")),
+		"" if bool(pg.get("known", false)) else "（还没做过）"], 16))
+	box.add_child(_hint("　原料：%s" % "、".join(PackedStringArray(pg.get("ingredients", [])))))
+	for i in (pg.get("steps", []) as Array).size():
+		box.add_child(_hint("　%d. %s" % [i + 1, String(pg["steps"][i])]))
+	if String(pg.get("desc", "")) != "":
+		box.add_child(_hint("　手记：%s" % String(pg.get("desc", ""))))
+	return box
+
+
+func _wine_page(style_id: String) -> Control:
+	var pg := RecipeBookManager.wine_page(style_id)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 1)
+	if pg.is_empty():
+		box.add_child(_hint("（找不到这款酒）"))
+		return box
+	box.add_child(_label("· %s　%d 金/瓶" % [String(pg.get("name", "")), int(pg.get("price", 0))], 16))
+	for i in (pg.get("steps", []) as Array).size():
+		box.add_child(_hint("　%d. %s" % [i + 1, String(pg["steps"][i])]))
+	return box

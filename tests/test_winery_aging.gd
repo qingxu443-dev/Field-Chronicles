@@ -285,4 +285,4 @@ func _test_save() -> void:
 	_check("读档桶恢复", not WineryManager.barrel_state(0).is_empty())
 	_check("读档桶型保留", WineryManager.barrel_new(0))
 	_check("读档天数保留", WineryManager.barrel_days(0) == 3, str(WineryManager.barrel_days(0)))
-	_check("存档版本对齐", SaveManager.SAVE_VERSION == 36, str(SaveManager.SAVE_VERSION))
+	_check("存档版本对齐", SaveManager.SAVE_VERSION >= 36, str(SaveManager.SAVE_VERSION))

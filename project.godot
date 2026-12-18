@@ -6,7 +6,7 @@ config_version=5
 
 config/name="沃野纪事 Field Chronicles"
 config/description="2D 俯视角深度农业模拟经营 - 初步可玩版本"
-config/version="1.50.0"
+config/version="1.52.0"
 run/main_scene="res://main.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 config/icon="res://icon.svg"
@@ -80,6 +80,8 @@ StreamWorldState="*res://scripts/systems/stream_world_state.gd"
 TownShopManager="*res://scripts/systems/town_shop_manager.gd"
 BeekeepingManager="*res://scripts/systems/beekeeping_manager.gd"
 WineryManager="*res://scripts/systems/winery_manager.gd"
+TavernManager="*res://scripts/systems/tavern_manager.gd"
+RecipeBookManager="*res://scripts/systems/recipe_book_manager.gd"
 LogisticsManager="*res://scripts/systems/logistics_manager.gd"
 LandService="*res://scripts/systems/land_service.gd"
 SettingsManager="*res://scripts/core/settings_manager.gd"

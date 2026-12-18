@@ -250,13 +250,49 @@ const TYPE_DEFS := {
 		"ok": "打开收银台账本",
 		"fail": "收银台还没归你，先买下炉边小馆",
 	},
+	# v1.52.0：酒馆室内四处独立交互物 + 四件可解锁陈设
+	"tavern_wall": {
+		"category": "functional",
+		"business": "酒馆酒墙：上架/换格/取下瓶装酒",
+		"save": "tavern",
+		"ok": "走到酒墙前",
+		"fail": "酒墙还没钉好，先把店装修起来",
+	},
+	"tavern_bar": {
+		"category": "functional",
+		"business": "吧台：看今晚定价档与客流预估",
+		"save": "tavern",
+		"ok": "扶着吧台",
+		"fail": "吧台还没装好",
+	},
+	"tavern_cellar": {
+		"category": "functional",
+		"business": "后窖：存放不衰减的酒、与酒墙互搬",
+		"save": "tavern",
+		"ok": "掀开后窖的活板门",
+		"fail": "后窖还锁着",
+	},
+	"tavern_register": {
+		"category": "functional",
+		"business": "酒馆收银台：领取昨晚营业额与近 7 日账本",
+		"save": "tavern",
+		"ok": "开收银台",
+		"fail": "收银台还没摆上",
+	},
+	"tavern_unlock": {
+		"category": "functional",
+		"business": "买下一件店内陈设（壁炉 / 音乐角 / 长条卡座 / 后窖酒桶架）",
+		"save": "tavern",
+		"ok": "添了一件陈设",
+		"fail": "这件东西现在还添不了",
+	},
 }
 
 ## 存档字段 → 允许的映射（"none" 表示不依赖存档块）
-const SAVE_FIELDS := ["calendar", "economy", "inventory", "kitchen", "community_kitchen", "town_shop", "soil", "buildings", "containers", "room_state", "player", "npcs", "pets", "market", "environment", "construction", "crafting", "world_objects", "none"]
+const SAVE_FIELDS := ["calendar", "economy", "inventory", "kitchen", "community_kitchen", "town_shop", "tavern", "soil", "buildings", "containers", "room_state", "player", "npcs", "pets", "market", "environment", "construction", "crafting", "world_objects", "none"]
 
 ## 门在房间里自动生成；每间可进入的房都要登记在这里，check_all_rooms 会逐间体检
-const ROOM_IDS := ["house", "warehouse", "shop", "workshop", "storage", "workroom", "bakery", "inn", "hall", "town_shop"]
+const ROOM_IDS := ["house", "warehouse", "shop", "workshop", "storage", "workroom", "bakery", "inn", "hall", "town_shop", "tavern"]
 
 ## 容器类交互点 → 真实容器 ID（其余走通用仓库面板）
 const CONTAINER_BY_ACTION := {
@@ -547,6 +583,8 @@ func _service_of(action_type: String) -> String:
 			return "CommunityKitchenManager + HUD"
 		"town_shop_display", "town_shop_register":
 			return "TownShopManager + HUD"
+		"tavern_wall", "tavern_bar", "tavern_cellar", "tavern_register", "tavern_unlock":
+			return "TavernManager + HUD"
 		"container", "grain_storage":
 			return "InventoryManager + HUD"
 		"shop", "seed_bin", "fertilizer_catalog", "ledger":
@@ -588,6 +626,8 @@ func _prerequisite_text(d: Dictionary) -> String:
 			return "房间必须是奥德布鲁克社区会堂；食材放在背包里，每天最多开 2 锅"
 		"town_shop_display", "town_shop_register":
 			return "房间必须是炉边小馆，且小馆已购买"
+		"tavern_wall", "tavern_bar", "tavern_cellar", "tavern_register", "tavern_unlock":
+			return "房间必须是橡木塞酒馆，且酒馆已买下并装修"
 		"container", "grain_storage":
 			return "容器已开放"
 		"fireplace":
@@ -677,6 +717,16 @@ func _validate_def(d: Dictionary, ctx: Dictionary) -> Dictionary:
 				return {"ok": false, "reason": "这里不是炉边小馆"}
 			if not TownShopManager.is_owned():
 				return {"ok": false, "reason": String(d.get("fail_text", "先买下炉边小馆"))}
+		"tavern_wall", "tavern_bar", "tavern_cellar", "tavern_register", "tavern_unlock":
+			var troom := String(ctx.get("room", d.get("room", "")))
+			if troom != "tavern":
+				return {"ok": false, "reason": "这里不是橡木塞酒馆"}
+			if not TavernManager.can_open():
+				return {"ok": false, "reason": String(d.get("fail_text", "先把酒馆买下并装修"))}
+			if t == "tavern_unlock":
+				var uid_v := String(d.get("action_id", "")).trim_prefix("tavern_unlock_")
+				if uid_v == "" or TavernManager.interior_def(uid_v).is_empty():
+					return {"ok": false, "reason": "没有这件陈设"}
 		"pet":
 			var pid := _pet_of(d, ctx)
 			if pid == "" or not PetManager.has_pet(pid):
@@ -852,6 +902,29 @@ func _dispatch(d: Dictionary, ctx: Dictionary) -> Dictionary:
 		"town_shop_register":
 			_open_panel("town_shop_register")
 			return _ok(d)
+		"tavern_wall":
+			_open_panel("tavern_wall")
+			return _ok(d)
+		"tavern_bar":
+			_open_panel("tavern_bar")
+			return _ok(d)
+		"tavern_cellar":
+			_open_panel("tavern_cellar")
+			return _ok(d)
+		"tavern_register":
+			_open_panel("tavern_register")
+			return _ok(d)
+		"tavern_unlock":
+			var uid := String(d.get("action_id", "")).trim_prefix("tavern_unlock_")
+			if TavernManager.has_interior(uid):
+				var seen := TavernManager.interior_def(uid)
+				return _ok(d, "%s已经摆在这儿了：%s" % [String(seen.get("name", "")), String(seen.get("desc", ""))])
+			var bought: Dictionary = TavernManager.buy_interior(uid)
+			if not bool(bought.get("ok", false)):
+				return {"ok": false, "action_id": String(d.get("action_id", "")),
+					"message": String(bought.get("message", "添不了")), "category": String(d.get("category", "")),
+					"handled": false}
+			return _ok(d, String(bought.get("message", "")))
 		"community_kitchen":
 			_open_panel("community_kitchen")
 			return _ok(d)

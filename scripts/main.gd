@@ -62,6 +62,11 @@ func _ready() -> void:
 		_run_stream_smoke()
 	if _has_arg("--town-shop-smoke"):
 		_run_town_shop_smoke()
+	if _has_arg("--tavern-interior-smoke"):
+		_run_tavern_interior_smoke()
+		return
+	if _has_arg("--tavern-smoke"):
+		_run_tavern_smoke()
 	if _has_arg("--beekeeping-smoke"):
 		_run_beekeeping_smoke()
 	if _has_arg("--logistics-smoke"):
@@ -170,6 +175,10 @@ func _ready() -> void:
 		_setup_vineyard_view()
 	if _has_arg("--winery-view"):
 		_setup_winery_view()
+	if _has_arg("--tavern-view"):
+		_setup_tavern_view()
+	if _has_arg("--book-view"):
+		_setup_book_view()
 	if _has_arg("--town-view"):
 		MapRouter.request("alderbrook_town", "town_west_lane_entry")
 		player.position = WorldManager.cell_to_world(Vector2i(30, 22)) if not _has_arg("--town-west") else WorldManager.cell_to_world(Vector2i(4, 24))
@@ -551,7 +560,7 @@ func _ready() -> void:
 		print("[ui-report] history=", DailyReportManager.get_history().size(), " status=", DailyReportManager.processing_status())
 		hud.call("open_panel", "daily_report")
 		_ui_report_ready = true
-	if _has_arg("--shot") and (_has_arg("--farm-animals") or _has_arg("--land-demo") or _has_arg("--ui-land") or _has_arg("--ui-facility") or _has_arg("--ui-livestock") or _has_arg("--ui-slaughter") or _has_arg("--slaughter-demo") or _has_arg("--tannery-demo") or _has_arg("--loom-demo") or _has_arg("--ui-loom") or _has_arg("--shear-demo") or _has_arg("--ui-animals") or _has_arg("--ui-soil") or _has_arg("--soil-demo") or _has_arg("--ui-pond") or _has_arg("--pond-demo") or _has_arg("--upgrade-demo") or _has_arg("--iron-demo") or _has_arg("--recommend-demo") or _has_arg("--ui-wardrobe") or _has_arg("--wardrobe-demo") or _has_arg("--festival") or _has_arg("--plain") or _has_arg("--ui-profile") or _has_arg("--profile-demo") or _has_arg("--profile-rep") or _has_arg("--profile-stats") or _has_arg("--profile-history") or _has_arg("--profile-collect") or _has_arg("--b7-demo") or _has_arg("--town-view") or _has_arg("--stream-view") or _has_arg("--town-shop-view") or _has_arg("--beekeeping-view") or _has_arg("--logistics-view") or _has_arg("--town-logistics") or _has_arg("--vineyard-view") or _has_arg("--winery-view")):
+	if _has_arg("--shot") and (_has_arg("--farm-animals") or _has_arg("--land-demo") or _has_arg("--ui-land") or _has_arg("--ui-facility") or _has_arg("--ui-livestock") or _has_arg("--ui-slaughter") or _has_arg("--slaughter-demo") or _has_arg("--tannery-demo") or _has_arg("--loom-demo") or _has_arg("--ui-loom") or _has_arg("--shear-demo") or _has_arg("--ui-animals") or _has_arg("--ui-soil") or _has_arg("--soil-demo") or _has_arg("--ui-pond") or _has_arg("--pond-demo") or _has_arg("--upgrade-demo") or _has_arg("--iron-demo") or _has_arg("--recommend-demo") or _has_arg("--ui-wardrobe") or _has_arg("--wardrobe-demo") or _has_arg("--festival") or _has_arg("--plain") or _has_arg("--ui-profile") or _has_arg("--profile-demo") or _has_arg("--profile-rep") or _has_arg("--profile-stats") or _has_arg("--profile-history") or _has_arg("--profile-collect") or _has_arg("--b7-demo") or _has_arg("--town-view") or _has_arg("--stream-view") or _has_arg("--town-shop-view") or _has_arg("--beekeeping-view") or _has_arg("--logistics-view") or _has_arg("--town-logistics") or _has_arg("--vineyard-view") or _has_arg("--winery-view") or _has_arg("--tavern-view") or _has_arg("--book-view")):
 		_capture_and_quit()
 
 
@@ -2238,6 +2247,8 @@ func _capture_and_quit() -> void:
 				(sc as ScrollContainer).scroll_vertical = 1 << 20 if ratio >= 1.0 else int(bar.max_value * ratio)
 		await get_tree().create_timer(0.3).timeout
 	var wait_shot := 1.0
+	if _has_arg("--tavern-view") or _has_arg("--book-view"):
+		wait_shot = 4.0
 	if _has_arg("--slaughter-demo") and not _has_arg("--ui-slaughter"):
 		# 世界机位要给提示条留出消失时间，否则截图被三条“送进待宰队列”盖住
 		wait_shot = 4.5
@@ -2387,3 +2398,179 @@ func _check_in_out() -> void:
 		GameManager.inside_building, player.get_parent().name, player.position,
 		start.distance_to(player.position), world.visible, cam.zoom])
 	get_tree().quit()
+
+
+## v1.51.0 酒馆冒烟：真实链路 买屋 → 装修 → 上架 → 定档 → 跨夜结算 → 收银台领取 → 落档
+func _run_tavern_smoke() -> void:
+	print("[tavern-smoke] start")
+	var ok_all := true
+	SaveManager.suppress_auto_save = true
+	TavernManager.reset_new_game()
+	EconomyManager.money = 60000
+	var before := int(EconomyManager.money)
+	var r1 := TavernManager.buy_house()
+	print("[tavern-smoke] buy=", String(r1.get("message", "")))
+	if not bool(r1.get("ok", false)) or int(EconomyManager.money) != before - 32000:
+		ok_all = false
+	var r2 := TavernManager.decorate()
+	print("[tavern-smoke] decorate=", String(r2.get("message", "")))
+	if not bool(r2.get("ok", false)) or not TavernManager.can_open():
+		ok_all = false
+	var now := int(TimeManager.world_minutes_total)
+	var seeds := [["wine_white_village", "fine", 12, 30], ["wine_red_village", "prime", 12, 45],
+		["wine_rose", "good", 6, 16]]
+	for raw in seeds:
+		var sd: Array = raw
+		InventoryManager.add_batch_to("bag", String(sd[0]), int(sd[2]), now - int(sd[3]) * 1440, "smoke", String(sd[1]))
+		var bid := ""
+		for b in InventoryManager.batches_in("bag", String(sd[0])):
+			bid = String((b as Dictionary).get("batch_id", ""))
+		var pr := TavernManager.place_to_wall("bag", String(sd[0]), String(sd[1]), bid)
+		print("[tavern-smoke] shelf ", String(sd[0]), " -> ", String(pr.get("message", "")))
+		if not bool(pr.get("ok", false)):
+			ok_all = false
+	print("[tavern-smoke] wall_bottles=", TavernManager.total_wall_bottles(),
+		" styles=", TavernManager.wall_styles().size())
+	var day := int(TimeManager.day_index)
+	var res := TavernManager.settle_day(day)
+	print("[tavern-smoke] settle guests=", int(res.get("guests", 0)), " cups=", int(res.get("cups_sold", 0)),
+		" revenue=", int(res.get("revenue", 0)), " pending=", TavernManager.pending_cash)
+	if not bool(res.get("ok", false)) or int(res.get("revenue", 0)) <= 0:
+		ok_all = false
+	if TavernManager.pending_cash != int(res.get("revenue", 0)):
+		ok_all = false
+	var money_before := int(EconomyManager.money)
+	var col := TavernManager.collect_cash()
+	print("[tavern-smoke] collect=", String(col.get("message", "")))
+	if not bool(col.get("ok", false)) or int(EconomyManager.money) != money_before + int(res.get("revenue", 0)):
+		ok_all = false
+	# 落档校验：块真的写进存档
+	SaveManager.save_game(0, true)
+	var slot_data: Dictionary = SaveManager._collect()
+	var block: Dictionary = slot_data.get("tavern", {})
+	print("[tavern-smoke] save owned=", bool(block.get("owned", false)), " wall=", (block.get("wall", []) as Array).size())
+	if not bool(block.get("owned", false)) or (block.get("wall", []) as Array).size() != 12:
+		ok_all = false
+	# 旧书摊：买一本菜谱书并能读到书页
+	RecipeBookManager.reset_new_game()
+	EconomyManager.money += 500
+	var bk := RecipeBookManager.buy("book_counter_stove")
+	print("[tavern-smoke] book=", String(bk.get("message", "")))
+	if not bool(bk.get("ok", false)) or not RecipeBookManager.is_owned("book_counter_stove"):
+		ok_all = false
+	print("[tavern-smoke] RESULT ", "OK" if ok_all else "FAIL")
+
+
+## v1.51.0 酒馆截图机位：村镇夜里的酒馆 + 面板
+func _setup_tavern_view() -> void:
+	SaveManager.suppress_auto_save = true
+	TavernManager.reset_new_game()
+	RecipeBookManager.reset_new_game()
+	EconomyManager.money = 120000
+	TavernManager.buy_house()
+	TavernManager.decorate()
+	var now := int(TimeManager.world_minutes_total)
+	var seeds := [["wine_white_village", "fine", 8, 30], ["wine_red_village", "prime", 12, 45],
+		["wine_red_reserve", "perfect", 6, 60], ["wine_rose", "good", 6, 16],
+		["wine_ice", "fine", 3, 70]]
+	for raw in seeds:
+		var sd: Array = raw
+		InventoryManager.add_batch_to("bag", String(sd[0]), int(sd[2]), now - int(sd[3]) * 1440, "view", String(sd[1]))
+		var bid := ""
+		for b in InventoryManager.batches_in("bag", String(sd[0])):
+			bid = String((b as Dictionary).get("batch_id", ""))
+		TavernManager.place_to_wall("bag", String(sd[0]), String(sd[1]), bid)
+	# 酒窖里压两款等适饮
+	for raw2 in [["wine_red_reserve", "prime", 6, 20], ["wine_ice", "good", 4, 10]]:
+		var s2: Array = raw2
+		InventoryManager.add_batch_to("bag", String(s2[0]), int(s2[2]), now - int(s2[3]) * 1440, "view", String(s2[1]))
+		var bid2 := ""
+		for b2 in InventoryManager.batches_in("bag", String(s2[0])):
+			bid2 = String((b2 as Dictionary).get("batch_id", ""))
+		TavernManager.place_to_cellar("bag", String(s2[0]), String(s2[1]), bid2)
+	# 先跑一晚真实结算，账本与收银台都有东西
+	TavernManager.settle_day(int(TimeManager.day_index) - 1)
+	MapRouter.request("alderbrook_town", "town_west_lane_entry")
+	await get_tree().create_timer(0.4).timeout
+	_suppress_exit_until = 0.0
+	TimeManager.apply_preview(20 * 60)
+	if town_world != null and is_instance_valid(town_world) and town_world.has_method("_apply_light"):
+		town_world.call("_apply_light")
+	player.position = WorldManager.cell_to_world(Vector2i(41, 35))
+	_apply_camera(false)
+	if _has_arg("--interior"):
+		# v1.52.0：真进屋——吧台 / 酒墙 / 后窖 / 收银台各自是独立交互物
+		_enter_building("tavern")
+		await get_tree().create_timer(0.5).timeout
+		player.position = Vector2(6 * 32 + 16, 6 * 32 + 16)
+		_apply_camera(true)
+	if _has_arg("--ui-tavern"):
+		hud.call("open_panel", "tavern_wall" if _has_arg("--interior") else "tavern")
+	print("[tavern-view] wall=", TavernManager.total_wall_bottles(), " cellar=", TavernManager.total_cellar_bottles(),
+		" pending=", TavernManager.pending_cash)
+
+
+## v1.52.0 酒馆室内冒烟（headless 可跑）
+func _run_tavern_interior_smoke() -> void:
+	print("[tavern-interior-smoke] start")
+	SaveManager.suppress_auto_save = true
+	TavernManager.reset_new_game()
+	EconomyManager.money = 120000
+	TavernManager.buy_house()
+	TavernManager.decorate()
+	_enter_building("tavern")
+	await get_tree().create_timer(0.4).timeout
+	var ok := true
+	if interior == null or not is_instance_valid(interior):
+		print("[tavern-interior-smoke] FAIL 没进到室内")
+		get_tree().quit(1)
+		return
+	var items: Array = interior.call("interactables")
+	var acts := {}
+	for it in items:
+		acts[String((it as Dictionary).get("action_id", ""))] = true
+	for aid in ["tavern_wall", "tavern_bar", "tavern_cellar", "tavern_register"]:
+		var has_it := acts.has(aid)
+		print("[tavern-interior-smoke] interactable ", aid, "=", has_it)
+		ok = ok and has_it
+	for uid in ["fireplace", "music_corner", "long_booth", "barrel_rack"]:
+		var has_it2 := acts.has("tavern_unlock_%s" % uid)
+		print("[tavern-interior-smoke] unlock slot ", uid, "=", has_it2)
+		ok = ok and has_it2
+	var before := int(EconomyManager.money)
+	var r1 := InteractionRouter.request("tavern_unlock_fireplace", {"room": "tavern"})
+	print("[tavern-interior-smoke] buy_fireplace=", bool(r1.get("ok", false)), " money ", before, " → ", int(EconomyManager.money))
+	ok = ok and bool(r1.get("ok", false)) and int(EconomyManager.money) == before - 4800
+	ok = ok and TavernManager.has_interior("fireplace")
+	var r2 := InteractionRouter.request("tavern_unlock_fireplace", {"room": "tavern"})
+	print("[tavern-interior-smoke] repeat=", String(r2.get("message", "")))
+	# 重复添同一件：不再扣钱，只回一句「已经摆在这儿了」
+	ok = ok and int(EconomyManager.money) == before - 4800 and String(r2.get("message", "")).contains("已经")
+	var r3 := InteractionRouter.request("tavern_wall", {"room": "tavern"})
+	print("[tavern-interior-smoke] wall_request=", bool(r3.get("ok", false)))
+	ok = ok and bool(r3.get("ok", false))
+	SaveManager.save_game(0, true)
+	var blk: Dictionary = SaveManager._collect().get("tavern", {})
+	var interior_blk: Dictionary = blk.get("interior", {})
+	print("[tavern-interior-smoke] save interior=", interior_blk)
+	ok = ok and bool(interior_blk.get("fireplace", false))
+	print("[tavern-interior-smoke] RESULT ", "OK" if ok else "FAIL")
+	get_tree().quit(0 if ok else 1)
+
+
+## v1.51.0 旧书摊截图机位
+func _setup_book_view() -> void:
+	SaveManager.suppress_auto_save = true
+	RecipeBookManager.reset_new_game()
+	EconomyManager.money = 20000
+	for bid in RecipeBookManager.book_ids():
+		RecipeBookManager.buy(String(bid))
+	MapRouter.request("alderbrook_town", "town_west_lane_entry")
+	await get_tree().create_timer(0.4).timeout
+	_suppress_exit_until = 0.0
+	TimeManager.apply_preview(10 * 60)
+	player.position = WorldManager.cell_to_world(Vector2i(24, 22))
+	_apply_camera(false)
+	if _has_arg("--ui-books"):
+		hud.call("open_panel", "recipe_books")
+	print("[book-view] books=", RecipeBookManager.book_ids().size())

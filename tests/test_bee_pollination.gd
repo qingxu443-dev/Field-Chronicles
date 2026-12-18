@@ -219,7 +219,11 @@ func _test_crop_grade() -> void:
 	_check("授粉后成色升到 fine", grade_bee == "fine", grade_bee)
 	_check("成色排序 fine > common",
 		InventoryManager.quality_rank(grade_bee) > InventoryManager.quality_rank(grade_plain))
-	_check("产量没有因为授粉翻倍（只加品质）", int(r_bee.get("amount", 0)) <= 4, str(r_bee.get("amount", 0)))
+	# 授粉只加成色、不加产量：收成数应仍落在品种基准产量区间内（胡萝卜 3–5，肥力/养分再缩放不算翻倍）
+	var yield_def: Array = CropManager.get_def("carrot").get("yield", [3, 5])
+	var yield_hi := int(yield_def[1])
+	_check("产量没有因为授粉翻倍（只加品质）", int(r_bee.get("amount", 0)) <= yield_hi,
+		"%d / 上限 %d" % [int(r_bee.get("amount", 0)), yield_hi])
 
 
 # ---------------------------------------------------------------- P6 果园成色

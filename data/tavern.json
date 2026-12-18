@@ -1,0 +1,136 @@
+{
+ "version": 2,
+ "name": "橡木塞酒馆 · The Cork & Cask",
+ "house_price": 32000,
+ "decor_price": 6000,
+ "wall_slots": 12,
+ "wall_capacity": 12,
+ "cellar_slots": 24,
+ "seats": 4,
+ "seats_per_guest": 2,
+ "pour_divisor": 6,
+ "pricing": {
+  "budget": {
+   "name": "实惠",
+   "price_mult": 0.88,
+   "traffic_mult": 1.25,
+   "note": "薄利拉客，适合清库存和普通酒"
+  },
+  "market": {
+   "name": "市价",
+   "price_mult": 1.0,
+   "traffic_mult": 1.0,
+   "note": "默认档，不亏不赚口碑"
+  },
+  "premium": {
+   "name": "精品",
+   "price_mult": 1.18,
+   "traffic_mult": 0.78,
+   "note": "珍藏与冰酒专用，人少但每杯贵"
+  }
+ },
+ "traffic": {
+  "base": 8,
+  "min_guests": 2,
+  "reputation_levels_per_guest": 2,
+  "rain_penalty": -1,
+  "storm_penalty": -2,
+  "fair_bonus": 2,
+  "festival_bonus": 4,
+  "diversity_per_style": 0.1,
+  "diversity_cap": 0.35,
+  "note": "夜间营业，基础客流比小馆高；酒款多样性按「不同酒款」计数"
+ },
+ "quality_mult": {
+  "UNKNOWN": 0.8,
+  "common": 0.85,
+  "good": 0.95,
+  "fine": 1.0,
+  "prime": 1.08,
+  "perfect": 1.18
+ },
+ "settle": {
+  "cups_per_guest": 1,
+  "bottle_chance": 0.0,
+  "ledger_limit": 14,
+  "note": "首版每位客人只喝 1 杯（1/6 瓶）；瓶卖与商人客群留给 v1.52"
+ },
+ "open_hours": {
+  "from": 1080,
+  "to": 1560,
+  "note": "18:00–02:00 只做表现与提示，不影响 00:00 日切结算"
+ },
+ "wines": [
+  "wine_white_village",
+  "wine_red_village",
+  "wine_red_reserve",
+  "wine_rose",
+  "wine_ice",
+  "mead_honey"
+ ],
+ "interior": {
+  "note": "店里的四件能添的东西：买下就在室内出现实体，各自带加成。",
+  "items": [
+   {
+    "id": "fireplace",
+    "name": "砖砌壁炉",
+    "price": 4800,
+    "sprite": "fireplace",
+    "locked_sprite": "box_wood",
+    "cell": [
+     14,
+     2
+    ],
+    "prompt": "点起壁炉（+1 客流）",
+    "effect": "traffic_flat",
+    "value": 1,
+    "desc": "冬夜里客人愿意多坐一会儿，每晚固定多来 1 位。"
+   },
+   {
+    "id": "music_corner",
+    "name": "音乐角·旧钢琴",
+    "price": 3600,
+    "sprite": "piano",
+    "locked_sprite": "box_wood",
+    "cell": [
+     15,
+     3
+    ],
+    "prompt": "弹一段（客流 ×1.08）",
+    "effect": "traffic_mult",
+    "value": 1.08,
+    "desc": "琴盖一开，屋里就不像空屋子了。"
+   },
+   {
+    "id": "long_booth",
+    "name": "长条卡座",
+    "price": 5200,
+    "sprite": "sofa_red",
+    "locked_sprite": "box_wood",
+    "cell": [
+     12,
+     8
+    ],
+    "prompt": "多加一张长凳",
+    "effect": "seats",
+    "value": 2,
+    "desc": "靠墙一张长凳，再挤两位客人。"
+   },
+   {
+    "id": "barrel_rack",
+    "name": "后窖酒桶架",
+    "price": 6500,
+    "sprite": "barrel",
+    "locked_sprite": "box_wood",
+    "cell": [
+     15,
+     6
+    ],
+    "prompt": "添一组后窖酒桶架",
+    "effect": "cellar_slots",
+    "value": 12,
+    "desc": "后窖能多压 12 格酒，等适饮期不用挤。"
+   }
+  ]
+ }
+}
