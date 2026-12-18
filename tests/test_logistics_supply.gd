@@ -299,4 +299,4 @@ func _test_save_roundtrip() -> void:
 	var sch := LogisticsManager.schedule(LogisticsManager.schedule_ids()[0])
 	_check("还原后时刻还在", int(sch.get("minute", -1)) == 480)
 	_check("还原后内容还在", (sch.get("lines", []) as Array).size() == 1)
-	_check("存档版本已到 33", SaveManager.SAVE_VERSION == 33, str(SaveManager.SAVE_VERSION))
+	_check("存档版本不低于 33", SaveManager.SAVE_VERSION >= 33, str(SaveManager.SAVE_VERSION))

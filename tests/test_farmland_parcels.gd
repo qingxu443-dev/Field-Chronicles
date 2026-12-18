@@ -62,7 +62,7 @@ func _own(pid: String) -> Dictionary:
 func _test_defs() -> void:
 	print("[L1] 地块定义")
 	var ps: Array = LandService.ordered_parcels()
-	_check("六块地", ps.size() == 6, str(ps.size()))
+	_check("七块地（含南坡葡萄园）", ps.size() == 7, str(ps.size()))
 	var b := LandService.parcel("parcel_east_b")
 	var c := LandService.parcel("parcel_east_c")
 	_check("东岸 B 用途是果园", String(b.get("use", "")) == "orchard", String(b.get("use", "")))
@@ -85,7 +85,7 @@ func _test_defs() -> void:
 			if ((ps[i] as Dictionary).get("rect", Rect2i()) as Rect2i).intersects(
 					(ps[j] as Dictionary).get("rect", Rect2i()) as Rect2i):
 				overlap = true
-	_check("六块地互不重叠", not overlap)
+	_check("地块互不重叠", not overlap)
 
 
 # ---------------------------------------------------------------- L2 果园

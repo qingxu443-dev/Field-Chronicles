@@ -1295,7 +1295,32 @@
 <div class="note">新增 <code>test_bee_products</code> 55、<code>test_bee_pollination</code> 36、<code>test_logistics_core</code> 97、<code>test_logistics_supply</code> 66；同步旧断言 <code>test_decorate_mode</code>、<code>test_kitchen_fuel</code>、<code>test_kitchen_wave2</code>、<code>test_p6_buildings_b6</code>、<code>test_scene_decor_b7</code>、<code>test_town_events</code>、<code>test_town_shop_promo</code>；版本 1.45.0 / code 1450；APK 94,811,695 bytes / md5 <code>4dc7ce9867168dc1fd1c0f39529c3d51</code>；截图 <code>v1.45.0_logistics_dispatch.png</code>、<code>v1.45.0_logistics_orders.png</code>；提交 <code>0f81757</code>。</div>
 </div>
 
-<h2>五十二、当前版本边界</h2>
+<h2>五十二、v1.47.0：葡萄园地基（独立 vineyard 地块 / 立架 / 三品种 / KX-10 成色）</h2>
+<div class="card">
+  <p>规划案（<code>docs/development/葡萄种植酿酒与酒馆规划案-v1.47.0.md</code>）里七版排期的第一版：先把葡萄种出来，酒窖与酒馆在 v1.48 之后接。</p>
+  <table>
+    <tr><th>模块</th><th>玩家怎么用</th><th>代码落点</th></tr>
+    <tr><td>独立地块</td><td>土地页买「南坡葡萄园」（12×8，1800 金），用途是 <code>vineyard</code>，不占农田</td><td><code>scripts/systems/land_service.gd</code>（<code>USE_NAMES</code> / <code>parcel_east_d</code>）</td></tr>
+    <tr><td>立架</td><td>先给格子立架（木料 ×2 + 60 金），没架也能种，但成色封顶 fine</td><td><code>data/vineyard.json</code> <code>trellis</code> + <code>VineyardManager.build_trellis</code></td></tr>
+    <tr><td>三品种</td><td>白羽（早熟白，24 天）/ 赤岩（晚熟红，30 天）/ 霜挂（冰酒用，34 天，限夏秋）</td><td><code>data/vineyard.json</code> <code>varieties</code>；苗价 180 / 240 / 320 金</td></tr>
+    <tr><td>采收时机</td><td>每株可选早收 / 正常 / 晚收：早收 −6 分成色，晚收 +4 分但产量 ×0.9</td><td><code>harvest_modes</code> + <code>score_breakdown</code></td></tr>
+    <tr><td>成色</td><td>成品色 = 品种基准 + 架面 + 天气（雨 −4 / 晴 +2）+ 采收时机 + 蜂箱授粉，落在 KX-10 品质链</td><td><code>VineyardManager.score_breakdown</code> → <code>InventoryManager.add_batch_to(..., grade)</code></td></tr>
+    <tr><td>存档</td><td>架面、植株、天数、产量全进存档，旧档读入为空葡萄园</td><td><code>SAVE_VERSION 33 → 34</code>，<code>save_manager.gd</code> 加 <code>vineyard</code> 块</td></tr>
+  </table>
+  <h3>成色怎么算出来</h3>
+  <pre class="ascii">品种基准（58 / 62 / 66）
+  + 架面 +6（有架才吃）
+  + 天气：晴 +2 / 雨 −4
+  + 采收时机：早收 −6 / 正常 0 / 晚收 +4（产量 ×0.9）
+  + 蜂箱授粉 +？（范围内蜂箱）
+        ↓  无架则封顶 fine
+  分数 → perfect ≥90 / prime ≥78 / fine ≥64 / good ≥50 / common
+        ↓
+  写成批次品质（bag 满则溢到仓库），酿酒时只读这批的成色</pre>
+  <p class="note">口径：截图 <code>v1.47.0_vineyard_world.png</code>、<code>v1.47.0_vineyard_panel.png</code> 为 Linux xvfb 渲染；葡萄架与果串是运行时程序化贴图，不是外包手绘。</p>
+</div>
+
+<h2>五十三、当前版本边界</h2>
 <div class="card">
   <table>
     <tr><th>项</th><th>说明</th></tr>
@@ -1332,7 +1357,7 @@
   </table>
 </div>
 
-<p class="note">口径：本页所有数字取自 v1.45.0（code 1450）仓库与测试输出，随版本变化以代码为准；本页为结构示意，不是美术稿。</p>
+<p class="note">口径：本页所有数字取自 v1.47.0（code 1470）仓库与测试输出，随版本变化以代码为准；本页为结构示意，不是美术稿。</p>
 
 </div>
 </body>

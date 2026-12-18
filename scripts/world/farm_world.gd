@@ -63,6 +63,7 @@ const GREENHOUSE_OVERLAY := preload("res://scripts/world/greenhouse_overlay.gd")
 const SCENE_DECOR := preload("res://scripts/world/scene_decor.gd")
 const BEE_FX := preload("res://scripts/world/bee_hive_fx.gd")
 const LOGISTICS_FX := preload("res://scripts/world/logistics_fx.gd")
+const VINEYARD_FX := preload("res://scripts/world/vineyard_fx.gd")
 
 var terrain: TileMapLayer
 var soil_layer: TileMapLayer
@@ -309,6 +310,10 @@ func _make_layers() -> void:
 	logistics_fx = LOGISTICS_FX.new()
 	logistics_fx.name = "LogisticsFx"
 	entities.add_child(logistics_fx)
+	# v1.47.0：葡萄架与藤蔓。纯表现节点，没有葡萄园时自己不画东西
+	var vfx := VINEYARD_FX.new()
+	vfx.name = "VineyardFx"
+	entities.add_child(vfx)
 
 
 func _make_tile_set(tex: Texture2D, cols: int, rows: int, solid: Array = []) -> TileSet:

@@ -339,7 +339,7 @@ func _test_queue_limit() -> void:
 func _test_save_roundtrip() -> void:
 	print("[L10] 存档往返")
 	_fresh()
-	_check("存档版本 33", SaveManager.SAVE_VERSION == 33, str(SaveManager.SAVE_VERSION))
+	_check("存档版本是当前常量", SaveManager.SAVE_VERSION >= 33, str(SaveManager.SAVE_VERSION))
 	LogisticsManager.buy_vehicle("handcart")
 	_stock("crop_carrot", 10)
 	LogisticsManager.dispatch(SRC, DST, [{"item": "crop_carrot", "n": 4}], "handcart")
@@ -366,7 +366,7 @@ func _test_migration() -> void:
 	print("[L11] 旧档迁移")
 	var old := {"version": 32, "economy": {"money": 500}, "beekeeping": {"version": 1, "hives": {}, "stats": {}}}
 	var mig := SaveManager.migrate(old)
-	_check("v32 迁到 v33", int(mig.get("version", 0)) == 33 and SaveManager.SAVE_VERSION == 33)
+	_check("v32 迁到当前版本", int(mig.get("version", 0)) == int(SaveManager.SAVE_VERSION))
 	_check("迁移补了空物流块", typeof(mig.get("logistics", null)) == TYPE_DICTIONARY)
 	_check("迁移不白送载具", (mig.get("logistics", {}).get("vehicles", {}) as Dictionary).is_empty())
 	var mig2 := SaveManager.migrate(mig)

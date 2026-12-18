@@ -63,7 +63,7 @@ func _test_geometry() -> void:
 		["res://art/objects.png", 6 * OBJ, 4 * OBJ],
 		["res://art/player.png", 4 * T, 4 * T],
 		["res://art/icons.png", 6 * T, T],
-		["res://art/item_icons.png", 8 * T, 18 * T],
+		["res://art/item_icons.png", 8 * T, _item_icon_rows() * T],
 		["res://art/interior.png", 12 * T, 9 * T],
 	]
 	for c in cases:
@@ -74,6 +74,18 @@ func _test_geometry() -> void:
 		_check("%s = %d×%d" % [String(c[0]).get_file(), int(c[1]), int(c[2])],
 			im.get_width() == int(c[1]) and im.get_height() == int(c[2]),
 			"实际 %d×%d" % [im.get_width(), im.get_height()])
+
+
+## 图标图集行数跟着 art/item_icons.json 的最大 y 走：新增物品图标不用再改断言
+func _item_icon_rows() -> int:
+	var man: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://art/item_icons.json"))
+	if typeof(man) != TYPE_DICTIONARY:
+		return 18
+	var rows := 1
+	for v in (man as Dictionary).values():
+		if typeof(v) == TYPE_ARRAY and (v as Array).size() >= 2:
+			rows = maxi(rows, int((v as Array)[1]) / T + 1)
+	return maxi(rows, 18)
 
 
 func _test_terrain_seasons() -> void:

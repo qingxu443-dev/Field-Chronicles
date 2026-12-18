@@ -210,6 +210,8 @@ if [ "$RUN_TESTS" = 1 ]; then
   # --- 1.43.0 / 1.44.0 新增：全局物流地基、车辆与补货联动 ---
   "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_logistics_core.tscn
   "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_logistics_supply.tscn
+  # --- 1.47.0 新增：葡萄园地基（独立 vineyard 地块 / 立架 / 三品种 / KX-10 成色）---
+  "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_vineyard.tscn
 
 fi
 

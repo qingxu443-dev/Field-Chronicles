@@ -166,6 +166,8 @@ func _ready() -> void:
 		_setup_logistics_view()
 	if _has_arg("--town-logistics"):
 		_setup_town_logistics_view()
+	if _has_arg("--vineyard-view"):
+		_setup_vineyard_view()
 	if _has_arg("--town-view"):
 		MapRouter.request("alderbrook_town", "town_west_lane_entry")
 		player.position = WorldManager.cell_to_world(Vector2i(30, 22)) if not _has_arg("--town-west") else WorldManager.cell_to_world(Vector2i(4, 24))
@@ -547,7 +549,7 @@ func _ready() -> void:
 		print("[ui-report] history=", DailyReportManager.get_history().size(), " status=", DailyReportManager.processing_status())
 		hud.call("open_panel", "daily_report")
 		_ui_report_ready = true
-	if _has_arg("--shot") and (_has_arg("--farm-animals") or _has_arg("--land-demo") or _has_arg("--ui-land") or _has_arg("--ui-facility") or _has_arg("--ui-livestock") or _has_arg("--ui-slaughter") or _has_arg("--slaughter-demo") or _has_arg("--tannery-demo") or _has_arg("--loom-demo") or _has_arg("--ui-loom") or _has_arg("--shear-demo") or _has_arg("--ui-animals") or _has_arg("--ui-soil") or _has_arg("--soil-demo") or _has_arg("--ui-pond") or _has_arg("--pond-demo") or _has_arg("--upgrade-demo") or _has_arg("--iron-demo") or _has_arg("--recommend-demo") or _has_arg("--ui-wardrobe") or _has_arg("--wardrobe-demo") or _has_arg("--festival") or _has_arg("--plain") or _has_arg("--ui-profile") or _has_arg("--profile-demo") or _has_arg("--profile-rep") or _has_arg("--profile-stats") or _has_arg("--profile-history") or _has_arg("--profile-collect") or _has_arg("--b7-demo") or _has_arg("--town-view") or _has_arg("--stream-view") or _has_arg("--town-shop-view") or _has_arg("--beekeeping-view") or _has_arg("--logistics-view") or _has_arg("--town-logistics")):
+	if _has_arg("--shot") and (_has_arg("--farm-animals") or _has_arg("--land-demo") or _has_arg("--ui-land") or _has_arg("--ui-facility") or _has_arg("--ui-livestock") or _has_arg("--ui-slaughter") or _has_arg("--slaughter-demo") or _has_arg("--tannery-demo") or _has_arg("--loom-demo") or _has_arg("--ui-loom") or _has_arg("--shear-demo") or _has_arg("--ui-animals") or _has_arg("--ui-soil") or _has_arg("--soil-demo") or _has_arg("--ui-pond") or _has_arg("--pond-demo") or _has_arg("--upgrade-demo") or _has_arg("--iron-demo") or _has_arg("--recommend-demo") or _has_arg("--ui-wardrobe") or _has_arg("--wardrobe-demo") or _has_arg("--festival") or _has_arg("--plain") or _has_arg("--ui-profile") or _has_arg("--profile-demo") or _has_arg("--profile-rep") or _has_arg("--profile-stats") or _has_arg("--profile-history") or _has_arg("--profile-collect") or _has_arg("--b7-demo") or _has_arg("--town-view") or _has_arg("--stream-view") or _has_arg("--town-shop-view") or _has_arg("--beekeeping-view") or _has_arg("--logistics-view") or _has_arg("--town-logistics") or _has_arg("--vineyard-view")):
 		_capture_and_quit()
 
 
@@ -892,6 +894,54 @@ func _setup_town_logistics_view() -> void:
 	player.position = WorldManager.cell_to_world(Vector2i(28, 34))
 	_apply_camera(false)
 	TimeManager.running = false
+
+
+## v1.47.0 截图验收入口：--vineyard-view --shot（东岸 D 葡萄园，架面 + 三品种 + 成熟挂果）
+func _setup_vineyard_view() -> void:
+	SaveManager.suppress_auto_save = true
+	TimeManager.running = false
+	RegionManager.unlock("hills", "view")
+	EconomyManager.money = 60000
+	InventoryManager.add_item("timber", 12)
+	var pid := "parcel_east_d"
+	if not bool(LandService.parcel(pid).get("owned", false)):
+		LandService.buy_parcel(pid)
+	TimeManager.season = 0
+	var p: Dictionary = LandService.parcel(pid)
+	var rect: Rect2i = p.get("rect", Rect2i())
+	var vids := ["grape_white_early", "grape_red_late", "grape_ice"]
+	var placed := 0
+	for y in range(rect.position.y + 2, rect.position.y + 5):
+		for x in range(rect.position.x, rect.position.x + 6):
+			var c := Vector2i(x, y)
+			# 验收场景：先把这格的花草树石标记清掉，免得摆不成行
+			for dy in range(-1, 2):
+				for dx in range(-1, 2):
+					WorldObjectManager.mark_cleared(Vector2i(c.x + dx, c.y + dy))
+			if VineyardManager.is_blocked(c):
+				continue
+			VineyardManager.build_trellis(c)
+			if placed % 3 == 2:
+				placed += 1
+				continue
+			var vid: String = vids[placed % 3]
+			var r := VineyardManager.plant(c, vid)
+			if bool(r.get("ok", false)):
+				placed += 1
+	WeatherManager.weather = 0
+	WeatherManager.base_temp = 18.0
+	if _has_arg("--ui-vineyard"):
+		hud.call("open_panel", "vineyard")
+	await get_tree().create_timer(0.8).timeout
+	TimeManager.day_index += 30
+	if TimeManager.has_signal("day_started"):
+		TimeManager.day_started.emit(TimeManager.day_index)
+	player.position = WorldManager.cell_to_world(Vector2i(rect.position.x + 8, rect.position.y + 1))
+	if _has_arg("--ui-vineyard"):
+		hud.call("refresh_panel")
+	_apply_camera(false)
+	VineyardManager.vineyard_changed.emit("")
+	print("[vineyard-view] planted=", placed)
 
 
 ## v1.45.0 蜂业冒烟（headless）：建箱 → 结算一天 → 收获进袋 → 图标与产物校验

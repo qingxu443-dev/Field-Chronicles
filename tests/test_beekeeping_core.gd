@@ -661,18 +661,18 @@ func _test_save_migration_and_idempotency() -> void:
 		"town_shop": {"version": 5},
 	}
 	var mig := SaveManager.migrate(legacy)
-	_check("v31 旧档迁移到 v33", int(mig.get("version", 0)) == 33 and int(SaveManager.SAVE_VERSION) == 33)
+	_check("v31 旧档迁到当前版本", int(mig.get("version", 0)) == int(SaveManager.SAVE_VERSION))
 	_check("迁移补空 beekeeping 块，不白送蜂箱", typeof(mig.get("beekeeping", null)) == TYPE_DICTIONARY
 		and (mig["beekeeping"].get("hives", null) as Dictionary).is_empty()
 		and int(mig["beekeeping"].get("stats", {}).get("harvests", -1)) == 0)
 	var mig2 := SaveManager.migrate(mig)
-	_check("v32 迁移幂等", int(mig2.get("version", 0)) == 33 and JSON.stringify(mig2) == JSON.stringify(mig))
+	_check("v32 迁移幂等", int(mig2.get("version", 0)) == int(SaveManager.SAVE_VERSION) and JSON.stringify(mig2) == JSON.stringify(mig))
 	var val_ok := SaveManager.validate_save_data(mig)
 	_check("迁移结果通过存档校验", bool(val_ok.get("ok", false)))
 	_check("非法 beekeeping 类型被 validate 拒绝", not bool(SaveManager.validate_save_data(mig.merged({"beekeeping": []}, true)).get("ok", true)))
 	_check("空 beekeeping 字典校验通过", bool(SaveManager.validate_save_data(mig.merged({"beekeeping": {}})).get("ok", false)))
 	# SAVE_VERSION 常量与序列化块存在
-	_check("SAVE_VERSION=33", int(SaveManager.SAVE_VERSION) == 33)
+	_check("SAVE_VERSION 与迁移目标一致", int(mig.get("version", 0)) == int(SaveManager.SAVE_VERSION))
 	# TimeManager 信号驱动：从 06:00 睡到次日 06:00 时 07:00 触发一次
 	_fresh()
 	_farm()

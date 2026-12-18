@@ -563,6 +563,12 @@ func open_panel(mode: String) -> void:
 	panels.open(mode)
 
 
+## 重画当前面板（数据变了不换面板时用，比如过天后刷新）
+func refresh_panel() -> void:
+	if panels != null and panels.visible and panels.has_method("refresh"):
+		panels.call("refresh")
+
+
 ## 把当前面板滚到底（截图用）
 func scroll_panel_end() -> void:
 	if panels != null and panels.has_method("scroll_to_end"):

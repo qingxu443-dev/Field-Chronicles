@@ -284,6 +284,14 @@ func _rebuild() -> void:
 
 
 # ---------------------------------------------------------------- 构建
+func refresh() -> void:
+	if not visible:
+		return
+	_keep_scroll = _current_scroll()
+	_build()
+	_keep_scroll = -1
+
+
 func _build() -> void:
 	_daily_report_button = null
 	if _daily_report_view != null:
@@ -323,6 +331,7 @@ func _build() -> void:
 		"town_shop_staff": _build_town_shop_staff()
 		"town_shop_promo": _build_town_shop_promo()
 		"orchard": _build_orchard()
+		"vineyard": _build_vineyard()
 		"beekeeping": _build_beekeeping()
 		"logistics": _build_logistics()
 		"industry": _build_industry()
@@ -1664,6 +1673,11 @@ func _build_land() -> void:
 				ob.pressed.connect(func(): open("orchard"))
 				cv.add_child(ob)
 				cv.add_child(_hint("果树和灌木都种在这里；首次结果按天走，采完过几天再结一批。"))
+			elif String(p.get("use", "")) == "vineyard":
+				var vb := _btn("葡萄园管理 · 已栽 %d 株" % VineyardManager.count_in_parcel(String(p.get("id", ""))))
+				vb.pressed.connect(func(): open("vineyard"))
+				cv.add_child(vb)
+				cv.add_child(_hint("先给格子立架（木料×2 + 60 金），再买苗栽下去；不立架也能长，但成色封顶 fine。"))
 			else:
 				cv.add_child(_hint("产权已登记；设施面板里可以在这块地上建圈舍。"))
 			v.add_child(card)
@@ -3634,6 +3648,172 @@ func _build_beekeeping() -> void:
 	var p: Control = BEEKEEPING_PANEL_SCRIPT.new()
 	body.add_child(p)
 	p.call("setup", self, beekeeping_focus_id)
+
+
+## v1.47.0：葡萄园。每天只照顾几株，但「什么时候采」决定这一年的酒能卖多少钱。
+func _build_vineyard() -> void:
+	title.text = "葡萄园"
+	var plots: Array = []
+	for raw in LandService.ordered_parcels():
+		var p: Dictionary = raw
+		if String(p.get("use", "")) == "vineyard" and bool(p.get("owned", false)):
+			plots.append(p)
+	if plots.is_empty():
+		body.add_child(_hint("还没有葡萄园地块。南坡葡萄园（12×8，1800 金）的用途就是葡萄园，买下才能立架栽苗。"))
+		return
+	var v := _make_scroll()
+	v.add_child(_hint("成色 = 品种基准 + 架面 + 天气 + 采收时机 + 蜂箱授粉，按 KX-10 五档记在批次上，酿酒时只读这批的成色。"))
+	for raw in plots:
+		var p: Dictionary = raw
+		var pid := String(p.get("id", ""))
+		var rect: Rect2i = p.get("rect", Rect2i())
+		var total := rect.size.x * rect.size.y
+		var planted := VineyardManager.count_in_parcel(pid)
+		v.add_child(_section("%s · %d×%d · 已栽 %d/%d 格" % [
+			String(p.get("name", "")), rect.size.x, rect.size.y, planted, total]))
+
+		var ripe := 0
+		for k in VineyardManager.plants.keys():
+			var c := _cell_of_key(String(k))
+			if rect.has_point(c) and VineyardManager.is_ready(c):
+				ripe += 1
+		if ripe > 0:
+			var hb := _btn("全部采收（%d 株可采）" % ripe)
+			hb.pressed.connect(func() -> void:
+				var r := VineyardManager.harvest_all(pid)
+				if bool(r.get("ok", false)):
+					var parts: Array = []
+					var gained: Dictionary = r.get("gained", {})
+					for it in gained.keys():
+						parts.append("%s ×%d" % [InventoryManager.item_name(String(it)), int(gained[it])])
+					GameManager.notify("采下 " + "、".join(PackedStringArray(parts)))
+				else:
+					GameManager.notify("这会儿没有能采的葡萄")
+				_rebuild())
+			v.add_child(hb)
+
+		v.add_child(_section("立架 · 栽苗"))
+		var tr := HBoxContainer.new()
+		tr.add_theme_constant_override("separation", 8)
+		var tc := VineyardManager.trellis_cfg()
+		var tl := _label("架面：木料×%d + %d 金" % [int(tc.get("timber", 2)), int(tc.get("gold", 60))], 15)
+		tl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tr.add_child(tl)
+		var tb := _btn("给下一格立架")
+		tb.pressed.connect(func() -> void:
+			var cell := _vineyard_next_cell(rect, true)
+			if cell == Vector2i(-1, -1):
+				GameManager.notify("这块地每格都有架面了")
+				return
+			var r := VineyardManager.build_trellis(cell)
+			GameManager.notify(String(r.get("message", "")))
+			_rebuild())
+		tr.add_child(tb)
+		v.add_child(tr)
+
+		for vid in VineyardManager.variety_ids():
+			v.add_child(_vineyard_seed_row(pid, rect, String(vid)))
+		v.add_child(_hint("点「栽」会自动排到这块地最靠前、还没立架也行的空格；想拿高成色，先给这格立架。"))
+
+		var cells: Array = []
+		for k in VineyardManager.plants.keys():
+			var c2 := _cell_of_key(String(k))
+			if rect.has_point(c2):
+				cells.append(c2)
+		if cells.is_empty():
+			v.add_child(_hint("这块地还空着。"))
+		else:
+			v.add_child(_section("地里的葡萄"))
+			cells.sort_custom(func(a: Vector2i, b: Vector2i) -> bool:
+				return a.y < b.y if a.y != b.y else a.x < b.x)
+			for c3 in cells:
+				v.add_child(_vineyard_plant_row(c3))
+
+
+func _cell_of_key(key: String) -> Vector2i:
+	var parts := key.split(",")
+	if parts.size() != 2:
+		return Vector2i(-1, -1)
+	return Vector2i(int(parts[0]), int(parts[1]))
+
+
+func _vineyard_next_cell(rect: Rect2i, want_no_trellis: bool) -> Vector2i:
+	for y in range(rect.position.y, rect.end.y):
+		for x in range(rect.position.x, rect.end.x):
+			var c := Vector2i(x, y)
+			if VineyardManager.is_blocked(c):
+				continue
+			if want_no_trellis and VineyardManager.has_trellis(c):
+				continue
+			if not want_no_trellis and VineyardManager.has_plant(c):
+				continue
+			return c
+	return Vector2i(-1, -1)
+
+
+func _vineyard_seed_row(pid: String, rect: Rect2i, vid: String) -> HBoxContainer:
+	var d := VineyardManager.variety_def(vid)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	var info := VBoxContainer.new()
+	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(info)
+	info.add_child(_label("%s · 苗 %d 金 · 卖 %d 金/串" % [
+		String(d.get("name", vid)), int(d.get("sapling_price", 0)), int(d.get("sell_price", 0))], 16))
+	info.add_child(_hint("%d 天成熟 · 每株 %d–%d 串 · 基准成色 %d 分" % [
+		int(d.get("grow_days", 0)), int((d.get("yield", [0, 0]) as Array)[0]),
+		int((d.get("yield", [0, 0]) as Array)[1]), int(d.get("base_score", 0))]))
+	var b := _btn("栽")
+	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	b.pressed.connect(func() -> void:
+		var cell := _vineyard_next_cell(rect, false)
+		if cell == Vector2i(-1, -1):
+			GameManager.notify("这块地排满了")
+			return
+		var r := VineyardManager.plant(cell, vid)
+		GameManager.notify(String(r.get("message", "")))
+		_rebuild())
+	row.add_child(b)
+	return row
+
+
+func _vineyard_plant_row(cell: Vector2i) -> HBoxContainer:
+	var p := VineyardManager.plant_at(cell)
+	var d := VineyardManager.variety_def(String(p.get("id", "")))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	var state := "生长 %.0f%%（还 %d 天）" % [VineyardManager.growth(cell) * 100.0, VineyardManager.days_to_ready(cell)]
+	if VineyardManager.is_ready(cell):
+		state = "可采"
+	var nm := _label("%d,%d %s · %s" % [cell.x, cell.y, String(d.get("name", "")), state], 15)
+	nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(nm)
+	if not VineyardManager.has_trellis(cell):
+		var tb := _btn("立架")
+		tb.pressed.connect(func() -> void:
+			var r := VineyardManager.build_trellis(cell)
+			GameManager.notify(String(r.get("message", "")))
+			_rebuild())
+		row.add_child(tb)
+	if VineyardManager.is_ready(cell):
+		var sc := VineyardManager.score_breakdown(cell, "normal")
+		row.add_child(_label("%d 分" % int(sc.get("score", 0)), 14))
+		for m in VineyardManager.harvest_modes():
+			var mode: Dictionary = m
+			var mb := _btn(String(mode.get("name", "")))
+			mb.tooltip_text = String(mode.get("desc", ""))
+			mb.pressed.connect(func() -> void:
+				var r := VineyardManager.harvest(cell, String(mode.get("id", "normal")))
+				GameManager.notify(String(r.get("message", "")))
+				_rebuild())
+			row.add_child(mb)
+	var rb := _btn("拔掉")
+	rb.pressed.connect(func() -> void:
+		VineyardManager.remove(cell)
+		GameManager.notify("拔掉了这一株（苗钱不退）")
+		_rebuild())
+	row.add_child(rb)
+	return row
 
 
 func _build_orchard() -> void:

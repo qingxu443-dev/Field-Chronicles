@@ -1,0 +1,55 @@
+{
+  "version": 1,
+  "_note": "v1.47.0 葡萄园地基。一株葡萄占一格，必须先在格子上立架（消耗木料×2 + 60 金），否则成色上限锁在 fine。生长按天现算，不存 tick。",
+  "trellis": {"gold": 60, "timber": 2, "score_bonus": 6, "cap_without": "fine"},
+  "varieties": [
+    {
+      "id": "grape_white_early",
+      "name": "白羽（早熟白）",
+      "item": "grape_white_early",
+      "season": [0, 1],
+      "grow_days": 24,
+      "yield": [6, 8],
+      "sapling_price": 180,
+      "sell_price": 26,
+      "base_score": 58,
+      "desc": "皮薄、早熟、容错高，新手第一年就该种它，出清爽白。"
+    },
+    {
+      "id": "grape_red_late",
+      "name": "赤岩（晚熟红）",
+      "item": "grape_red_late",
+      "season": [0, 1],
+      "grow_days": 30,
+      "yield": [7, 9],
+      "sapling_price": 240,
+      "sell_price": 34,
+      "base_score": 62,
+      "desc": "单宁厚、挂果稳，是桶陈红酒的主力品种。"
+    },
+    {
+      "id": "grape_ice",
+      "name": "霜挂（冰酒用）",
+      "item": "grape_ice",
+      "season": [2, 3],
+      "grow_days": 34,
+      "yield": [3, 4],
+      "sapling_price": 320,
+      "sell_price": 52,
+      "base_score": 66,
+      "desc": "秋天不采、等霜打过再收，糖度高、产量低，一年只值得做一两批。"
+    }
+  ],
+  "harvest_modes": [
+    {"id": "early", "name": "早收", "score": -6, "yield_mult": 1.0, "desc": "酸度高、酒体轻，适合桃红。"},
+    {"id": "normal", "name": "正常", "score": 0, "yield_mult": 1.0, "desc": "按成熟度收，最稳。"},
+    {"id": "late", "name": "晚收", "score": 4, "yield_mult": 0.9, "desc": "糖度更高，但烂果风险吃掉一成产量。"}
+  ],
+  "grades": [
+    {"id": "perfect", "min": 90},
+    {"id": "prime", "min": 78},
+    {"id": "fine", "min": 64},
+    {"id": "good", "min": 50},
+    {"id": "common", "min": 0}
+  ]
+}

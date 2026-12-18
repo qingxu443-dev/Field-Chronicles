@@ -258,7 +258,7 @@ func _test_router_rollback() -> void:
 # ---------------------------------------------------------------- SAVE-001 / SAVE-003
 func _test_save_migration() -> void:
 	print("[SAVE-001] 旧档迁移")
-	_check("当前存档版本 33", SaveManager.SAVE_VERSION == 33, str(SaveManager.SAVE_VERSION))
+	_check("当前存档版本 34", SaveManager.SAVE_VERSION == 34, str(SaveManager.SAVE_VERSION))
 	var old := {"version": 29, "calendar": {}, "economy": {}, "inventory": {},
 		"soil": {}, "buildings": {}, "player": {"x": 320.0, "y": 320.0}}
 	var out := SaveManager.migrate(old)
@@ -270,7 +270,7 @@ func _test_save_migration() -> void:
 
 	print("[SAVE-003] 迁移幂等")
 	var again := SaveManager.migrate(out)
-	_check("二次迁移版本相同", int(again.get("version", 0)) == 33)
+	_check("二次迁移版本相同", int(again.get("version", 0)) == 34)
 	_check("二次迁移坐标不变",
 		is_equal_approx(float((again["world_location"] as Dictionary).get("x", 0.0)), float(wl.get("x", 0.0))))
 	var bad := {"version": 29, "calendar": {}, "economy": {}, "inventory": {},

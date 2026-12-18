@@ -37,13 +37,14 @@ func _check(name: String, cond: bool, extra: String = "") -> void:
 func _test_layout() -> void:
 	lines.append("[P1] 地块尺寸与边界")
 	var ps := LandService.ordered_parcels()
-	_check("六块地（老农场 + 东岸 A/B/C + 南坡 A/B）", ps.size() == 6, str(ps.size()))
+	_check("七块地（老农场 + 东岸 A/B/C + 南坡 A/B + 南坡葡萄园）", ps.size() == 7, str(ps.size()))
 	var ok_size := true
 	for raw in ps:
 		var r: Rect2i = (raw as Dictionary).get("rect", Rect2i())
-		if r.size != LandService.STANDARD_SIZE:
+		# v1.47.0 起除了 22×14 的标准农田，还允许葡萄园这种小地块（12×8）
+		if r.size != LandService.STANDARD_SIZE and String((raw as Dictionary).get("use", "")) != "vineyard":
 			ok_size = false
-	_check("全部 22×14", ok_size)
+	_check("标准农田 22×14、葡萄园 12×8", ok_size)
 	var ok_map := true
 	for raw in ps:
 		var r: Rect2i = (raw as Dictionary).get("rect", Rect2i())
