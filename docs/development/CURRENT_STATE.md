@@ -1,7 +1,7 @@
 # 当前事实基线（审计 / 交接先读这页）
 
 > 这页是唯一权威的"当前游戏有什么"台账。任何审计、交接、新对话要判断某个功能在不在，先读这里，再决定要不要相信别处看到的结论。
-> 最后核对：2026-12-18（dev，v1.40.0）
+> 最后核对：2026-12-18（dev，v1.45.0，提交 0f81757）
 > Notion 同步页：https://app.notion.com/p/43793483bfdf81e4b883cd544b0d72b6
 
 ## 一、基线（唯一权威）
@@ -9,9 +9,9 @@
 | 项 | 值 |
 | --- | --- |
 | 开发分支 | `dev`（**不是** `feat/market-order-partial`） |
-| HEAD | 本次发布提交（v1.40.0 代码/文档提交随后推送；见第六节版本历史 1.40.0 行） |
-| 版本 | 1.40.0 / code 1400 |
-| 存档版本 | `SAVE_VERSION = 32`（`scripts/core/save_manager.gd`；v31→v32 新增 `beekeeping` 蜂业块，`_migrate_31_to_32` 只补空块不送蜂箱；v30→v31 为货币统一为 GOLD/金） |
+| HEAD | `0f81757`（v1.45.0，已推 origin/dev） |
+| 版本 | 1.45.0 / code 1450 |
+| 存档版本 | `SAVE_VERSION = 33`（`scripts/core/save_manager.gd`；v31→v32 新增 `beekeeping` 蜂业块，`_migrate_31_to_32` 只补空块不送蜂箱；v30→v31 为货币统一为 GOLD/金） |
 | 测试 | 非 UI 130 套 / ui_smoke 141 条 全过，合计 131 套 / 0 失败（非 UI 首轮 127/130；`test_artgen_crops` 改为数据驱动后 45/0、`test_artgen_generators` 41/0、`test_datacontract` 47/0 独立复跑通过）；新增 `test_beekeeping_core` 134/0，关联 `test_alderbrook` 158/0、`test_town_shop_promo` 97/0、`test_p6_buildings_b6` 181/0、`test_p6_facilities` 145/0、`test_demo_profile` 39/0；`--town-shop-smoke` / `--map-smoke` RESULT OK；演示档重生成（1.40.0 / save 32）；Linux 蜂箱面板截图归档；Windows 本机复验因环境离线未完成 |
 | APK | `build/android/FieldChronicles-1.40.0.apk`（94,761,775 bytes，code 1400，versionName 1.40.0，aapt 校验通过，md5 `e6cd4e9a1a14196cb48dbceb9e39a291`） |
 | CI | Linux headless 跑全量（非 UI 串行 + `ui_smoke`；`tools/bootstrap.sh` 共 131 条测试命令）；Windows 核心套件加入 `test_beekeeping_core`；本机以全量回归为准 |
@@ -171,6 +171,7 @@ unzip -l build/android/FieldChronicles-1.34.0.apk | grep -E "(player_profile_sto
 | 1.34.0 | 见本节 | 12-17 23:30 | 512×512 南境荒野与 64×64 区块流式加载：`data/maps.json` 新增第 3 张图 `south_wilds`（512×512、64×64 Chunk、8×8=64 块），农场南口 `farm_south_trail [4,57]` ↔ 荒野北口 `wilds_north_trail [256,12]`；`chunk_generator.gd` 纯数据确定性生成（`GEN_SEED=20261217`，主路/河流/5 湖塘/生态区/树石，缓存后全图 64 块遍历 2195ms）；`stream_world.gd` `LOAD_RADIUS=1` 最多 3×3=9 块、切离整图卸载、采集写状态重载不复活；新增 autoload `StreamWorldState` 与存档可选 `stream_world` 块（`SAVE_VERSION` 仍 30）；`main.gd` 接入流式切换/落点/`--stream-smoke`/`--stream-view`，`map_view.gd` 8×8 Chunk 概览 + 加载窗口黄框；新增 `test_chunk_streaming`（110 条，另 `test_alderbrook` 158 条），bootstrap 124→125 条命令，全量 118 套 0 失败，ui_smoke 125/0；版本升 1.34.0/code 1340；演示档重生成（1.34.0） |
 | 1.33.0 | 见本节 | 12-17 16:40 | 两条收尾线一起完成：① P6 B7 场景细节美术：`gen_scene_decor_b7.py` 生成 10 张透明底贴图（围栏横/竖、路灯、畜牧标牌、草垛、稻草人、收获篮、南瓜堆、果园木箱、夜灯光晕），`data/scene_decor.json` + `scene_decor.gd` 挂到农场/村镇参与 y-sort，农场围栏 `[54,27,22,14]` 留入口、9+12 盏路灯，买果园出木箱，按季节切换装饰，18:00–5:00 夜色光晕与建筑窗光；`art_manifest` 95→105 条 approved；② Android 触屏收尾：松手未拖动且 ≤450ms 才算点按、`aim_at_screen_pos` 先瞄准再使用工具、原生触屏忽略模拟鼠标但放行放置/装修、统一触屏键样式与点击阻挡、面板打开清输入、主面板按实际尺寸居中与裁切、日报居中随视口重排、回前台重应用全屏；新增 `test_scene_decor_b7`（39）与 `test_android_touch`（51），同步 B6 清单 105 断言与 `--night` 走 `TimeManager.apply_preview`；bootstrap 122→124 条命令；全量 117 套 0 失败；ui_smoke 125/0；版本升 1.33.0/code 1330；APK 90964589 B；演示档重生成（1.33.0） |
 
+| 1.45.0 | `0f81757` | 12-18 | v1.41–v1.45 一轮收口（蜂业全线 + 全局物流）：**v1.41 蜂产品加工与销路**（`beeswax_salve` 蜂蜡膏 48 金、`furniture_candle` 蜂蜡烛 120 金与 `candle_bee` 图内贴图、工坊 `workshop_make_candle`/`workshop_make_salve`、厨房 `recipe_honey_toast`/`recipe_royal_jelly_drink`、目录 135→140、委托 3→5、节庆新增「早春蜂蜜集」）；**v1.42 蜂业表现与授粉**（蜂箱 64×64 正式贴图 approved、作物与果园接 `pollination_quality_bonus`（1/2/3 箱 4/8/12% 取最高）、图鉴 6→8、`bee_hive_fx.gd` 绕飞动效）；**v1.43 物流地基**（`LogisticsManager` + `data/logistics.json`：12 节点/3 路线/3 载具/天气系数/冷链、queued→in_transit→arrived/waiting/returned/cancelled 生命周期、守恒不变量、`SAVE_VERSION` 32→33、`logistics_panel.gd` 四页签 + 仓库面板入口）；**v1.44 车辆·补货·联动**（容器 17→19 新增 `town_shop_back` 24 格与 `community_pantry` 16 格、仓库 900 金 +20 格封顶 200 / 冰箱 600 金 +4 格封顶 40、最多 4 条定时补货线到点自动发车且有货才发、冷链箱 0.25 折损、`daily_report`、小馆 `food_entries_in`/`place_from` 与学徒先补后仓、社区厨房先扣配膳柜）；**v1.45 表现与收口**（`logistics_fx.gd` 土路小推车 + 等待库位角标、`--beekeeping-smoke`/`--logistics-smoke`/`--logistics-view`）；新增测试 `test_bee_products` 55、`test_bee_pollination` 36、`test_logistics_core` 97、`test_logistics_supply` 66；全量非 UI 139 套 0 失败，`ui_smoke` 通过；同步旧断言（家具 19、配方 66、approved 109、存档 33、节庆预告）；APK 94,811,695 bytes / code 1450 / md5 `4dc7ce9867168dc1fd1c0f39529c3d51`；Linux 两张物流面板截图归档；补货线建线 UI、村镇路段动画、Android 触屏适配未做；Windows 实机与 Android 真机仍未验收 |
 | 1.40.0 | 见本节 | 12-18 | v1.40.0 蜂业地基：新增 `data/beekeeping.json`（3 座上限、6 格花源、三级蜂箱、健康/天气/季节/品质/授粉口径）、`BeekeepingManager`（建造登记、升级原子扣料、每日 07:00 产蜜、收获、花源报告、存档/迁移清洗、`pollination_quality_bonus` 未接入）、蜂箱面板与交互、`beehive` 建筑（2×2、上限 3、木板4/木料4/石料2）与 `beeswax`/`royal_jelly` 物品、冰箱白名单 `ingredient`、64×64 占位贴图；`SAVE_VERSION` 31→32（`_migrate_31_to_32` 只补空块）；新增 `test_beekeeping_core` 134 条；同步 `test_alderbrook`/`test_town_shop_promo`/`test_p6_*`/`ui_smoke`；bootstrap 130→131 条；版本升 1.40.0/code 1400；APK 94,761,775 bytes/aapt code 1400；Linux 蜂箱面板截图归档；Windows 本机复验因环境离线未完成；全量回归首轮 127/130，3 套失败修复后独立复跑通过（非 UI 130/130 + ui_smoke 141/0 = 131 套 / 0 失败）；`--town-shop-smoke`、`--map-smoke` RESULT OK；演示档重生成 1.40.0/save 32；Windows 复验受阻 |
 
 ## 七、维护约定

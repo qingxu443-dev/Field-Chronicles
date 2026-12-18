@@ -1264,7 +1264,38 @@
 <div class="note">新增 <code>tests/test_beekeeping_core.gd/.tscn</code>（134 条）；关联同步 <code>test_alderbrook</code>、<code>test_town_shop_promo</code>、<code>test_p6_buildings_b6</code>、<code>test_p6_facilities</code>、<code>ui_smoke</code>；bootstrap 130→131 条；版本升 1.40.0 / code 1400；APK <code>FieldChronicles-1.40.0.apk</code> 94,761,775 bytes / code 1400 / md5 <code>e6cd4e9a1a14196cb48dbceb9e39a291</code>；Linux 截图 <code>docs/development/screenshots/v1.40.0_beehive_panel.png</code>；Windows 本机复验未完成（环境离线）；Android 真机待验收；详见交付包 <code>测试证据.txt</code>。</div>
 </div>
 
-<h2>五十一、当前版本边界</h2>
+<h2>五十一、v1.41–v1.45：蜂业全线 + 全局物流（一轮收口）</h2>
+<p class="lede">v1.40 只把蜂箱立起来，这一轮把它接进经济：蜂产品能加工能卖、蜂群真去授粉；同时把「仓库到仓库」这件事做成系统——12 个节点、3 条路线、3 辆载具、定时补货线、冷链、日报，村镇的小馆后仓与社区配膳柜也纳入同一套物流。</p>
+<div class="card flow">
+  <div class="node"><div class="t">v1.41 蜂产品加工与销路</div>
+    <div class="d">新物 <code>beeswax_salve</code> 蜂蜡膏（48 金）、<code>furniture_candle</code> 蜂蜡烛（120 金，<code>candle_bee</code> 16×16 图内贴图）；工坊 <code>workshop_make_candle</code>（蜂蜡×3，45 分钟）与 <code>workshop_make_salve</code>（蜂蜡×2 蜂蜜×1 野草×2，60 分钟，Lv2）；厨房 <code>recipe_honey_toast</code> 68 金 / <code>recipe_royal_jelly_drink</code> 138 金；目录 135→140；委托 3→5（蜂蜡×4 / 蜂蜡烛×2）；节庆新增「早春蜂蜜集」。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node"><div class="t">v1.42 授粉与表现</div>
+    <div class="d">蜂箱贴图 approved；<code>crop_manager.harvest</code> 与 <code>orchard_manager.harvest</code> 接入 <code>pollination_quality_bonus</code>（1/2/3 种邻近蜂箱 4%/8%/12%，取最高，健康≥60，冬季 0）；果园用批次成色 good/fine；图鉴 6→8；<code>bee_hive_fx.gd</code> 绕飞蜜蜂。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node"><div class="t">v1.43 物流地基：<code>LogisticsManager</code> + <code>logistics.json</code></div>
+    <div class="d">12 节点（背包只读）、3 路线（农场内 10 分钟 0 金 / 进镇 45 分钟 8 金需马车）、3 载具（手推车 320 / 马车 1450 / 冷链箱 980）。单子 queued→in_transit→arrived|waiting|returned|cancelled：发货整笔扣批次、取消退运费、目标装不下进等待、等 2 天自动退回。不变量「源+目标+在途+退回 = 操作前」。存档 32→33。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node"><div class="t">v1.44 车、补货、联动</div>
+    <div class="d">容器 17→19（<code>town_shop_back</code> 24 格、<code>community_pantry</code> 16 格）；仓库 900 金 +20 格（≤200）、冰箱 600 金 +4 格（≤40）；最多 4 条定时补货线，到点自动发车、同日只跑一次、缺货跳过不扣钱；冷链箱 0.25 折损；<code>daily_report</code>；小馆 <code>food_entries_in</code>/<code>place_from</code> 与学徒先补后仓；社区厨房先扣配膳柜。</div></div>
+  <div class="arrow">▼</div>
+  <div class="node" style="background:var(--greenBg);border-color:#C9DFCE;"><div class="t">v1.45 表现与收口：<code>logistics_panel.gd</code> 四页签 + 冒烟</div>
+    <div class="d">总览 / 调拨 / 在途 / 日报；仓库面板底部「物流调拨 →」入口；<code>logistics_fx.gd</code> 土路小推车与等待库位角标；<code>--beekeeping-smoke</code>、<code>--logistics-smoke</code>、<code>--logistics-view --logistics-tab=N --shot</code>。</div></div>
+</div>
+<div class="card">
+<table>
+  <tr><th>验证点</th><th>验法</th><th>结果</th></tr>
+  <tr><td>蜂产品链</td><td><code>test_bee_products</code> 55/0：数据登记、作坊真扣料与时间推进、Lv2 门槛、两道菜真烹饪、目录价、委托与节庆</td><td>通过</td></tr>
+  <tr><td>授粉</td><td><code>test_bee_pollination</code> 36/0：半径内外、健康门槛、冬季 0、4/8/12% 取最高、作物与果园成色、图鉴、动效接线</td><td>通过</td></tr>
+  <tr><td>物流地基</td><td><code>test_logistics_core</code> 97/0：报价与容量、守恒、取消窗口、到货品质、等待与退回、超时退回、存档迁移</td><td>通过</td></tr>
+  <tr><td>补货与联动</td><td><code>test_logistics_supply</code> 66/0：扩容计费与封顶、补货线建删上限与到点只跑一次、缺货跳过不扣钱、冷链、日报、后仓上架、配膳柜先扣</td><td>通过</td></tr>
+  <tr><td>全量与冒烟</td><td>非 UI 139 套 0 失败；<code>ui_smoke</code> 通过；<code>--beekeeping-smoke</code> / <code>--logistics-smoke</code> RESULT OK</td><td>通过</td></tr>
+  <tr><td>Windows / Android</td><td>Windows 环境离线未复验；Android 仅 debug APK 经 aapt 校验，真机待验收</td><td>未完成 / 待验收</td></tr>
+</table>
+<div class="note">新增 <code>test_bee_products</code> 55、<code>test_bee_pollination</code> 36、<code>test_logistics_core</code> 97、<code>test_logistics_supply</code> 66；同步旧断言 <code>test_decorate_mode</code>、<code>test_kitchen_fuel</code>、<code>test_kitchen_wave2</code>、<code>test_p6_buildings_b6</code>、<code>test_scene_decor_b7</code>、<code>test_town_events</code>、<code>test_town_shop_promo</code>；版本 1.45.0 / code 1450；APK 94,811,695 bytes / md5 <code>4dc7ce9867168dc1fd1c0f39529c3d51</code>；截图 <code>v1.45.0_logistics_dispatch.png</code>、<code>v1.45.0_logistics_orders.png</code>；提交 <code>0f81757</code>。</div>
+</div>
+
+<h2>五十二、当前版本边界</h2>
 <div class="card">
   <table>
     <tr><th>项</th><th>说明</th></tr>
@@ -1301,7 +1332,7 @@
   </table>
 </div>
 
-<p class="note">口径：本页所有数字取自 v1.40.0（code 1400）仓库与测试输出，随版本变化以代码为准；本页为结构示意，不是美术稿。</p>
+<p class="note">口径：本页所有数字取自 v1.45.0（code 1450）仓库与测试输出，随版本变化以代码为准；本页为结构示意，不是美术稿。</p>
 
 </div>
 </body>

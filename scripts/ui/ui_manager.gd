@@ -551,6 +551,11 @@ func open_beehive(instance_id: String) -> void:
 	panels.open_beehive(instance_id)
 
 
+func open_logistics(focus_tab: int = 0) -> void:
+	AudioManager.play_ui("ui.open")
+	panels.open_logistics(focus_tab)
+
+
 func open_panel(mode: String) -> void:
 	AudioManager.play_ui("ui.open")
 	if mode == "shop" or mode == "market":
