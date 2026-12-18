@@ -1,37 +1,39 @@
-沃野纪事 v1.49.0 测试证据（2026-12-18，Linux headless，Godot 4.7.2）
+沃野纪事 v1.50.0 测试证据（2026-12-18，Linux headless，Godot 4.7.2）
 
 一、测试矩阵
-- 全量逻辑回归：135 套，0 失败（.ci/results.txt 每行「退出码 套件名」，全部 0）
-  非 UI 134 套 + ui_smoke
+- 全量逻辑回归：136 套，0 失败（.ci/results.txt 每行「退出码 套件名」，全部 0）
+  非 UI 135 套 + ui_smoke（新增 test_winery_aging 后由 135 → 136）
 - ui_smoke：UI 通过 141 / 失败 0
-- 新增 test_winery_core：酿酒棚通过 71 / 失败 0
-  覆盖：定义表（120 分钟/10 串/3 罐/7 天/26℃/14℃/加冰）、buildings.json 的 winery 定义与强制放置、
-        三个新物品登记、凑料不足拒绝、同成色扣除、perfect 92% 与 common 70% 出汁、
-        压榨 1 小时未完成 / 2 小时结算、罐位占用与重复装料拒绝、7 天出酒并继承成色、
-        高温连两天出葡萄醋（固定 common）、低温停滞 +3 天且不叠加、
-        加冰扣 30 金并按配置降幅降温、当天不能重复加冰、空罐拒绝、冰化失效、存档往返
-- 复跑修正的 6 套：test_alderbrook 158/0、test_datacontract 47/0、test_demo_profile 39/0、
-  test_p6_buildings_b6 181/0、test_p6_facilities 145/0、test_winery_core 71/0
-- test_runner：174/0；300 株 × 10 天模拟首测 12483 ms、复测 8000 ms
-  性能阈值 7500 → 9000 ms 的对照：同环境 checkout v1.48.0（1f69a55）原样复跑 8027 ms，
-  说明是宿主机降速而不是本版退化；阈值仍会拦截真正的性能退化
+- 新增 test_winery_aging：酒窖通过 87 / 失败 0
+  覆盖：酒窖定义（2 桶 / 7 天尝一口 / 42 天过桶 / 一桶 12 瓶 / 空瓶 6 金 / 瓶陈 14 天 / 六款酒）、
+        八个新物品与酒类经济目录登记、没有原酒不能入桶、入桶扣料与品种成色记账、
+        旧桶不加档 / 新桶 +1 档、已占用的桶拒绝二次入桶、桶内天数按天走、
+        冰酒 59 天不可装瓶 / 60 天可装瓶、尝一口 7 天间隔与同天只能一次、
+        42 天成色不变 / 43 天过桶 −1 档、过桶后尝出木味、
+        买一打空瓶扣 72 金、钱不够不能买、没空瓶不能装瓶、装瓶出 12 瓶并清空空瓶与桶、
+        bottled_total 累计、村庄红/桃红（早收）/赤岩珍藏（新桶 42 天）三款判定、
+        瓶陈 young 0.7 / ready 1.0 / past 0.8 三档评价、蜜醪链路（蜂蜜×12 → 入桶 → 30 天成蜂蜜酒）、
+        存档带 barrels 与 bottled_total、读档恢复桶型与天数、SAVE_VERSION 36
+- 复跑修正的 1 套：test_demo_profile 39/0（升版本重生成演示档 tools/make_demo_save.tscn 后复跑）
+- test_winery_core：存档版本硬断言改为对齐 SaveManager.SAVE_VERSION，本轮 71/0 未变
 
 二、版本一致性
 - python3 tools/check_version.py → 通过
-  project.godot 1.49.0 / README 1.49.0 / Windows 1.49.0.0 / Android 1.49.0 (code 1490)
+  project.godot 1.50.0 / README 1.50.0 / Windows 1.50.0.0 / Android 1.50.0 (code 1500)
 
 三、APK
-- build/android/FieldChronicles-1.49.0.apk
-- 96,834,127 bytes
-- aapt: versionCode 1490 / versionName 1.49.0（package com.fieldchronicles.prototype）
-- md5: 58cb9f580f87bd02bef3560e5ca02f05
+- build/android/FieldChronicles-1.50.0.apk
+- 97,305,657 bytes
+- aapt: versionCode 1500 / versionName 1.50.0（package com.fieldchronicles.prototype）
+- md5: 825bc9d734b3c55c36279f6882f832a9
 - 状态：debug 包，本机无 Android 设备，未真机验收
 
 四、截图
-- docs/development/screenshots/v1.49.0_winery_world.png（酿酒棚建在南坡葡萄园东侧）
-- docs/development/screenshots/v1.49.0_winery_panel.png（今日罐温 / 压榨机 / 三罐状态与加冰取酒）
+- docs/development/screenshots/v1.50.0_winery_world.png（南坡葡萄园 + 酿酒棚，酒窖已启用）
+- docs/development/screenshots/v1.50.0_winery_cellar.png（酒窖区块：2 号桶状态、空瓶 12、酒款与适饮窗口表、仓里的酒）
 
 五、没做 / 待验收
 - Windows 实机复验：本机无 Windows 环境
 - Android 真机：无设备，APK 只做 aapt 与 md5 校验
-- 桶陈、装瓶、酒款与酒馆：排到 v1.50 / v1.51
+- 瓶陈售价系数已实现但未接进售价计算（v1.51 接酒馆上架时一并接）
+- 酒馆（买屋 + 上架 + 次日结算）排到 v1.51

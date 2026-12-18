@@ -1628,6 +1628,102 @@
       "tradeable": true,
       "enabled": true,
       "desc": "酸败产物，只能当醋卖。"
+    },
+    "wine_bottle": {
+      "name": "空酒瓶",
+      "category": "special",
+      "source": "items.json",
+      "base_buy": 6,
+      "base_sell": 6,
+      "buyable": true,
+      "sellable": true,
+      "tradeable": true,
+      "enabled": true,
+      "desc": ""
+    },
+    "mead_base": {
+      "name": "蜜醪",
+      "category": "ingredient",
+      "source": "items.json",
+      "base_buy": 0,
+      "base_sell": 60,
+      "buyable": false,
+      "sellable": true,
+      "tradeable": true,
+      "enabled": true,
+      "desc": ""
+    },
+    "wine_white_village": {
+      "name": "村庄白",
+      "category": "drink",
+      "source": "items.json",
+      "base_buy": 0,
+      "base_sell": 96,
+      "buyable": false,
+      "sellable": true,
+      "tradeable": true,
+      "enabled": true,
+      "desc": ""
+    },
+    "wine_red_village": {
+      "name": "村庄红",
+      "category": "drink",
+      "source": "items.json",
+      "base_buy": 0,
+      "base_sell": 128,
+      "buyable": false,
+      "sellable": true,
+      "tradeable": true,
+      "enabled": true,
+      "desc": ""
+    },
+    "wine_red_reserve": {
+      "name": "赤岩珍藏",
+      "category": "drink",
+      "source": "items.json",
+      "base_buy": 0,
+      "base_sell": 268,
+      "buyable": false,
+      "sellable": true,
+      "tradeable": true,
+      "enabled": true,
+      "desc": ""
+    },
+    "wine_rose": {
+      "name": "桃红",
+      "category": "drink",
+      "source": "items.json",
+      "base_buy": 0,
+      "base_sell": 84,
+      "buyable": false,
+      "sellable": true,
+      "tradeable": true,
+      "enabled": true,
+      "desc": ""
+    },
+    "wine_ice": {
+      "name": "霜挂冰酒",
+      "category": "drink",
+      "source": "items.json",
+      "base_buy": 0,
+      "base_sell": 420,
+      "buyable": false,
+      "sellable": true,
+      "tradeable": true,
+      "enabled": true,
+      "desc": ""
+    },
+    "mead_honey": {
+      "name": "蜂蜜酒",
+      "category": "drink",
+      "source": "items.json",
+      "base_buy": 0,
+      "base_sell": 150,
+      "buyable": false,
+      "sellable": true,
+      "tradeable": true,
+      "enabled": true,
+      "desc": ""
     }
   }
 }

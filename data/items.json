@@ -983,6 +983,78 @@
       "shelf_hours": 720,
       "type": "special",
       "desc": "发酵温度太高酸败出来的醋，做菜能用，卖不上酒的价。"
+    },
+    {
+      "id": "wine_bottle",
+      "name": "空酒瓶",
+      "icon": 700,
+      "price": 6,
+      "shelf_hours": 720,
+      "type": "special",
+      "desc": "装瓶要 12 个，空瓶能反复买，别拿它当收藏。"
+    },
+    {
+      "id": "mead_base",
+      "name": "蜜醪",
+      "icon": 701,
+      "price": 60,
+      "shelf_hours": 720,
+      "type": "ingredient",
+      "desc": "蜂蜜拌出来的发酵液，还没进桶。"
+    },
+    {
+      "id": "wine_white_village",
+      "name": "村庄白",
+      "icon": 702,
+      "price": 96,
+      "shelf_hours": 2160,
+      "type": "special",
+      "desc": "白羽酿的入门款，14–60 天内最好喝。"
+    },
+    {
+      "id": "wine_red_village",
+      "name": "村庄红",
+      "icon": 703,
+      "price": 128,
+      "shelf_hours": 2160,
+      "type": "special",
+      "desc": "赤岩旧桶 28 天，主力现金流。"
+    },
+    {
+      "id": "wine_red_reserve",
+      "name": "赤岩珍藏",
+      "icon": 704,
+      "price": 268,
+      "shelf_hours": 2880,
+      "type": "special",
+      "desc": "新桶 42 天才有这一款，占桶但值钱。"
+    },
+    {
+      "id": "wine_rose",
+      "name": "桃红",
+      "icon": 705,
+      "price": 84,
+      "shelf_hours": 1440,
+      "type": "special",
+      "desc": "早收赤岩短期浸皮，周转快。"
+    },
+    {
+      "id": "wine_ice",
+      "name": "霜挂冰酒",
+      "icon": 706,
+      "price": 420,
+      "shelf_hours": 4320,
+      "type": "special",
+      "desc": "一年做不了几批，节庆硬通货。"
+    },
+    {
+      "id": "mead_honey",
+      "name": "蜂蜜酒",
+      "icon": 707,
+      "price": 150,
+      "shelf_hours": 2880,
+      "type": "special",
+      "desc": "蜜香型的酒，配蜂蜜坚果最合适。"
     }
   ],
   "furniture": [

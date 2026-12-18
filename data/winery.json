@@ -1,6 +1,6 @@
 {
-  "version": 1,
-  "_note": "v1.49.0 压榨与发酵。压榨按游戏分钟走（2 小时），发酵按天走（7 天）。罐外温 = 天气基准温（已含季节）+ 棚内偏移：夏天与外面同温、冬天棚里凉 2℃；罐内 >26℃ 连着两天出醋味，<14℃ 发酵停滞 +3 天；加冰 30 金降 4℃。",
+  "version": 2,
+  "_note": "v1.50.0 陈酿与装瓶：压榨/发酵同 v1.49；新增 2 个橡木桶（新桶一次性 +1 档）、每 7 天尝一口、>42 天过桶 -1 档、装瓶 12 瓶、瓶陈 14 天进适饮期，6 款酒按品种/采收时机/桶型判定。",
   "building": {
     "cost": {
       "plank": 8,
@@ -41,5 +41,109 @@
   "notes": {
     "yeast": "首版不引入酵母物品，发酵只吃果汁；规划案里的酵母留到有加工链再补。",
     "barrel": "桶陈与装瓶在 v1.50.0，这一版只出原酒。"
+  },
+  "barrels": {
+    "count": 2,
+    "new_uses": 1,
+    "taste_every": 7,
+    "over_days": 42,
+    "oak_bonus": "up",
+    "note": "新桶只能用一次，用完变旧桶；旧桶保果香但不加档"
+  },
+  "bottling": {
+    "bottles_per_batch": 12,
+    "bottle_item": "wine_bottle",
+    "bottle_gold": 6,
+    "minutes": 60,
+    "note": "一次装一桶 = 12 瓶；空瓶可在面板按打买，也能在市场上买"
+  },
+  "bottle_aging": {
+    "ready_days": 14,
+    "note": "装瓶后 14 天进入适饮期；过窗口末端开始掉价"
+  },
+  "styles": {
+    "wine_white_village": {
+      "name": "村庄白",
+      "grape": "grape_white_early",
+      "mode": "",
+      "min_days": 28,
+      "need_new": false,
+      "ready": 14,
+      "window": [
+        14,
+        60
+      ],
+      "price": 96
+    },
+    "wine_red_village": {
+      "name": "村庄红",
+      "grape": "grape_red_late",
+      "mode": "",
+      "min_days": 28,
+      "need_new": false,
+      "ready": 21,
+      "window": [
+        21,
+        90
+      ],
+      "price": 128
+    },
+    "wine_red_reserve": {
+      "name": "赤岩珍藏",
+      "grape": "grape_red_late",
+      "mode": "",
+      "min_days": 42,
+      "need_new": true,
+      "ready": 45,
+      "window": [
+        45,
+        150
+      ],
+      "price": 268
+    },
+    "wine_rose": {
+      "name": "桃红",
+      "grape": "grape_red_late",
+      "mode": "early",
+      "min_days": 14,
+      "need_new": false,
+      "ready": 14,
+      "window": [
+        14,
+        45
+      ],
+      "price": 84
+    },
+    "wine_ice": {
+      "name": "霜挂冰酒",
+      "grape": "grape_ice",
+      "mode": "",
+      "min_days": 60,
+      "need_new": false,
+      "ready": 60,
+      "window": [
+        60,
+        240
+      ],
+      "price": 420
+    },
+    "mead_honey": {
+      "name": "蜂蜜酒",
+      "grape": "honey",
+      "mode": "",
+      "min_days": 30,
+      "need_new": false,
+      "ready": 30,
+      "window": [
+        30,
+        120
+      ],
+      "price": 150
+    }
+  },
+  "mead": {
+    "honey": 12,
+    "item": "mead_base",
+    "note": "首版蜜酒只吃蜂蜜，不引入水与酵母"
   }
 }

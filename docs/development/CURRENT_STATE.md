@@ -1,7 +1,7 @@
 # 当前事实基线（审计 / 交接先读这页）
 
 > 这页是唯一权威的"当前游戏有什么"台账。任何审计、交接、新对话要判断某个功能在不在，先读这里，再决定要不要相信别处看到的结论。
-> 最后核对：2026-12-18（dev，v1.49.0）
+> 最后核对：2026-12-18（dev，v1.50.0）
 > Notion 同步页：https://app.notion.com/p/43793483bfdf81e4b883cd544b0d72b6
 
 ## 一、基线（唯一权威）
@@ -9,12 +9,12 @@
 | 项 | 值 |
 | --- | --- |
 | 开发分支 | `dev`（**不是** `feat/market-order-partial`） |
-| HEAD | v1.49.0 提交 `4c9f16a`（压榨与发酵），已推 origin/dev |
-| 版本 | 1.49.0 / code 1490 |
-| 存档版本 | `SAVE_VERSION = 35`（`scripts/core/save_manager.gd`；v34→v35 新增 `winery` 酿酒棚块；v33→v34 为 `vineyard` 葡萄园块，v1.48 在块内加 `care`/`stats`；v31→v32 为 `beekeeping` 蜂业块；v30→v31 为货币统一） |
-| 测试 | 非 UI 134 套 + `ui_smoke` 141 条 = **135 套 0 失败**（v1.49.0 新增 `test_winery_core` 71/0；同步 `test_alderbrook` 158/0、`test_datacontract` 47/0、`test_demo_profile` 39/0、`test_p6_buildings_b6` 181/0、`test_p6_facilities` 145/0；`test_runner` 174/0，性能阈值按当前宿主机重标定 9000 ms，同环境 v1.48.0 复跑 8027 ms）；演示档重生成（1.49.0 / save 35）；Linux 酿酒棚世界图与面板图归档；Windows 本机复验未做 |
-| APK | `build/android/FieldChronicles-1.49.0.apk`（96,834,127 bytes，code 1490，versionName 1.49.0，aapt 校验通过，md5 `58cb9f580f87bd02bef3560e5ca02f05`；未真机验收） |
-| CI | Linux headless 跑全量（非 UI 串行 + `ui_smoke`；`tools/bootstrap.sh` 共 131 条测试命令）；Windows 核心套件加入 `test_beekeeping_core`；本机以全量回归为准（bootstrap 135 条命令） |
+| HEAD | v1.50.0（陈酿与装瓶），已推 origin/dev |
+| 版本 | 1.50.0 / code 1500 |
+| 存档版本 | `SAVE_VERSION = 36`（`scripts/core/save_manager.gd`；v35→v36 为 `winery` 块升 v2 加 `barrels`/`bottled_total`；v34→v35 新增 `winery` 酿酒棚块；v33→v34 为 `vineyard` 葡萄园块，v1.48 在块内加 `care`/`stats`；v31→v32 为 `beekeeping` 蜂业块；v30→v31 为货币统一） |
+| 测试 | 非 UI 135 套 + `ui_smoke` 141 条 = **136 套 0 失败**（v1.50.0 新增 `test_winery_aging` 87/0；演示档重生成 1.50.0 / save 36 后 `test_demo_profile` 39/0；`test_winery_core` 的存档版本断言改为对比常量）；Linux 酒窖面板与世界图归档；Windows 本机复验未做 |
+| APK | `build/android/FieldChronicles-1.50.0.apk`（97,305,657 bytes，code 1500，versionName 1.50.0，aapt 校验通过，md5 `825bc9d734b3c55c36279f6882f832a9`；未真机验收） |
+| CI | Linux headless 跑全量（非 UI 串行 + `ui_smoke`；`tools/bootstrap.sh` 共 131 条测试命令）；Windows 核心套件加入 `test_beekeeping_core`；本机以全量回归为准（bootstrap 136 条命令） |
 
 ### 审计前置规则（三条，缺一条结论就作废）
 
@@ -174,6 +174,7 @@ unzip -l build/android/FieldChronicles-1.34.0.apk | grep -E "(player_profile_sto
 | 1.34.0 | 见本节 | 12-17 23:30 | 512×512 南境荒野与 64×64 区块流式加载：`data/maps.json` 新增第 3 张图 `south_wilds`（512×512、64×64 Chunk、8×8=64 块），农场南口 `farm_south_trail [4,57]` ↔ 荒野北口 `wilds_north_trail [256,12]`；`chunk_generator.gd` 纯数据确定性生成（`GEN_SEED=20261217`，主路/河流/5 湖塘/生态区/树石，缓存后全图 64 块遍历 2195ms）；`stream_world.gd` `LOAD_RADIUS=1` 最多 3×3=9 块、切离整图卸载、采集写状态重载不复活；新增 autoload `StreamWorldState` 与存档可选 `stream_world` 块（`SAVE_VERSION` 仍 30）；`main.gd` 接入流式切换/落点/`--stream-smoke`/`--stream-view`，`map_view.gd` 8×8 Chunk 概览 + 加载窗口黄框；新增 `test_chunk_streaming`（110 条，另 `test_alderbrook` 158 条），bootstrap 124→125 条命令，全量 118 套 0 失败，ui_smoke 125/0；版本升 1.34.0/code 1340；演示档重生成（1.34.0） |
 | 1.33.0 | 见本节 | 12-17 16:40 | 两条收尾线一起完成：① P6 B7 场景细节美术：`gen_scene_decor_b7.py` 生成 10 张透明底贴图（围栏横/竖、路灯、畜牧标牌、草垛、稻草人、收获篮、南瓜堆、果园木箱、夜灯光晕），`data/scene_decor.json` + `scene_decor.gd` 挂到农场/村镇参与 y-sort，农场围栏 `[54,27,22,14]` 留入口、9+12 盏路灯，买果园出木箱，按季节切换装饰，18:00–5:00 夜色光晕与建筑窗光；`art_manifest` 95→105 条 approved；② Android 触屏收尾：松手未拖动且 ≤450ms 才算点按、`aim_at_screen_pos` 先瞄准再使用工具、原生触屏忽略模拟鼠标但放行放置/装修、统一触屏键样式与点击阻挡、面板打开清输入、主面板按实际尺寸居中与裁切、日报居中随视口重排、回前台重应用全屏；新增 `test_scene_decor_b7`（39）与 `test_android_touch`（51），同步 B6 清单 105 断言与 `--night` 走 `TimeManager.apply_preview`；bootstrap 122→124 条命令；全量 117 套 0 失败；ui_smoke 125/0；版本升 1.33.0/code 1330；APK 90964589 B；演示档重生成（1.33.0） |
 
+| 1.50.0 | 见本节 | 12-18 | 陈酿与装瓶（规划案七版排期第四版）：`data/winery.json` 升 v2 加 `barrels`（2 桶 / 7 天尝一口 / 42 天过桶 / 新桶一次性 +1 档）、`bottling`（一桶 12 瓶 / 空瓶 6 金）、`bottle_aging`（瓶陈 14 天）、`styles`（村庄白 96 / 村庄红 128 / 赤岩珍藏 268 / 桃红 84 / 霜挂冰酒 420 / 蜂蜜酒 150，含 min_days 与适饮窗口）、`mead`（蜂蜜×12→蜜醪）；`WineryManager` 加酒窖业务（`put_barrel/taste/bottle/buy_bottles/brew_mead/barrel_ready/barrel_over/barrel_quality/bottle_appraisal`、序列化 v2 带 `barrels`/`bottled_total`）；采收与压榨把 `grape`/`mode` 属性一路传到桶与成品批次（六款酒靠它判定）；面板加「酒窖 · 橡木桶」区块（逐桶状态/尝一口/装瓶/买一打空瓶/拌蜜醪/酒款与适饮窗口表/仓里的酒）；物品 `wine_bottle`/`mead_base`/6 款酒（drink）共 8 个并补 8 张图标（图集 256×640→896）；`SAVE_VERSION` 35→36；`main.gd` 加 `--ui-winery-cellar` 滚动机位；新增 `test_winery_aging` 87 条、bootstrap 135→136 条命令；全量 136 套 0 失败 + `ui_smoke` 141/0；版本 1.50.0/code 1500；APK 97,305,657 bytes / md5 `825bc9d734b3c55c36279f6882f832a9`；Linux 两张截图归档；瓶陈售价系数未接到售价、酒馆排 v1.51 |
 | 1.49.0 | 见本节 | 12-18 | 压榨与发酵（规划案 v1.47.0 七版排期第三版）：新增 `data/winery.json`（压榨 120 分钟/10 串/出汁率 perfect 92%–common 70%、3 罐 7 天、>26℃ 连 2 天出醋、<14℃ 停滞 +3 天、加冰 30 金 −4℃、棚内温度偏移夏 0/冬 −2/雨 −1）、`WineryManager`（autoload：分钟级压榨与自动出汁、罐位装料/取酒/加冰、日切温控与酸败/停滞、`juice_grades()`、`temp_override` 测试缝、序列化 v1）、`winery` 建筑（3×3 上限 1、木板8/木料6/石料4、`open_winery`、`art/building_winery.png`）与面板（压榨候选按成色+进度条、三罐状态+加冰/取酒）、物品 `grape_juice`/`wine_base`/`grape_vinegar` 与 3 张图标（图集 256×608→640）、`facility_placement`/`player`/`ui_manager` 接线、`SAVE_VERSION` 34→35；新增 `test_winery_core` 71 条；同步 `test_datacontract`（`open_winery` 登记）、`test_alderbrook`（版本断言改常量）、`test_demo_profile`（演示档重生成）、`test_p6_buildings_b6`/`test_p6_facilities`（36→37 条建筑）、`test_runner`（性能阈值按宿主机重标定 9000ms，附 v1.48.0 同环境 8027ms 对照）；全量 135 套 0 失败 + `ui_smoke` 141/0；版本 1.49.0/code 1490；APK 96,834,127 bytes / md5 `58cb9f580f87bd02bef3560e5ca02f05`；Linux 两张截图归档；桶陈装瓶与酒馆未开始 |
 | 1.48.0 | `369ba7a` | 12-18 | 园务管理：`data/vineyard.json` 加 `care`（五项）+ `care_rule`（封顶 9、熏烟 ≤2℃、埋土 0.9 / 没埋 1.3、霜冻 +6 与产量 0.9、连雨 >3 天 -4）；`VineyardManager` 加 care 状态与 `care_available/apply_care/apply_care_all`、`_on_day` 天气与季节耦合、`_winter_rollover` 越冬重置（grow_mult）、`score_breakdown` 新增 soil/care/frost/rot 四项、序列化升 v2（care/stats）；面板加园务区块与单株缩写按钮；`main.gd` 加 `--vineyard-care` / `--vineyard-end`；新增 `test_vineyard_care` 51 条；全量 134 套 0 失败 + ui_smoke 141/0；版本 1.48.0/code 1480；APK 96,173,726 bytes / md5 `ca994a9aff195b1123582751091c12b8`；截图 1 张归档；压榨发酵未开始 |
 | 1.47.0 | `0535026` | 12-18 | 葡萄园地基（规划案 v1.47.0 七版排期第一版）：新增 `data/vineyard.json`（立架 木料×2+60 金/成色+6、三品种 白羽 24 天/赤岩 30 天/霜挂 34 天限夏秋、早收−6·正常·晚收+4 且产量×0.9、五档阈值）、`VineyardManager`（autoload：地块用途校验、立架、栽种、生长、`score_breakdown` 合成成色含架面/天气/时机/蜂箱授粉、采收写 KX-10 批次品质并溢出仓库、存档块）、`land_service.gd` 新增 `vineyard` 用途与 `parcel_east_d`（[32,26,12,8]/1800 金/南坡葡萄园）、`vineyard_fx.gd` 运行时贴图表现挂 entities、葡萄园面板（全部采收/立架/三品种栽种/逐株早收·正常·晚收·拔掉）、`ui_panels.refresh()` 与 `ui_manager.refresh_panel()`、`SAVE_VERSION` 33→34；新增 `test_vineyard` 54 条；同步 `test_alderbrook` 存档版本、`test_farmland_parcels`/`test_land_livestock` 地块 6→7、`test_beekeeping_core`/`test_logistics_core`/`test_logistics_supply`/`test_town_shop_promo` 存档版本断言改为对比常量、`test_art_assets` 图集行数改数据驱动并补 3 张葡萄图标；版本升 1.47.0/code 1470；全量 133 套 0 失败、`ui_smoke` 141/0；APK 95,993,256 bytes / code 1470 / md5 `57ad270a4e40186d4bfb4cc3ddf5409a`；Linux 两张葡萄园截图归档；酒窖/酿酒/酒馆未开始 |

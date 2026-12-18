@@ -588,8 +588,10 @@ func harvest(cell: Vector2i, mode: String = "normal") -> Dictionary:
 		amount = maxi(1, int(round(float(amount) * float(care_rule().get("frost_yield_mult", 0.9)))))
 	var sc := score_breakdown(cell, mode)
 	var grade := String(sc.get("grade", "common"))
+	# v1.50.0：把采收时机写进批次属性，压榨/发酵/入桶要一路带着走
 	var added := InventoryManager.add_batch_to("bag", item, amount,
-		TimeManager.get_world_minutes_total(), "vineyard", grade)
+		TimeManager.get_world_minutes_total(), "vineyard", grade, false, 1.0,
+		{"grape": item, "mode": mode})
 	var overflow := amount - added
 	if overflow > 0:
 		InventoryManager.add_to("warehouse", item, overflow)

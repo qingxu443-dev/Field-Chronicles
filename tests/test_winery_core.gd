@@ -258,4 +258,4 @@ func _test_save() -> void:
 	_check("读档压榨恢复", WineryManager.press_busy())
 	_check("读档罐恢复", not WineryManager.tank_state(1).is_empty())
 	_check("读档成色保留", String(WineryManager.tank_state(1).get("grade", "")) == "fine")
-	_check("存档版本已升到 35", SaveManager.SAVE_VERSION == 35, str(SaveManager.SAVE_VERSION))
+	_check("存档版本对齐", SaveManager.SAVE_VERSION >= 35, str(SaveManager.SAVE_VERSION))

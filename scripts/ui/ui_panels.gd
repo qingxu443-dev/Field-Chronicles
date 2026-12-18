@@ -3712,6 +3712,69 @@ func _build_winery() -> void:
 		v.add_child(_winery_tank_row(i, juice_id, juice_grades))
 	v.add_child(_hint("原酒继承果汁那一批的成色；一旦出醋味就固定按 common 出葡萄醋，没有救回来的办法。"))
 
+	# ---------------- 酒窖（v1.50.0）
+	v.add_child(_section("酒窖 · 橡木桶 %d 个" % WineryManager.barrel_count()))
+	v.add_child(_hint("原酒入桶后按天陈酿：新桶一次性 +1 档成色，旧桶不加档但保果香；每 7 天能尝一口，超过 %d 天算过桶，成色 −1 档。" % WineryManager.barrel_over_days()))
+	for i in WineryManager.barrel_count():
+		v.add_child(_winery_barrel_row(i))
+
+	var bottle_item := String((WineryManager.cfg.get("bottling", {}) as Dictionary).get("bottle_item", "wine_bottle"))
+	var per := int((WineryManager.cfg.get("bottling", {}) as Dictionary).get("bottles_per_batch", 12))
+	var unit := int((WineryManager.cfg.get("bottling", {}) as Dictionary).get("bottle_gold", 6))
+	var br := HBoxContainer.new()
+	br.add_theme_constant_override("separation", 8)
+	var bl := _label("空瓶：%d 个（装一桶要 %d 个）" % [WineryManager.bottle_count(), per], 15)
+	bl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	br.add_child(bl)
+	var bb := _btn("买一打（%d 金）" % (unit * per))
+	bb.pressed.connect(func() -> void:
+		var r := WineryManager.buy_bottles()
+		GameManager.notify(String(r.get("message", "")))
+		_rebuild())
+	br.add_child(bb)
+	v.add_child(br)
+
+	var mead: Dictionary = WineryManager.cfg.get("mead", {})
+	var mb := _btn("拌一桶蜜醪（蜂蜜×%d）" % int(mead.get("honey", 12)))
+	mb.pressed.connect(func() -> void:
+		var r := WineryManager.brew_mead()
+		GameManager.notify(String(r.get("message", "")))
+		_rebuild())
+	v.add_child(mb)
+
+	v.add_child(_section("酒款与适饮窗口"))
+	var grid := VBoxContainer.new()
+	grid.add_theme_constant_override("separation", 2)
+	for sid in WineryManager.style_ids():
+		var def: Dictionary = WineryManager.cfg.get("styles", {}).get(sid, {})
+		var win: Array = def.get("window", [0, 0])
+		grid.add_child(_hint("%s · 桶陈 %d 天 · 适饮 %d–%d 天 · %d 金/瓶" % [
+			String(def.get("name", sid)), int(def.get("min_days", 28)),
+			int(win[0]) if win.size() > 0 else 0, int(win[1]) if win.size() > 1 else 0,
+			int(def.get("price", 0))]))
+	v.add_child(grid)
+
+	# ---------------- 瓶陈（成瓶后状态）
+	var bottled: Array = []
+	for cid in ["bag", "warehouse"]:
+		for sid in WineryManager.style_ids():
+			for raw in InventoryManager.batches_in(cid, String(sid)):
+				var b: Dictionary = raw
+				var ap := WineryManager.bottle_appraisal(String(sid), b)
+				b["_where"] = cid
+				b["_style"] = sid
+				b["_stage"] = ap
+				bottled.append(b)
+	if not bottled.is_empty():
+		v.add_child(_section("仓里的酒（%d 批）" % bottled.size()))
+		for raw in bottled:
+			var b: Dictionary = raw
+			var ap: Dictionary = b["_stage"]
+			v.add_child(_hint("%s · %s ×%d · 装瓶 %d 天 · %s" % [
+				String(ap.get("name", "")), InventoryManager.quality_display(String(b.get("quality", ""))),
+				int(b.get("count", 0)), int(ap.get("days", 0)),
+				WineryManager.bottle_stage_text(String(ap.get("stage", "")))]))
+
 	var shut := _btn("关上棚门")
 	shut.pressed.connect(func() -> void: close())
 	v.add_child(shut)
@@ -3737,6 +3800,58 @@ func _winery_press_row(c: Dictionary) -> Control:
 		_rebuild())
 	row.add_child(b)
 	return row
+
+
+func _winery_barrel_row(i: int) -> Control:
+	var b: Dictionary = WineryManager.barrel_state(i)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 2)
+	box.add_child(_label("第 %d 号桶" % (i + 1), 16))
+	if b.is_empty():
+		box.add_child(_hint("　空桶"))
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 6)
+		for use_new: bool in [false, true]:
+			var label := "入新桶（+1 档）" if use_new else "入旧桶"
+			var btn := _btn(label)
+			var flag: bool = use_new
+			btn.pressed.connect(func() -> void:
+				var r := WineryManager.put_barrel(i, flag)
+				GameManager.notify(String(r.get("message", "")))
+				_rebuild())
+			row.add_child(btn)
+		box.add_child(row)
+		box.add_child(_hint("　需要背包或仓库里有 1 桶原酒 / 蜜醪。"))
+		return box
+
+	var days := WineryManager.barrel_days(i)
+	var sid := WineryManager.barrel_style_id(i)
+	var def: Dictionary = WineryManager.cfg.get("styles", {}).get(sid, {})
+	var need := int(def.get("min_days", 28))
+	var q := WineryManager.barrel_quality(i)
+	var line := "　%s · %s桶 · 陈了 %d 天 / 要 %d 天 · 预估 %s" % [
+		WineryManager.style_name(sid), "新" if WineryManager.barrel_new(i) else "旧",
+		days, need, InventoryManager.quality_display(q)]
+	box.add_child(_hint(line))
+	if WineryManager.barrel_over(i):
+		box.add_child(_hint("　已经过桶（>%d 天），成色 −1 档，越放越糟。" % WineryManager.barrel_over_days()))
+	var row2 := HBoxContainer.new()
+	row2.add_theme_constant_override("separation", 6)
+	var tb := _btn("尝一口")
+	tb.pressed.connect(func() -> void:
+		var r := WineryManager.taste(i)
+		GameManager.notify(String(r.get("message", "")))
+		_rebuild())
+	row2.add_child(tb)
+	var bot := _btn("装瓶（%d 瓶）" % int((WineryManager.cfg.get("bottling", {}) as Dictionary).get("bottles_per_batch", 12)))
+	bot.disabled = not WineryManager.barrel_ready(i)
+	bot.pressed.connect(func() -> void:
+		var r := WineryManager.bottle(i)
+		GameManager.notify(String(r.get("message", "")))
+		_rebuild())
+	row2.add_child(bot)
+	box.add_child(row2)
+	return box
 
 
 func _winery_tank_row(i: int, juice_id: String, juice_grades: Array) -> Control:

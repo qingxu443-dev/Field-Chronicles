@@ -1021,6 +1021,22 @@ func _setup_winery_view() -> void:
 			var t0: Dictionary = WineryManager.tanks[0]
 			t0["start"] = TimeManager.day_index - 5
 			WineryManager.tanks[0] = t0
+	# v1.50.0 酒窖演示：新桶躺 45 天（转赤岩珍藏）、旧桶躺 12 天，另有两批已装瓶的酒
+	InventoryManager.add_batch_to("bag", "wine_base", 1, TimeManager.get_world_minutes_total(),
+		"view", "prime", false, 1.0, {"grape": "grape_red_late", "mode": ""})
+	WineryManager.put_barrel(0, true)
+	InventoryManager.add_batch_to("bag", "wine_base", 1, TimeManager.get_world_minutes_total(),
+		"view", "fine", false, 1.0, {"grape": "grape_white_early", "mode": ""})
+	WineryManager.put_barrel(1, false)
+	for bi in [0, 1]:
+		var bb: Dictionary = WineryManager.barrels[bi]
+		bb["start"] = TimeManager.day_index - (45 if bi == 0 else 12)
+		WineryManager.barrels[bi] = bb
+	InventoryManager.add_batch_to("bag", "wine_red_village", 12, (TimeManager.day_index - 45) * 1440, "view", "prime")
+	InventoryManager.add_batch_to("bag", "wine_white_village", 12, (TimeManager.day_index - 2) * 1440, "view", "fine")
+	WineryManager.buy_bottles()
+	print("[winery-view] barrels=", WineryManager.barrel_style_id(0), "/", WineryManager.barrel_style_id(1))
+
 	# 一罐空着，面板上三种状态都看得到
 	player.position = WorldManager.cell_to_world(Vector2i(rect.position.x + 4, rect.position.y + 5))
 	if _has_arg("--ui-winery"):
@@ -1029,6 +1045,12 @@ func _setup_winery_view() -> void:
 			if inst is FacilityInstance and inst.definition_id == "winery":
 				wid = String(inst.instance_id)
 		hud.call("open_winery", wid)
+		if _has_arg("--ui-winery-cellar"):
+			# 酒窖在面板下半截，滚到底再等布局稳一帧，避免被后续排版覆盖
+			await get_tree().create_timer(0.4).timeout
+			for i in 3:
+				hud.call("scroll_panel_end")
+				await get_tree().create_timer(0.15).timeout
 	_apply_camera(false)
 	print("[winery-view] tanks=", WineryManager.tank_state(0).size(), "/", WineryManager.tank_state(1).size())
 

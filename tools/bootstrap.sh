@@ -215,6 +215,7 @@ if [ "$RUN_TESTS" = 1 ]; then
   # --- 1.48.0 新增：园务管理（修剪/疏果/除叶/熏烟/埋土 + 成色评分表 + 天气耦合）---
   "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_vineyard_care.tscn
   "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_winery_core.tscn
+  "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_winery_aging.tscn
 
 fi
 
