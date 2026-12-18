@@ -9,7 +9,7 @@
 | 项 | 值 |
 | --- | --- |
 | 开发分支 | `dev`（**不是** `feat/market-order-partial`） |
-| HEAD | v1.49.0 提交（压榨与发酵），已推 origin/dev |
+| HEAD | v1.49.0 提交 `4c9f16a`（压榨与发酵），已推 origin/dev |
 | 版本 | 1.49.0 / code 1490 |
 | 存档版本 | `SAVE_VERSION = 35`（`scripts/core/save_manager.gd`；v34→v35 新增 `winery` 酿酒棚块；v33→v34 为 `vineyard` 葡萄园块，v1.48 在块内加 `care`/`stats`；v31→v32 为 `beekeeping` 蜂业块；v30→v31 为货币统一） |
 | 测试 | 非 UI 134 套 + `ui_smoke` 141 条 = **135 套 0 失败**（v1.49.0 新增 `test_winery_core` 71/0；同步 `test_alderbrook` 158/0、`test_datacontract` 47/0、`test_demo_profile` 39/0、`test_p6_buildings_b6` 181/0、`test_p6_facilities` 145/0；`test_runner` 174/0，性能阈值按当前宿主机重标定 9000 ms，同环境 v1.48.0 复跑 8027 ms）；演示档重生成（1.49.0 / save 35）；Linux 酿酒棚世界图与面板图归档；Windows 本机复验未做 |
