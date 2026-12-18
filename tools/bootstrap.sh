@@ -212,6 +212,8 @@ if [ "$RUN_TESTS" = 1 ]; then
   "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_logistics_supply.tscn
   # --- 1.47.0 新增：葡萄园地基（独立 vineyard 地块 / 立架 / 三品种 / KX-10 成色）---
   "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_vineyard.tscn
+  # --- 1.48.0 新增：园务管理（修剪/疏果/除叶/熏烟/埋土 + 成色评分表 + 天气耦合）---
+  "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_vineyard_care.tscn
 
 fi
 

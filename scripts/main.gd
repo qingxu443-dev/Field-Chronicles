@@ -930,6 +930,11 @@ func _setup_vineyard_view() -> void:
 				placed += 1
 	WeatherManager.weather = 0
 	WeatherManager.base_temp = 18.0
+	if _has_arg("--vineyard-care"):
+		# 验收场景：春季把能做的园务先做一遍，面板上能看见成色里的园务分
+		TimeManager.season = 0
+		var care_r := VineyardManager.apply_care_all(pid)
+		print("[vineyard-view] care=", String(care_r.get("message", "")))
 	if _has_arg("--ui-vineyard"):
 		hud.call("open_panel", "vineyard")
 	await get_tree().create_timer(0.8).timeout
@@ -939,6 +944,9 @@ func _setup_vineyard_view() -> void:
 	player.position = WorldManager.cell_to_world(Vector2i(rect.position.x + 8, rect.position.y + 1))
 	if _has_arg("--ui-vineyard"):
 		hud.call("refresh_panel")
+		if _has_arg("--vineyard-end"):
+			await get_tree().create_timer(0.8).timeout
+			hud.call("scroll_panel_end")
 	_apply_camera(false)
 	VineyardManager.vineyard_changed.emit("")
 	print("[vineyard-view] planted=", placed)

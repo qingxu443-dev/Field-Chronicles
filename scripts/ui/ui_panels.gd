@@ -3715,6 +3715,24 @@ func _build_vineyard() -> void:
 			v.add_child(_vineyard_seed_row(pid, rect, String(vid)))
 		v.add_child(_hint("点「栽」会自动排到这块地最靠前、还没立架也行的空格；想拿高成色，先给这格立架。"))
 
+		# ---- 园务（v1.48.0）：这一季能做的照料动作
+		v.add_child(_section("园务 · %s季" % TimeManager.get_season_name()))
+		var rain := int(VineyardManager.stats.get("rain_streak", 0))
+		var frost := int(VineyardManager.stats.get("frost_nights", 0))
+		var tips: Array = []
+		tips.append("修剪只在春季、疏果除叶在夏季、埋土在冬季；熏烟要天冷（%d℃以下）才有用。" % int(VineyardManager.care_rule().get("smoke_temp", 2.0)))
+		if rain > 2:
+			tips.append("已经连下 %d 天雨，再下下去要烂果扣分。" % rain)
+		if frost > 0:
+			tips.append("这季已经挨过 %d 个霜夜：糖度 +%d 分，产量打九折。" % [frost, int(VineyardManager.care_rule().get("frost_sugar", 6))])
+		v.add_child(_hint("".join(PackedStringArray(tips))))
+		var cb := _btn("一键照料（这一季能做的都做）")
+		cb.pressed.connect(func() -> void:
+			var r := VineyardManager.apply_care_all(pid)
+			GameManager.notify(String(r.get("message", "")))
+			_rebuild())
+		v.add_child(cb)
+
 		var cells: Array = []
 		for k in VineyardManager.plants.keys():
 			var c2 := _cell_of_key(String(k))
@@ -3807,6 +3825,19 @@ func _vineyard_plant_row(cell: Vector2i) -> HBoxContainer:
 				GameManager.notify(String(r.get("message", "")))
 				_rebuild())
 			row.add_child(mb)
+	# 只把「现在能做」的园务摆出来，缩写一格一个字，免得太长
+	for raw in VineyardManager.care_actions():
+		var act: Dictionary = raw
+		var aid := String(act.get("id", ""))
+		if not bool(VineyardManager.care_available(cell, aid).get("ok", false)):
+			continue
+		var sb := _btn(String(act.get("short", act.get("name", aid))))
+		sb.tooltip_text = "%s：%s" % [String(act.get("name", aid)), String(act.get("desc", ""))]
+		sb.pressed.connect(func() -> void:
+			var r := VineyardManager.apply_care(cell, aid)
+			GameManager.notify(String(r.get("message", "")))
+			_rebuild())
+		row.add_child(sb)
 	var rb := _btn("拔掉")
 	rb.pressed.connect(func() -> void:
 		VineyardManager.remove(cell)

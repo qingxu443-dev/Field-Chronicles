@@ -1320,7 +1320,26 @@
   <p class="note">口径：截图 <code>v1.47.0_vineyard_world.png</code>、<code>v1.47.0_vineyard_panel.png</code> 为 Linux xvfb 渲染；葡萄架与果串是运行时程序化贴图，不是外包手绘。</p>
 </div>
 
-<h2>五十三、当前版本边界</h2>
+<h2>五十三、v1.48.0：园务管理（修剪/疏果/除叶/熏烟/埋土 + 成色评分表）</h2>
+<div class="card">
+  <p>葡萄园从「立架—栽—收」三步变成五动作照料；成色评分表补齐土壤、园务、霜冻、连雨四项，冬季埋土决定来年萌芽速度。</p>
+  <table>
+    <tr><th>动作</th><th>季节</th><th>消耗</th><th>成色</th></tr>
+    <tr><td>修剪</td><td>春</td><td>—</td><td>+3</td></tr>
+    <tr><td>疏果</td><td>夏</td><td>—</td><td>+3</td></tr>
+    <tr><td>除叶</td><td>夏</td><td>—</td><td>+3</td></tr>
+    <tr><td>熏烟</td><td>全年，≤2℃ 可点</td><td>麦麸 ×1</td><td>+2，当天免冻伤</td></tr>
+    <tr><td>埋土</td><td>冬</td><td>麦麸 ×2</td><td>来年成熟天数 ×0.9（没埋 ×1.3）</td></tr>
+  </table>
+  <pre class="ascii">成色 = 品种基准 + 架面 +6 + 土壤(达标+4/偏差>20%-8) + 园务(封顶+9)
+      + 霜冻 +6 + 天气(晴+2/雨-4) + 连雨>3天 -4
+      + 采收时机(早-6/正常0/晚+4) + 蜂箱授粉 0..12
+        ↓ 无架封顶 fine
+   perfect≥90 / prime≥78 / fine≥64 / good≥50 / common</pre>
+  <p class="note">口径：截图 <code>v1.48.0_vineyard_care.png</code> 为 Linux xvfb 渲染；土壤项因葡萄园未进土壤网格暂记 0。</p>
+</div>
+
+<h2>五十四、当前版本边界</h2>
 <div class="card">
   <table>
     <tr><th>项</th><th>说明</th></tr>
@@ -1357,7 +1376,7 @@
   </table>
 </div>
 
-<p class="note">口径：本页所有数字取自 v1.47.0（code 1470）仓库与测试输出，随版本变化以代码为准；本页为结构示意，不是美术稿。</p>
+<p class="note">口径：本页所有数字取自 v1.48.0（code 1480）仓库与测试输出，随版本变化以代码为准；本页为结构示意，不是美术稿。</p>
 
 </div>
 </body>

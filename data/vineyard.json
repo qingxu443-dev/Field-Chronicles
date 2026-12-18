@@ -1,15 +1,26 @@
 {
   "version": 1,
-  "_note": "v1.47.0 葡萄园地基。一株葡萄占一格，必须先在格子上立架（消耗木料×2 + 60 金），否则成色上限锁在 fine。生长按天现算，不存 tick。",
-  "trellis": {"gold": 60, "timber": 2, "score_bonus": 6, "cap_without": "fine"},
+  "_note": "v1.48.0 葡萄园 + 园务管理。一株占一格，先立架（木料×2+60 金），否则成色封顶 fine。生长按天现算。园务五动作：修剪/疏果/除叶各 +3（上限 +9），熏烟防霜，埋土越冬决定来年萌芽速度。",
+  "trellis": {
+    "gold": 60,
+    "timber": 2,
+    "score_bonus": 6,
+    "cap_without": "fine"
+  },
   "varieties": [
     {
       "id": "grape_white_early",
       "name": "白羽（早熟白）",
       "item": "grape_white_early",
-      "season": [0, 1],
+      "season": [
+        0,
+        1
+      ],
       "grow_days": 24,
-      "yield": [6, 8],
+      "yield": [
+        6,
+        8
+      ],
       "sapling_price": 180,
       "sell_price": 26,
       "base_score": 58,
@@ -19,9 +30,15 @@
       "id": "grape_red_late",
       "name": "赤岩（晚熟红）",
       "item": "grape_red_late",
-      "season": [0, 1],
+      "season": [
+        0,
+        1
+      ],
       "grow_days": 30,
-      "yield": [7, 9],
+      "yield": [
+        7,
+        9
+      ],
       "sapling_price": 240,
       "sell_price": 34,
       "base_score": 62,
@@ -31,9 +48,15 @@
       "id": "grape_ice",
       "name": "霜挂（冰酒用）",
       "item": "grape_ice",
-      "season": [2, 3],
+      "season": [
+        2,
+        3
+      ],
       "grow_days": 34,
-      "yield": [3, 4],
+      "yield": [
+        3,
+        4
+      ],
       "sapling_price": 320,
       "sell_price": 52,
       "base_score": 66,
@@ -41,15 +64,128 @@
     }
   ],
   "harvest_modes": [
-    {"id": "early", "name": "早收", "score": -6, "yield_mult": 1.0, "desc": "酸度高、酒体轻，适合桃红。"},
-    {"id": "normal", "name": "正常", "score": 0, "yield_mult": 1.0, "desc": "按成熟度收，最稳。"},
-    {"id": "late", "name": "晚收", "score": 4, "yield_mult": 0.9, "desc": "糖度更高，但烂果风险吃掉一成产量。"}
+    {
+      "id": "early",
+      "name": "早收",
+      "score": -6,
+      "yield_mult": 1.0,
+      "desc": "酸度高、酒体轻，适合桃红。"
+    },
+    {
+      "id": "normal",
+      "name": "正常",
+      "score": 0,
+      "yield_mult": 1.0,
+      "desc": "按成熟度收，最稳。"
+    },
+    {
+      "id": "late",
+      "name": "晚收",
+      "score": 4,
+      "yield_mult": 0.9,
+      "desc": "糖度更高，但烂果风险吃掉一成产量。"
+    }
   ],
   "grades": [
-    {"id": "perfect", "min": 90},
-    {"id": "prime", "min": 78},
-    {"id": "fine", "min": 64},
-    {"id": "good", "min": 50},
-    {"id": "common", "min": 0}
-  ]
+    {
+      "id": "perfect",
+      "min": 90
+    },
+    {
+      "id": "prime",
+      "min": 78
+    },
+    {
+      "id": "fine",
+      "min": 64
+    },
+    {
+      "id": "good",
+      "min": 50
+    },
+    {
+      "id": "common",
+      "min": 0
+    }
+  ],
+  "care": [
+    {
+      "id": "prune",
+      "name": "修剪",
+      "season": [
+        0
+      ],
+      "score": 3,
+      "gold": 0,
+      "desc": "春天定梢，别让枝条乱长；每株每年一次。",
+      "short": "剪",
+      "item": "",
+      "qty": 0
+    },
+    {
+      "id": "thin",
+      "name": "疏果",
+      "season": [
+        1
+      ],
+      "score": 3,
+      "gold": 0,
+      "desc": "夏天摘掉过密的果串，剩下那几串才长得实。",
+      "short": "疏",
+      "item": "",
+      "qty": 0
+    },
+    {
+      "id": "leaf",
+      "name": "除叶",
+      "season": [
+        1
+      ],
+      "score": 3,
+      "gold": 0,
+      "desc": "把挡在果串前面的叶子摘掉，通风见光、少病害。",
+      "short": "叶",
+      "item": "",
+      "qty": 0
+    },
+    {
+      "id": "smoke",
+      "name": "熏烟",
+      "season": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "score": 2,
+      "gold": 0,
+      "desc": "霜夜点一堆湿草熏烟，保住这一夜的花芽；只在冷天有用。",
+      "short": "烟",
+      "item": "bran",
+      "qty": 1
+    },
+    {
+      "id": "bury",
+      "name": "埋土",
+      "season": [
+        3
+      ],
+      "score": 0,
+      "gold": 0,
+      "desc": "入冬把藤压进土里防冻；埋了来年萌芽快，没埋要慢三成。",
+      "short": "埋",
+      "item": "bran",
+      "qty": 2
+    }
+  ],
+  "care_rule": {
+    "score_cap": 9,
+    "smoke_temp": 2.0,
+    "bury_grow_mult": 0.9,
+    "no_bury_grow_mult": 1.3,
+    "frost_sugar": 6,
+    "frost_yield_mult": 0.9,
+    "rot_score": -4,
+    "rain_streak_rot": 3
+  }
 }
