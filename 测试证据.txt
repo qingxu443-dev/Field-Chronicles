@@ -1,0 +1,35 @@
+沃野纪事 v1.46.0 测试证据
+生成时间：2026-12-18 09:40（UTC+8）
+
+一、全量逻辑回归（Linux，Godot 4.7.2 headless）
+- 套件数：131 套（tests/*.tscn 全部真实测试，不含 tmp_dump 临时脚本）
+- 结果：131 套 0 失败（.ci/results.txt 每行 "<exit_code> <suite>"，全部为 0）
+- 日志：FieldChronicles/.ci/reg_logs/<suite>.log
+- 说明：本轮初次跑出的 test_demo_profile 失败（演示档 game_version 仍为 1.40.0），已用 tools/make_demo_save.tscn 重新生成 field_chronicles_demo.fcsave 后复测通过（39/0）
+
+二、UI 冒烟
+- tests/ui_smoke.tscn（headless）：======== UI 通过 141 / 失败 0 ========
+- 日志：FieldChronicles/.ci/reg_logs/ui_smoke_h.log
+
+三、功能冒烟
+- --logistics-smoke：建线 → 保存 → schedule_ids() = ["sch_1"] → 删除 → 空 → RESULT OK
+- 输出：FieldChronicles/.ci/logistics_smoke.log
+
+四、重点回归套件（CI 失败相关）
+- test_containers：通过（容器数量断言 19）
+- test_town_shop：通过
+- test_town_shop_upgrades：通过
+- test_logistics_core / test_logistics_supply / test_bee_products / test_bee_pollination：通过
+
+五、截图
+- docs/development/screenshots/v1.46.0_town_wagon.png（村镇马车在途）
+- docs/development/screenshots/v1.46.0_schedule_form.png（触屏建线表单）
+
+六、APK
+- build/android/FieldChronicles-1.46.0.apk
+- 大小 95,480,337 bytes；versionCode 1460 / versionName 1.46.0；md5 b8144cbedd62ec5cd9b0b28be13072ab
+- 类型：debug 包，未做 Android 真机验收
+
+七、未覆盖
+- Windows 实机：无环境
+- Android 真机：无环境（触屏适配仅有逻辑与截图证据）

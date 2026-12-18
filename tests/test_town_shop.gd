@@ -50,6 +50,8 @@ func _fresh() -> void:
 	InventoryManager.deserialize_containers({})
 	EconomyManager.reset()
 	EconomyManager.money = 100000
+	# 声望是账号级的，存在用户目录里；测试必须清零，否则别的套件写过的经验值会把客流基准顶高
+	PlayerProfileStore.reset_profile()
 	ReputationManager.reset_for_new_game()
 	WeatherManager.weather = WeatherManager.Kind.SUNNY
 	_at_day(0, 9, 0)

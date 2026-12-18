@@ -1193,7 +1193,33 @@
   </table>
 </div>
 
-<p class="note">口径：本页所有数字取自 v1.36.0（code 1360）仓库与测试输出，随版本变化以代码为准；本页为结构示意，不是美术稿。</p>
+<h2>四十八、v1.46.0：补货线建线 UI / 物流触屏适配 / 村镇马车表现</h2>
+<div class="card">
+  <p>v1.45 留了三个尾巴，这一版一次收掉，并把 GitHub Actions 的 Linux / Windows 失败修绿。</p>
+  <table>
+    <tr><th>模块</th><th>玩家怎么用</th><th>代码落点</th></tr>
+    <tr><td>补货线建线 UI</td><td>物流面板 → 总览 →「新建补货线」→ 选起终点 / 发车时刻 / 载具 / 装货 → 保存；已有线可删除</td><td><code>scripts/ui/logistics_panel.gd</code>（<code>_build_schedule_form</code> / <code>_sched_open</code>）</td></tr>
+    <tr><td>触屏适配</td><td>横屏手机上一屏可见四页签与主要按钮</td><td><code>_is_touch()</code> + 页签高 46 / 按钮 64×44 / 滚动区 260</td></tr>
+    <tr><td>村镇马车</td><td>有单在路上时，马车沿炉边巷大路来回跑</td><td><code>scripts/world/logistics_fx.gd</code>（<code>configure</code> / <code>_draw_wagon</code> / <code>screen_space</code>）+ <code>town_world.gd</code> 挂 CanvasLayer</td></tr>
+    <tr><td>CI 修绿</td><td>—</td><td><code>tests/test_containers.gd</code> 17→19；<code>test_town_shop*</code> 加 <code>PlayerProfileStore.reset_profile()</code></td></tr>
+  </table>
+  <h3>建线数据流</h3>
+  <pre class="ascii">[总览页] 定时补货线
+   ├─ 已有线：起点→终点 / 每天 HH:MM / 内容 / 载具 / 今日已发 N 次 / [删除]
+   └─ [新建补货线]
+          ↓
+   [建线表单]  起点[换一个] → 终点[换一个] · 发车[−1h][+1h] · 载具[换车]
+        货物：按起点仓库实时库存   [−] 名称 ×N [+1][+5]
+          ↓  [保存补货线]
+   LogisticsManager.make_schedule(from, to, lines, vehicle, hour*60)
+          ↓ 到了发车时刻
+   queued → in_transit → arrived | waiting | returned
+          ↓
+   村镇地图 CanvasLayer：马车沿 lane_y 来回；农场地图：手推车</pre>
+  <p class="note">口径：截图 <code>v1.46.0_town_wagon.png</code>、<code>v1.46.0_schedule_form.png</code> 为 Linux xvfb 渲染；Windows 实机与 Android 真机仍是待验收项。</p>
+</div>
+
+<p class="note">口径：本页数字取自 v1.46.0（code 1460）仓库与测试输出，随版本变化以代码为准；本页为结构示意，不是美术稿。</p>
 
 </div>
 </body>

@@ -164,6 +164,8 @@ func _ready() -> void:
 		_setup_beekeeping_view()
 	if _has_arg("--logistics-view"):
 		_setup_logistics_view()
+	if _has_arg("--town-logistics"):
+		_setup_town_logistics_view()
 	if _has_arg("--town-view"):
 		MapRouter.request("alderbrook_town", "town_west_lane_entry")
 		player.position = WorldManager.cell_to_world(Vector2i(30, 22)) if not _has_arg("--town-west") else WorldManager.cell_to_world(Vector2i(4, 24))
@@ -545,7 +547,7 @@ func _ready() -> void:
 		print("[ui-report] history=", DailyReportManager.get_history().size(), " status=", DailyReportManager.processing_status())
 		hud.call("open_panel", "daily_report")
 		_ui_report_ready = true
-	if _has_arg("--shot") and (_has_arg("--farm-animals") or _has_arg("--land-demo") or _has_arg("--ui-land") or _has_arg("--ui-facility") or _has_arg("--ui-livestock") or _has_arg("--ui-slaughter") or _has_arg("--slaughter-demo") or _has_arg("--tannery-demo") or _has_arg("--loom-demo") or _has_arg("--ui-loom") or _has_arg("--shear-demo") or _has_arg("--ui-animals") or _has_arg("--ui-soil") or _has_arg("--soil-demo") or _has_arg("--ui-pond") or _has_arg("--pond-demo") or _has_arg("--upgrade-demo") or _has_arg("--iron-demo") or _has_arg("--recommend-demo") or _has_arg("--ui-wardrobe") or _has_arg("--wardrobe-demo") or _has_arg("--festival") or _has_arg("--plain") or _has_arg("--ui-profile") or _has_arg("--profile-demo") or _has_arg("--profile-rep") or _has_arg("--profile-stats") or _has_arg("--profile-history") or _has_arg("--profile-collect") or _has_arg("--b7-demo") or _has_arg("--town-view") or _has_arg("--stream-view") or _has_arg("--town-shop-view") or _has_arg("--beekeeping-view") or _has_arg("--logistics-view")):
+	if _has_arg("--shot") and (_has_arg("--farm-animals") or _has_arg("--land-demo") or _has_arg("--ui-land") or _has_arg("--ui-facility") or _has_arg("--ui-livestock") or _has_arg("--ui-slaughter") or _has_arg("--slaughter-demo") or _has_arg("--tannery-demo") or _has_arg("--loom-demo") or _has_arg("--ui-loom") or _has_arg("--shear-demo") or _has_arg("--ui-animals") or _has_arg("--ui-soil") or _has_arg("--soil-demo") or _has_arg("--ui-pond") or _has_arg("--pond-demo") or _has_arg("--upgrade-demo") or _has_arg("--iron-demo") or _has_arg("--recommend-demo") or _has_arg("--ui-wardrobe") or _has_arg("--wardrobe-demo") or _has_arg("--festival") or _has_arg("--plain") or _has_arg("--ui-profile") or _has_arg("--profile-demo") or _has_arg("--profile-rep") or _has_arg("--profile-stats") or _has_arg("--profile-history") or _has_arg("--profile-collect") or _has_arg("--b7-demo") or _has_arg("--town-view") or _has_arg("--stream-view") or _has_arg("--town-shop-view") or _has_arg("--beekeeping-view") or _has_arg("--logistics-view") or _has_arg("--town-logistics")):
 		_capture_and_quit()
 
 
@@ -860,6 +862,36 @@ func _setup_logistics_view() -> void:
 	if t != "":
 		tab = clampi(int(t), 0, 3)
 	hud.call("open_logistics", tab)
+	if _has_arg("--logistics-sched"):
+		# 截图用：把补货线建线表单展开
+		await get_tree().create_timer(0.4).timeout
+		var panels: Control = hud.get("panels")
+		var nb := _find_button_with(panels, "新建补货线")
+		if nb != null:
+			nb.pressed.emit()
+			await get_tree().create_timer(0.3).timeout
+		var plus := _find_buttons_containing(panels, "+5")
+		if not plus.is_empty():
+			plus[0].pressed.emit()
+			await get_tree().create_timer(0.2).timeout
+
+
+## v1.46.0 截图验收入口：--town-logistics --shot（村镇炉边巷的马车）
+func _setup_town_logistics_view() -> void:
+	SaveManager.suppress_auto_save = true
+	# 先切地图：切图会重载世界与时间状态，物流单必须在地图就位之后再发
+	MapRouter.request("alderbrook_town", "town_west_lane_entry")
+	await get_tree().create_timer(0.8).timeout
+	LogisticsManager.reset_new_game()
+	EconomyManager.money = 20000
+	LogisticsManager.buy_vehicle("mule_wagon")
+	var now := int(TimeManager.world_minutes_total)
+	InventoryManager.add_batch_to("warehouse", "honey", 12, now, "view", "fine")
+	var r := LogisticsManager.dispatch("warehouse", "town_shop_back", [{"item": "honey", "n": 4}], "mule_wagon")
+	LogisticsManager.advance_to(now + 20)
+	player.position = WorldManager.cell_to_world(Vector2i(28, 34))
+	_apply_camera(false)
+	TimeManager.running = false
 
 
 ## v1.45.0 蜂业冒烟（headless）：建箱 → 结算一天 → 收获进袋 → 图标与产物校验
@@ -949,6 +981,47 @@ func _run_logistics_smoke() -> void:
 	var rep := LogisticsManager.daily_report()
 	print("[logistics-smoke] report=", String(rep.get("line", "")))
 	if int(rep.get("arrived", 0)) < 1:
+		ok_all = false
+	# v1.46.0：补货线建线 UI（总览页新建 → 选货 → 保存 → 删除）
+	var tabs0 := _find_buttons_containing(panels, "总览")
+	if tabs0.is_empty():
+		print("[logistics-smoke] 总览页签缺失")
+		ok_all = false
+	else:
+		tabs0[0].pressed.emit()
+		await get_tree().create_timer(0.2).timeout
+	var nb := _find_button_with(panels, "新建补货线")
+	if nb == null:
+		print("[logistics-smoke] 新建补货线按钮缺失")
+		ok_all = false
+	else:
+		nb.pressed.emit()
+		await get_tree().create_timer(0.2).timeout
+		var plus := _find_buttons_containing(panels, "+5")
+		if plus.is_empty():
+			print("[logistics-smoke] 建线表单没有选货按钮")
+			ok_all = false
+		else:
+			plus[0].pressed.emit()
+			await get_tree().create_timer(0.2).timeout
+			var sv := _find_button_with(panels, "保存补货线")
+			if sv == null:
+				print("[logistics-smoke] 保存按钮缺失")
+				ok_all = false
+			else:
+				sv.pressed.emit()
+				await get_tree().create_timer(0.2).timeout
+	print("[logistics-smoke] schedules=", LogisticsManager.schedule_ids())
+	if LogisticsManager.schedule_ids().size() != 1:
+		ok_all = false
+	var del := _find_button_with(panels, "删除")
+	if del == null:
+		print("[logistics-smoke] 补货线删除按钮缺失")
+		ok_all = false
+	else:
+		del.pressed.emit()
+		await get_tree().create_timer(0.2).timeout
+	if not LogisticsManager.schedule_ids().is_empty():
 		ok_all = false
 	print("[logistics-smoke] RESULT ", "OK" if ok_all else "FAIL")
 	get_tree().quit(0 if ok_all else 1)

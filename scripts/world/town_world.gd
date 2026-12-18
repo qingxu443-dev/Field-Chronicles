@@ -1,4 +1,5 @@
 extends Node2D
+const LOGISTICS_FX := preload("res://scripts/world/logistics_fx.gd")
 ## TownWorld —— Alderbrook 村镇室外地图（首期 blockout；64×48 格，32px/格）
 ##
 ## 设计依据：《世界地图与区域扩建总规划》§13/§15 分区与入口接驳、
@@ -102,6 +103,7 @@ const TOWN_NPCS := [
 var terrain: TileMapLayer
 var decor: TileMapLayer
 var entities: Node2D
+var logistics_fx: Node = null
 var light: CanvasModulate
 var _terrain_tex: Texture2D = null
 var _interact_points: Array = []
@@ -236,6 +238,18 @@ func _make_layers() -> void:
 	entities.name = "Entities"
 	entities.y_sort_enabled = true
 	add_child(entities)
+
+	# v1.46.0：村镇路段的物流表现——沿炉边巷来回跑的马车 + 村镇侧仓库的等待角标
+	logistics_fx = LOGISTICS_FX.new()
+	logistics_fx.name = "LogisticsFx"
+	logistics_fx.call("configure", "town", 39.2, 16.0, 46.0)
+	# 村镇世界层会被路面/装饰 tilemap 压住，这里改挂到独立 CanvasLayer 上用屏幕坐标画
+	var fx_layer := CanvasLayer.new()
+	fx_layer.name = "LogisticsFxLayer"
+	fx_layer.layer = 2
+	add_child(fx_layer)
+	logistics_fx.set("screen_space", true)
+	fx_layer.add_child(logistics_fx)
 
 
 func _make_tile_set(tex: Texture2D, cols: int, rows: int) -> TileSet:

@@ -1,8 +1,8 @@
 extends VBoxContainer
-## LogisticsPanel —— v1.43.0 全局物流面板（四页签：总览 / 调拨 / 在途 / 日报）
+## LogisticsPanel —— v1.46.0 全局物流面板（四页签：总览 / 调拨 / 在途 / 日报）
 ##
-## 面板只做「下单 / 催签收 / 取消」这些动作，所有规则都在 LogisticsManager 里，
-## 免得 UI 和结算各算一套容量与运费。
+## 面板只做「下单 / 催签收 / 取消 / 建补货线」这些动作，所有规则都在 LogisticsManager 里，
+## 免得 UI 和结算各算一套容量与运费。触屏模式下按钮自己放大到 44px 高、字放大一档。
 
 var host_panels: Control
 var tab := 0
@@ -13,6 +13,13 @@ var _pick: Dictionary = {}      # item_id -> n
 var _msg := ""
 var _content: VBoxContainer
 var _scroll: ScrollContainer
+# 补货线建线态（只在总览页用）
+var _sched_open := false
+var _sched_from := "warehouse"
+var _sched_to := "grain_bin"
+var _sched_hour := 8
+var _sched_vehicle := ""
+var _sched_pick: Dictionary = {}
 
 
 func setup(panels_ref: Control, focus_tab: int = 0) -> void:
@@ -24,6 +31,10 @@ func setup(panels_ref: Control, focus_tab: int = 0) -> void:
 	build()
 
 
+func _is_touch() -> bool:
+	return GameManager.touch_mode
+
+
 func build() -> void:
 	for c in get_children():
 		remove_child(c)
@@ -31,11 +42,11 @@ func build() -> void:
 	_scroll = ScrollContainer.new()
 	_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_scroll.custom_minimum_size = Vector2(0, 420)
+	_scroll.custom_minimum_size = Vector2(0, 260 if _is_touch() else 420)
 	add_child(_scroll)
 	_content = VBoxContainer.new()
 	_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_content.add_theme_constant_override("separation", 10)
+	_content.add_theme_constant_override("separation", 12 if _is_touch() else 10)
 	_scroll.add_child(_content)
 
 	_content.add_child(_tabs())
@@ -60,6 +71,9 @@ func _tabs() -> HBoxContainer:
 		var b := Button.new()
 		b.text = ("· %s ·" if i == tab else "%s") % names[i]
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.custom_minimum_size = Vector2(0, 46 if _is_touch() else 34)
+		if _is_touch():
+			b.add_theme_font_size_override("font_size", 18)
 		b.pressed.connect(_on_tab.bind(i))
 		row.add_child(b)
 	return row
@@ -68,6 +82,7 @@ func _tabs() -> HBoxContainer:
 func _on_tab(i: int) -> void:
 	tab = i
 	_msg = ""
+	_sched_open = false
 	build()
 
 
@@ -76,12 +91,18 @@ func _hint(text: String) -> Label:
 	l.text = text
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	if _is_touch():
+		l.add_theme_font_size_override("font_size", 17)
 	return l
 
 
 func _btn(text: String) -> Button:
 	var b := Button.new()
 	b.text = text
+	if _is_touch():
+		# 触屏：手指要够得着，最小 44px 高、字也放大一档
+		b.custom_minimum_size = Vector2(64, 44)
+		b.add_theme_font_size_override("font_size", 17)
 	return b
 
 
@@ -96,8 +117,20 @@ func _row(text: String, buttons: Array = []) -> HBoxContainer:
 	return h
 
 
+func _section(text: String) -> Label:
+	var l := Label.new()
+	l.text = "— %s —" % text
+	if _is_touch():
+		l.add_theme_font_size_override("font_size", 17)
+	return l
+
+
 # ---------------------------------------------------------------- 总览
 func _build_overview() -> void:
+	if _sched_open:
+		# 建线时只显示表单，别让玩家在长列表里找输入框
+		_build_schedule_form(4)
+		return
 	_content.add_child(_hint("物流节点就是家里的仓库：农场内调拨 10 分钟、不要运费；去村镇要走马车、45 分钟、每趟 8 金。发车前可以取消（运费全退），上路后只能等到了再退回（运费不退）。"))
 	_content.add_child(_section("载具"))
 	for vid in LogisticsManager.vehicle_ids():
@@ -124,6 +157,7 @@ func _build_overview() -> void:
 		var eb := _btn("扩建")
 		eb.pressed.connect(_on_expand.bind(cid))
 		_content.add_child(_row(line2, [eb]))
+	_build_schedule_section()
 	_content.add_child(_section("今天"))
 	var rep := LogisticsManager.daily_report()
 	_content.add_child(_hint(String(rep.get("line", ""))))
@@ -141,6 +175,173 @@ func _on_buy_vehicle(vid: String) -> void:
 
 func _on_expand(cid: String) -> void:
 	var r := LogisticsManager.expand_node(cid)
+	_msg = String(r.get("message", ""))
+	build()
+
+
+# ---------------------------------------------------------------- 补货线
+func _build_schedule_section() -> void:
+	_content.add_child(_section("定时补货线"))
+	var ids := LogisticsManager.schedule_ids()
+	var max_n := 4
+	if ids.is_empty():
+		_content.add_child(_hint("还没有补货线。建一条之后，每天到点会自动从起点仓库装货运到终点；货不够就跳过、不扣运费。"))
+	for sid in ids:
+		var sch := LogisticsManager.schedule(String(sid))
+		var parts: Array = []
+		for l in sch.get("lines", []):
+			var ld: Dictionary = l
+			parts.append("%s×%d" % [InventoryManager.item_name(String(ld.get("item", ""))), int(ld.get("n", 0))])
+		var mot := int(sch.get("minute", 0))
+		var head := "%s → %s · 每天 %02d:%02d · %s · %s · 已发 %d 次" % [
+			LogisticsManager.node_label(String(sch.get("from", ""))),
+			LogisticsManager.node_label(String(sch.get("to", ""))),
+			mot / 60, mot % 60, "、".join(PackedStringArray(parts)),
+			LogisticsManager.vehicle_name(String(sch.get("vehicle", ""))),
+			int(sch.get("dispatch_count", 0))]
+		var db := _btn("删除")
+		db.pressed.connect(_on_remove_schedule.bind(String(sid)))
+		_content.add_child(_row(head, [db]))
+	if _sched_open:
+		_build_schedule_form(max_n)
+	else:
+		if ids.size() < max_n:
+			var nb := _btn("新建补货线")
+			nb.pressed.connect(_on_open_sched)
+			_content.add_child(_row("", [nb]))
+		else:
+			_content.add_child(_hint("已经有 %d 条补货线了，先删一条再建。" % max_n))
+
+
+func _on_open_sched() -> void:
+	_sched_open = true
+	_sched_pick.clear()
+	if _sched_vehicle == "":
+		_sched_vehicle = LogisticsManager.default_vehicle()
+	_msg = ""
+	build()
+
+
+func _build_schedule_form(max_n: int) -> void:
+	_content.add_child(_hint("新建补货线（最多 %d 条）：选起点终点、装什么、每天几点发、用哪辆车，保存后每天到点自动跑。" % max_n))
+	var fb := _btn("换一个")
+	fb.pressed.connect(_on_sched_cycle_from)
+	_content.add_child(_row("起点：%s" % LogisticsManager.node_label(_sched_from), [fb]))
+	var tb := _btn("换一个")
+	tb.pressed.connect(_on_sched_cycle_to)
+	_content.add_child(_row("终点：%s" % LogisticsManager.node_label(_sched_to), [tb]))
+	var hm := _btn("−1 小时")
+	hm.pressed.connect(_on_sched_hour.bind(-1))
+	var hp := _btn("+1 小时")
+	hp.pressed.connect(_on_sched_hour.bind(1))
+	_content.add_child(_row("每天发车：%02d:00" % _sched_hour, [hm, hp]))
+	var vb := _btn("换车")
+	vb.pressed.connect(_on_sched_cycle_vehicle)
+	_content.add_child(_row("载具：%s" % LogisticsManager.vehicle_name(_sched_vehicle), [vb]))
+	# 保存/取消放两处：表单顶部一处、底部一处，长列表里不用来回滚
+	var save_top := _btn("保存补货线")
+	save_top.pressed.connect(_on_save_schedule)
+	var cancel_top := _btn("取消")
+	cancel_top.pressed.connect(_on_close_sched)
+	_content.add_child(_row("", [save_top, cancel_top]))
+	_content.add_child(_section("装什么"))
+	var any := false
+	for e in InventoryManager.list_container(_sched_from):
+		var item := String(e.get("id", ""))
+		var n := int(e.get("count", 0))
+		if n <= 0:
+			continue
+		any = true
+		var have := int(_sched_pick.get(item, 0))
+		var p1 := _btn("+1")
+		p1.pressed.connect(_on_sched_add.bind(item, 1))
+		var p5 := _btn("+5")
+		p5.pressed.connect(_on_sched_add.bind(item, 5))
+		var mm := _btn("-")
+		mm.pressed.connect(_on_sched_add.bind(item, -1))
+		_content.add_child(_row("%s ×%d%s" % [InventoryManager.item_name(item), n,
+			("（已选 %d）" % have) if have > 0 else ""], [p1, p5, mm]))
+	if not any:
+		_content.add_child(_hint("这个起点仓库现在是空的，先装点货再建线。"))
+	var save := _btn("保存补货线")
+	save.pressed.connect(_on_save_schedule)
+	var cancel := _btn("取消")
+	cancel.pressed.connect(_on_close_sched)
+	_content.add_child(_row("", [save, cancel]))
+
+
+func _on_sched_cycle_from() -> void:
+	var nodes := LogisticsManager.node_ids()
+	var i := nodes.find(_sched_from)
+	for k in range(1, nodes.size() + 1):
+		var cand := String(nodes[(i + k) % nodes.size()])
+		if cand != _sched_to:
+			_sched_from = cand
+			_sched_pick.clear()
+			break
+	build()
+
+
+func _on_sched_cycle_to() -> void:
+	var nodes := LogisticsManager.node_ids()
+	var i := nodes.find(_sched_to)
+	for k in range(1, nodes.size() + 1):
+		var cand := String(nodes[(i + k) % nodes.size()])
+		if cand != _sched_from:
+			_sched_to = cand
+			break
+	build()
+
+
+func _on_sched_hour(delta: int) -> void:
+	_sched_hour = clampi(_sched_hour + delta, 0, 23)
+	build()
+
+
+func _on_sched_cycle_vehicle() -> void:
+	var owned := LogisticsManager.owned_vehicles()
+	if owned.is_empty():
+		_msg = "还没有载具，先去上面买一辆"
+		return
+	var i := owned.find(_sched_vehicle)
+	_sched_vehicle = String(owned[(i + 1) % owned.size()])
+	build()
+
+
+func _on_sched_add(item: String, delta: int) -> void:
+	var have := InventoryManager.available_in(_sched_from, item)
+	var cur := int(_sched_pick.get(item, 0))
+	var nxt := clampi(cur + delta, 0, have)
+	if nxt <= 0:
+		_sched_pick.erase(item)
+	else:
+		_sched_pick[item] = nxt
+	build()
+
+
+func _on_save_schedule() -> void:
+	var lines: Array = []
+	for item in _sched_pick.keys():
+		var n := int(_sched_pick[item])
+		if n > 0:
+			lines.append({"item": String(item), "n": n})
+	var r := LogisticsManager.make_schedule(_sched_from, _sched_to, lines,
+		_sched_vehicle if _sched_vehicle != "" else LogisticsManager.default_vehicle(), _sched_hour * 60)
+	_msg = String(r.get("message", ""))
+	if bool(r.get("ok", false)):
+		_sched_open = false
+		_sched_pick.clear()
+	build()
+
+
+func _on_close_sched() -> void:
+	_sched_open = false
+	_sched_pick.clear()
+	build()
+
+
+func _on_remove_schedule(sid: String) -> void:
+	var r := LogisticsManager.remove_schedule(sid)
 	_msg = String(r.get("message", ""))
 	build()
 
@@ -341,9 +542,3 @@ func _build_report() -> void:
 		_content.add_child(_hint("%s → %s · %d 单位 · 运费 %d 金 · %s" % [
 			String(r.get("from", "")), String(r.get("to", "")), int(r.get("units", 0)),
 			int(r.get("fee", 0)), String(r.get("status", ""))]))
-
-
-func _section(text: String) -> Label:
-	var l := Label.new()
-	l.text = "— %s —" % text
-	return l
