@@ -1538,6 +1538,8 @@ func start_new_game() -> void:
 	TimeManager.reset_to_new_game()
 	EconomyManager.reset()
 	InventoryManager.deserialize({"bag": {}, "warehouse": {}})
+	# v1.59.0：物品栏是真东西，新游戏必须清空（只留工具格），否则上一局的堆叠会跟着计数
+	HotbarService.deserialize({})
 	KitchenManager.reset_new_game()
 	CommunityKitchenManager.reset_new_game()
 	TownShopManager.reset_new_game()

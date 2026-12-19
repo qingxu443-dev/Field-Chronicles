@@ -107,9 +107,10 @@ func _water() -> void:
 
 
 func _hotbar() -> void:
-	print("[I-3] 快捷栏")
+	print("[I-3] 10 格自由物品栏")
 	InventoryManager.bag.clear()
-	HotbarService.seed_slots.clear()
+	for i in HotbarService.SLOT_COUNT:
+		HotbarService.slots[i] = {}
 	var crop_a := String(CropManager.order[0])
 	var crop_b := String(CropManager.order[1]) if CropManager.order.size() > 1 else crop_a
 	var seed_a := CropManager.get_seed_item(crop_a)
@@ -118,36 +119,43 @@ func _hotbar() -> void:
 	InventoryManager.add_item(seed_b, 3)
 	InventoryManager.add_item("timber", 2)
 	HotbarService.ensure_default_layout()
-	_check("默认快捷栏按背包种子生成", HotbarService.seed_slots.size() >= 1, str(HotbarService.seed_slots))
-	var before := InventoryManager.get_count(seed_a)
-	var r := HotbarService.remove_seed(seed_a)
-	_check("取消快捷成功", r)
-	_check("取消快捷不改背包数量", InventoryManager.get_count(seed_a) == before)
-	var a := HotbarService.assign_seed(seed_a)
-	_check("重新加入快捷", bool(a.get("ok", false)))
-	_check("重复加入被拒绝", String(HotbarService.assign_seed(seed_a).get("reason", "")) == "SEED_ALREADY_ASSIGNED")
-	_check("非种子不能进快捷栏", String(HotbarService.assign_seed("timber").get("reason", "")) == "ITEM_NOT_SEED")
-	_check("背包没有的种子不能进快捷栏", String(HotbarService.assign_seed("seed_nope").get("reason", "")) == "SEED_NOT_IN_INVENTORY")
-	HotbarService.seed_slots.clear()
-	for i in 5:
-		var extra := "seed_fake_%d" % i
-		HotbarService.seed_slots.append(seed_a if i == 0 else extra)
-	var full := HotbarService.assign_seed(seed_b)
-	_check("满 5 个后拒绝新增", String(full.get("reason", "")) == "HOTBAR_FULL", str(full))
-	HotbarService.seed_slots.clear()
-	HotbarService.assign_seed(seed_a)
-	HotbarService.assign_seed(seed_b)
-	HotbarService.select("seed", seed_b)
-	InventoryManager.remove_item(seed_b, 3)
-	HotbarService.prune_invalid()
-	_check("种子归零后快捷入口消失", not HotbarService.has_seed(seed_b))
-	_check("归零后清空选中，不自动换种子", HotbarService.selected_kind == "tool" and HotbarService.selected_id == "tool_seed_bag")
+	var tool_n := ToolStateService.order.size()
+	_check("空栏铺满工具格", HotbarService.slot_kind(0) == "tool" and HotbarService.slot_kind(tool_n - 1) == "tool")
+	_check("工具之后的格子是空的", HotbarService.slot(tool_n).is_empty() and HotbarService.slot(9).is_empty())
+	var mv := HotbarService.move_from_bag(seed_a, 5)
+	_check("种子能拖进物品栏", bool(mv.get("ok", false)), String(mv.get("text", "")))
+	_check("拖进去是整堆", HotbarService.slot_count(5) == 5 and InventoryManager.bag_only_count(seed_a) == 0,
+		"%d / %d" % [HotbarService.slot_count(4), InventoryManager.bag_only_count(seed_a)])
+	_check("手上总量不变", InventoryManager.get_count(seed_a) == 5)
+	InventoryManager.add_item(seed_a, 2)
+	var merge := HotbarService.move_from_bag(seed_a, 5)
+	_check("同种再拖进去会并堆", bool(merge.get("ok", false)) and HotbarService.slot_count(5) == 7,
+		"%d" % HotbarService.slot_count(5))
+	var tb := HotbarService.move_from_bag("timber", 6)
+	_check("任意物品（木料）也能进物品栏", bool(tb.get("ok", false)), String(tb.get("text", "")))
+	var back := HotbarService.take_back(6)
+	_check("拖回背包成功", bool(back.get("ok", false)), String(back.get("text", "")))
+	_check("拖回后格空了", HotbarService.slot(6).is_empty())
+	_check("木料回到背包", InventoryManager.bag_only_count("timber") == 2)
+	var swap := HotbarService.move_slot(5, 7)
+	_check("格与格能互换", bool(swap.get("ok", false)) and HotbarService.slot_count(7) == 7)
+	HotbarService.select_slot(7)
+	_check("选中格记录得住", HotbarService.selected_slot == 7 and HotbarService.selected_id == seed_a)
+	# 用掉一部分：扣的是物品栏里的堆
+	InventoryManager.remove_item(seed_a, 2)
+	_check("消耗先扣物品栏", HotbarService.slot_count(7) == 5 and InventoryManager.bag_only_count(seed_a) == 0,
+		"%d" % HotbarService.slot_count(6))
+	var empty_ret := HotbarService.take_back(0)
+	_check("工具不能拖回背包", String(empty_ret.get("reason", "")) == "TOOL_FIXED")
+	HotbarService.move_from_bag(seed_b, 8)
 	var data := HotbarService.serialize()
-	HotbarService.seed_slots.clear()
+	var before := HotbarService.slots.duplicate(true)
+	HotbarService.deserialize({})
 	HotbarService.deserialize(data)
-	_check("快捷栏存档往返一致", HotbarService.seed_slots == data.get("seed_slots", []))
+	_check("物品栏存档往返一致", str(HotbarService.slots) == str(before))
 	var entries := HotbarService.entries()
-	_check("快捷栏条目先工具后种子", String(entries[0]["kind"]) == "tool" and String(entries[3]["kind"]) == "tool")
+	_check("固定 10 格", entries.size() == 10, str(entries.size()))
+	_check("第一格是工具", String(entries[0]["kind"]) == "tool")
 
 
 func _save() -> void:

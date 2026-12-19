@@ -49,7 +49,7 @@ func _ready() -> void:
 	TimeManager.speed_changed.connect(func(_i): update_hud())
 	WeatherManager.weather_changed.connect(update_hud)
 	EconomyManager.money_changed.connect(func(_m): update_hud())
-	InventoryManager.bag_changed.connect(refresh_toolbar)
+	InventoryManager.bag_changed.connect(func(_cid: String = "") -> void: refresh_toolbar())
 	# 委托完成/接取后立刻改顶栏按钮文案，不用等下一次时钟跳动
 	NpcManager.quest_changed.connect(func(_qid, _state): update_quest_button())
 	update_hud()
@@ -632,122 +632,97 @@ func refresh_toolbar() -> void:
 	for c in toolbar.get_children():
 		c.queue_free()
 
-	var player = GameManager.player
-	var selected_tool := 0
-	var selected_seed := ""
-	var selected_fertilizer := ""
-	if player != null:
-		selected_tool = int(player.get("selected_tool"))
-		selected_seed = String(player.get("selected_seed"))
-		selected_fertilizer = String(player.get("selected_fertilizer"))
-
-	# 1–4 固定工具：顺序与 ID 来自 ToolStateService / data/tools.json
-	for i in ToolStateService.order.size():
-		var tid := String(ToolStateService.order[i])
-		var dur := ToolStateService.durability(tid)
-		var mx := ToolStateService.max_durability(tid)
-		var water_cur := -1
-		var water_max := -1
-		if ToolStateService.has_resource(tid, ToolStateService.WATER):
-			water_cur = ToolStateService.resource_current(tid, ToolStateService.WATER)
-			water_max = ToolStateService.resource_max(tid, ToolStateService.WATER)
-		var selected := (i == selected_tool and selected_seed == "")
-		var b := _tool_slot(tool_icon(String(tid)), ToolStateService.display_name(tid),
-			str(i + 1), selected, -1, dur, mx, water_cur, water_max)
-		var idx := i
-		b.pressed.connect(func(): select_hotbar(idx))
-		toolbar.add_child(b)
-
-	var sep := VSeparator.new()
-	sep.custom_minimum_size = Vector2(12, 0)
-	toolbar.add_child(sep)
-
-	# 5–9 种子槽：引用来自 HotbarService，数量实时读背包
-	HotbarService.sync_with_inventory()
-	var count := 0
-	for entry in HotbarService.entries():
-		if String(entry["kind"]) != "seed":
+	# v1.59.0：10 格自由物品栏（工具 + 任意物品，格数固定），格子内容全看 HotbarService
+	HotbarService.prune_invalid()
+	var entries := HotbarService.entries()
+	for i in entries.size():
+		var e: Dictionary = entries[i]
+		var hotkey := "0" if i == 9 else str(i + 1)
+		var is_sel := int(HotbarService.selected_slot) == i
+		if bool(e.get("empty", true)):
+			var empty := _tool_slot(null, "第 %d 格 · 空（打开背包把东西拖进来）" % (i + 1), hotkey, false, -1)
+			empty.modulate = Color(1, 1, 1, 0.45)
+			toolbar.add_child(empty)
 			continue
-		var sid := String(entry["id"])
-		var def := InventoryManager.get_def(sid)
-		var crop_id := String(def.get("crop", ""))
-		var art := int(def.get("art", 0))
-		var is_sel := (selected_tool == ToolStateService.index_for_tool("tool_seed_bag") and selected_seed == crop_id)
-		var b2 := _tool_slot(crop_icon(art), String(def.get("name", sid)), "", is_sel, InventoryManager.get_count(sid))
-		var slot_index := ToolStateService.order.size() + count
-		b2.pressed.connect(func(): select_hotbar(slot_index))
-		toolbar.add_child(b2)
-		count += 1
-
-	# 肥料槽：只显示背包里现有的肥料，排在种子之后；与种子互斥，选中后种子袋动作变成施肥
-	var fert_index := 0
-	for entry in InventoryManager.list_bag():
-		var fdef: Dictionary = entry["def"]
-		if String(fdef.get("type", "")) != "fertilizer":
-			continue
-		var fid := String(entry["id"])
-		if int(entry["count"]) <= 0:
-			continue
-		var fert_sel := (selected_fertilizer == fid and selected_seed == "")
-		var fb := _tool_slot(item_icon(fid), String(fdef.get("name", fid)), "", fert_sel, int(entry["count"]))
-		var fidx := ToolStateService.order.size() + count + fert_index
-		fb.pressed.connect(func(): select_hotbar(fidx))
-		toolbar.add_child(fb)
-		fert_index += 1
+		var kind := String(e.get("kind", ""))
+		var id := String(e.get("id", ""))
+		if kind == "tool":
+			var dur := ToolStateService.durability(id)
+			var mx := ToolStateService.max_durability(id)
+			var water_cur := -1
+			var water_max := -1
+			if ToolStateService.has_resource(id, ToolStateService.WATER):
+				water_cur = ToolStateService.resource_current(id, ToolStateService.WATER)
+				water_max = ToolStateService.resource_max(id, ToolStateService.WATER)
+			var b := _tool_slot(tool_icon(id), ToolStateService.display_name(id), hotkey, is_sel,
+				-1, dur, mx, water_cur, water_max)
+			var idx := i
+			b.pressed.connect(func(): select_hotbar(idx))
+			toolbar.add_child(b)
+		else:
+			var def := InventoryManager.get_def(id)
+			var icon: Texture2D = crop_icon(int(def.get("art", 0))) if String(def.get("type", "")) == "seed" else item_icon(id)
+			var b2 := _tool_slot(icon, String(def.get("name", id)), hotkey, is_sel, int(e.get("count", 0)))
+			var idx2 := i
+			b2.pressed.connect(func(): select_hotbar(idx2))
+			toolbar.add_child(b2)
 
 
 # ---------------------------------------------------------------- 工具栏切换
-## 工具栏条目：4 件工具 + 背包里的种子。滚轮（hotbar_prev/next）与点击都走 select_hotbar
+## 工具栏条目：就是 10 格的快照（空槽也在，数字键按格号对齐《我的世界》）
 func hotbar_entries() -> Array:
 	var out: Array = []
-	for i in ToolStateService.order.size():
-		var tid := String(ToolStateService.order[i])
-		var desc_parts: Array = []
-		var mx := ToolStateService.max_durability(tid)
-		if mx > 0:
-			desc_parts.append("耐久 %d/%d" % [ToolStateService.durability(tid), mx])
-			if ToolStateService.is_broken(tid):
-				desc_parts.append("已损坏，去工坊维修")
-		if ToolStateService.has_resource(tid, ToolStateService.WATER):
-			desc_parts.append("水量 %d/%d" % [
-				ToolStateService.resource_current(tid, ToolStateService.WATER),
-				ToolStateService.resource_max(tid, ToolStateService.WATER)])
-		var base_desc := String(InventoryManager.get_def(ToolStateService.item_id_for_tool(tid)).get("desc", ""))
-		out.append({
-			"kind": "tool",
-			"index": i,
-			"id": tid,
-			"name": ToolStateService.display_name(tid),
-			"desc": base_desc if desc_parts.is_empty() else (" · ".join(PackedStringArray(desc_parts)) + "\n" + base_desc),
-			"icon": tool_icon(String(tid)),
-		})
-	for entry in HotbarService.entries():
-		if String(entry["kind"]) != "seed":
+	for e in HotbarService.entries():
+		var kind := String(e.get("kind", ""))
+		var id := String(e.get("id", ""))
+		var item := {"slot": int(e.get("slot", 0)), "empty": bool(e.get("empty", true))}
+		if bool(item["empty"]):
+			item["kind"] = "empty"
+			item["id"] = ""
+			item["name"] = "空"
+			item["desc"] = "打开背包，把东西拖进这一格"
+			item["icon"] = null
+			out.append(item)
 			continue
-		var sid := String(entry["id"])
-		var def := InventoryManager.get_def(sid)
-		var crop_id := String(def.get("crop", ""))
-		out.append({
-			"kind": "seed",
-			"id": sid,
-			"crop": crop_id,
-			"name": String(def.get("name", "种子")),
-			"desc": seed_desc(crop_id),
-			"icon": crop_icon(int(def.get("art", 0))),
-		})
-	for entry in InventoryManager.list_bag():
-		var fdef: Dictionary = entry["def"]
-		if String(fdef.get("type", "")) != "fertilizer" or int(entry["count"]) <= 0:
+		item["kind"] = kind
+		item["id"] = id
+		if kind == "tool":
+			var desc_parts: Array = []
+			var mx := ToolStateService.max_durability(id)
+			if mx > 0:
+				desc_parts.append("耐久 %d/%d" % [ToolStateService.durability(id), mx])
+				if ToolStateService.is_broken(id):
+					desc_parts.append("已损坏，去工坊维修")
+			if ToolStateService.has_resource(id, ToolStateService.WATER):
+				desc_parts.append("水量 %d/%d" % [
+					ToolStateService.resource_current(id, ToolStateService.WATER),
+					ToolStateService.resource_max(id, ToolStateService.WATER)])
+			var base_desc := String(InventoryManager.get_def(ToolStateService.item_id_for_tool(id)).get("desc", ""))
+			item["name"] = ToolStateService.display_name(id)
+			item["desc"] = base_desc if desc_parts.is_empty() else (" · ".join(PackedStringArray(desc_parts)) + "\n" + base_desc)
+			item["icon"] = tool_icon(id)
+			out.append(item)
 			continue
-		var nut: Dictionary = fdef.get("nutrient", {})
-		out.append({
-			"kind": "fertilizer",
-			"id": String(entry["id"]),
-			"name": String(fdef.get("name", "肥料")),
-			"desc": "氮 +%d / 磷 +%d / 钾 +%d\n选中后对已开垦的地使用种子袋动作施肥" % [
-				int(float(nut.get("n", 0.0))), int(float(nut.get("p", 0.0))), int(float(nut.get("k", 0.0)))],
-			"icon": item_icon(String(entry["id"])),
-		})
+		var def := InventoryManager.get_def(id)
+		var count := int(e.get("count", 0))
+		var name := String(def.get("name", id))
+		var t := String(def.get("type", ""))
+		# 条目 kind 仍按物品类型给（seed / fertilizer / item），方便玩家一眼看懂这格是什么
+		item["kind"] = t if t in ["seed", "fertilizer", "food", "tool"] else "item"
+		item["slot_kind"] = "item"
+		item["name"] = "%s ×%d" % [name, count]
+		item["count"] = count
+		item["icon"] = crop_icon(int(def.get("art", 0))) if t == "seed" else item_icon(id)
+		if t == "seed":
+			item["crop"] = String(def.get("crop", ""))
+			item["desc"] = seed_desc(String(def.get("crop", "")))
+		elif t == "fertilizer":
+			var nut: Dictionary = def.get("nutrient", {})
+			item["desc"] = "氮 +%d / 磷 +%d / 钾 +%d\n选中后对已开垦的地使用种子袋动作施肥" % [
+				int(float(nut.get("n", 0.0))), int(float(nut.get("p", 0.0))), int(float(nut.get("k", 0.0)))]
+		else:
+			item["desc"] = String(def.get("desc", ""))
+		out.append(item)
 	return out
 
 
@@ -776,51 +751,37 @@ func water_need_text(need: float) -> String:
 	return "多"
 
 
-func current_hotbar_index(entries: Array) -> int:
-	var tool := 0
-	var seed := ""
-	if GameManager.player != null:
-		tool = int(GameManager.player.get("selected_tool"))
-		seed = String(GameManager.player.get("selected_seed"))
-	var fert := ""
-	if GameManager.player != null:
-		fert = String(GameManager.player.get("selected_fertilizer"))
-	for i in entries.size():
-		var e: Dictionary = entries[i]
-		if String(e["kind"]) == "tool" and int(e["index"]) == tool and seed == "":
-			return i
-		if String(e["kind"]) == "seed" and tool == 3 and String(e.get("crop", "")) == seed:
-			return i
-		if String(e["kind"]) == "fertilizer" and tool == 3 and String(e.get("id", "")) == fert and seed == "":
-			return i
-	return 0
+func current_hotbar_index(_entries: Array) -> int:
+	return clampi(int(HotbarService.selected_slot), 0, HotbarService.SLOT_COUNT - 1)
 
 
 func select_hotbar(index: int) -> void:
-	var entries := hotbar_entries()
-	if entries.is_empty():
+	if index < 0 or index >= HotbarService.SLOT_COUNT:
 		return
-	# 数字键命中空槽/越界时不切换，也不回退到第一个工具
-	if index < 0 or index >= entries.size():
+	if not HotbarService.select_slot(index):
 		return
-	var e: Dictionary = entries[index]
+	var e: Dictionary = HotbarService.slot(index)
+	var kind := String(e.get("kind", ""))
+	var id := String(e.get("id", ""))
 	if GameManager.player != null:
-		if String(e["kind"]) == "tool":
-			GameManager.player.call("set_tool", int(e["index"]))
-		elif String(e["kind"]) == "fertilizer":
-			GameManager.player.call("set_fertilizer", String(e.get("id", "")))
-		else:
-			GameManager.player.call("set_seed", String(e.get("crop", "")))
+		if kind == "tool":
+			GameManager.player.call("set_tool", ToolStateService.index_for_tool(id))
+		elif String(InventoryManager.get_def(id).get("type", "")) == "seed":
+			GameManager.player.call("set_seed", String(InventoryManager.get_def(id).get("crop", "")))
+		elif String(InventoryManager.get_def(id).get("type", "")) == "fertilizer":
+			GameManager.player.call("set_fertilizer", id)
 	refresh_toolbar()
-	show_item_popup(e)
+	show_item_popup(hotbar_entries()[index])
 
 
 func cycle_hotbar(delta: int) -> void:
-	var entries := hotbar_entries()
-	if entries.is_empty():
-		return
-	var idx := (current_hotbar_index(entries) + delta + entries.size()) % entries.size()
-	select_hotbar(idx)
+	var n := HotbarService.SLOT_COUNT
+	var start := int(HotbarService.selected_slot)
+	for step in range(1, n + 1):
+		var idx := (start + delta * step % n + n) % n
+		if not HotbarService.slot(idx).is_empty():
+			select_hotbar(idx)
+			return
 
 
 ## 切换物品时在工具栏上方短暂显示名字与作用

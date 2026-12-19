@@ -1,36 +1,315 @@
 extends Node
-## HotbarService —— 快捷栏引用与选择状态（规格 I-3）
-## 快捷栏只是选择器：工具固定 1–4 格，种子 5–9 格最多 5 个，只保存种子物品 ID，不保存数量。
-## 种子数量唯一来源仍然是 InventoryManager，本服务只负责“哪些种子出现在快捷栏、当前选的是谁”。
+## HotbarService —— 10 格自由物品栏（v1.59.0，照《我的世界》的物品栏改）
+## 每一格是真东西：{"kind":"tool","id":"tool_hoe"} 或 {"kind":"item","id":"seed_wheat","count":5}。
+## 拖进物品栏 = 从背包整堆搬过来；拖回背包 = 整堆放回去；格子之间可以互换。
+## 工具格不占数量，只是 ToolStateService 的入口；物品格的数量就是堆叠数。
 
 signal entries_changed()
 signal selection_changed(kind: String, id: String)
 signal hint(text: String)
 
-const MAX_SEED_SLOTS := 5
+const SLOT_COUNT := 10
 
-var seed_slots: Array = []          # seed 物品 ID 列表（如 seed_wheat）
-var dismissed: Dictionary = {}       # 玩家主动取消的种子，不再自动补回
-var selected_kind := "tool"          # tool / seed
+var slots: Array = []            # 长度 10，空槽是 {}
+var selected_slot := 0
+var selected_kind := "tool"
 var selected_id := "tool_hoe"
 
 
 func _ready() -> void:
 	if not InventoryManager.bag_changed.is_connected(_on_bag_changed):
 		InventoryManager.bag_changed.connect(_on_bag_changed)
+	ensure_default_layout()
 
 
 func _on_bag_changed(_cid: String = "") -> void:
 	prune_invalid()
 
 
-# ---------------------------------------------------------------- 查询
+# ---------------------------------------------------------------- 槽位工具
+func _normalize() -> void:
+	if slots.size() < SLOT_COUNT:
+		while slots.size() < SLOT_COUNT:
+			slots.append({})
+	elif slots.size() > SLOT_COUNT:
+		slots.resize(SLOT_COUNT)
+
+
+func is_empty_slot(index: int) -> bool:
+	return slot(index).is_empty()
+
+
+func slot(index: int) -> Dictionary:
+	_normalize()
+	if index < 0 or index >= slots.size():
+		return {}
+	var s: Variant = slots[index]
+	return s if typeof(s) == TYPE_DICTIONARY else {}
+
+
+func slot_id(index: int) -> String:
+	return String(slot(index).get("id", ""))
+
+
+func slot_kind(index: int) -> String:
+	return String(slot(index).get("kind", ""))
+
+
+func slot_count(index: int) -> int:
+	var s := slot(index)
+	if s.is_empty():
+		return 0
+	if String(s.get("kind", "")) == "tool":
+		return -1
+	return int(s.get("count", 0))
+
+
+## 某物品在物品栏里的总堆叠数
+func count_of(item_id: String) -> int:
+	var total := 0
+	for i in SLOT_COUNT:
+		var s := slot(i)
+		if String(s.get("kind", "")) == "item" and String(s.get("id", "")) == item_id:
+			total += int(s.get("count", 0))
+	return total
+
+
+func index_of(item_id: String) -> int:
+	for i in SLOT_COUNT:
+		if slot_id(i) == item_id:
+			return i
+	return -1
+
+
+func has_item(item_id: String) -> bool:
+	var idx := index_of(item_id)
+	if idx < 0:
+		return false
+	return String(slot(idx).get("kind", "")) == "item" and int(slot(idx).get("count", 0)) > 0
+
+
+func has_seed(seed_id: String) -> bool:
+	return has_item(seed_id)
+
+
+func first_empty() -> int:
+	for i in SLOT_COUNT:
+		if slot(i).is_empty():
+			return i
+	return -1
+
+
+# ---------------------------------------------------------------- 默认布局 / 迁移
+func _tool_entry(tid: String) -> Dictionary:
+	return {"kind": "tool", "id": tid}
+
+
+## 新档：前 4 格放工具，其余空着；只在整栏全空时铺一次，玩家搬过的不动
+func ensure_default_layout() -> void:
+	_normalize()
+	var any := false
+	for i in SLOT_COUNT:
+		if not slot(i).is_empty():
+			any = true
+			break
+	if not any:
+		var i := 0
+		for tid in ToolStateService.order:
+			if i >= SLOT_COUNT:
+				break
+			slots[i] = _tool_entry(String(tid))
+			i += 1
+	if slot(selected_slot).is_empty():
+		selected_slot = 0
+	entries_changed.emit()
+
+
+## 数量归零的物品格自动清空（种子用光、菜吃光）
+func prune_invalid() -> void:
+	_normalize()
+	var changed := false
+	for i in SLOT_COUNT:
+		var s := slot(i)
+		if String(s.get("kind", "")) != "item":
+			continue
+		if int(s.get("count", 0)) <= 0:
+			slots[i] = {}
+			changed = true
+			if selected_slot == i:
+				selected_kind = "tool"
+				selected_id = "tool_hoe"
+	if changed:
+		entries_changed.emit()
+
+
+# ---------------------------------------------------------------- 移动（背包 <-> 物品栏、格与格）
+## 背包 -> 指定格：整堆搬过来。目标格有东西就交换（同种合并）。
+func move_from_bag(item_id: String, index: int) -> Dictionary:
+	_normalize()
+	if index < 0 or index >= SLOT_COUNT:
+		return {"ok": false, "reason": "BAD_SLOT", "text": "没有这一格"}
+	var have := InventoryManager.bag_only_count(item_id)
+	if have <= 0:
+		return {"ok": false, "reason": "NOT_IN_BAG", "text": "背包里没有这件东西"}
+	if String(InventoryManager.get_def(item_id).get("type", "")) == "tool":
+		return {"ok": false, "reason": "IS_TOOL", "text": "工具直接用下面的工具格，不用搬"}
+	var target := slot(index)
+	# 目标堆的是同种：并堆，不交换
+	if String(target.get("kind", "")) == "item" and String(target.get("id", "")) == item_id:
+		var moved := InventoryManager.take_bag_only(item_id, have)
+		slots[index] = {"kind": "item", "id": item_id, "count": int(target.get("count", 0)) + moved}
+		entries_changed.emit()
+		return {"ok": true, "reason": "OK", "text": "并到第 %d 格：%s ×%d" % [index + 1, InventoryManager.item_name(item_id), int(slots[index]["count"])]}
+	# 目标格有别的物品：先把它放回背包（放不下就整笔取消）
+	if not target.is_empty():
+		if String(target.get("kind", "")) == "tool":
+			return {"ok": false, "reason": "TOOL_FIXED", "text": "工具格不能替换，先把它拖到别的格"}
+		var old_id := String(target.get("id", ""))
+		var old_n := int(target.get("count", 0))
+		if InventoryManager.add_item(old_id, old_n) < old_n:
+			return {"ok": false, "reason": "BAG_FULL", "text": "背包腾不出格放回 %s" % InventoryManager.item_name(old_id)}
+	var took := InventoryManager.take_bag_only(item_id, have)
+	if took <= 0:
+		return {"ok": false, "reason": "NOT_IN_BAG", "text": "背包里没有这件东西"}
+	slots[index] = {"kind": "item", "id": item_id, "count": took}
+	entries_changed.emit()
+	return {"ok": true, "reason": "OK", "text": "放进第 %d 格：%s ×%d" % [index + 1, InventoryManager.item_name(item_id), took]}
+
+
+## 物品栏 -> 背包：整堆放回
+func take_back(index: int) -> Dictionary:
+	_normalize()
+	var s := slot(index)
+	if s.is_empty():
+		return {"ok": false, "reason": "EMPTY", "text": "这一格是空的"}
+	if String(s.get("kind", "")) == "tool":
+		return {"ok": false, "reason": "TOOL_FIXED", "text": "工具不占背包，不能放回去"}
+	var id := String(s.get("id", ""))
+	var n := int(s.get("count", 0))
+	var added := InventoryManager.add_item(id, n)
+	if added <= 0:
+		return {"ok": false, "reason": "BAG_FULL", "text": "背包放不下了"}
+	if added < n:
+		slots[index] = {"kind": "item", "id": id, "count": n - added}
+	else:
+		slots[index] = {}
+	if selected_slot == index and slot(index).is_empty():
+		selected_kind = "tool"
+		selected_id = "tool_hoe"
+	entries_changed.emit()
+	return {"ok": true, "reason": "OK", "text": "拿回背包：%s ×%d" % [InventoryManager.item_name(id), added]}
+
+
+## 物品栏里这件东西整堆回背包（存仓库/卖掉前调）
+func pull_to_bag(item_id: String) -> int:
+	var total := 0
+	for i in SLOT_COUNT:
+		var s := slot(i)
+		if String(s.get("kind", "")) != "item" or String(s.get("id", "")) != item_id:
+			continue
+		var n := int(s.get("count", 0))
+		var added := InventoryManager.add_item(item_id, n)
+		total += added
+		if added >= n:
+			slots[i] = {}
+		else:
+			slots[i] = {"kind": "item", "id": item_id, "count": n - added}
+	entries_changed.emit()
+	return total
+
+
+## 格与格互换（工具也能挪位置）
+func move_slot(from_index: int, to_index: int) -> Dictionary:
+	_normalize()
+	if from_index == to_index:
+		return {"ok": false, "reason": "SAME", "text": "同一格"}
+	if from_index < 0 or from_index >= SLOT_COUNT or to_index < 0 or to_index >= SLOT_COUNT:
+		return {"ok": false, "reason": "BAD_SLOT", "text": "没有这一格"}
+	var a := slot(from_index)
+	var b := slot(to_index)
+	slots[from_index] = b.duplicate()
+	slots[to_index] = a.duplicate()
+	entries_changed.emit()
+	return {"ok": true, "reason": "OK", "text": "换好了"}
+
+
+## 背包里的东西被别处扣掉时，物品栏跟着减
+func drain(item_id: String, n: int) -> int:
+	var left := n
+	for i in SLOT_COUNT:
+		if left <= 0:
+			break
+		var s := slot(i)
+		if String(s.get("kind", "")) != "item" or String(s.get("id", "")) != item_id:
+			continue
+		var have := int(s.get("count", 0))
+		var take := mini(have, left)
+		left -= take
+		if have - take <= 0:
+			slots[i] = {}
+		else:
+			slots[i] = {"kind": "item", "id": item_id, "count": have - take}
+	entries_changed.emit()
+	return n - left
+
+
+# ---------------------------------------------------------------- 选择
+func select_slot(index: int) -> bool:
+	_normalize()
+	if index < 0 or index >= SLOT_COUNT:
+		return false
+	var s := slot(index)
+	if s.is_empty():
+		return false
+	selected_slot = index
+	selected_kind = String(s.get("kind", ""))
+	selected_id = String(s.get("id", ""))
+	selection_changed.emit(selected_kind, selected_id)
+	return true
+
+
+## 兼容旧接口：按 kind/id 找格再选中
+func select(kind: String, id: String) -> bool:
+	for i in SLOT_COUNT:
+		var s := slot(i)
+		if String(s.get("kind", "")) == kind and String(s.get("id", "")) == id:
+			return select_slot(i)
+	return false
+
+
+func selected_entry() -> Dictionary:
+	return slot(selected_slot)
+
+
+## 10 格按顺序给出（含空格），给 HUD / 面板画格子用
+func entries() -> Array:
+	_normalize()
+	var out: Array = []
+	for i in SLOT_COUNT:
+		var s := slot(i)
+		out.append({
+			"slot": i,
+			"kind": String(s.get("kind", "")),
+			"id": String(s.get("id", "")),
+			"count": int(s.get("count", 0)),
+			"empty": s.is_empty(),
+		})
+	return out
+
+
+# ---------------------------------------------------------------- 种子辅助（保留旧接口）
 func seed_item_ids_in_bag() -> Array:
 	var out: Array = []
 	for entry in InventoryManager.list_bag():
 		var def: Dictionary = entry["def"]
 		if String(def.get("type", "")) == "seed" and int(entry["count"]) > 0:
 			out.append(String(entry["id"]))
+	for i in SLOT_COUNT:
+		var s := slot(i)
+		if String(s.get("kind", "")) == "item":
+			var sid := String(s.get("id", ""))
+			if String(InventoryManager.get_def(sid).get("type", "")) == "seed" and not out.has(sid):
+				out.append(sid)
 	return out
 
 
@@ -43,167 +322,107 @@ func crop_of(seed_id: String) -> String:
 
 
 func seed_of_crop(crop_id: String) -> String:
+	for i in SLOT_COUNT:
+		var s := slot(i)
+		if String(s.get("kind", "")) != "item":
+			continue
+		var sid := String(s.get("id", ""))
+		if crop_of(sid) == crop_id:
+			return sid
 	for sid in seed_item_ids_in_bag():
 		if crop_of(String(sid)) == crop_id:
 			return String(sid)
 	return ""
 
 
-func has_seed(seed_id: String) -> bool:
-	return seed_slots.has(seed_id)
-
-
-## 返回快捷栏可见条目：先 4 件固定工具，再按顺序的种子（含 0 数量剔除）
-func entries() -> Array:
-	var out: Array = []
-	for tid in ToolStateService.order:
-		out.append({"kind": "tool", "id": String(tid)})
-	for sid in seed_slots:
-		var s := String(sid)
-		if seed_count(s) <= 0:
-			continue
-		out.append({"kind": "seed", "id": s})
-	return out
-
-
-## 新档 / 读档缺省布局：按背包种子顺序填满，最多 5 个
-func ensure_default_layout() -> void:
-	prune_invalid()
-	if seed_slots.is_empty():
-		for sid in seed_item_ids_in_bag():
-			if seed_slots.size() >= MAX_SEED_SLOTS:
-				break
-			seed_slots.append(String(sid))
-	entries_changed.emit()
-
-
-## 背包新增种子且还有空位时自动补进快捷栏；玩家主动取消过的不再自动补回
-func sync_with_inventory() -> void:
-	prune_invalid()
-	var changed := false
-	for sid in seed_item_ids_in_bag():
-		if seed_slots.size() >= MAX_SEED_SLOTS:
-			break
-		var s := String(sid)
-		if seed_slots.has(s) or dismissed.has(s):
-			continue
-		seed_slots.append(s)
-		changed = true
-	if changed:
-		entries_changed.emit()
-
-
-## 数量归零 / 物品被移除时清引用；当前选中的种子失效则清空选择（不自动换别的种子）
-func prune_invalid() -> void:
-	var valid := seed_item_ids_in_bag()
-	var changed := false
-	for sid in seed_slots.duplicate():
-		if not valid.has(sid):
-			seed_slots.erase(sid)
-			changed = true
-			if selected_kind == "seed" and selected_id == String(sid):
-				selected_kind = "tool"
-				selected_id = "tool_seed_bag"
-				selection_changed.emit(selected_kind, selected_id)
-	if changed:
-		entries_changed.emit()
-
-
-# ---------------------------------------------------------------- 分配 / 取消 / 替换
+## 旧接口：把种子放进第一个空物品栏格
 func assign_seed(seed_id: String) -> Dictionary:
-	var def := InventoryManager.get_def(seed_id)
-	if def.is_empty() or seed_count(seed_id) <= 0:
-		return {"ok": false, "reason": "SEED_NOT_IN_INVENTORY", "text": "背包里没有这种种子"}
-	if String(def.get("type", "")) != "seed":
-		return {"ok": false, "reason": "ITEM_NOT_SEED", "text": "只有种子能进快捷栏"}
-	if seed_slots.has(seed_id):
-		return {"ok": false, "reason": "SEED_ALREADY_ASSIGNED", "text": "这种种子已经在快捷栏了"}
-	if seed_slots.size() >= MAX_SEED_SLOTS:
-		return {"ok": false, "reason": "HOTBAR_FULL", "text": "种子快捷栏已满（最多 %d 个），请先取消一个" % MAX_SEED_SLOTS}
-	seed_slots.append(seed_id)
-	dismissed.erase(seed_id)
-	entries_changed.emit()
-	return {"ok": true, "reason": "OK", "text": "已加入快捷栏：%s" % InventoryManager.item_name(seed_id)}
+	var slot_index := first_empty()
+	if slot_index < 0:
+		return {"ok": false, "reason": "HOTBAR_FULL", "text": "物品栏 10 格放满了，先挪出一格"}
+	if has_item(seed_id):
+		return {"ok": false, "reason": "SEED_ALREADY_ASSIGNED", "text": "这件东西已经在物品栏了"}
+	var r := move_from_bag(seed_id, slot_index)
+	if bool(r.get("ok", false)):
+		r["text"] = "已放进物品栏：%s" % InventoryManager.item_name(seed_id)
+	return r
 
 
 func remove_seed(seed_id: String) -> bool:
-	if not seed_slots.has(seed_id):
-		return false
-	seed_slots.erase(seed_id)
-	dismissed[seed_id] = true
-	if selected_kind == "seed" and selected_id == seed_id:
-		selected_kind = "tool"
-		selected_id = "tool_seed_bag"
-		selection_changed.emit(selected_kind, selected_id)
-	entries_changed.emit()
-	return true
-
-
-func replace_seed(old_seed: String, new_seed: String) -> Dictionary:
-	var idx := seed_slots.find(old_seed)
+	var idx := index_of(seed_id)
 	if idx < 0:
-		return {"ok": false, "reason": "ENTRY_NOT_FOUND", "text": "快捷栏里没有这种种子"}
-	if seed_slots.has(new_seed):
-		return {"ok": false, "reason": "SEED_ALREADY_ASSIGNED", "text": "这种种子已经在快捷栏了"}
-	if String(InventoryManager.get_def(new_seed).get("type", "")) != "seed" or seed_count(new_seed) <= 0:
-		return {"ok": false, "reason": "SEED_NOT_IN_INVENTORY", "text": "背包里没有这种种子"}
-	var was_selected := selected_kind == "seed" and selected_id == old_seed
-	seed_slots[idx] = new_seed
-	if was_selected:
-		selected_kind = "seed"
-		selected_id = new_seed
-		selection_changed.emit(selected_kind, selected_id)
-	entries_changed.emit()
-	return {"ok": true, "reason": "OK", "text": "已替换为：%s" % InventoryManager.item_name(new_seed)}
-
-
-func select(kind: String, id: String) -> bool:
-	if kind == "tool":
-		if not ToolStateService.has_definition(id):
-			return false
-	elif kind == "seed":
-		if not seed_slots.has(id) or seed_count(id) <= 0:
-			return false
-	else:
 		return false
-	selected_kind = kind
-	selected_id = id
-	selection_changed.emit(kind, id)
-	return true
+	return bool(take_back(idx).get("ok", false))
+
+
+func sync_with_inventory() -> void:
+	# v1.59.0 起物品栏是玩家自己摆的，不再自动往空位塞种子
+	prune_invalid()
 
 
 # ---------------------------------------------------------------- 存档
 func serialize() -> Dictionary:
+	_normalize()
+	var out: Array = []
+	for i in SLOT_COUNT:
+		out.append(slot(i).duplicate())
 	return {
-		"schema_version": 1,
-		"seed_slots": seed_slots.duplicate(),
-		"selected_kind": selected_kind,
-		"selected_id": selected_id,
+		"schema_version": 2,
+		"slots": out,
+		"selected_slot": selected_slot,
 	}
 
 
 func deserialize(data: Dictionary) -> void:
-	seed_slots.clear()
-	dismissed.clear()
-	var seen := {}
-	for sid in data.get("seed_slots", []):
-		var s := String(sid)
-		if seen.has(s) or seed_slots.size() >= MAX_SEED_SLOTS:
-			continue
-		if String(InventoryManager.get_def(s).get("type", "")) != "seed" or seed_count(s) <= 0:
-			continue
-		seen[s] = true
-		seed_slots.append(s)
+	slots.clear()
+	for i in SLOT_COUNT:
+		slots.append({})
+	var incoming: Array = data.get("slots", [])
+	var version := int(data.get("schema_version", 1))
+	if incoming.is_empty() and data.has("seed_slots"):
+		# v1 老档：4 件工具 + 种子引用。种子当场从背包整堆搬进空位（老档不会凭空多出东西）
+		var i := 0
+		for tid in ToolStateService.order:
+			if i >= SLOT_COUNT:
+				break
+			slots[i] = _tool_entry(String(tid))
+			i += 1
+		for sid in data.get("seed_slots", []):
+			var s := String(sid)
+			var n := InventoryManager.bag_only_count(s)
+			if n <= 0 or i >= SLOT_COUNT:
+				continue
+			InventoryManager.take_bag_only(s, n)
+			slots[i] = {"kind": "item", "id": s, "count": n}
+			i += 1
+	else:
+		for i in mini(incoming.size(), SLOT_COUNT):
+			var raw: Variant = incoming[i]
+			if typeof(raw) != TYPE_DICTIONARY:
+				continue
+			var d: Dictionary = raw
+			var kind := String(d.get("kind", ""))
+			var id := String(d.get("id", ""))
+			if id == "":
+				continue
+			if kind == "tool":
+				if ToolStateService.has_definition(id):
+					slots[i] = _tool_entry(id)
+			elif kind == "item":
+				var n := int(d.get("count", 0))
+				if n > 0 and not InventoryManager.get_def(id).is_empty():
+					slots[i] = {"kind": "item", "id": id, "count": n}
+	selected_slot = clampi(int(data.get("selected_slot", 0)), 0, SLOT_COUNT - 1)
 	selected_kind = String(data.get("selected_kind", "tool"))
 	selected_id = String(data.get("selected_id", "tool_hoe"))
-	if selected_kind == "seed":
-		if not seed_slots.has(selected_id):
+	if version >= 2:
+		var s := slot(selected_slot)
+		if s.is_empty():
+			selected_slot = 0
 			selected_kind = "tool"
-			selected_id = "tool_seed_bag"
-	elif not ToolStateService.has_definition(selected_id):
-		selected_kind = "tool"
-		selected_id = "tool_hoe"
-	elif selected_id == "tool_seed_bag":
-		selected_kind = "tool"
+			selected_id = "tool_hoe"
+		else:
+			selected_kind = String(s.get("kind", "tool"))
+			selected_id = String(s.get("id", ""))
 	ensure_default_layout()
 	entries_changed.emit()

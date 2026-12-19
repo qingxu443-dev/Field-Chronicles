@@ -429,6 +429,13 @@ func _ready() -> void:
 		InventoryManager.add_item("feed_bone", 6)
 		InventoryManager.add_item("leather", 3)
 		InventoryManager.add_item("bone_meal", 4)
+	if _has_arg("--hotbar-demo"):
+		# v1.59.0 验收：工具位之后放一堆种子和一份堆肥，物品栏看着是"有东西的 10 格"
+		var demo_seed := CropManager.get_seed_item(String(CropManager.order[0]))
+		InventoryManager.add_item(demo_seed, 12)
+		HotbarService.move_from_bag(demo_seed, ToolStateService.order.size())
+		InventoryManager.add_item("compost", 3)
+		HotbarService.move_from_bag("compost", ToolStateService.order.size() + 1)
 	if _has_arg("--wardrobe-demo"):
 		# P6 装备验收：背包里放三件皮制衣物，衣柜里先穿一件
 		EconomyManager.money = 3000
@@ -1922,7 +1929,7 @@ func _placement_active() -> bool:
 	return facility_placement != null and bool(facility_placement.call("is_active"))
 
 
-## 数字键 1-9：直接选中对应格（越界忽略，不改当前选择）
+## 数字键 1-9 / 0：直接选中第 1-10 格（空槽忽略，不改当前选择）
 func _on_slot_selected(index: int) -> void:
 	var entries: Array = hud.call("hotbar_entries")
 	if index < 0 or index >= entries.size():

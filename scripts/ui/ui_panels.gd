@@ -1,6 +1,7 @@
 extends Control
 
 const DAILY_REPORT_PANEL_SCRIPT := preload("res://scripts/daily_report/daily_report_panel.gd")
+const DRAG_SLOT_SCRIPT := preload("res://scripts/ui/drag_slot.gd")
 const BEEKEEPING_PANEL_SCRIPT := preload("res://scripts/ui/beekeeping_panel.gd")
 const LOGISTICS_PANEL_SCRIPT := preload("res://scripts/ui/logistics_panel.gd")
 ## 面板容器：背包 / 仓库 / 商店 / 农事手册 / 厨房 / 暂停 / 存档读档
@@ -998,7 +999,10 @@ func _build_wardrobe() -> void:
 ## v1.29.0：套装图层混搭区（预览 + 五个部位独立穿脱/跨套切换）
 func _build_outfit_layer_section() -> Control:
 	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 6)
+	box.add_theme_constant_override("separation", 8)
+	var gap := Control.new()
+	gap.custom_minimum_size = Vector2(0, 18)
+	box.add_child(gap)
 	box.add_child(_section("套装图层（混搭）"))
 	box.add_child(_hint("两套声望套装拆成帽子 / 上装 / 围裙·内搭 / 下装 / 鞋五个图层：可以跨套混搭，也可以点「不穿」单独脱掉某一层；点上面的整装卡片回到整套预设。"))
 
@@ -1273,6 +1277,8 @@ func _build_inventory() -> void:
 	var entries := InventoryManager.list_bag()
 	if entries.is_empty():
 		body.add_child(_empty_state("背包是空的", "去种子商店买些种子，或到田里收点作物。"))
+		body.add_child(HSeparator.new())
+		body.add_child(_hotbar_strip())
 		return
 	var top := HBoxContainer.new()
 	body.add_child(top)
@@ -1283,22 +1289,114 @@ func _build_inventory() -> void:
 	grid.columns = 8
 	grid.add_theme_constant_override("h_separation", 10)
 	grid.add_theme_constant_override("v_separation", 10)
-	body.add_child(grid)
+	# 背包格可能超出面板高度：放进固定高度的滚动区，别让它压住下面的 10 格物品栏
+	var grid_scroll := ScrollContainer.new()
+	grid_scroll.custom_minimum_size = Vector2(0, 246)
+	grid_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	grid_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	body.add_child(grid_scroll)
+	grid_scroll.add_child(grid)
 	var ids: Array = []
 	for e in entries:
 		var iid := String(e["id"])
 		var n := int(e["count"])
 		ids.append(iid)
-		var card := _slot_card(host.call("icon_for_item", iid), n, 64)
-		card.tooltip_text = "%s ×%d" % [InventoryManager.item_name(iid), n]
-		card.gui_input.connect(_on_bag_slot.bind(iid))
-		grid.add_child(card)
+		var tex: Texture2D = host.call("icon_for_item", iid)
+		var cell: Button = _drag_cell(tex, n, 56, {"from": "bag", "id": iid}, true)
+		cell.tooltip_text = "%s ×%d\n拖到下面的物品栏就整堆搬过去" % [InventoryManager.item_name(iid), n]
+		cell.pressed.connect(func() -> void:
+			bag_selected = iid
+			_rebuild())
+		cell.dropped.connect(func(src: Dictionary) -> void: _on_bag_drop(src))
+		grid.add_child(cell)
 	for _i in range(entries.size(), slots):
-		grid.add_child(_slot_card(null, 0, 64))
+		var empty_cell: Button = _drag_cell(null, 0, 56, {}, true)
+		empty_cell.dropped.connect(func(src: Dictionary) -> void: _on_bag_drop(src))
+		grid.add_child(empty_cell)
+	body.add_child(_hotbar_strip())
 	if not ids.has(bag_selected):
 		# 验收截图（--bag-demo）直接停在皮革背包上，方便看「使用 · 背包 +6 格」
 		bag_selected = "leather_bag" if ids.has("leather_bag") and OS.get_cmdline_user_args().has("--bag-demo") else String(ids[0])
 	body.add_child(_bag_detail(bag_selected))
+
+
+## 10 格自由物品栏：背包下方的拖放区（v1.59.0，照《我的世界》）
+func _hotbar_strip() -> Control:
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 6)
+	box.add_child(_hint("物品栏 · 10 格（把背包里的东西拖下来；想收回背包就往上拖；格与格之间也能拖）"))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	box.add_child(row)
+	for i in HotbarService.SLOT_COUNT:
+		var st := HotbarService.slot(i)
+		var tex: Texture2D = null
+		var n := -1
+		if not st.is_empty():
+			var id := String(st.get("id", ""))
+			if String(st.get("kind", "")) == "tool":
+				tex = host.call("icon_for_item", ToolStateService.item_id_for_tool(id))
+			else:
+				tex = host.call("icon_for_item", id)
+				n = int(st.get("count", 0))
+		var payload := {} if st.is_empty() else {"from": "hotbar", "slot": i}
+		var cell: Button = _drag_cell(tex, n, 56, payload, true)
+		var hotkey := "0" if i == 9 else str(i + 1)
+		if st.is_empty():
+			cell.text = hotkey
+			cell.add_theme_font_size_override("font_size", 14)
+			cell.tooltip_text = "第 %d 格 · 空\n把背包里的东西拖进来，或者把这里的东西拖回背包" % (i + 1)
+		else:
+			cell.tooltip_text = "%s（第 %d 格）\n拖回背包 / 拖到别的格" % [
+				ToolStateService.display_name(String(st.get("id", ""))) if String(st.get("kind", "")) == "tool" else InventoryManager.item_name(String(st.get("id", ""))),
+				i + 1]
+		var slot_index := i
+		cell.dropped.connect(func(src: Dictionary) -> void: _on_hotbar_drop(src, slot_index))
+		cell.pressed.connect(func() -> void:
+			if HotbarService.select_slot(slot_index):
+				GameManager.hud.call("refresh_toolbar"))
+		row.add_child(cell)
+	return box
+
+
+## 拖进某个物品栏格：背包来的整堆搬入；物品栏内部来的就换位
+func _on_hotbar_drop(src: Dictionary, target: int) -> void:
+	var r := {}
+	if String(src.get("from", "")) == "bag":
+		r = HotbarService.move_from_bag(String(src.get("id", "")), target)
+	elif String(src.get("from", "")) == "hotbar":
+		r = HotbarService.move_slot(int(src.get("slot", -1)), target)
+	if not r.is_empty():
+		GameManager.notify(String(r.get("text", "")))
+	GameManager.hud.call("refresh_toolbar")
+	_rebuild()
+
+
+## 拖回背包（落在任何一个背包格上）：物品栏那格整堆放回去
+func _on_bag_drop(src: Dictionary) -> void:
+	if String(src.get("from", "")) != "hotbar":
+		return
+	var r := HotbarService.take_back(int(src.get("slot", -1)))
+	GameManager.notify(String(r.get("text", "")))
+	GameManager.hud.call("refresh_toolbar")
+	_rebuild()
+
+
+## 既能拖、也能接的格子：底下是 DragSlot，上面盖一张 SlotCard 当皮
+func _drag_cell(tex: Texture2D, count: int, px: int, payload: Dictionary, accept: bool) -> Button:
+	var cell: Button = DRAG_SLOT_SCRIPT.new()
+	cell.custom_minimum_size = Vector2(px, px)
+	cell.flat = true
+	cell.focus_mode = Control.FOCUS_NONE
+	cell.icon_tex = tex
+	cell.payload = payload
+	cell.accept_drop = accept
+	var card := _slot_card(tex, maxi(count, 0), px)
+	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.set_anchors_preset(Control.PRESET_FULL_RECT)
+	cell.add_child(card)
+	return cell
 
 
 ## 背包详情：图标 + 名称/数量/说明 + 操作按钮
@@ -1367,16 +1465,17 @@ func _bag_detail(item_id: String) -> Control:
 		var put_btn := _btn("进屋装修摆放")
 		put_btn.pressed.connect(_on_place_furniture.bind(item_id))
 		acts.add_child(put_btn)
-	# 种子：只改快捷引用，不复制、不移动背包数量
-	if String(def.get("type", "")) == "seed":
-		if HotbarService.has_seed(item_id):
-			var off := _btn("取消快捷")
-			off.pressed.connect(_on_unquick_seed.bind(item_id))
-			acts.add_child(off)
+	# 任意物品都能进物品栏（v1.59.0：不再限定种子）
+	if String(def.get("type", "")) != "tool":
+		if HotbarService.has_item(item_id):
+			var off2 := _btn("从物品栏拿回")
+			off2.pressed.connect(_on_unquick_seed.bind(item_id))
+			acts.add_child(off2)
 		else:
-			var add := _btn("设为快捷种子")
-			add.pressed.connect(_on_quick_seed.bind(item_id))
-			acts.add_child(add)
+			var add2 := _btn("放进物品栏")
+			add2.pressed.connect(_on_quick_seed.bind(item_id))
+			acts.add_child(add2)
+	if String(def.get("type", "")) == "seed":
 		var cur := _btn("设为当前种子")
 		cur.pressed.connect(_on_select_seed.bind(item_id))
 		acts.add_child(cur)

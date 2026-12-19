@@ -1473,6 +1473,19 @@
   </table>
   <p class="note">断言：<code>test_room_furniture</code> 17 件、书架 0→12 格、只收书；<code>test_recipe_books</code> 54 → 68；<code>test_interaction</code> 目标 84 / 功能类 80；<code>test_containers</code> 90（容器 20）；<code>test_datacontract</code> 47。存档版本仍 40。</p>
 </div>
+<h2>六十六、10 格自由物品栏（v1.59.0）</h2>
+<div class="card">
+  <table>
+    <tr><th>环节</th><th>做法</th></tr>
+    <tr><td>槽位</td><td><code>HotbarService.SLOT_COUNT = 10</code>，slots 十项，空槽 <code>{}</code>；工具 <code>{kind:"tool"}</code>，物品 <code>{kind:"item",id,count}</code></td></tr>
+    <tr><td>搬东西</td><td><code>move_from_bag</code> 整堆搬入（同类并堆 / 异类交换）、<code>take_back</code> 整堆放回、<code>move_slot</code> 格间互换、<code>drain</code> 消耗先扣物品栏</td></tr>
+    <tr><td>数量口径</td><td><code>InventoryManager.get_count</code> 与 <code>count_in("bag")</code> = 背包 + 物品栏；新增 <code>bag_only_count / take_bag_only / pull_hotbar_to_bag</code></td></tr>
+    <tr><td>界面</td><td>背包面板下方 10 格拖放条（<code>scripts/ui/drag_slot.gd</code> 原生拖放）；HUD 工具栏改画 10 格；数字键 1–9/0</td></tr>
+    <tr><td>存档</td><td><code>hotbar</code> 块 schema 2；v1 老档的种子引用按背包数量整堆搬进空位，工具照旧铺前几格</td></tr>
+    <tr><td>机位</td><td><code>--book-view --bag-books --hotbar-demo --shot</code></td></tr>
+  </table>
+  <p class="note">断言：<code>test_tools</code> 90（拖入整堆 / 并堆 / 换位 / 工具不能回背包 / 消耗先扣物品栏 / 存档往返）；<code>test_fertilizer</code> 16；<code>test_containers</code> 90；<code>ui_smoke</code> 141。存档版本仍 40。</p>
+</div>
 </body>
 <div class="card">
   <table>

@@ -80,12 +80,13 @@ func _run(player) -> void:
 	bc.tilled = false
 	SoilManager.set_nutrients(bare, 20, 20, 20)
 	InventoryManager.add_item("compost", 1)
+	HotbarService.move_from_bag("compost", HotbarService.first_empty())
 	player.call("set_fertilizer", "compost")
 	player.call("_tool_fertilize", bare)
 	_check("未开垦的地拒绝施肥", is_equal_approx(bc.n, 20.0) and InventoryManager.get_count("compost") == 1,
 		"n=%.1f compost=%d" % [bc.n, InventoryManager.get_count("compost")])
 
-	# 工具栏：肥料出现在种子之后的独立槽，点击能选中
+	# 工具栏：肥料拖进物品栏后点格能选中
 	var entries: Array = GameManager.hud.call("hotbar_entries")
 	var fidx := -1
 	for i in entries.size():

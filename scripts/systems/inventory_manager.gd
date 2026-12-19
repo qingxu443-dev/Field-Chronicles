@@ -368,8 +368,22 @@ func _emit_changed(cid: String) -> void:
 
 
 # ---------------------------------------------------------------- 旧接口（兼容适配器）
-func get_count(item_id: String) -> int:
+## 背包字典里的数量（不含 10 格物品栏）
+func bag_only_count(item_id: String) -> int:
 	return int(bag.get(item_id, 0))
+
+
+## 10 格物品栏里的数量
+func hotbar_count(item_id: String) -> int:
+	var hb = get_node_or_null("/root/HotbarService")
+	if hb == null:
+		return 0
+	return int(hb.call("count_of", item_id))
+
+
+## 玩家手上的总量 = 背包 + 10 格物品栏（v1.59.0 起物品栏是真实堆放点）
+func get_count(item_id: String) -> int:
+	return bag_only_count(item_id) + hotbar_count(item_id)
 
 
 func has_item(item_id: String, n: int = 1) -> bool:
@@ -396,6 +410,9 @@ func remove_from_warehouse(item_id: String, n: int) -> int:
 
 ## 背包 -> 仓库
 func store_to_warehouse(item_id: String, n: int) -> int:
+	# 东西可能放在 10 格物品栏里：先整堆拿回背包，再走原子转移
+	if bag_only_count(item_id) < n:
+		pull_hotbar_to_bag(item_id)
 	return transfer("bag", "warehouse", item_id, n, LEGACY_SOURCE)
 
 
@@ -435,6 +452,20 @@ func remove_from(cid: String, item_id: String, n: int) -> int:
 		return 0
 	if _construction_locked(cid):
 		return 0
+	# 背包 + 物品栏是同一只手：扣东西先掏物品栏，不够再从背包拿
+	if cid == "bag" and n > 0:
+		var hb = get_node_or_null("/root/HotbarService")
+		if hb != null:
+			var drained := int(hb.call("drain", item_id, n))
+			if drained > 0:
+				bag_changed.emit("bag")
+				n -= drained
+			if n <= 0:
+				return drained
+			var rest: int = int(c.remove_raw(item_id, n))
+			if rest > 0:
+				bag_changed.emit("bag")
+			return drained + rest
 	var take = c.remove_raw(item_id, n)
 	if take > 0:
 		_emit_changed(cid)
@@ -506,7 +537,33 @@ func can_add_to(cid: String, item_id: String, n: int) -> bool:
 
 func count_in(cid: String, item_id: String) -> int:
 	var c = get_container(cid)
-	return c.count(item_id) if c != null else 0
+	var base: int = c.count(item_id) if c != null else 0
+	if cid == "bag":
+		base += hotbar_count(item_id)
+	return base
+
+
+## 只从背包字典里取（不碰物品栏），给“拖进物品栏”用
+func take_bag_only(item_id: String, n: int) -> int:
+	_ensure_ready()
+	n = mini(n, bag_only_count(item_id))
+	if n <= 0:
+		return 0
+	var now := bag_only_count(item_id) - n
+	if now <= 0:
+		bag.erase(item_id)
+	else:
+		bag[item_id] = now
+	bag_changed.emit("bag")
+	return n
+
+
+## 把物品栏里这件东西整堆拿回背包（给存仓库/吃/卖之前用）
+func pull_hotbar_to_bag(item_id: String) -> int:
+	var hb = get_node_or_null("/root/HotbarService")
+	if hb == null:
+		return 0
+	return int(hb.call("pull_to_bag", item_id))
 
 
 func available_in(cid: String, item_id: String) -> int:
