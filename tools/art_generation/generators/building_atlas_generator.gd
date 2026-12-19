@@ -11,6 +11,9 @@ const BUILDINGS_PATH := "res://data/buildings.json"
 const CELL_W := 160
 const CELL_H := 128
 const COLS := 3
+## 这些设施/装备有专门产物，不进入 9 座主建筑的预览图集。
+const SKIP_IDS := ["sheep_pen", "pig_pen", "auto_care_station", "compost_bin",
+		"windmill", "water_wheel", "slaughterhouse", "tannery", "loom", "beehive"]
 
 const PALETTES := {
 	"house": {"wall": "#d8c39b", "roof": "#a34b3e", "trim": "#efe3c8", "accent": "#e2b95c"},
@@ -40,8 +43,7 @@ static func generate(recipe: Dictionary, profile_data: Dictionary) -> Dictionary
 		if sprite.begins_with("res://art/building_"):
 			# P1 畜牧设施、P3b 自动照料台与 P3c 堆肥箱使用专用精灵，由专门产物覆盖；
 			# 这里保持 9 格主建筑预览合同，不把专用设施塞进 3×3 预览。
-			if String(b.get("id", "")) in ["sheep_pen", "pig_pen", "auto_care_station", "compost_bin",
-					"windmill", "water_wheel", "slaughterhouse", "tannery", "loom", "beehive"]:
+			if String(b.get("id", "")) in SKIP_IDS:
 				continue
 			picked.append(b)
 	if picked.is_empty():
@@ -53,6 +55,7 @@ static func generate(recipe: Dictionary, profile_data: Dictionary) -> Dictionary
 	var image := Image.create(cols * CELL_W, rows * CELL_H, false, Image.FORMAT_RGBA8)
 	image.fill(Color(0, 0, 0, 0))
 	var frames: Array = []
+	var total := cols * rows
 	for i in range(picked.size()):
 		var b: Dictionary = picked[i]
 		var bid := String(b.get("id", ""))
@@ -67,6 +70,13 @@ static func generate(recipe: Dictionary, profile_data: Dictionary) -> Dictionary
 			"name": String(b.get("name", bid)),
 			"size": b.get("size", []),
 		})
+	# 最后一行不满时补空位帧，保证「每格一帧」的图集合同恒成立。
+	for i in range(picked.size(), total):
+		var col := i % cols
+		var row := i / cols
+		_draw_empty_slot(image, col * CELL_W, row * CELL_H)
+		frames.append({"id": "building:empty:%d" % i, "col": col, "row": row,
+			"kind": "empty"})
 	var output := String((recipe.get("outputs", ["buildings_preview.png"]) as Array)[0])
 	var manifest := {
 		"schema_version": 1,
@@ -89,6 +99,20 @@ static func generate(recipe: Dictionary, profile_data: Dictionary) -> Dictionary
 	}
 	return {"ok": true, "images": {output: image}, "manifest": manifest,
 		"width": cols * CELL_W, "height": rows * CELL_H, "errors": []}
+
+
+static func _draw_empty_slot(img: Image, ox: int, oy: int) -> void:
+	var frame := Color("#8b8378")
+	var fill := Color("#c9c2b4")
+	_rect(img, ox + 14, oy + 10, CELL_W - 28, CELL_H - 20, fill)
+	for x in range(ox + 18, ox + CELL_W - 18, 12):
+		_rect(img, x, oy + 14, 6, 3, frame)
+		_rect(img, x, oy + CELL_H - 17, 6, 3, frame)
+	for y in range(oy + 18, oy + CELL_H - 18, 12):
+		_rect(img, ox + 18, y, 3, 6, frame)
+		_rect(img, ox + CELL_W - 21, y, 3, 6, frame)
+	_line(img, ox + 24, oy + 26, ox + CELL_W - 24, oy + CELL_H - 26, frame)
+	_line(img, ox + CELL_W - 24, oy + 26, ox + 24, oy + CELL_H - 26, frame)
 
 
 static func _draw_building(img: Image, ox: int, oy: int, bid: String, _name: String) -> void:

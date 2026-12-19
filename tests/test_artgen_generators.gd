@@ -6,6 +6,7 @@ const Executor = preload("res://tools/art_generation/core/artgen_executor.gd")
 const Registry = preload("res://tools/art_generation/core/generator_registry.gd")
 const ConfigLoader = preload("res://tools/art_generation/core/artgen_config_loader.gd")
 const AtlasManifest = preload("res://tools/art_generation/core/atlas_manifest.gd")
+const BuildingGen = preload("res://tools/art_generation/generators/building_atlas_generator.gd")
 const BRECIPE := "res://tools/art_generation/recipes/buildings_preview_default.json"
 const BOUTPUT := "res://artgen_preview/buildings/buildings_preview.png"
 const BMANIFEST := "res://artgen_preview/buildings/atlas_manifest.json"
@@ -49,6 +50,21 @@ func _test_registry() -> void:
 	_check("infrastructure_atlas 版本 1.0.0", Registry.version_of("infrastructure_atlas") == "1.0.0")
 
 
+func _expected_buildings() -> Array:
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(BuildingGen.BUILDINGS_PATH))
+	var picked: Array = []
+	if typeof(parsed) != TYPE_ARRAY:
+		return picked
+	for entry in parsed:
+		var b: Dictionary = entry
+		if not String(b.get("sprite", "")).begins_with("res://art/building_"):
+			continue
+		if String(b.get("id", "")) in BuildingGen.SKIP_IDS:
+			continue
+		picked.append(String(b.get("id", "")))
+	return picked
+
+
 func _test_buildings() -> void:
 	var cfg := ConfigLoader.load_recipe(BRECIPE)
 	_check("建筑配方通过校验", bool(cfg.get("ok", false)), str(cfg.get("errors", [])))
@@ -62,14 +78,25 @@ func _test_buildings() -> void:
 		return
 	var man: Dictionary = parsed
 	var atlas: Dictionary = (man.get("atlases", [{}]) as Array)[0]
-	_check("建筑图集 3 列 7 行", int(atlas.get("columns", 0)) == 3 and int(atlas.get("rows", 0)) == 7)
-	_check("建筑图集 480×896", int(atlas.get("width", 0)) == 480 and int(atlas.get("height", 0)) == 896)
+	var want := _expected_buildings()
+	var want_rows := maxi(1, int(ceil(float(want.size()) / 3.0)))
+	var want_cells := want_rows * 3
+	_check("建筑图集 3 列 %d 行" % want_rows,
+		int(atlas.get("columns", 0)) == 3 and int(atlas.get("rows", 0)) == want_rows)
+	_check("建筑图集 480×%d" % (want_rows * 128),
+		int(atlas.get("width", 0)) == 480 and int(atlas.get("height", 0)) == want_rows * 128)
 	var frames: Array = atlas.get("frames", [])
-	_check("建筑帧数 21", frames.size() == 21, str(frames.size()))
+	_check("建筑帧数 %d（%d 座建筑 + %d 空位）" % [want_cells, want.size(), want_cells - want.size()],
+		frames.size() == want_cells, str(frames.size()))
 	var ids := {}
+	var real := {}
 	for f in frames:
-		ids[String((f as Dictionary).get("id", ""))] = true
-	_check("建筑帧 id 唯一", ids.size() == 21, str(ids.size()))
+		var fr: Dictionary = f
+		ids[String(fr.get("id", ""))] = true
+		if String(fr.get("kind", "")) != "empty":
+			real[String(fr.get("building_id", ""))] = true
+	_check("建筑帧 id 唯一", ids.size() == want_cells, str(ids.size()))
+	_check("真实建筑帧 %d 座且无遗漏" % want.size(), real.size() == want.size(), str(real.size()))
 	_check("覆盖农舍/仓库/商店/工坊/储藏室/工作间/鸡舍/牛棚/腌渍缸",
 		ids.has("building:house") and ids.has("building:warehouse") and ids.has("building:shop")
 		and ids.has("building:workshop") and ids.has("building:storage") and ids.has("building:workroom")
@@ -99,18 +126,25 @@ func _test_item_icons() -> void:
 		return
 	var man: Dictionary = parsed
 	var atlas: Dictionary = (man.get("atlases", [{}]) as Array)[0]
-	_check("物品图标 8 列 17 行", int(atlas.get("columns", 0)) == 8 and int(atlas.get("rows", 0)) == 17)
-	_check("物品图标 256×544", int(atlas.get("width", 0)) == 256 and int(atlas.get("height", 0)) == 544)
+	var map_parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://art/item_icons.json"))
+	var want_rows := 7
+	if typeof(map_parsed) == TYPE_DICTIONARY:
+		for coord in (map_parsed as Dictionary).values():
+			want_rows = maxi(want_rows, int((coord as Array)[1]) / 32 + 1)
+	var want_cells := want_rows * 8
+	_check("物品图标 8 列 %d 行" % want_rows,
+		int(atlas.get("columns", 0)) == 8 and int(atlas.get("rows", 0)) == want_rows)
+	_check("物品图标 256×%d" % (want_rows * 32),
+		int(atlas.get("width", 0)) == 256 and int(atlas.get("height", 0)) == want_rows * 32)
 	var frames: Array = atlas.get("frames", [])
-	_check("物品图标 136 帧", frames.size() == 136, str(frames.size()))
+	_check("物品图标 %d 帧" % want_cells, frames.size() == want_cells, str(frames.size()))
 	var frame_ids := {}
 	var aliases := {}
 	for f in frames:
 		frame_ids[String((f as Dictionary).get("id", ""))] = true
 		for a in (f as Dictionary).get("aliases", []):
 			aliases[String(a)] = true
-	_check("136 个格子帧 id 唯一", frame_ids.size() == 136, str(frame_ids.size()))
-	var map_parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://art/item_icons.json"))
+	_check("%d 个格子帧 id 唯一" % want_cells, frame_ids.size() == want_cells, str(frame_ids.size()))
 	var need := (map_parsed as Dictionary).keys() if typeof(map_parsed) == TYPE_DICTIONARY else []
 	var missing := []
 	for id in need:
