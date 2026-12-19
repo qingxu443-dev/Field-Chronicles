@@ -49,7 +49,7 @@ func _test_data() -> void:
 
 func _test_buy() -> void:
 	lines.append("[P5] 购买")
-	EconomyManager.money = 1200
+	EconomyManager.money = 4000
 	var before := EconomyManager.money
 	var r := AnimalManager.buy("chicken")
 	_check("买母鸡成功", bool(r.get("ok", false)), String(r.get("reason", "")))
@@ -57,9 +57,9 @@ func _test_buy() -> void:
 	_check("畜栏有 1 只", AnimalManager.animals.size() == 1)
 	var c: Dictionary = AnimalManager.animals[0]
 	_check("记录物种与精神", String(c.get("species", "")) == "chicken" and int(c.get("happiness", 0)) > 0)
-	for _i in range(3):
+	for _i in range(11):
 		AnimalManager.buy("chicken")
-	_check("鸡舍容量 4 只", AnimalManager.animals.size() == 4, "%d" % AnimalManager.animals.size())
+	_check("鸡舍容量 12 只", AnimalManager.animals.size() == 12, "%d" % AnimalManager.animals.size())
 	_check("鸡舍满拒绝", String(AnimalManager.buy("chicken").get("reason", "")) == "housing_full")
 	EconomyManager.money = 0
 	_check("牛棚空了但没钱拒绝", String(AnimalManager.buy("cow").get("reason", "")) == "no_money")

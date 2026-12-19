@@ -109,9 +109,9 @@ func _test_place_registers() -> void:
 func _test_capacity() -> void:
 	var pid := _pond()
 	_fill(pid)
-	_check("3×3 鲤鱼容量 18", PondManager.capacity(pid) == 18, str(PondManager.capacity(pid)))
+	_check("3×3 默认容量 18", PondManager.capacity(pid) == 18, str(PondManager.capacity(pid)))
 	PondManager.assign_species(pid, "crucian")
-	_check("换鲫鱼容量变大 27", PondManager.capacity(pid) == 27, str(PondManager.capacity(pid)))
+	_check("换鲫鱼容量变大 36", PondManager.capacity(pid) == 36, str(PondManager.capacity(pid)))
 
 
 func _test_buy_fry_charges() -> void:

@@ -17,7 +17,7 @@
       "fry_price": 45,
       "adult_price": 180,
       "grow_days": 36,
-      "density": 2.0,
+      "density": 3.0,
       "temp_min": 10.0,
       "temp_max": 30.0,
       "quality_base": 70.0,
@@ -31,7 +31,7 @@
       "fry_price": 32,
       "adult_price": 130,
       "grow_days": 30,
-      "density": 3.0,
+      "density": 4.0,
       "temp_min": 8.0,
       "temp_max": 32.0,
       "quality_base": 70.0,
@@ -39,9 +39,21 @@
     }
   ],
   "quality_tiers": [
-    { "id": "poor", "name": "较差", "min": 0 },
-    { "id": "normal", "name": "普通", "min": 50 },
-    { "id": "premium", "name": "优良", "min": 80 }
+    {
+      "id": "poor",
+      "name": "较差",
+      "min": 0
+    },
+    {
+      "id": "normal",
+      "name": "普通",
+      "min": 50
+    },
+    {
+      "id": "premium",
+      "name": "优良",
+      "min": 80
+    }
   ],
   "special": {
     "chance": 0.02,

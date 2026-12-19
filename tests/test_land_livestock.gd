@@ -94,19 +94,19 @@ func _test_land_build_gate() -> void:
 
 func _test_sheep_cycle() -> void:
 	lines.append("[P2] 羊群与羊毛")
-	EconomyManager.money = 2000
+	EconomyManager.money = 5000
 	var built := BuildingManager.place_building("sheep_pen", Vector2i(57, 14))
 	_check("羊舍建成", bool(built.get("ok", false)), String(built.get("message", "")))
 	var h := AnimalManager.housing_status("sheep")
-	_check("羊舍容量 4", int(h.get("capacity", 0)) == 4 and bool(h.get("built", false)))
+	_check("羊舍容量 10", int(h.get("capacity", 0)) == 10 and bool(h.get("built", false)))
 	var first := AnimalManager.buy("sheep")
 	_check("买第一只羊", bool(first.get("ok", false)), String(first.get("reason", "")))
 	var a: Dictionary = AnimalManager.animals[0]
 	_check("羊归属东岸 A", String(a.get("parcel_id", "")) == "parcel_east_a", String(a.get("parcel_id", "")))
-	for _i in range(3):
+	for _i in range(9):
 		AnimalManager.buy("sheep")
-	_check("羊舍住满 4 只", AnimalManager.count_of_in("sheep", "parcel_east_a") == 4)
-	_check("第 5 只被容量拒绝", String(AnimalManager.buy("sheep").get("reason", "")) == "housing_full")
+	_check("羊舍住满 10 只", AnimalManager.count_of_in("sheep", "parcel_east_a") == 10)
+	_check("第 11 只被容量拒绝", String(AnimalManager.buy("sheep").get("reason", "")) == "housing_full")
 	InventoryManager.add_item("crop_wheat", 10)
 	a["last_fed_day"] = 0
 	var fed := AnimalManager.feed(String(a.get("id", "")))
@@ -140,5 +140,5 @@ func _test_save_roundtrip() -> void:
 	_check("读档成功", bool(ld.get("ok", false)), String(ld.get("message", "")))
 	_check("地块产权恢复", bool(LandService.parcel("parcel_east_a").get("owned", false)))
 	_check("羊舍恢复", BuildingManager.is_placed("sheep_pen"))
-	_check("羊群恢复", AnimalManager.count_of_in("sheep", "parcel_east_a") == 4,
+	_check("羊群恢复", AnimalManager.count_of_in("sheep", "parcel_east_a") == 10,
 		str(AnimalManager.count_of_in("sheep", "parcel_east_a")))

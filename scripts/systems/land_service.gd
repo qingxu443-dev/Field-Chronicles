@@ -67,10 +67,10 @@ const USE_ACTIVE := "active"
 ## 顺序也按这个逻辑排：离仓库近、不需要过桥的南坡 A 最便宜，东岸深处最贵。
 const PARCEL_DEFS := [
 	{"id": "parcel_home", "use_locked": true, "name": "老农场", "rect": [9, 10, 22, 14], "price": 0,
-		"use": "crop_field", "region": "farm", "estate": "estate_home", "capacity": 12,
+		"use": "crop_field", "region": "farm", "estate": "estate_home", "capacity": 24,
 		"desc": "祖上传下来的田和院子，永远属于你。"},
 	{"id": "parcel_east_a", "use_locked": true, "name": "东岸 A 地块", "rect": [54, 10, 22, 14], "price": 3600,
-		"use": "pasture", "region": "hills", "estate": "estate_east", "capacity": 36,
+		"use": "pasture", "region": "hills", "estate": "estate_east", "capacity": 60,
 		"desc": "过桥后北面的缓坡，适合做羊舍和牧场。"},
 	{"id": "parcel_east_b", "use_locked": true, "name": "东岸 B 地块", "rect": [54, 27, 22, 14], "price": 4800,
 		"use": "orchard", "region": "hills", "estate": "estate_east", "capacity": 0,
@@ -82,10 +82,10 @@ const PARCEL_DEFS := [
 		"use": "crop_field", "region": "hills", "estate": "estate_east", "capacity": 0,
 		"desc": "东岸最南端的一块平整地，离桥最远，但土是整片河滩冲出来的，买下就能开垦成第二片农田。"},
 	{"id": "parcel_south_a", "use_locked": true, "name": "南坡 A 地块", "rect": [9, 30, 22, 14], "price": 2800,
-		"use": "pasture", "region": "forest", "estate": "estate_south", "capacity": 36,
+		"use": "pasture", "region": "forest", "estate": "estate_south", "capacity": 60,
 		"desc": "农舍南边的开阔坡地，离仓库近，运料方便。"},
 	{"id": "parcel_south_b", "use_locked": true, "name": "南坡 B 地块", "rect": [9, 44, 22, 14], "price": 6000,
-		"use": "pasture", "region": "forest", "estate": "estate_south", "capacity": 36,
+		"use": "pasture", "region": "forest", "estate": "estate_south", "capacity": 60,
 		"desc": "老林子最深的一块地，树多，但面积和别处一样。"},
 ]
 

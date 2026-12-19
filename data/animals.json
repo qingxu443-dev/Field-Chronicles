@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "note": "P0-P3c：鸡/牛/羊/猪；breeding 管配种；water/cleanliness/manure 管照料；feed_items 首位为混合饲料。",
-  "max_animals": 64,
+  "max_animals": 120,
   "feed_price": 10,
   "happiness_start": 72,
   "happiness_feed_bonus": 6,
@@ -24,7 +24,7 @@
       "produce_days": 1,
       "bio": "每天下一个蛋；饿一天会掉精神，连着饿就不下蛋。",
       "housing_building": "chicken_coop",
-      "housing_capacity": 4,
+      "housing_capacity": 12,
       "capacity_weight": 1,
       "feed_items": [
         "feed_bone",
@@ -58,7 +58,7 @@
       "produce_days": 1,
       "bio": "每天产奶；胃口大，一天要两份饲料。",
       "housing_building": "cow_barn",
-      "housing_capacity": 2,
+      "housing_capacity": 6,
       "capacity_weight": 4,
       "feed_items": [
         "feed_bone",
@@ -98,7 +98,7 @@
       "produce_days": 3,
       "capacity_weight": 2,
       "housing_building": "sheep_pen",
-      "housing_capacity": 4,
+      "housing_capacity": 10,
       "shearable": true,
       "shear_bonus_happiness": 85,
       "shear_mood_bonus": 2,
@@ -139,7 +139,7 @@
       "produce_days": 0,
       "capacity_weight": 3,
       "housing_building": "pig_pen",
-      "housing_capacity": 3,
+      "housing_capacity": 8,
       "bio": "吃土豆和胡萝卜；首期只育肥出售，不产日常产品。",
       "breeding": {
         "enabled": true,

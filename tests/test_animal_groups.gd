@@ -147,10 +147,10 @@ func _test_breeding() -> void:
 
 func _test_capacity_gate() -> void:
 	print("[G4] 畜舍容量挡住配种")
-	_buy_sheep(4)
+	_buy_sheep(10)
 	InventoryManager.add_item("crop_wheat", 10)
 	var gate := AnimalManager.breeding_status(_first_group_id())
-	_check("4/4 满舍时配种被拒", not bool(gate.get("ok", false)), str(gate))
+	_check("10/10 满舍时配种被拒", not bool(gate.get("ok", false)), str(gate))
 	_check("拒绝原因是畜舍满", String(gate.get("reason", "")) == "housing_full", str(gate))
 
 

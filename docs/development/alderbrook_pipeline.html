@@ -1526,6 +1526,19 @@
   </table>
   <p class="note">断言：<code>test_community_kitchen</code> 196；<code>test_community_kitchen_pool</code> 64（200 周：抽满 2 条、当季、报酬公式、组合按季、8 模板全轮到、锅数 2/2/3/3/4/4）。存档块不变。</p>
 </div>
+<h2>七十、养殖上限扩容（v1.63.0）</h2>
+<div class="card">
+  <table>
+    <tr><th>项</th><th>做法</th></tr>
+    <tr><td>单座畜舍容量</td><td>鸡 4→12、牛 2→6、羊 4→10、猪 3→8（<code>data/animals.json</code> 的 <code>housing_capacity</code> 与 <code>data/buildings.json</code> 的 <code>capacity</code> 同步）</td></tr>
+    <tr><td>全场总上限</td><td><code>max_animals</code> 64→120（按 <code>capacity_weight</code> 加权：鸡 1 / 牛 4 / 羊 2 / 猪 3）</td></tr>
+    <tr><td>地块牧容量</td><td>老农场 12→24；东岸 A / 南坡 A / 南坡 B 各 36→60（<code>land_service.gd</code> 的 <code>PARCEL_DEFS</code>）</td></tr>
+    <tr><td>鱼塘密度</td><td>鲤鱼 2.0→3.0、鲫鱼 3.0→4.0：自然塘 3×3 为 27 / 36 条，专业池 4×4（×1.5）为 72 / 96 条</td></tr>
+    <tr><td>不做多座</td><td><code>max_instances</code> 未改，仍是每种畜舍一座；容量靠单座抬，避免 <code>housing_status()</code> 按地块计数的账被多实例打乱</td></tr>
+    <tr><td>存档</td><td>容量全部读配置，旧档直接生效，<code>SAVE_VERSION</code> 仍 40</td></tr>
+  </table>
+  <p class="note">断言：<code>test_animals</code> 47、<code>test_land_livestock</code> 32、<code>test_animal_groups</code> 35、<code>test_livestock_market</code> 59、<code>test_aquaculture</code> 51；全量 147 套。</p>
+</div>
 </body>
 <div class="card">
   <table>

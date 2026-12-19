@@ -133,13 +133,15 @@ func _test_stock_short() -> void:
 func _test_housing_full_by_reservation() -> void:
 	_fresh()
 	BuildingManager.force_place("chicken_coop", COOP_CELL)
-	LivestockTradeService.stock["chicken"] = 10
-	LivestockTradeService.order("chicken", 3)
-	var q := LivestockTradeService.quote("chicken", 2)
-	_check("在途 3 只后只能再买 1 只", not bool(q.get("ok", false))
+	for _i in range(9):
+		AnimalManager.buy("chicken")
+	LivestockTradeService.stock["chicken"] = 20
+	LivestockTradeService.order("chicken", 1)
+	var q := LivestockTradeService.quote("chicken", 3)
+	_check("9 只在栏 + 1 只在途后只能再买 2 只", not bool(q.get("ok", false))
 		and String(q.get("reason", "")) == "housing_full", String(q.get("reason", "")))
-	var q1 := LivestockTradeService.quote("chicken", 1)
-	_check("再买 1 只仍可下单", bool(q1.get("ok", false)), String(q1.get("reason", "")))
+	var q1 := LivestockTradeService.quote("chicken", 2)
+	_check("再买 2 只仍可下单", bool(q1.get("ok", false)), String(q1.get("reason", "")))
 
 
 func _test_delivery() -> void:
