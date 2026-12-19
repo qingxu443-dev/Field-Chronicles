@@ -7,6 +7,10 @@ const LOGISTICS_PANEL_SCRIPT := preload("res://scripts/ui/logistics_panel.gd")
 ## 面板容器：背包 / 仓库 / 商店 / 农事手册 / 厨房 / 暂停 / 存档读档
 ## 同一个面板按 mode 重建内容，避免多套界面重复代码
 
+var _slot_menu: PopupMenu = null
+var _menu_payload: Dictionary = {}
+var _menu_mode := ""
+var drag_active := false
 var host: CanvasLayer
 var dim: ColorRect
 var frame: PanelContainer
@@ -277,6 +281,10 @@ func open_book(book_id: String) -> void:
 
 
 func close() -> void:
+	if drag_active:
+		# 拖拽途中误点关闭：先把拖拽收尾，面板留着
+		drag_active = false
+		return
 	if not visible:
 		return
 	if _daily_report_view != null:
@@ -1275,6 +1283,9 @@ func _build_inventory() -> void:
 	title.text = "背包 · %d/%d 格%s" % [InventoryManager.bag.size(), slots,
 		"（已扩容）" if slots > InventoryManager.BAG_SLOTS else ""]
 	var entries := InventoryManager.list_bag()
+	if not HotbarService.tutorial_shown:
+		HotbarService.tutorial_shown = true
+		GameManager.notify("物品栏有 10 格：把背包里的东西拖下来就能用，数字键 1–0 直接选")
 	if entries.is_empty():
 		body.add_child(_empty_state("背包是空的", "去种子商店买些种子，或到田里收点作物。"))
 		body.add_child(HSeparator.new())
@@ -1308,6 +1319,9 @@ func _build_inventory() -> void:
 			bag_selected = iid
 			_rebuild())
 		cell.dropped.connect(func(src: Dictionary) -> void: _on_bag_drop(src))
+		cell.context_requested.connect(func(src: Dictionary, at: Vector2) -> void: _open_slot_menu(src, at, "bag"))
+		cell.drag_started.connect(func() -> void: drag_active = true)
+		cell.drag_ended.connect(func() -> void: drag_active = false)
 		grid.add_child(cell)
 	for _i in range(entries.size(), slots):
 		var empty_cell: Button = _drag_cell(null, 0, 56, {}, true)
@@ -1324,7 +1338,16 @@ func _build_inventory() -> void:
 func _hotbar_strip() -> Control:
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 6)
-	box.add_child(_hint("物品栏 · 10 格（把背包里的东西拖下来；想收回背包就往上拖；格与格之间也能拖）"))
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 10)
+	box.add_child(head)
+	var tip2 := _hint("物品栏 · 10 格（拖进拖出、格间互换；右键 / 长按可拿一半或锁格）")
+	tip2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(tip2)
+	var sort_btn := _btn("整理")
+	sort_btn.tooltip_text = "工具排前面，其余按类型和名称排；锁住的格不动"
+	sort_btn.pressed.connect(_on_sort_hotbar)
+	head.add_child(sort_btn)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -1353,6 +1376,9 @@ func _hotbar_strip() -> Control:
 				i + 1]
 		var slot_index := i
 		cell.dropped.connect(func(src: Dictionary) -> void: _on_hotbar_drop(src, slot_index))
+		cell.context_requested.connect(func(src: Dictionary, at: Vector2) -> void: _open_slot_menu(src, at, "hotbar"))
+		cell.drag_started.connect(func() -> void: drag_active = true)
+		cell.drag_ended.connect(func() -> void: drag_active = false)
 		cell.pressed.connect(func() -> void:
 			if HotbarService.select_slot(slot_index):
 				GameManager.hud.call("refresh_toolbar"))
@@ -1379,6 +1405,63 @@ func _on_bag_drop(src: Dictionary) -> void:
 		return
 	var r := HotbarService.take_back(int(src.get("slot", -1)))
 	GameManager.notify(String(r.get("text", "")))
+	GameManager.hud.call("refresh_toolbar")
+	_rebuild()
+
+
+func _on_sort_hotbar() -> void:
+	HotbarService.sort_slots()
+	GameManager.notify("物品栏整理好了（锁住的格没动）")
+	GameManager.hud.call("refresh_toolbar")
+	_rebuild()
+
+
+## 右键 / 长按菜单：背包格可「拿一半 / 拿 1 个 / 放进空位」，物品栏格可「拿一半回包 / 整堆回包 / 锁定」
+func _open_slot_menu(src: Dictionary, at: Vector2, mode: String) -> void:
+	if _slot_menu == null:
+		_slot_menu = PopupMenu.new()
+		add_child(_slot_menu)
+		_slot_menu.id_pressed.connect(_on_slot_menu_id)
+	_slot_menu.clear()
+	_menu_payload = src
+	_menu_mode = mode
+	if mode == "bag":
+		_slot_menu.add_item("拿一半放进物品栏", 0)
+		_slot_menu.add_item("拿 1 个放进物品栏", 1)
+		_slot_menu.add_item("放进第一个空位", 2)
+	else:
+		var idx := int(src.get("slot", -1))
+		var st := HotbarService.slot(idx)
+		if String(st.get("kind", "")) == "item":
+			_slot_menu.add_item("拿一半回背包", 3)
+			_slot_menu.add_item("整堆拿回背包", 4)
+		_slot_menu.add_item("解锁这一格" if HotbarService.is_locked(idx) else "锁住这一格", 5)
+	_slot_menu.position = Vector2i(at)
+	_slot_menu.popup()
+
+
+func _on_slot_menu_id(id: int) -> void:
+	var r := {}
+	match id:
+		0, 1:
+			var item_id := String(_menu_payload.get("id", ""))
+			var target := HotbarService.first_empty()
+			if target < 0:
+				GameManager.notify("物品栏 10 格满了，先腾一格")
+				return
+			r = HotbarService.split_from_bag(item_id, target) if id == 0 else HotbarService.split_one_from_bag(item_id, target)
+		2:
+			r = HotbarService.move_from_bag(String(_menu_payload.get("id", "")), HotbarService.first_empty())
+		3:
+			r = HotbarService.split_to_bag(int(_menu_payload.get("slot", -1)))
+		4:
+			r = HotbarService.take_back(int(_menu_payload.get("slot", -1)))
+		5:
+			var idx := int(_menu_payload.get("slot", -1))
+			var now_locked := HotbarService.toggle_lock(idx)
+			r = {"text": "第 %d 格已锁住（整理和拖拽都不动它）" % (idx + 1) if now_locked else "第 %d 格解锁了" % (idx + 1)}
+	if not r.is_empty():
+		GameManager.notify(String(r.get("text", "")))
 	GameManager.hud.call("refresh_toolbar")
 	_rebuild()
 
@@ -1414,6 +1497,9 @@ func _bag_detail(item_id: String) -> Control:
 	info.add_theme_constant_override("separation", 2)
 	h.add_child(info)
 	info.add_child(_label("%s ×%d" % [InventoryManager.item_name(item_id), count], 19))
+	var in_hotbar := HotbarService.count_of(item_id)
+	if in_hotbar > 0:
+		info.add_child(_hint("物品栏里另存 ×%d（合计 ×%d），拖回背包就会并到这里" % [in_hotbar, count]))
 	info.add_child(_hint(String(def.get("desc", ""))))
 	# 工具：显示权威耐久/水量（来自 ToolStateService，UI 只读）
 	if String(def.get("type", "")) == "tool":

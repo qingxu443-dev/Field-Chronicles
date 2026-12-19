@@ -11,6 +11,8 @@ signal hint(text: String)
 const SLOT_COUNT := 10
 
 var slots: Array = []            # 长度 10，空槽是 {}
+var locked: Array = []           # 长度 10，锁住的格：整理不动、拖不走、拖不进
+var tutorial_shown := false      # 「把东西拖进物品栏」的首次提示只弹一次
 var selected_slot := 0
 var selected_kind := "tool"
 var selected_id := "tool_hoe"
@@ -33,6 +35,11 @@ func _normalize() -> void:
 			slots.append({})
 	elif slots.size() > SLOT_COUNT:
 		slots.resize(SLOT_COUNT)
+	if locked.size() < SLOT_COUNT:
+		while locked.size() < SLOT_COUNT:
+			locked.append(false)
+	elif locked.size() > SLOT_COUNT:
+		locked.resize(SLOT_COUNT)
 
 
 func is_empty_slot(index: int) -> bool:
@@ -148,6 +155,8 @@ func move_from_bag(item_id: String, index: int) -> Dictionary:
 	_normalize()
 	if index < 0 or index >= SLOT_COUNT:
 		return {"ok": false, "reason": "BAD_SLOT", "text": "没有这一格"}
+	if is_locked(index):
+		return {"ok": false, "reason": "SLOT_LOCKED", "text": "第 %d 格锁着，先解锁" % (index + 1)}
 	var have := InventoryManager.bag_only_count(item_id)
 	if have <= 0:
 		return {"ok": false, "reason": "NOT_IN_BAG", "text": "背包里没有这件东西"}
@@ -179,6 +188,8 @@ func move_from_bag(item_id: String, index: int) -> Dictionary:
 ## 物品栏 -> 背包：整堆放回
 func take_back(index: int) -> Dictionary:
 	_normalize()
+	if is_locked(index):
+		return {"ok": false, "reason": "SLOT_LOCKED", "text": "第 %d 格锁着，先解锁" % (index + 1)}
 	var s := slot(index)
 	if s.is_empty():
 		return {"ok": false, "reason": "EMPTY", "text": "这一格是空的"}
@@ -225,12 +236,125 @@ func move_slot(from_index: int, to_index: int) -> Dictionary:
 		return {"ok": false, "reason": "SAME", "text": "同一格"}
 	if from_index < 0 or from_index >= SLOT_COUNT or to_index < 0 or to_index >= SLOT_COUNT:
 		return {"ok": false, "reason": "BAD_SLOT", "text": "没有这一格"}
+	if is_locked(from_index) or is_locked(to_index):
+		return {"ok": false, "reason": "SLOT_LOCKED", "text": "锁着的格子不能换位"}
 	var a := slot(from_index)
 	var b := slot(to_index)
 	slots[from_index] = b.duplicate()
 	slots[to_index] = a.duplicate()
 	entries_changed.emit()
 	return {"ok": true, "reason": "OK", "text": "换好了"}
+
+
+# ---------------------------------------------------------------- 锁格 / 分堆 / 整理
+func is_locked(index: int) -> bool:
+	_normalize()
+	if index < 0 or index >= SLOT_COUNT:
+		return false
+	return bool(locked[index])
+
+
+func toggle_lock(index: int) -> bool:
+	_normalize()
+	if index < 0 or index >= SLOT_COUNT:
+		return false
+	locked[index] = not bool(locked[index])
+	entries_changed.emit()
+	return bool(locked[index])
+
+
+## 背包里这一堆的一半（向上取整）放进指定格
+func split_from_bag(item_id: String, index: int) -> Dictionary:
+	var have := InventoryManager.bag_only_count(item_id)
+	if have <= 0:
+		return {"ok": false, "reason": "NOT_IN_BAG", "text": "背包里没有这件东西"}
+	if is_locked(index):
+		return {"ok": false, "reason": "SLOT_LOCKED", "text": "第 %d 格锁着" % (index + 1)}
+	var half := int(ceil(float(have) / 2.0))
+	return _put_count(item_id, half, index)
+
+
+## 背包里只放 1 个进指定格
+func split_one_from_bag(item_id: String, index: int) -> Dictionary:
+	return _put_count(item_id, 1, index)
+
+
+func _put_count(item_id: String, n: int, index: int) -> Dictionary:
+	_normalize()
+	var target := slot(index)
+	if not target.is_empty():
+		if String(target.get("kind", "")) == "item" and String(target.get("id", "")) == item_id:
+			var took := InventoryManager.take_bag_only(item_id, n)
+			if took <= 0:
+				return {"ok": false, "reason": "NOT_IN_BAG", "text": "背包里没有这件东西"}
+			slots[index] = {"kind": "item", "id": item_id, "count": int(target.get("count", 0)) + took}
+			entries_changed.emit()
+			return {"ok": true, "reason": "OK", "text": "并到第 %d 格：%s ×%d" % [index + 1, InventoryManager.item_name(item_id), int(slots[index]["count"])]}
+		return {"ok": false, "reason": "SLOT_OCCUPIED", "text": "第 %d 格有别的物品，先拖走" % (index + 1)}
+	var took2 := InventoryManager.take_bag_only(item_id, n)
+	if took2 <= 0:
+		return {"ok": false, "reason": "NOT_IN_BAG", "text": "背包里没有这件东西"}
+	slots[index] = {"kind": "item", "id": item_id, "count": took2}
+	entries_changed.emit()
+	return {"ok": true, "reason": "OK", "text": "放进第 %d 格：%s ×%d" % [index + 1, InventoryManager.item_name(item_id), took2]}
+
+
+## 物品栏这一格的一半放回背包
+func split_to_bag(index: int) -> Dictionary:
+	var s := slot(index)
+	if s.is_empty():
+		return {"ok": false, "reason": "EMPTY", "text": "这一格是空的"}
+	if String(s.get("kind", "")) == "tool":
+		return {"ok": false, "reason": "TOOL_FIXED", "text": "工具不能放回背包"}
+	var id := String(s.get("id", ""))
+	var n := int(s.get("count", 0))
+	var half := int(ceil(float(n) / 2.0))
+	var added := InventoryManager.add_item(id, half)
+	if added <= 0:
+		return {"ok": false, "reason": "BAG_FULL", "text": "背包放不下了"}
+	if n - added <= 0:
+		slots[index] = {}
+	else:
+		slots[index] = {"kind": "item", "id": id, "count": n - added}
+	entries_changed.emit()
+	return {"ok": true, "reason": "OK", "text": "拿回背包：%s ×%d" % [InventoryManager.item_name(id), added]}
+
+
+## 一键整理：工具按固定顺序排前面，物品按类型+名称排；锁住的格原地不动
+func sort_slots() -> void:
+	_normalize()
+	var tools: Array = []
+	var items: Array = []
+	for i in SLOT_COUNT:
+		if is_locked(i):
+			continue
+		var s := slot(i)
+		if s.is_empty():
+			continue
+		if String(s.get("kind", "")) == "tool":
+			tools.append(s.duplicate())
+		else:
+			items.append(s.duplicate())
+	tools.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return ToolStateService.order.find(String(a.get("id", ""))) < ToolStateService.order.find(String(b.get("id", ""))))
+	items.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		var da := InventoryManager.get_def(String(a.get("id", "")))
+		var db := InventoryManager.get_def(String(b.get("id", "")))
+		var ta := String(da.get("type", ""))
+		var tb := String(db.get("type", ""))
+		if ta != tb:
+			return ta < tb
+		return String(da.get("name", "")) < String(db.get("name", "")))
+	var packed: Array = []
+	packed.append_array(tools)
+	packed.append_array(items)
+	var cur := 0
+	for i in SLOT_COUNT:
+		if is_locked(i):
+			continue
+		slots[i] = packed[cur].duplicate() if cur < packed.size() else {}
+		cur += 1
+	entries_changed.emit()
 
 
 ## 背包里的东西被别处扣掉时，物品栏跟着减
@@ -369,6 +493,8 @@ func serialize() -> Dictionary:
 	return {
 		"schema_version": 2,
 		"slots": out,
+		"locked": locked.duplicate(),
+		"tutorial_shown": tutorial_shown,
 		"selected_slot": selected_slot,
 	}
 
@@ -378,6 +504,13 @@ func deserialize(data: Dictionary) -> void:
 	for i in SLOT_COUNT:
 		slots.append({})
 	var incoming: Array = data.get("slots", [])
+	locked.clear()
+	for i in SLOT_COUNT:
+		locked.append(false)
+	var raw_locked: Array = data.get("locked", [])
+	for i in mini(raw_locked.size(), SLOT_COUNT):
+		locked[i] = bool(raw_locked[i])
+	tutorial_shown = bool(data.get("tutorial_shown", false))
 	var version := int(data.get("schema_version", 1))
 	if incoming.is_empty() and data.has("seed_slots"):
 		# v1 老档：4 件工具 + 种子引用。种子当场从背包整堆搬进空位（老档不会凭空多出东西）

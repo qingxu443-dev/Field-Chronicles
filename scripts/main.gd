@@ -1841,6 +1841,10 @@ func _bootstrap() -> void:
 	var cam := player.get_node_or_null("Camera2D") as Camera2D
 	if cam != null:
 		cam.reset_smoothing()
+	var key_conflicts: Array = InputManager.slot_key_conflicts()
+	if not key_conflicts.is_empty():
+		push_warning("[键位] " + "；".join(PackedStringArray(key_conflicts)))
+		GameManager.notify("键位提醒：" + String(key_conflicts[0]))
 	hud.call("update_hud")
 	hud.call("refresh_toolbar")
 

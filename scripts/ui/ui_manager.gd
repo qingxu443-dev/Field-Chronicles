@@ -17,6 +17,7 @@ var money_label: Label
 var energy_label: Label
 var speed_button: Button
 var toolbar: HBoxContainer
+var slot_info: Label
 var prompt_label: Label
 var toast_box: VBoxContainer
 var panels: Control
@@ -307,6 +308,19 @@ func _build_toolbar() -> void:
 	toolbar.offset_bottom = -22
 	toolbar.alignment = BoxContainer.ALIGNMENT_CENTER
 	root.add_child(toolbar)
+	# 选中格的一行说明：名字 + 耐久/水量，或种子季节与成熟天数（常驻，不消失）
+	slot_info = Label.new()
+	# 放左下角、工具栏上方一行：避开正中间的「E 交互」提示
+	slot_info.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	slot_info.offset_left = 24
+	slot_info.offset_right = 524
+	slot_info.offset_top = -140
+	slot_info.offset_bottom = -112
+	slot_info.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	slot_info.add_theme_font_size_override("font_size", 14)
+	slot_info.add_theme_color_override("font_color", Color("#3f3120"))
+	slot_info.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(slot_info)
 
 
 ## 室内不显示工具栏：室内没有可耕的地，锄头/水壶在这里没有用处，
@@ -666,9 +680,51 @@ func refresh_toolbar() -> void:
 			var idx2 := i
 			b2.pressed.connect(func(): select_hotbar(idx2))
 			toolbar.add_child(b2)
+	_refresh_slot_info()
 
 
 # ---------------------------------------------------------------- 工具栏切换
+## 选中格说明：常驻在工具栏上方一行
+func _refresh_slot_info() -> void:
+	if slot_info == null:
+		return
+	if toolbar != null and not toolbar.visible:
+		slot_info.visible = false
+		return
+	slot_info.visible = true
+	var i := int(HotbarService.selected_slot)
+	var st := HotbarService.slot(i)
+	if st.is_empty():
+		slot_info.text = "第 %d 格 · 空（打开背包把东西拖进来）" % (i + 1)
+		return
+	var id := String(st.get("id", ""))
+	if String(st.get("kind", "")) == "tool":
+		var line := "%d · %s" % [i + 1, ToolStateService.display_name(id)]
+		var mx := ToolStateService.max_durability(id)
+		if mx > 0:
+			line += " · 耐久 %d/%d" % [ToolStateService.durability(id), mx]
+		if ToolStateService.has_resource(id, ToolStateService.WATER):
+			line += " · 水 %d/%d" % [ToolStateService.resource_current(id, ToolStateService.WATER),
+				ToolStateService.resource_max(id, ToolStateService.WATER)]
+		if HotbarService.is_locked(i):
+			line += " · 已锁定"
+		slot_info.text = line
+		return
+	var def := InventoryManager.get_def(id)
+	var line2 := "%d · %s ×%d" % [i + 1, String(def.get("name", id)), int(st.get("count", 0))]
+	if String(def.get("type", "")) == "seed":
+		var crop := String(def.get("crop", ""))
+		var cd := CropManager.get_def(crop)
+		if not cd.is_empty():
+			var seasons: Array = []
+			for sn in cd.get("season", []):
+				seasons.append(TimeManager.SEASON_NAMES[clampi(int(sn), 0, 3)])
+			line2 += " · %s季 · %.0f 天熟" % ["".join(PackedStringArray(seasons)), float(cd.get("grow_days", 0.0))]
+	if HotbarService.is_locked(i):
+		line2 += " · 已锁定"
+	slot_info.text = line2
+
+
 ## 工具栏条目：就是 10 格的快照（空槽也在，数字键按格号对齐《我的世界》）
 func hotbar_entries() -> Array:
 	var out: Array = []

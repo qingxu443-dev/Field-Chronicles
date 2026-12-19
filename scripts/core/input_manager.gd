@@ -51,6 +51,23 @@ func _ready() -> void:
 	_register_actions()
 
 
+## 数字键 1–0 同时被别的动作占用时给出提示（启动时调用一次）
+func slot_key_conflicts() -> Array:
+	var out: Array = []
+	for i in SLOT_KEYS.size():
+		var key: int = SLOT_KEYS[i]
+		for action in InputMap.get_actions():
+			if String(action) == "hotbar_slot_%d" % (i + 1):
+				continue
+			if action.begins_with("ui_"):
+				continue
+			for ev in InputMap.action_get_events(action):
+				if ev is InputEventKey and (ev as InputEventKey).physical_keycode == key:
+					out.append("数字键 %s 同时绑给了 %s" % ["0" if key == KEY_0 else str(i + 1), action])
+					break
+	return out
+
+
 func _register_actions() -> void:
 	for action in ACTION_KEYS.keys():
 		if not InputMap.has_action(action):

@@ -1,7 +1,7 @@
 # 当前事实基线（审计 / 交接先读这页）
 
 > 这页是唯一权威的"当前游戏有什么"台账。任何审计、交接、新对话要判断某个功能在不在，先读这里，再决定要不要相信别处看到的结论。
-> 最后核对：2026-12-19（dev，v1.59.0）
+> 最后核对：2026-12-19（dev，v1.60.0）
 > Notion 同步页：https://app.notion.com/p/43793483bfdf81e4b883cd544b0d72b6
 
 ## 一、基线（唯一权威）
@@ -9,11 +9,11 @@
 | 项 | 值 |
 | --- | --- |
 | 开发分支 | `dev`（**不是** `feat/market-order-partial`） |
-| HEAD | v1.59.0（10 格自由物品栏：拖进拖出、任意物品） |
-| 版本 | 1.59.0 / code 1590 |
+| HEAD | v1.60.0（物品栏打磨：分堆、锁格、整理、常驻说明） |
+| 版本 | 1.60.0 / code 1600 |
 | 存档版本 | `SAVE_VERSION = 40`（v39→v40 新增 `inn_pitch` 可选块；`SAVE_VERSION = 39`（v38→v39 新增 `furniture` 可选块、`tavern` 块升 v3 加商人累计；`SAVE_VERSION = 38`（`scripts/core/save_manager.gd`；v37→v38 为 `tavern` 块升 v2 加 `interior`；v36→v37 新增 `tavern`/`recipe_books` 可选块；v35→v36 为 `winery` 块升 v2 加 `barrels`/`bottled_total`；v34→v35 新增 `winery` 酿酒棚块；v33→v34 为 `vineyard` 葡萄园块，v1.48 在块内加 `care`/`stats`；v31→v32 为 `beekeeping` 蜂业块；v30→v31 为货币统一） |
 | 测试 | 非 UI 144 套 + `ui_smoke` 141 条 = **145 套 0 失败**（v1.57.0 `test_recipe_books` 33→54；v1.56.0 新增 `test_inn_pitch` 55；`test_room_furniture` 189→216（八间房十六件，修掉 router 段假绿后多跑 5 条）；`test_interaction` 目标数 80→84、功能类 80、workroom 4 / inn 5；`test_pet` 矩阵 83；演示档重生成 1.56.0 / save 40） |
-| APK | `build/android/FieldChronicles-1.59.0.apk`（code 1590，versionName 1.59.0，aapt 校验通过；未真机验收） |
+| APK | `build/android/FieldChronicles-1.60.0.apk`（code 1600，versionName 1.60.0，aapt 校验通过；未真机验收） |
 | CI | Linux headless 跑全量（非 UI 串行 + `ui_smoke`；`tools/bootstrap.sh` 共 143 条测试命令）；Windows 核心套件加入 `test_beekeeping_core`；本机以全量回归为准（`.ci/list.txt` 145 条） |
 
 ### 审计前置规则（三条，缺一条结论就作废）
@@ -76,11 +76,13 @@
 
 | 10 格自由物品栏（v1.59.0） | 工具栏 / 背包面板下方 10 格：任意物品拖进拖出，数字键 1–9/0 选中 | `HotbarService` 重写：`SLOT_COUNT=10`、槽位存 `{kind,id,count}`、`move_from_bag / take_back / move_slot / drain`、存档 schema 2（老档 seed_slots 自动迁移）；`InventoryManager` 加 `bag_only_count / take_bag_only / pull_hotbar_to_bag`，`get_count` 与 `count_in("bag")` 改为背包+物品栏，扣减先掏物品栏；`store_to_warehouse` 先整堆收回背包；`scripts/ui/drag_slot.gd`（DragSlot）做原生拖放；背包面板加 10 格拖放条与格号提示；HUD 工具栏改画 10 格；数字键扩到 0；机位 `--hotbar-demo` | test_tools / test_fertilizer / test_containers / test_data_foundation / test_interaction / test_save_* / ui_smoke |
 
+| 物品栏打磨（v1.60.0） | 右键/长按格子：拿一半、拿 1 个、整堆回包、锁格；「整理」一键排序；HUD 左下常驻说明；首次提示；误拖不关面板；数字键冲突体检 | `HotbarService` 加 `locked / tutorial_shown / split_from_bag / split_one_from_bag / split_to_bag / sort_slots / toggle_lock`；`DragSlot` 支持右键与 0.45 秒长按、发拖拽起止信号；`ui_panels` 加 PopupMenu、整理按钮、物品栏合计提示、`drag_active` 保护；`ui_manager` 加 `slot_info` 常驻行；`input_manager.slot_key_conflicts()`；`main.gd` 启动体检 | test_tools（99）/ test_fertilizer / test_containers / test_interaction / test_save_safety |
+
 ## 三、明确未完成（别当作已有）
 
 - **蜂业与全局物流已按 v1.41–v1.45 交付**（蜂产品加工与销路、授粉加成接入、蜂箱分级贴图、车辆补货与仓储联动、物流台账/建线 UI）；仍未做的是村镇马车动画与部分蜂业粒子表现，建线 UI 只覆盖主线路径、不支持多线路分流。
 - **书架的边界**：只收书、只放在农舍；没有书脊排序与跨书搜索。
-- **物品栏的边界**：格与格只支持整堆互换，没有「分一半」；拖拽只在背包面板内，Android 触屏长按拖动未真机验证。
+- **物品栏的边界**：分堆只有「一半 / 1 个」两档，没有数量输入框；锁格只作用于物品栏；拖拽只在背包面板内，Android 触屏长按仍待真机验证。
 - **Android 真机验收：没做。** 目前只有 debug APK，跑过的是 headless 回归 + xvfb 截图，没在真机上点过；v1.33.0 的触屏防误触/触点瞄准/面板居中/回前台全屏与 v1.34.0 的南境荒野流式地图都只有自动化断言与无设备构建校验，仍需真机最终确认。
 - **P6 正式美术已做完 B1–B7 + 村镇 3 名常驻 NPC 专属立绘**（地形 / 主建筑 / 作物 / 动物 / 水肥与加工设施 / 畜牧·加工·动力建筑 / 场景细节与夜灯 / NPC，见 `docs/development/p6_art_spec_v2.md`）；建筑表 35 条已无 `water_placeholders/` 引用，旧占位文件仅作 ARTGEN 回归基线保留。但**全是程序化像素图 + 人工调校**，不是外包手绘；`test_art_assets` 84 条与 B7 39 条守尺寸、透明底与摆放规则，不守"好看"。
 - **NPC 周期委托仍为 3 条模板；社区餐桌周常 2 条已独立接入**（v1.32.0：`CommunityKitchenManager` + `data/community_kitchen.json`，社区会堂公共灶台每日 2 锅、3 道公共食谱、2 条餐食订单，7 天一轮 / 5 天期限；不占用 `NpcManager` 三名 NPC 的周期对话门控）。

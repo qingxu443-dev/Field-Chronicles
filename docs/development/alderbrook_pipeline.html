@@ -1486,6 +1486,20 @@
   </table>
   <p class="note">断言：<code>test_tools</code> 90（拖入整堆 / 并堆 / 换位 / 工具不能回背包 / 消耗先扣物品栏 / 存档往返）；<code>test_fertilizer</code> 16；<code>test_containers</code> 90；<code>ui_smoke</code> 141。存档版本仍 40。</p>
 </div>
+<h2>六十七、物品栏打磨（v1.60.0）</h2>
+<div class="card">
+  <table>
+    <tr><th>项</th><th>做法</th></tr>
+    <tr><td>分堆</td><td>右键 / 长按（0.45 秒）格子 → PopupMenu：拿一半、拿 1 个、整堆回包；服务层 <code>split_from_bag / split_one_from_bag / split_to_bag</code></td></tr>
+    <tr><td>锁格</td><td><code>locked[10]</code> 存档；锁住的格整理不动、拖不走、拖不进、塞不进</td></tr>
+    <tr><td>整理</td><td><code>sort_slots()</code>：工具按固定顺序在前，物品按类型+名称；锁格原地</td></tr>
+    <tr><td>常驻说明</td><td>HUD 左下 <code>slot_info</code>：名字/数量/耐久或水量/季节与成熟天数，锁格后缀「已锁定」</td></tr>
+    <tr><td>首次提示</td><td><code>hotbar.tutorial_shown</code> 只弹一次</td></tr>
+    <tr><td>误拖保护</td><td>拖拽中关面板被拦下；<code>NOTIFICATION_DRAG_END</code> 复位</td></tr>
+    <tr><td>键位体检</td><td><code>InputManager.slot_key_conflicts()</code> 启动时扫数字键 1–0 冲突并提醒</td></tr>
+  </table>
+  <p class="note">断言：<code>test_tools</code> 99（分堆/锁格/整理/存档）；<code>test_fertilizer</code> 16；<code>test_containers</code> 90；<code>test_interaction</code> 85；<code>test_save_safety</code> 80。存档版本仍 40。</p>
+</div>
 </body>
 <div class="card">
   <table>

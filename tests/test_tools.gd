@@ -156,6 +156,26 @@ func _hotbar() -> void:
 	var entries := HotbarService.entries()
 	_check("固定 10 格", entries.size() == 10, str(entries.size()))
 	_check("第一格是工具", String(entries[0]["kind"]) == "tool")
+	# v1.60.0：分堆 / 锁格 / 整理
+	InventoryManager.add_item(seed_b, 4)
+	var half := HotbarService.split_from_bag(seed_b, 9)
+	_check("拿一半进物品栏", bool(half.get("ok", false)) and HotbarService.slot_count(9) == 2,
+		"%d" % HotbarService.slot_count(9))
+	_check("背包还剩一半", InventoryManager.bag_only_count(seed_b) == 2, str(InventoryManager.bag_only_count(seed_b)))
+	var one := HotbarService.split_one_from_bag(seed_b, HotbarService.first_empty())
+	_check("拿 1 个进物品栏", bool(one.get("ok", false)))
+	var half_back := HotbarService.split_to_bag(9)
+	_check("拿一半回背包", bool(half_back.get("ok", false)) and InventoryManager.bag_only_count(seed_b) == 2,
+		str(InventoryManager.bag_only_count(seed_b)))
+	HotbarService.toggle_lock(0)
+	_check("锁格生效", HotbarService.is_locked(0))
+	_check("锁住的格拖不走", String(HotbarService.take_back(0).get("reason", "")) == "SLOT_LOCKED")
+	_check("锁住的格塞不进", String(HotbarService.move_from_bag(seed_a, 0).get("reason", "")) == "SLOT_LOCKED")
+	HotbarService.sort_slots()
+	_check("整理后工具仍在最前", HotbarService.slot_kind(0) == "tool" and HotbarService.is_locked(0))
+	HotbarService.toggle_lock(0)
+	var snap_lock := HotbarService.serialize()
+	_check("锁格写进存档", (snap_lock.get("locked", []) as Array).size() == 10)
 
 
 func _save() -> void:

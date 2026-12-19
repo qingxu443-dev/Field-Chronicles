@@ -1,45 +1,44 @@
-沃野纪事 v1.59.0 测试证据
+沃野纪事 v1.60.0 测试证据
 ==========================
-版本 1.59.0 / code 1590 · 分支 dev · Godot 4.7.2 · 存档版本 40（hotbar 块内 schema 1→2）
+版本 1.60.0 / code 1600 · 分支 dev · Godot 4.7.2 · 存档版本 40
+（hotbar 块内新增 locked / tutorial_shown 两个可选字段）
 时间：2026-12-19（Linux 本机）
 
 一、本版改动并单跑通过的套件
 --------------------------
-test_tools           90 / 0：10 格固定、空栏铺工具、整堆拖入、同种并堆、格间互换、
-                     工具不能拖回背包、消耗先扣物品栏、存档往返、固定 10 条 entries
-test_fertilizer      16 / 0：肥料拖进物品栏后点格即选中，施肥闭环不受影响
+test_tools           99 / 0（原 90，+9）：
+  拿一半进物品栏（4 颗拿 2）、拿 1 个进物品栏、拿一半回背包、
+  锁格后拖不走（SLOT_LOCKED）、锁格后塞不进、整理后工具仍在最前且锁格原地、
+  锁格写进存档（locked 10 项）、原有 10 格/并堆/换位/消耗/存档往返全保留
+test_fertilizer      16 / 0
 test_containers      90 / 0
-test_data_foundation 85 / 0
 test_interaction     85 / 0
 test_save_safety     80 / 0
-test_save_transfer   34 / 0
-test_save_v29        38 / 0
-ui_smoke            141 / 0
 
 二、全量回归（.ci/run_all.sh，.ci/list.txt 145 条）
 --------------------------
-145 条里 144 绿 + test_animal_scene 红（[FAIL] 动物会走位，位移 0.45，-P2 并发下
-调度抖动的已知类型）；单跑 test_animal_scene 9 / 0。
-结论：145 套全部通过（144 整轮绿 + animal_scene 单跑绿）。
+结果：145 条全部 0 退出码（.ci/results.txt 末行 ALLDONE，无非零行）
+说明：本轮无并发抖动、无断言未同步。
 
 三、APK
 --------------------------
-build/android/FieldChronicles-1.59.0.apk
-  bytes = 98,466,273
-  md5   = e329a5d3efe02f10c90066847b930587
-  aapt2: versionCode=1590 versionName=1.59.0
+build/android/FieldChronicles-1.60.0.apk
+  bytes = 98,478,561
+  md5   = 87f4feaea68a867d39b5ab65aae3b9ee
+  aapt2: versionCode=1600 versionName=1.60.0
   debug 包，未真机验收
 
 四、截图（xvfb-run 1280×720，opengl3）
 --------------------------
-art/screenshot_2026-12-19_12-24-15.png  背包面板 + 10 格物品栏（5 工具 / 种子×12 / 堆肥×3 / 3 空格）
+art/screenshot_2026-12-19_13-40-42.png  世界界面：左下常驻说明「1 · 锄头 · 耐久 100/100」+ 10 格工具栏
+art/screenshot_2026-12-19_13-38-56.png  背包面板：10 格物品栏 + 「整理」按钮 + 右键/长按提示
 
 五、演示档
 --------------------------
-field_chronicles_demo.fcsave 已随 1.59.0 重生成（282,040 bytes），test_demo_profile 整轮绿
+field_chronicles_demo.fcsave 已随 1.60.0 重生成（282,185 bytes），test_demo_profile 绿
 
 六、未做 / 边界
 --------------------------
-物品栏格间只支持整堆互换（没有分一半）；拖拽只在背包面板内，Godot drag-and-drop 事件链
-没有做自动化断言，Android 触屏长按拖动未真机验证；Windows / Android 实机未验收；
+分堆只有「一半 / 1 个」，没有数量输入；锁格只作用于物品栏；右键与长按菜单的 UI 点击
+没有自动化断言（只测服务层）；Windows / Android 实机未验收，触屏长按待真机确认；
 GitHub Actions 仍红（PAT 无 workflow scope）。
