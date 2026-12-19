@@ -1425,7 +1425,24 @@
   <p class="note">新增 <code>test_inn_pitch</code> 55 条；<code>test_room_furniture</code> 189 → 216（修好后多跑 5 条）；<code>test_interaction</code> 目标总数 80 → 83（功能类 79，workroom 4 / inn 5）；<code>test_pet</code> 矩阵 83；全量 145 套 0 失败；<code>--pitch-smoke</code> RESULT OK（报价「生菜沙拉 ×2、农家蔬菜炖锅 ×1」，成交 59 金）。</p>
 </div>
 
-<h2>六十二、当前版本边界（v1.56.0）</h2>
+<h2>六十三、v1.57.0：配方书变成背包里的实物</h2>
+<div class="card">
+  <table>
+    <tr><th>项</th><th>做法</th></tr>
+    <tr><td>五本书变物品</td><td><code>data/items.json</code> 新增 <code>book_counter_stove / book_oven / book_kettle_teapot / book_fruit_herb / book_cask_notes</code>，<code>type=book</code>；市场只收 produce/crafted，所以卖不掉</td></tr>
+    <tr><td>封面图标</td><td><code>gen_recipe_books.py</code> 在 <code>art/item_icons.png</code> 第 17 行 0–4 列空位画 5 张 32×32；图集仍 256×896，既有坐标一个没动</td></tr>
+    <tr><td>买书流程</td><td><code>buy()</code>：钱够？→ 背包腾得出一格？→ 扣钱 → 解锁该类菜谱 → <code>add_item(book_id, 1)</code>；塞不下返回 <code>BAG_FULL</code> 不扣钱；入包仍失败则退款并撤销 <code>owned</code></td></tr>
+    <tr><td>背包里翻</td><td>背包详情对 <code>type=book</code> 显示「翻开看配方」→ <code>hud.open_book(id)</code> → 新面板 <code>book_reader</code>；菜谱页给原料 + 四步 + 定价/保鲜，酒谱页给备料→压榨→发酵→入桶→装瓶→瓶陈</td></tr>
+    <tr><td>书页来源</td><td><code>reader_pages()</code> 按 <code>recipe_ids / wine_ids</code> 实时算：菜谱表以后加菜，书页自动多一页；没买过返回空</td></tr>
+    <tr><td>老档补书</td><td>读档时 <code>restore_items()</code>：已买但背包与仓库都没有的书补一本进背包（满了就跳过），再读不重复补</td></tr>
+    <tr><td>新游戏</td><td><code>start_new_game()</code> 补 <code>RecipeBookManager.reset_new_game()</code>，修掉「新游戏还留着上一局书目」的老漏</td></tr>
+    <tr><td>旧书摊</td><td>面板不变：没买的照买，买了的照旧全展开，只多一句「书已经放进背包了」</td></tr>
+    <tr><td>机位</td><td><code>--book-view --bag-books</code>（背包里五本封面 + 翻书按钮）、<code>--book-view --book-reader</code>（直接翻开《橡木桶笔记》）</td></tr>
+  </table>
+  <p class="note">新增断言 <code>test_recipe_books</code> 33 → 54；<code>test_art_assets</code> 86（物品图标覆盖全部 id，含 5 本书）；全量 145 套 0 失败；存档版本仍 40（书走既有 inventory 数量块）。</p>
+</div>
+
+<h2>六十四、当前版本边界（v1.57.0）</h2>
 <div class="card">
   <table>
     <tr><th>项</th><th>说明</th></tr>
@@ -1435,6 +1452,9 @@
     <tr><td>工作间要先造</td><td>农舍扩建 <code>house_workroom</code>（1,700 金 + 木材 24 + 石料 10，前置作坊）造好才进得去，才买得到那两件陈设</td></tr>
     <tr><td>陈设仍三类效果</td><td>格位 / 舒适度 / 卖价；工作间两件是「一格位 + 一卖价」，没有专属机制</td></tr>
     <tr><td>木箱仍是占位美术</td><td>用现有 <code>box_wood</code>，不是专门的施工围挡贴图</td></tr>
+    <tr><td>书各占一格</td><td>五本全买齐就是 5 格背包；没有做书架或专门的书箱容器</td></tr>
+    <tr><td>书放进仓库就点不开</td><td>背包面板只列背包里的东西；存进仓库后要拿回背包，或回旧书摊翻</td></tr>
+    <tr><td>阅读面板只翻一本</td><td>没有跨书搜索、没有按原料反查菜品、没有借阅与耐久</td></tr>
     <tr><td>Android 触屏未动</td><td>本版没改触屏逻辑，仍是待真机验收状态</td></tr>
     <tr><td>Windows / Android 实机未验收</td><td>本机只有 Linux，APK 仅做 aapt 与 md5 校验</td></tr>
   </table>

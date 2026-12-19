@@ -1,70 +1,53 @@
-沃野纪事 v1.56.0 测试证据
+沃野纪事 v1.57.0 测试证据
 ==========================
-版本 1.56.0 / code 1560 · 分支 dev · Godot 4.7.2 · 存档版本 40（v39→v40 新增 inn_pitch 可选块）
+版本 1.57.0 / code 1570 · 分支 dev · Godot 4.7.2 · 存档版本 40（不变：书走 inventory 数量块）
 时间：2026-12-19（Linux 本机）
 
 一、本版新增 / 变更的套件
 --------------------------
-test_inn_pitch（新）        55 通过 / 0 失败
-    配置区间；07:00/12:00/23:00 营业判定；只认成品菜与酒；背包+仓库合并；单价=市价×0.85；
-    同日同结果；上限与不超库存；两段式成交（第一次不扣货不给钱 / 第二次钱按报价到账 /
-    第三次拒收 / 次日可再谈）；夜间 closed、空手 empty；路由（登记/提示/房间体检/错房间拒绝）；
-    存档（键齐全/重置/读档/脏值归零/SAVE_VERSION==40/_collect 有块）
-test_room_furniture         216 通过 / 0 失败
-    原 211 是脚本错误截断后的假绿，修好后多跑 5 条；八间房十六件，含工作间 +6 格与 +2% 卖价
-test_interaction            85 通过 / 0 失败
-    目标总数 80→83（72 配置 + 11 自动出口）；功能类 79；workroom 4 / inn 5
-test_pet                    86 通过 / 0 失败（矩阵 80→83）
-ui_smoke                    141 通过 / 0 失败
+test_recipe_books   54 通过 / 0 失败（原 33，+21 条）
+    书登记为物品（type=book，名称与书摊一致）；买下扣一次钱且包里多一本；重复买不多给；
+    背包塞满时买不了、不扣钱、不解锁、包里也没有书；丢档补书只补一次；
+    没买翻不出页；烤箱书页数=收录菜数；酒书 6 页；标题用书名；
+    数量在背包字典（存档来源）、owned 在 recipe_books 块
+test_art_assets     86 通过 / 0 失败（物品缩略图覆盖全部物品 id，含 5 本新书；图集仍 256×896）
+test_datacontract   47 通过 / 0 失败
+ui_smoke            141 通过 / 0 失败
 
 二、全量回归
 --------------------------
-跑法：.ci/run_all.sh（xargs -P2，每套独立 XDG_DATA_HOME/XDG_CONFIG_HOME，timeout 300s）
-清单：.ci/list.txt 145 套（非 UI 144 + ui_smoke）
-结果：.ci/results.txt 145 行退出码 + ALLDONE，非零退出码 0 个
-结论：145 套 0 失败
+跑法：.ci/run_all.sh（xargs -P2，每套独立 XDG，timeout 300s）
+首轮：145 套里 144 绿；test_demo_profile 红 —— 原因是演示档还停在 1.56.0，未随版本重生成
+      （不是代码问题：重生成演示档后单套复跑 39 / 0）
+次轮：重生成演示档后整轮重跑，144 行绿 + ALLDONE；其中 test_merchant_npc 在 -P2 并发下
+      出现一次红（60 天找不到商人 / 酒墙「没名号」），单套复跑 35 / 0 —— 与历史记录一致，
+      属于两套酒馆测试并发时的已知抖动，不是本版代码改动
+结论：145 套全部通过（144 首轮绿 + demo_profile 重跑绿；merchant_npc 并发抖动单跑绿）
 
-三、headless 冒烟
+三、APK
 --------------------------
---pitch-smoke     RESULT OK
-    candidates=2 plan units=3 revenue=59
-    报价：「生菜沙拉 ×2、农家蔬菜炖锅 ×1」→ 钱未动
-    成交：扣货、进账 59 金（3000 → 3059）
-    第三次：ok=false（当天一趟）
-    包内：salad 3→1、stew 2→1
---merchant-smoke  RESULT OK
---tavern-smoke    RESULT OK
-
-四、APK
---------------------------
-build/android/FieldChronicles-1.56.0.apk
-  bytes = 98,449,730
-  md5   = aaee3d26debb827b7cad4db539a75678
-  aapt2 dump badging: versionCode=1560 versionName=1.56.0
+build/android/FieldChronicles-1.57.0.apk
+  bytes = 98,453,826
+  md5   = 5e63627af7c76caabed37832140fbadd
+  aapt2: versionCode=1570 versionName=1.57.0
   形态：debug 包（未真机验收，本机无 Android 设备）
 
-五、截图（xvfb-run 1280×720，opengl3）
+四、截图（xvfb-run 1280×720，opengl3）
 --------------------------
-art/screenshot_2026-12-19_01-48-16.png  --inn-view（旅店室内，柜台推销点）
-art/screenshot_2026-12-19_01-49-53.png  --workroom-view（工作间未买，两处木箱围挡）
-art/screenshot_2026-12-19_01-51-41.png  --workroom-view --furniture-bought（书桌 + 标本柜）
+art/screenshot_2026-12-19_08-16-02.png  --book-view --bag-books（背包里五本书 + 「翻开看配方」）
+art/screenshot_2026-12-19_08-13-29.png  --book-view --book-reader（翻开《橡木桶笔记》，6 页酒谱）
 
-六、演示档
+五、演示档
 --------------------------
-field_chronicles_demo.fcsave 重生成（281,578 bytes），含 inn_pitch 块
+field_chronicles_demo.fcsave 重生成（281,578 bytes，1.57.0）
 
-七、本版修掉的旧问题（影响判定可信度）
+六、本版顺带修的旧问题
 --------------------------
-1) furniture_manager.deserialize() 用 bool(脏值) 转换 → Godot 4.7 抛
-   "Nonexistent 'bool' constructor"，读档中断。已改为只认真实 true，脏值当没买。
-2) tests/test_room_furniture.gd 的 _test_router 调用了不存在的
-   InteractionRouter.dispatch() 与 targets_in_room()，脚本错误让函数中途截断：
-   上一版报 211/0 实际少跑了 5 条断言（假绿）。已改为 request() / for_room()。
-3) tests/test_inn_pitch.gd 同样踩到 dispatch()，并因容器状态跨用例残留导致 3 条
-   假失败；已改为真实接口 + 用例前清空 food_*/wine_*/crop_* 库存。
+新游戏没有重置 RecipeBookManager：上一局买过的书会带进新局（书目与实物不一致）。
+已在 start_new_game() 补 reset_new_game()。
 
-八、未做 / 边界
+七、未做 / 边界
 --------------------------
-- Windows 与 Android 真机验收：未做（本机只有 Linux）。
-- Android 触屏逻辑本版未改动。
-- 旅店推销固定八五折、一天一趟、最多 3 件，不与声望/天气/集市联动。
+- Windows / Android 真机验收：未做（本机只有 Linux）。
+- 五本书各占一格背包；没有书架容器；存进仓库后背包面板点不开。
+- 阅读面板只翻一本，无跨书搜索、无按原料反查。

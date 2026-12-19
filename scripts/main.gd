@@ -2688,7 +2688,19 @@ func _setup_book_view() -> void:
 	_apply_camera(false)
 	if _has_arg("--ui-books"):
 		hud.call("open_panel", "recipe_books")
-	print("[book-view] books=", RecipeBookManager.book_ids().size())
+	# v1.57.0：书进了背包，这两个机位验收「背包里有书」与「翻开就能看」
+	if _has_arg("--bag-books"):
+		hud.call("open_panel", "inventory")
+		var pn: Variant = hud.get("panels")
+		if pn != null:
+			(pn as Node).set("bag_selected", "book_cask_notes")
+			(pn as Node).call("refresh")
+	if _has_arg("--book-reader"):
+		var rb := "book_cask_notes" if RecipeBookManager.is_owned("book_cask_notes") else String(RecipeBookManager.book_ids()[0])
+		hud.call("open_book", rb)
+		print("[book-view] reader=", rb, " pages=", RecipeBookManager.reader_pages(rb).size())
+	print("[book-view] books=", RecipeBookManager.book_ids().size(),
+		" bag=", InventoryManager.count_in("bag", "book_cask_notes"))
 
 
 ## v1.53.0 冒烟：商人客群整瓶买酒 + 屋里陈设（木箱 → 真家具、格位与卖价生效）

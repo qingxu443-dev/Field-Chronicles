@@ -1295,6 +1295,8 @@ func apply_save_data(data: Dictionary) -> Dictionary:
 	InnPitchManager.deserialize(data.get("inn_pitch", {}))
 	InventoryManager.refresh_furniture_slots()
 	RecipeBookManager.deserialize(data.get("recipe_books", {}))
+	# v1.57.0：书是背包里的实物，老档（v36–v40）只记了 owned，没给过书，这里补回背包
+	RecipeBookManager.restore_items()
 	FestivalManager.deserialize(data.get("festivals", {}))
 	OrchardManager.deserialize(data.get("orchard", {}))
 	VineyardManager.deserialize(data.get("vineyard", {}))
@@ -1547,6 +1549,7 @@ func start_new_game() -> void:
 	TavernManager.reset_new_game()
 	FurnitureManager.reset_new_game()
 	InnPitchManager.reset_new_game()
+	RecipeBookManager.reset_new_game()
 	SoilManager.build_farm(WorldManager.FARM_RECT)
 	WeatherManager.roll_for_today()
 	# D6：新游戏清空房间状态（炉子熄着、没摆家具、穿工装）

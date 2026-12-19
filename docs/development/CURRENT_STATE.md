@@ -1,7 +1,7 @@
 # 当前事实基线（审计 / 交接先读这页）
 
 > 这页是唯一权威的"当前游戏有什么"台账。任何审计、交接、新对话要判断某个功能在不在，先读这里，再决定要不要相信别处看到的结论。
-> 最后核对：2026-12-19（dev，v1.56.0）
+> 最后核对：2026-12-19（dev，v1.57.0）
 > Notion 同步页：https://app.notion.com/p/43793483bfdf81e4b883cd544b0d72b6
 
 ## 一、基线（唯一权威）
@@ -9,11 +9,11 @@
 | 项 | 值 |
 | --- | --- |
 | 开发分支 | `dev`（**不是** `feat/market-order-partial`） |
-| HEAD | v1.56.0（旅店上门推销 + 可解锁陈设铺到工作间） |
-| 版本 | 1.56.0 / code 1560 |
+| HEAD | v1.57.0（配方书实物化：买下进背包、随时翻） |
+| 版本 | 1.57.0 / code 1570 |
 | 存档版本 | `SAVE_VERSION = 40`（v39→v40 新增 `inn_pitch` 可选块；`SAVE_VERSION = 39`（v38→v39 新增 `furniture` 可选块、`tavern` 块升 v3 加商人累计；`SAVE_VERSION = 38`（`scripts/core/save_manager.gd`；v37→v38 为 `tavern` 块升 v2 加 `interior`；v36→v37 新增 `tavern`/`recipe_books` 可选块；v35→v36 为 `winery` 块升 v2 加 `barrels`/`bottled_total`；v34→v35 新增 `winery` 酿酒棚块；v33→v34 为 `vineyard` 葡萄园块，v1.48 在块内加 `care`/`stats`；v31→v32 为 `beekeeping` 蜂业块；v30→v31 为货币统一） |
-| 测试 | 非 UI 144 套 + `ui_smoke` 141 条 = **145 套 0 失败**（v1.56.0 新增 `test_inn_pitch` 55；`test_room_furniture` 189→216（八间房十六件，修掉 router 段假绿后多跑 5 条）；`test_interaction` 目标数 80→83、功能类 79、workroom 4 / inn 5；`test_pet` 矩阵 83；演示档重生成 1.56.0 / save 40） |
-| APK | `build/android/FieldChronicles-1.56.0.apk`（code 1560，versionName 1.56.0，aapt 校验通过；未真机验收） |
+| 测试 | 非 UI 144 套 + `ui_smoke` 141 条 = **145 套 0 失败**（v1.57.0 `test_recipe_books` 33→54；v1.56.0 新增 `test_inn_pitch` 55；`test_room_furniture` 189→216（八间房十六件，修掉 router 段假绿后多跑 5 条）；`test_interaction` 目标数 80→83、功能类 79、workroom 4 / inn 5；`test_pet` 矩阵 83；演示档重生成 1.56.0 / save 40） |
+| APK | `build/android/FieldChronicles-1.57.0.apk`（code 1570，versionName 1.57.0，aapt 校验通过；未真机验收） |
 | CI | Linux headless 跑全量（非 UI 串行 + `ui_smoke`；`tools/bootstrap.sh` 共 143 条测试命令）；Windows 核心套件加入 `test_beekeeping_core`；本机以全量回归为准（`.ci/list.txt` 145 条） |
 
 ### 审计前置规则（三条，缺一条结论就作废）
@@ -69,6 +69,8 @@
 
 | 旅店上门推销（v1.56.0） | Fox & Thistle 旅店吧台旁 `inn_pitch` [11,3]，按 E 跟老板娘谈 | `InnPitchManager`（autoload）+ `data/inn_pitch.json` v1：只收成品菜 `food_*` 与酒 `wine_*`（背包+农场仓库合并），单价 = 市价 ×0.85、最低 4 金，一趟最多 3 件、同种最多 2 件、一天一趟，07:00–22:00 收；两段式（先报价 `offer`、再搭话才扣货给钱 `sold`，当天第三次 `done`、夜里 `closed`、空手 `empty`）；按世界日定种子挑品，同一天读档重算一致；`save_manager` 新增 `inn_pitch` 可选块（`SAVE_VERSION` 39→40）；`--pitch-smoke` 冒烟 + `--inn-view` 机位 | test_inn_pitch（55） |
 | 工作间可解锁陈设（v1.56.0） | 农舍扩建 `house_workroom` 室内两处木箱围挡 | `data/furniture.json` v4 扩到八间房十六件：`workroom_oak_desk` 4,200（`house_cabinet` +6 格）、`workroom_herbarium` 3,800（卖价 +2%）；交互沿用 `furniture_unlock`，没买是 `box_wood`、买下当场换家具；`--workroom-view`（自动补建工作间）与 `--furniture-bought` 出对比截图 | test_room_furniture（216） |
+
+| 配方书实物化（v1.57.0） | 旧书摊买书 → 书进背包 → 背包里点「翻开看配方」 | `data/items.json` 新增 5 本 `type=book` 物品（图标由 `tools/art_generation/gen_recipe_books.py` 画进 `art/item_icons.png` 第 17 行空位，图集尺寸不变）；`RecipeBookManager.buy()` 先查 `can_add_to("bag")`，塞不下不扣钱不解锁，扣钱后入包失败则退款回滚；新增 `restore_items()`（老档/丢书补回背包，幂等）、`reader_pages()`/`reader_title()`（面板与测试共用书页）；`ui_panels` 新增 `book_reader` 面板与 `open_book()`，背包详情对 `book` 类型给「翻开看配方」；`SaveManager` 读档后 `restore_items()`，`start_new_game()` 补 `RecipeBookManager.reset_new_game()`（修掉新游戏保留旧书目的老漏）；机位 `--book-view --bag-books` / `--book-view --book-reader`；存档版本仍 40 | test_recipe_books（54）+ test_art_assets（86） |
 
 ## 三、明确未完成（别当作已有）
 

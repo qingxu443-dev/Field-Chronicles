@@ -43,6 +43,7 @@ const MARKET_CATEGORY_NAMES := {
 	"furniture": "家具", "special": "其他",
 }
 var bag_selected: String = ""      # 背包当前选中的物品（网格点选）
+var reader_book: String = ""        # v1.57.0：正在翻的配方书（book_reader 面板）
 var _market_category: String = ""   # 市场分类筛选（空 = 全部）
 var _market_cat_ids: Array = []
 var _market_qty: int = 1            # 单商品批量数量，切换筛选不重置
@@ -263,6 +264,17 @@ func open(new_mode: String) -> void:
 		tw.tween_property(frame, "scale", Vector2.ONE, 0.16).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 
 
+## v1.57.0：从背包里点书翻开（已经在翻另一本就直接换页，不关面板）
+func open_book(book_id: String) -> void:
+	reader_book = book_id
+	if visible and mode == "book_reader":
+		_keep_scroll = _current_scroll()
+		_build()
+		_keep_scroll = -1
+		return
+	open("book_reader")
+
+
 func close() -> void:
 	if not visible:
 		return
@@ -349,6 +361,7 @@ func _build() -> void:
 		"tavern_cellar": _build_tavern_at("cellar")
 		"tavern_register": _build_tavern_at("register")
 		"recipe_books": _build_recipe_books()
+		"book_reader": _build_book_reader()
 		"logistics": _build_logistics()
 		"industry": _build_industry()
 		"pause": _build_pause()
@@ -1343,6 +1356,13 @@ func _bag_detail(item_id: String) -> Control:
 		meal_btn.tooltip_text = "一家三口一起吃，当天精力上限 +10（最多 +20）"
 		meal_btn.pressed.connect(_on_family_meal.bind(item_id))
 		acts.add_child(meal_btn)
+	# v1.57.0：手抄配方书——背包里点开就能看这一本的原料与步骤
+	if String(def.get("type", "")) == "book":
+		var read_btn := _btn("翻开看配方")
+		read_btn.tooltip_text = "书不消耗，随时都能翻"
+		read_btn.pressed.connect(func() -> void: host.call("open_book", item_id))
+		acts.add_child(read_btn)
+		info.add_child(_hint("这不是消耗品：留在背包里就能一直查。"))
 	if String(def.get("type", "")) == "furniture" and GameManager.is_inside() and GameManager.interior != null:
 		var put_btn := _btn("进屋装修摆放")
 		put_btn.pressed.connect(_on_place_furniture.bind(item_id))
@@ -8211,6 +8231,32 @@ func _tavern_wall_row(i: int) -> Control:
 
 
 # ================================================================ v1.51.0 旧书摊
+## v1.57.0：背包里的书翻开后的阅读面板（只这一本，菜谱带原料与步骤，酒谱带全套工序）
+func _build_book_reader() -> void:
+	var bid := reader_book
+	if bid == "" or not RecipeBookManager.is_owned(bid):
+		title.text = "翻开的书"
+		body.add_child(_empty_state("这本书还没买", "去广场边的旧书摊挑一本。"))
+		body.add_child(_btn_wide("合上（Esc）", func() -> void: close()))
+		return
+	RecipeBookManager.ensure_loaded()
+	title.text = "翻书 · %s" % RecipeBookManager.book_name(bid)
+	var v := _make_scroll()
+	var def := RecipeBookManager.book_def(bid)
+	v.add_child(_hint(String(def.get("desc", ""))))
+	v.add_child(_hint("书在背包里，随时能翻；纸页抄的是原料多少、几步做完、卖多少钱。"))
+	var pages := RecipeBookManager.reader_pages(bid)
+	if pages.is_empty():
+		v.add_child(_hint("（这本书里还没抄进东西）"))
+	for raw in pages:
+		var pg: Dictionary = raw
+		if pg.has("ingredients"):
+			v.add_child(_recipe_page(String(pg.get("id", ""))))
+		else:
+			v.add_child(_wine_page(String(pg.get("id", ""))))
+	v.add_child(_btn_wide("合上书（Esc）", func() -> void: close()))
+
+
 func _build_recipe_books() -> void:
 	RecipeBookManager.ensure_loaded()
 	title.text = "旧书摊 · 麦穗与墨"
@@ -8251,7 +8297,8 @@ func _recipe_book_block(book_id: String) -> Control:
 		if not can:
 			box.add_child(_hint("　还差 %d 金。" % (RecipeBookManager.book_price(book_id) - int(EconomyManager.money))))
 		return box
-	# 已买：展开书页
+	# 已买：书已经进了背包，这里仍展开书页，顺便点明去处
+	box.add_child(_hint("书已经放进背包了，随时可以翻开看。"))
 	if kind == "brewing":
 		for raw in RecipeBookManager.wine_ids(book_id):
 			box.add_child(_wine_page(String(raw)))

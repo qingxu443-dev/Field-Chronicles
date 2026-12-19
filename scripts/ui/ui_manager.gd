@@ -562,6 +562,13 @@ func open_logistics(focus_tab: int = 0) -> void:
 	panels.open_logistics(focus_tab)
 
 
+## v1.57.0：翻开背包里的配方书
+func open_book(book_id: String) -> void:
+	AudioManager.play_ui("ui.open")
+	AudioManager.play_sfx("sfx.interior.book_open")
+	panels.call("open_book", book_id)
+
+
 func open_panel(mode: String) -> void:
 	AudioManager.play_ui("ui.open")
 	if mode == "shop" or mode == "market":

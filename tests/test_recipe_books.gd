@@ -18,6 +18,7 @@ func _ready() -> void:
 	_test_pages()
 	_test_brewing()
 	_test_save()
+	_test_bag_item()
 	print("-------------------------------------")
 	for l in lines:
 		print(l)
@@ -36,7 +37,17 @@ func _check(name: String, cond: bool, extra: String = "") -> void:
 
 func _fresh() -> void:
 	RecipeBookManager.reset_new_game()
+	_clear_bag()
 	EconomyManager.money = 5000
+
+
+## 每段测试前把背包清空：书是实物，不清理会互相串味（上一段买的书还在包里）
+func _clear_bag() -> void:
+	for cid in ["bag", "warehouse"]:
+		var entries: Array = InventoryManager.list_container(cid)
+		for raw in entries:
+			var e: Dictionary = raw
+			InventoryManager.remove_from(cid, String(e.get("id", "")), int(e.get("count", 0)))
 
 
 func _all_owned() -> void:
@@ -145,3 +156,68 @@ func _test_save() -> void:
 	RecipeBookManager.deserialize({"owned": ["book_nope", "book_oven"]})
 	_check("脏数据被清洗", not RecipeBookManager.is_owned("book_nope")
 		and RecipeBookManager.is_owned("book_oven"))
+
+
+## v1.57.0：书是背包里的实物——买下进包、背包满了不扣钱、丢档能补、翻开有页
+func _test_bag_item() -> void:
+	_fresh()
+	# 1) 物品表里真有这本书，类型是 book（市场只收 produce/crafted，卖不掉）
+	var def := InventoryManager.get_def("book_oven")
+	_check("书登记为物品", String(def.get("type", "")) == "book", String(def.get("type", "")))
+	_check("书名与书摊一致", String(def.get("name", "")) == RecipeBookManager.book_name("book_oven"),
+		String(def.get("name", "")))
+	# 2) 买下 = 花一次钱、包里多一本、解锁照旧
+	EconomyManager.money = 500
+	var r := RecipeBookManager.buy("book_oven")
+	_check("买书成功", bool(r.get("ok", false)), String(r.get("message", "")))
+	_check("书进了背包", InventoryManager.count_in("bag", "book_oven") == 1,
+		str(InventoryManager.count_in("bag", "book_oven")))
+	var again := RecipeBookManager.buy("book_oven")
+	_check("重复买不再加书", InventoryManager.count_in("bag", "book_oven") == 1)
+	_check("重复买被拒", not bool(again.get("ok", true)))
+	# 3) 背包腾不出格子：不扣钱、不解锁、不给书
+	_fresh()
+	EconomyManager.money = 500
+	var slots := InventoryManager.bag_slots()
+	var filled := 0
+	for crop_id in CropManager.order:
+		if filled >= slots:
+			break
+		var sid := CropManager.get_seed_item(String(crop_id))
+		if InventoryManager.can_add_to("bag", sid, 1):
+			InventoryManager.add_item(sid, 1)
+			filled += 1
+	_check("背包被塞满（%d 格）" % slots, filled == slots, "%d/%d" % [filled, slots])
+	var full := RecipeBookManager.buy("book_counter_stove")
+	_check("塞满时买不了", not bool(full.get("ok", true)), String(full.get("message", "")))
+	_check("塞满时不扣钱", EconomyManager.money == 500, str(EconomyManager.money))
+	_check("塞满时不解锁", not RecipeBookManager.is_owned("book_counter_stove"))
+	_check("塞满时包里没有书", InventoryManager.count_in("bag", "book_counter_stove") == 0)
+	# 4) 老档/丢档补书：只记了 owned、包里没书 → 补一本，且补一次就够
+	_fresh()
+	RecipeBookManager.owned["book_fruit_herb"] = true
+	var added := RecipeBookManager.restore_items()
+	_check("丢档能补回书", added == 1, str(added))
+	_check("补进背包是一本", InventoryManager.count_in("bag", "book_fruit_herb") == 1)
+	_check("再补不会多给", RecipeBookManager.restore_items() == 0)
+	# 5) 翻开：只翻自己买过的书，页数与收录一致
+	_fresh()
+	_check("没买就翻不出页", RecipeBookManager.reader_pages("book_cask_notes").is_empty())
+	_all_owned()
+	var baking := RecipeBookManager.reader_pages("book_oven")
+	_check("烤箱书页数 = 收录菜数", baking.size() == RecipeBookManager.item_count("book_oven"),
+		"%d/%d" % [baking.size(), RecipeBookManager.item_count("book_oven")])
+	var wines := RecipeBookManager.reader_pages("book_cask_notes")
+	_check("酒书页数 = 6 款", wines.size() == 6, str(wines.size()))
+	var first: Dictionary = wines[0]
+	_check("酒页带工序", (first.get("steps", []) as Array).size() >= 5)
+	_check("书页标题用书名", RecipeBookManager.reader_title("book_cask_notes") == "《橡木桶笔记》",
+		RecipeBookManager.reader_title("book_cask_notes"))
+	# 6) 存档口径：书本身落在 inventory（bag 字典）里，owned 落在 recipe_books 块里
+	_fresh()
+	EconomyManager.money = 500
+	RecipeBookManager.buy("book_kettle_teapot")
+	_check("数量写进背包字典（存档来源）", InventoryManager.bag.has("book_kettle_teapot"),
+		str(InventoryManager.bag.keys()))
+	_check("owned 写进配方书块", RecipeBookManager.serialize().get("owned", []).has("book_kettle_teapot"))
+	_clear_bag()

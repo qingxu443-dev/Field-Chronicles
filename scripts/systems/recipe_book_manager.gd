@@ -121,8 +121,18 @@ func buy(book_id: String) -> Dictionary:
 	var price := book_price(book_id)
 	if not EconomyManager.can_afford(price):
 		return {"ok": false, "message": "%s 要 %d 金，钱不够" % [book_name(book_id), price]}
+	# v1.57.0：书是实物，先看背包腾不腾得出一格；腾不出来就不扣钱、不解锁
+	if not can_take(book_id):
+		return {"ok": false, "code": "BAG_FULL",
+			"message": "背包腾不出一格放 %s，先收拾一下再来" % book_name(book_id)}
 	EconomyManager.spend(price, "recipe_book:%s" % book_id)
 	owned[book_id] = true
+	var packed := InventoryManager.add_item(book_id, 1)
+	if packed <= 0:
+		# 万一真塞不下（并发占格），钱退回去，别让玩家花钱买空气
+		EconomyManager.earn(price, "recipe_book_refund:%s" % book_id)
+		owned.erase(book_id)
+		return {"ok": false, "code": "BAG_FULL", "message": "背包满了，钱没扣，先腾一格再来"}
 	var learned := 0
 	for raw in recipe_ids(book_id):
 		var rid := String(raw)
@@ -132,10 +142,59 @@ func buy(book_id: String) -> Dictionary:
 		if bool(r.get("ok", false)) or String(r.get("code", "")) == "ALREADY":
 			learned += 1
 	books_changed.emit()
-	var msg := "买下 %s" % book_name(book_id)
+	var msg := "买下 %s（已放进背包，随时能翻）" % book_name(book_id)
 	if learned > 0:
 		msg += "，新学会 %d 道" % learned
 	return {"ok": true, "learned": learned, "message": msg}
+
+
+## ---------------------------------------------------------------- v1.57.0：书是背包里的实物
+## 买下之后书会进背包（item_id 就是 book_id），玩家在背包里点它就能翻开看；
+## 书不消耗、不卖钱（市场只收 produce/crafted），丢了也能靠 restore_items() 补回来。
+
+func item_id(book_id: String) -> String:
+	return book_id
+
+
+## 背包或仓库里有没有这本书的实体
+func has_item(book_id: String) -> bool:
+	return InventoryManager.count_in("bag", book_id) + InventoryManager.count_in("warehouse", book_id) > 0
+
+
+## 背包还塞得下这本书吗（买之前先问，塞不下就不花钱）
+func can_take(book_id: String) -> bool:
+	return InventoryManager.can_add_to("bag", book_id, 1)
+
+
+## 读档/重置后把「已买但背包里没有」的书补回背包；返回补了几本
+func restore_items() -> int:
+	ensure_loaded()
+	var added := 0
+	for raw in owned.keys():
+		var bid := String(raw)
+		if bid == "" or has_item(bid):
+			continue
+		if not InventoryManager.can_add_to("bag", bid, 1):
+			continue
+		if InventoryManager.add_item(bid, 1) > 0:
+			added += 1
+	return added
+
+
+## 翻开一本书：返回这本书所有书页（菜谱页 / 酒谱页），面板与测试共用
+func reader_pages(book_id: String) -> Array:
+	var out: Array = []
+	if not is_owned(book_id):
+		return out
+	for raw in recipe_ids(book_id):
+		out.append(recipe_page(String(raw)))
+	for raw in wine_ids(book_id):
+		out.append(wine_page(String(raw)))
+	return out
+
+
+func reader_title(book_id: String) -> String:
+	return book_name(book_id)
 
 
 ## 菜谱的「原料 + 步骤」文本，面板与测试都用这一份
