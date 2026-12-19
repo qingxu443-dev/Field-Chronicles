@@ -190,6 +190,8 @@ if [ "$RUN_TESTS" = 1 ]; then
   # --- 1.31.0 新增：P6 B6 畜牧/加工/动力建筑 12 座正式美术 ---
   "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_p6_buildings_b6.tscn
   "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_community_kitchen.tscn
+  # --- 1.62.0 新增：社区餐食扩容 200 周时令单模拟 ---
+  "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_community_kitchen_pool.tscn
   # --- 1.33.0 新增：P6 B7 场景细节美术 + Android 触屏收尾 ---
   "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_scene_decor_b7.tscn
   "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_android_touch.tscn

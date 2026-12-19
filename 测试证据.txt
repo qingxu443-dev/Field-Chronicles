@@ -1,27 +1,31 @@
-沃野纪事 v1.61.0 测试证据
+沃野纪事 v1.62.0 测试证据
 ==========================
-版本 1.61.0 / code 1610 · 分支 dev · Godot 4.7.2 · 存档版本 40（本版不改存档结构）
+版本 1.62.0 / code 1620 · 分支 dev · Godot 4.7.2 · 存档版本 40（community_kitchen 块结构不变）
 时间：2026-12-19（Linux 本机 headless）
 
 一、本版改动并单跑通过的套件
 --------------------------
-test_town_commission_pool   18 / 0（新增，200 周期模拟）：
-  200 周内没有解析失败；每周三家都有单；需求物全部已注册；
-  数量都落在池的 min/max 内；奖励都等于单价×数量+工钱；
-  季节与 min_day 过滤生效；文案占位符全替换；不会三家要同一种东西；
-  200 周里没有一周需要回退整池；每组 200 周至少抽出 3 种物品、4 条模板都轮到；
-  同期重复解析无漂移；旧模板直连与组内抽签结果一致
-test_town_commission        71 / 0（重写为模板池版：组解析/对话接取/交付奖励/过期/存档/旧模板实例过期）
-test_town_commission_wave2 265 / 0（重写为组版：组表/周期解析/汇总/对话门控/三人交付/过期/存档/公告栏+委托面板）
-test_bee_products           65 / 0（蜂蜡/蜡烛委托断言改为池内单价；顺带修掉原测试里不存在的 EconomyManager.is_buyable）
-test_demo_profile           39 / 0（演示档已按 1.61.0 重生成）
+test_community_kitchen       196 / 0（原 157，+39）：
+  11 道公共食谱 / 10 条周常模板 / 2 桌组合；
+  时令食谱带 seasons 且产出已注册；常驻炖菜四季可做；
+  春季时令单 2 条且都在当季；重复解析一致；
+  当期挂出 2 条时令单、只要一种菜、报酬=菜价×数量+40；
+  未挂出的时令单返回 NOT_ACTIVE；
+  春季 1 桌组合（秋收桌不当季）；没备齐 NOT_ENOUGH、上桌 +240 金 +5 好感、
+  同周不可重复；锅数 0/24→2、25→3、60→4；
+  UI：社区厨房面板含时令菜名与「社区组合餐桌」，公告栏同
+test_community_kitchen_pool   64 / 0（新增，200 周模拟）：
+  每周抽满 2 条、同周不重复、都在当季、物品已注册、
+  数量与模板一致、报酬公式一致、状态可接、每周都挂 2 条；
+  组合桌按季挂出（春 1 / 夏 1 / 秋 2 / 冬 1）；
+  8 条时令模板 200 周全轮到、2 桌组合都轮到、重复解析不漂移；
+  锅数阈值 2/2/3/3/4/4
+test_demo_profile             39 / 0（演示档按 1.62.0 重生成）
 
-二、全量回归（.ci/run_all.sh，.ci/list.txt 146 条）
+二、全量回归（.ci/run_all.sh，.ci/list.txt 147 条）
 --------------------------
-结果：146 条全部 0 退出码（.ci/results.txt 末行 ALLDONE，除 ALLDONE 外无非零行）
-本版涉及：npc_manager.gd（组解析/确定性抽池/占位符/对话）、town_commissions.json v2、
-dialogues.json（cycle_group:）、main.gd（新增 --ui-quests 截图机位）
-清单新增：test_town_commission_pool（146 = 145 + 1），已同步 tools/bootstrap.sh
+结果：147 条全部 0 退出码（.ci/results.txt 末行 ALLDONE，除 ALLDONE 外无非零行）
+清单新增：test_community_kitchen_pool（147 = 146 + 1），已同步 tools/bootstrap.sh
 
 三、启动冒烟
 --------------------------
@@ -29,10 +33,11 @@ godot --headless --path . --quit-after 240：日志无 SCRIPT ERROR / Parse Erro
 
 四、APK / 截图
 --------------------------
-FieldChronicles-1.61.0.apk  98,478,561 bytes · md5 f5edc87420bd789454d634c50ff005bd
-aapt2：versionCode 1610 / versionName 1.61.0 / package com.fieldchronicles.prototype
-截图：art/screenshot_2026-12-19_18-25-40.png（委托面板，--ui-quests --scroll-end）
-  画面：迈尔斯「翻修行情棚」木板×4 → 116 金；托马斯「杂货铺补一批鲜货」牛奶×3 → 146 金
+FieldChronicles-1.62.0.apk  98,490,849 bytes · md5 25ab6fdd631b4930066f3cb28739cc55
+aapt2：versionCode 1620 / versionName 1.62.0 / package com.fieldchronicles.prototype
+截图：art/screenshot_2026-12-19_21-00-31.png（社区厨房面板，--ui-community --scroll-end）
+  画面：时令单「春日头汤 · 野菜蛋汤」春野菜蛋汤×3 → 142 金；
+  组合「一桌家常」面包×2+浓汤×1+炖菜×1 → 240 金
 
 五、没做的
 --------------------------

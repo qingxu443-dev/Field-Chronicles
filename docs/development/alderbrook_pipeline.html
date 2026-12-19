@@ -1513,6 +1513,19 @@
   </table>
   <p class="note">断言：<code>test_town_commission_pool</code> 18（200 周期：每周三家有单、物品已注册、数量在区间、奖励公式、季节/天数过滤、占位符无残留、三家不同物、4 模板都轮到、重复解析一致）；<code>test_town_commission</code> 71；<code>test_town_commission_wave2</code> 265。全量 146 套。</p>
 </div>
+<h2>六十九、社区餐食扩容（v1.62.0）</h2>
+<div class="card">
+  <table>
+    <tr><th>项</th><th>做法</th></tr>
+    <tr><td>菜谱</td><td>3 → 11 道；8 道时令菜带 <code>seasons</code>，过季按钮禁用并说明</td></tr>
+    <tr><td>时令单池</td><td><code>order_pool</code> 8 条（每季 2 条）；每周按 <code>hash(id|block)</code> 排序取 2，不重复、可重算</td></tr>
+    <tr><td>报酬</td><td>菜价 × 数量 + 40 跑腿费；数量 2–4 份</td></tr>
+    <tr><td>组合餐桌</td><td><code>combos</code> 2 桌：一桌家常（四季）/ 秋收三样（仅秋），记录 key <code>ckc_*_w&lt;block&gt;</code></td></tr>
+    <tr><td>锅数成长</td><td>累计送出 25 份 +1 锅、60 份 +2 锅，<code>batch_growth</code> 配置，不进存档</td></tr>
+    <tr><td>UI</td><td>公告栏 / 委托面板新增「社区组合餐桌」；厨房面板菜名带 [春季] 标签</td></tr>
+  </table>
+  <p class="note">断言：<code>test_community_kitchen</code> 196；<code>test_community_kitchen_pool</code> 64（200 周：抽满 2 条、当季、报酬公式、组合按季、8 模板全轮到、锅数 2/2/3/3/4/4）。存档块不变。</p>
+</div>
 </body>
 <div class="card">
   <table>

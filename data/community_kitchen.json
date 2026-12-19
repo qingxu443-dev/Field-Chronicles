@@ -1,70 +1,256 @@
 {
-  "_note": "社区厨房与社区餐桌周常（v1.32.0）。社区会堂公共灶台面向所有玩家开放，不需要自家厨房扩建；每锅用背包食材，一天最多开 2 锅，每锅出 2 份社区餐食。周常订单每 7 天一轮、5 天期限，直接交付到社区厨房，奖励金与发布居民好感。",
-  "daily_batches": 2,
-  "recipes": [
-    {
-      "id": "community_stew",
-      "name": "社区大锅炖菜",
-      "item": "food_community_stew",
-      "count": 2,
-      "price": 36,
-      "shelf_hours": 48,
-      "desc": "会堂大锅里慢慢炖出来的家常味道，番茄、胡萝卜和土豆切大块，够好几桌人分。",
-      "inputs": [
-        {"item": "crop_tomato", "count": 2},
-        {"item": "crop_carrot", "count": 2},
-        {"item": "crop_potato", "count": 2}
-      ]
-    },
-    {
-      "id": "community_bread",
-      "name": "社区蜂蜜面包",
-      "item": "food_community_bread",
-      "count": 2,
-      "price": 42,
-      "shelf_hours": 48,
-      "desc": "公共烤炉里烤出的圆面包，刷一层蜂蜜，表皮亮亮的，适合配茶。",
-      "inputs": [
-        {"item": "crop_wheat", "count": 3},
-        {"item": "egg", "count": 1}
-      ]
-    },
-    {
-      "id": "community_pea_soup",
-      "name": "社区豌豆浓汤",
-      "item": "food_community_pea_soup",
-      "count": 2,
-      "price": 32,
-      "shelf_hours": 48,
-      "desc": "豌豆煮到绵软，加洋葱提甜，颜色翠绿，是社区餐桌上的清爽汤品。",
-      "inputs": [
-        {"item": "crop_pea", "count": 3},
-        {"item": "crop_onion", "count": 1}
-      ]
-    }
-  ],
-  "weekly_orders": [
-    {
-      "id": "community_stew_table",
-      "title": "社区餐桌 · 大锅炖菜",
-      "desc": "会堂这周的邻里长桌想加一道热乎炖菜，埃莉诺在公告里问有没有人愿意送几份过来。",
-      "npc": "eleanor_whitaker",
-      "needs": {"food_community_stew": 4},
-      "reward_money": 180,
-      "reward_rel": 6,
-      "period_days": 7,
-      "duration_days": 5
-    },
-    {
-      "id": "community_bread_table",
-      "title": "周末茶点 · 蜂蜜面包",
-      "desc": "托马斯周末要在会堂门口摆茶桌，社区厨房多烤几份蜂蜜面包正好能赶上。",
-      "npc": "thomas_bennett",
-      "needs": {"food_community_bread": 4},
-      "reward_money": 210,
-      "reward_rel": 5,
-      "period_days": 7,
-      "duration_days": 5
-    }
+ "_note": "v2（v1.62.0）社区厨房扩容：公共食谱 11 道（3 道常驻 + 8 道时令），周常由 2 条固定单 + 每周 2 条时令池单 + 组合餐桌单组成；锅数随累计送出份数成长；全部由周期号确定性重算，不写额外存档。",
+ "daily_batches": 2,
+ "batch_growth": [
+  {"need_delivered": 25, "bonus": 1, "note": "累计送出 25 份后多开 1 锅"},
+  {"need_delivered": 60, "bonus": 2, "note": "累计送出 60 份后多开 2 锅"}
+ ],
+ "recipes": [
+  {
+   "id": "community_stew",
+   "name": "社区大锅炖菜",
+   "item": "food_community_stew",
+   "count": 2,
+   "price": 36,
+   "shelf_hours": 48,
+   "desc": "会堂大锅里慢慢炖出来的家常味道，番茄、胡萝卜和土豆切大块，够好几桌人分。",
+   "inputs": [{"item": "crop_tomato", "count": 2}, {"item": "crop_carrot", "count": 2}, {"item": "crop_potato", "count": 2}]
+  },
+  {
+   "id": "community_bread",
+   "name": "社区蜂蜜面包",
+   "item": "food_community_bread",
+   "count": 2,
+   "price": 42,
+   "shelf_hours": 48,
+   "desc": "公共烤炉里烤出的圆面包，刷一层蜂蜜，表皮亮亮的，适合配茶。",
+   "inputs": [{"item": "crop_wheat", "count": 3}, {"item": "egg", "count": 1}]
+  },
+  {
+   "id": "community_pea_soup",
+   "name": "社区豌豆浓汤",
+   "item": "food_community_pea_soup",
+   "count": 2,
+   "price": 32,
+   "shelf_hours": 48,
+   "desc": "豌豆煮到绵软，加洋葱提甜，颜色翠绿，是社区餐桌上的清爽汤品。",
+   "inputs": [{"item": "crop_pea", "count": 3}, {"item": "crop_onion", "count": 1}]
+  },
+  {
+   "id": "community_spring_soup",
+   "name": "春野菜蛋汤",
+   "item": "food_community_spring_soup",
+   "count": 2,
+   "price": 34,
+   "shelf_hours": 48,
+   "seasons": [0],
+   "desc": "开春刚冒头的野菜打个蛋花，清清爽爽一碗，街坊说这才是春天的味道。",
+   "inputs": [{"item": "wild_herb", "count": 2}, {"item": "egg", "count": 1}]
+  },
+  {
+   "id": "community_spring_plate",
+   "name": "春蔬拼盘",
+   "item": "food_community_spring_plate",
+   "count": 2,
+   "price": 42,
+   "shelf_hours": 48,
+   "seasons": [0],
+   "desc": "嫩豌豆、胡萝卜条和野草拌一大盘，颜色好看，配面包正好。",
+   "inputs": [{"item": "crop_pea", "count": 2}, {"item": "crop_carrot", "count": 2}, {"item": "wild_herb", "count": 1}]
+  },
+  {
+   "id": "community_summer_salad",
+   "name": "夏日浆果凉拌",
+   "item": "food_community_summer_salad",
+   "count": 2,
+   "price": 38,
+   "shelf_hours": 48,
+   "seasons": [1],
+   "desc": "卷心菜切细丝，拌上刚摘的野浆果，酸甜解腻，夏天长桌上最先见底的一盘。",
+   "inputs": [{"item": "wild_berries", "count": 2}, {"item": "crop_cabbage", "count": 1}]
+  },
+  {
+   "id": "community_summer_soup",
+   "name": "番茄冷汤",
+   "item": "food_community_summer_soup",
+   "count": 2,
+   "price": 40,
+   "shelf_hours": 48,
+   "seasons": [1],
+   "desc": "番茄和牛奶打匀镇凉，晌午最热的时候端上来，一勺下去人就活了。",
+   "inputs": [{"item": "crop_tomato", "count": 2}, {"item": "milk", "count": 1}]
+  },
+  {
+   "id": "community_pumpkin_pie",
+   "name": "秋收南瓜派",
+   "item": "food_community_pumpkin_pie",
+   "count": 2,
+   "price": 58,
+   "shelf_hours": 48,
+   "seasons": [2],
+   "desc": "南瓜蒸软压成泥，加面粉和鸡蛋烤到金黄，秋收节前后会堂门口最抢手。",
+   "inputs": [{"item": "crop_pumpkin", "count": 2}, {"item": "flour", "count": 1}, {"item": "egg", "count": 1}]
+  },
+  {
+   "id": "community_mushroom_rice",
+   "name": "蘑菇烩饭",
+   "item": "food_community_mushroom_rice",
+   "count": 2,
+   "price": 52,
+   "shelf_hours": 48,
+   "seasons": [2],
+   "desc": "林子里捡的蘑菇和米一起焖，出锅前撒一把野草碎，秋天吃起来最踏实。",
+   "inputs": [{"item": "wild_mushroom", "count": 2}, {"item": "flour", "count": 1}]
+  },
+  {
+   "id": "community_honey_milk",
+   "name": "冬日蜂蜜热饮",
+   "item": "food_community_honey_milk",
+   "count": 2,
+   "price": 40,
+   "shelf_hours": 48,
+   "seasons": [3],
+   "desc": "牛奶煮热兑一勺蜂蜜，捧着杯子从会堂门口走一圈，手就不僵了。",
+   "inputs": [{"item": "honey", "count": 1}, {"item": "milk", "count": 1}]
+  },
+  {
+   "id": "community_mashed_potato",
+   "name": "奶香土豆泥",
+   "item": "food_community_mashed_potato",
+   "count": 2,
+   "price": 44,
+   "shelf_hours": 48,
+   "seasons": [3],
+   "desc": "土豆压成泥兑热牛奶，冬天配炖菜吃，孩子和老人都爱。",
+   "inputs": [{"item": "crop_potato", "count": 3}, {"item": "milk", "count": 1}]
+  }
+ ],
+ "weekly_orders": [
+  {
+   "id": "community_stew_table",
+   "title": "社区餐桌 · 大锅炖菜",
+   "desc": "会堂这周的邻里长桌想加一道热乎炖菜，埃莉诺在公告里问有没有人愿意送几份过来。",
+   "npc": "eleanor_whitaker",
+   "needs": {"food_community_stew": 4},
+   "reward_money": 180,
+   "reward_rel": 6,
+   "period_days": 7,
+   "duration_days": 5
+  },
+  {
+   "id": "community_bread_table",
+   "title": "周末茶点 · 蜂蜜面包",
+   "desc": "托马斯周末要在会堂门口摆茶桌，社区厨房多烤几份蜂蜜面包正好能赶上。",
+   "npc": "thomas_bennett",
+   "needs": {"food_community_bread": 4},
+   "reward_money": 210,
+   "reward_rel": 5,
+   "period_days": 7,
+   "duration_days": 5
+  }
+ ],
+ "order_pool": {
+  "draw_per_week": 2,
+  "wage_base": 40,
+  "reward_rel": 4,
+  "templates": [
+   {
+    "id": "pool_spring_soup",
+    "title": "春日头汤 · 野菜蛋汤",
+    "desc": "埃莉诺说开春第一锅汤得有点野气，问谁家能送几份野菜蛋汤到会堂。",
+    "npc": "eleanor_whitaker",
+    "item": "food_community_spring_soup",
+    "count": 3,
+    "seasons": [0]
+   },
+   {
+    "id": "pool_spring_plate",
+    "title": "春蔬长桌 · 拼盘",
+    "desc": "托马斯想在杂货铺门口摆一桌春蔬，让过路的人尝尝新下来的豌豆。",
+    "npc": "thomas_bennett",
+    "item": "food_community_spring_plate",
+    "count": 3,
+    "seasons": [0]
+   },
+   {
+    "id": "pool_summer_salad",
+    "title": "暑天凉菜 · 浆果凉拌",
+    "desc": "天太热，会堂长桌点名要一盘酸口的凉菜，埃莉诺把话带到了灶台。",
+    "npc": "eleanor_whitaker",
+    "item": "food_community_summer_salad",
+    "count": 3,
+    "seasons": [1]
+   },
+   {
+    "id": "pool_summer_soup",
+    "title": "晌午冷汤 · 番茄冷汤",
+    "desc": "迈尔斯说行情棚里热得站不住，问社区厨房能不能送几份冷汤过去。",
+    "npc": "miles_harper",
+    "item": "food_community_summer_soup",
+    "count": 3,
+    "seasons": [1]
+   },
+   {
+    "id": "pool_pumpkin_pie",
+    "title": "秋收甜点 · 南瓜派",
+    "desc": "秋收前后会堂要待客，埃莉诺想摆几盘南瓜派，好看又顶饱。",
+    "npc": "eleanor_whitaker",
+    "item": "food_community_pumpkin_pie",
+    "count": 2,
+    "seasons": [2]
+   },
+   {
+    "id": "pool_mushroom_rice",
+    "title": "林间饭香 · 蘑菇烩饭",
+    "desc": "托马斯收了一批林子里的蘑菇，想让人做成烩饭，摆在杂货铺柜台边。",
+    "npc": "thomas_bennett",
+    "item": "food_community_mushroom_rice",
+    "count": 2,
+    "seasons": [2]
+   },
+   {
+    "id": "pool_honey_milk",
+    "title": "冬夜热饮 · 蜂蜜牛奶",
+    "desc": "夜里冷了，会堂门口想支个热饮摊，埃莉诺问谁能送几份热的过来。",
+    "npc": "eleanor_whitaker",
+    "item": "food_community_honey_milk",
+    "count": 4,
+    "seasons": [3]
+   },
+   {
+    "id": "pool_mashed_potato",
+    "title": "冬日配菜 · 奶香土豆泥",
+    "desc": "炖菜有了，托马斯说还差一盆绵软的土豆泥，老人孩子都好入口。",
+    "npc": "thomas_bennett",
+    "item": "food_community_mashed_potato",
+    "count": 3,
+    "seasons": [3]
+   }
   ]
+ },
+ "combos": [
+  {
+   "id": "combo_home_table",
+   "title": "组合餐桌 · 一桌家常",
+   "desc": "埃莉诺想把炖菜、面包和浓汤凑成一桌，让新搬来的人家吃顿像样的饭。",
+   "npc": "eleanor_whitaker",
+   "needs": {"food_community_stew": 1, "food_community_bread": 2, "food_community_pea_soup": 1},
+   "reward_money": 240,
+   "reward_rel": 5,
+   "period_days": 7,
+   "duration_days": 5
+  },
+  {
+   "id": "combo_harvest_table",
+   "title": "组合餐桌 · 秋收三样",
+   "desc": "秋收节待客的一桌：南瓜派、蘑菇烩饭再配一锅炖菜，摆出来就有收成的样子。",
+   "npc": "thomas_bennett",
+   "needs": {"food_community_pumpkin_pie": 1, "food_community_mushroom_rice": 1, "food_community_stew": 1},
+   "reward_money": 300,
+   "reward_rel": 6,
+   "period_days": 7,
+   "duration_days": 5,
+   "seasons": [2]
+  }
+ ]
 }

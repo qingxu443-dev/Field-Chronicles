@@ -35,6 +35,7 @@ func _ready() -> void:
 	_test_cooking()
 	_test_batch_reset_and_rollback()
 	_test_weekly_orders()
+	_test_pool_and_combos()
 	_test_expiry_and_refresh()
 	_test_save_roundtrip()
 	await _test_ui_texts()
@@ -87,10 +88,18 @@ func _test_data_and_items() -> void:
 	CommunityKitchenManager.ensure_loaded()
 	_check("每日公共灶台份数为 2 锅", CommunityKitchenManager.daily_batches == 2,
 		str(CommunityKitchenManager.daily_batches))
-	_check("公共食谱共 3 道", CommunityKitchenManager.recipe_ids().size() == 3,
+	_check("公共食谱共 11 道（3 常驻 + 8 时令）", CommunityKitchenManager.recipe_ids().size() == 11,
 		str(CommunityKitchenManager.recipe_ids()))
-	_check("社区餐桌周常共 2 条", CommunityKitchenManager.order_ids().size() == 2,
+	_check("周常模板共 10 条（2 固定 + 8 时令池）", CommunityKitchenManager.order_ids().size() == 10,
 		str(CommunityKitchenManager.order_ids()))
+	_check("组合餐桌共 2 桌", CommunityKitchenManager.combo_ids().size() == 2,
+		str(CommunityKitchenManager.combo_ids()))
+	for rid2 in ["community_spring_soup", "community_summer_salad", "community_pumpkin_pie", "community_honey_milk"]:
+		var r2 := CommunityKitchenManager.get_recipe(rid2)
+		_check("时令食谱 %s 存在且带季节" % rid2, not r2.is_empty() and not (r2.get("seasons", []) as Array).is_empty(), str(r2))
+		_check("%s 产出已注册" % rid2,
+			not InventoryManager.get_def(String(r2.get("item", ""))).is_empty(), String(r2.get("item", "")))
+	_check("常驻炖菜四季都能做", CommunityKitchenManager.in_season(CommunityKitchenManager.get_recipe("community_stew")))
 	for rid in EXPECT_RECIPES.keys():
 		var exp: Dictionary = EXPECT_RECIPES[rid]
 		var r := CommunityKitchenManager.get_recipe(String(rid))
@@ -243,7 +252,7 @@ func _test_weekly_orders() -> void:
 	_fresh()
 	_at_day(1)
 	var cur := CommunityKitchenManager.weekly_orders_current()
-	_check("当期社区餐桌周常 2 条", cur.size() == 2, str(cur.size()))
+	_check("当期社区餐桌周常 4 条（2 固定 + 2 时令）", cur.size() == 4, str(cur.size()))
 	var by_tpl := {}
 	for raw in cur:
 		by_tpl[String((raw as Dictionary).get("template_id", ""))] = raw
@@ -304,6 +313,91 @@ func _test_weekly_orders() -> void:
 	_check("面包周常金币 +210", EconomyManager.money == money_b + 210)
 	_check("托马斯好感 +5", NpcManager.relationship_score("thomas_bennett") == rel_b + 5)
 	_check("累计送出 8 份", CommunityKitchenManager.delivered_total == 8)
+
+
+func _test_pool_and_combos() -> void:
+	print("[CK9] 时令池 / 组合餐桌 / 锅数成长")
+	_fresh()
+	_at_day(1)
+	var draws: Array = CommunityKitchenManager.pool_draws(0)
+	_check("春第一周时令单 2 条", draws.size() == 2, str(draws))
+	var all_spring := true
+	for tid in draws:
+		var tpl := CommunityKitchenManager.get_order(String(tid))
+		if not CommunityKitchenManager.template_in_season(tpl, 1):
+			all_spring = false
+	_check("抽出的时令单都在当季", all_spring, str(draws))
+	_check("重复解析同一周结果一致", str(CommunityKitchenManager.pool_draws(0)) == str(draws))
+
+	var cur := CommunityKitchenManager.weekly_orders_current()
+	var pool_rows: Array = []
+	for raw in cur:
+		if not String((raw as Dictionary).get("template_id", "")).begins_with("pool_"):
+			continue
+		pool_rows.append(raw)
+	_check("当期挂出 2 条时令单", pool_rows.size() == 2, str(pool_rows.size()))
+	for raw2 in pool_rows:
+		var o: Dictionary = raw2
+		var needs: Dictionary = o.get("needs", {})
+		_check("%s 只要一种菜" % String(o.get("template_id", "")), needs.size() == 1, str(needs))
+		var iid := String(needs.keys()[0])
+		var cnt := int(needs[iid])
+		var recipe_price := int(InventoryManager.get_def(iid).get("price", 0))
+		_check("%s 报酬 = 菜价×数量+40" % String(o.get("template_id", "")),
+			int(o.get("reward_money", 0)) == recipe_price * cnt + 40,
+			"%d vs %d" % [int(o.get("reward_money", 0)), recipe_price * cnt + 40])
+		_check("%s 交付物已注册" % String(o.get("template_id", "")),
+			not InventoryManager.get_def(iid).is_empty(), iid)
+
+	# 不在本周挂出的时令单不能交
+	var hidden := ""
+	for raw3 in CommunityKitchenManager.order_ids():
+		var tid2 := String(raw3)
+		if tid2.begins_with("pool_") and not draws.has(tid2):
+			hidden = tid2
+			break
+	if hidden != "":
+		var bad := CommunityKitchenManager.deliver_order(hidden)
+		_check("未挂出的时令单交不了", not bool(bad.get("ok", false))
+			and String(bad.get("code", "")) == "NOT_ACTIVE", str(bad))
+
+	var combos_now := CommunityKitchenManager.weekly_combos_current()
+	_check("春季挂出 1 桌组合（秋收桌不当季）", combos_now.size() == 1, str(combos_now.map(func(x): return x.get("template_id"))))
+	var combo := {}
+	for raw4 in combos_now:
+		if String((raw4 as Dictionary).get("template_id", "")) == "combo_home_table":
+			combo = raw4
+	_check("家常组合单存在且有三道菜", not combo.is_empty()
+		and (combo.get("needs", {}) as Dictionary).size() == 3, str(combo.get("needs", {})))
+	if not combo.is_empty():
+		var money0 := EconomyManager.money
+		var rel0 := NpcManager.relationship_score("eleanor_whitaker")
+		var not_ready := CommunityKitchenManager.deliver_combo("combo_home_table")
+		_check("菜没齐不能上桌", not bool(not_ready.get("ok", false))
+			and String(not_ready.get("code", "")) == "NOT_ENOUGH", str(not_ready))
+		for raw5 in (combo.get("needs", {}) as Dictionary).keys():
+			InventoryManager.add_item(String(raw5), int(combo["needs"][raw5]))
+		var okc := CommunityKitchenManager.deliver_combo("combo_home_table")
+		_check("家常组合上桌成功", bool(okc.get("ok", false)), str(okc))
+		_check("组合奖励 +240 金", EconomyManager.money == money0 + 240,
+			"%d → %d" % [money0, EconomyManager.money])
+		_check("组合好感 +5", NpcManager.relationship_score("eleanor_whitaker") == rel0 + 5)
+		_check("组合计入累计送出 4 份", CommunityKitchenManager.delivered_total == 4,
+			str(CommunityKitchenManager.delivered_total))
+		var dupc := CommunityKitchenManager.deliver_combo("combo_home_table")
+		_check("同一周不能重复上同一桌", not bool(dupc.get("ok", false))
+			and String(dupc.get("code", "")) == "ALREADY_DELIVERED", str(dupc))
+
+	# 锅数成长：累计送出阈值
+	CommunityKitchenManager.delivered_total = 0
+	_check("累计 0 份时每天 2 锅", CommunityKitchenManager.batches_cap() == 2, str(CommunityKitchenManager.batches_cap()))
+	CommunityKitchenManager.delivered_total = 24
+	_check("累计 24 份仍是 2 锅", CommunityKitchenManager.batches_cap() == 2)
+	CommunityKitchenManager.delivered_total = 25
+	_check("累计 25 份多开 1 锅", CommunityKitchenManager.batches_cap() == 3, str(CommunityKitchenManager.batches_cap()))
+	CommunityKitchenManager.delivered_total = 60
+	_check("累计 60 份多开 2 锅", CommunityKitchenManager.batches_cap() == 4, str(CommunityKitchenManager.batches_cap()))
+	CommunityKitchenManager.delivered_total = 0
 
 
 func _test_expiry_and_refresh() -> void:
@@ -415,7 +509,8 @@ func _test_ui_texts() -> void:
 	await get_tree().process_frame
 	var t := _all_text(panels.get("body"))
 	for key in ["社区厨房", "会堂公共灶台", "今日公共灶台", "社区大锅炖菜", "社区蜂蜜面包",
-		"社区豌豆浓汤", "做一锅", "社区餐桌周常", "社区餐桌 · 大锅炖菜", "周末茶点 · 蜂蜜面包", "交付"]:
+		"社区豌豆浓汤", "春野菜蛋汤", "秋收南瓜派", "做一锅", "社区餐桌周常",
+		"社区餐桌 · 大锅炖菜", "周末茶点 · 蜂蜜面包", "社区组合餐桌", "一桌家常", "交付"]:
 		_check("社区厨房面板含「%s」" % key, t.contains(key), t.substr(0, 400))
 	# 公告栏只读展示社区餐桌周常
 	hud.call("open_panel", "town_board")
@@ -424,7 +519,7 @@ func _test_ui_texts() -> void:
 	await get_tree().process_frame
 	t = _all_text(panels.get("body"))
 	for key in ["社区餐桌周常", "社区餐桌 · 大锅炖菜", "周末茶点 · 蜂蜜面包", "社区大锅炖菜×4",
-		"社区蜂蜜面包×4", "到会堂公共灶台交付"]:
+		"社区蜂蜜面包×4", "到会堂公共灶台交付", "社区组合餐桌", "一桌家常"]:
 		_check("公告栏含「%s」" % key, t.contains(key), t.substr(0, 400))
 	# 委托面板也显示社区餐桌周常
 	hud.call("open_panel", "quests")

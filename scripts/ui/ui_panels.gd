@@ -7316,6 +7316,55 @@ func _append_community_orders(parent: VBoxContainer, interactive: bool) -> void:
 			parent.add_child(_hint("背包现状：%s。%s" % ["、".join(PackedStringArray(have_parts)),
 				"已备齐，到会堂公共灶台交付" if bool(o.get("ready", false)) else "还没备齐，到会堂公共灶台现做"]))
 	parent.add_child(_hint("✓ 本周已交付 · · 进行中 · × 已过期"))
+	_append_community_combos(parent, interactive)
+
+
+## 组合餐桌：一桌两三道菜，凑齐才收，奖励比单菜高
+func _append_community_combos(parent: VBoxContainer, interactive: bool) -> void:
+	var combos: Array = CommunityKitchenManager.weekly_combos_current()
+	if combos.is_empty():
+		return
+	parent.add_child(_section("社区组合餐桌（%d 桌 · 一桌凑齐才收）" % combos.size()))
+	parent.add_child(_hint("组合单要两三道菜一起交，报酬和好感都比单菜高；成品放背包或社区配膳柜都算。"))
+	for raw in combos:
+		var c: Dictionary = raw
+		var cst := String(c.get("state", ""))
+		var mark := "·"
+		if cst == CommunityKitchenManager.ORDER_DELIVERED:
+			mark = "✓"
+		elif cst == CommunityKitchenManager.ORDER_EXPIRED:
+			mark = "×"
+		var status_text := "进行中"
+		if cst == CommunityKitchenManager.ORDER_DELIVERED:
+			status_text = "本周已完成"
+		elif cst == CommunityKitchenManager.ORDER_EXPIRED:
+			status_text = "已过期"
+		parent.add_child(_label("%s %s　·　发布：%s　[%s]" % [mark, String(c.get("title", "")),
+			String(c.get("npc_name", "")), status_text], 16))
+		parent.add_child(_hint(String(c.get("desc", ""))))
+		parent.add_child(_hint("需：%s　·　报酬：%d 金 + %s好感 +%d　·　期限至 第 %d 天" % [
+			String(c.get("needs_text", "")), int(c.get("reward_money", 0)),
+			String(c.get("npc_name", "")), int(c.get("reward_rel", 0)),
+			int(c.get("deadline_day", 0))]))
+		var have_parts: Array = []
+		for raw_item in c.get("items", []):
+			var it: Dictionary = raw_item
+			have_parts.append("%s %d/%d" % [String(it.get("name", "")), int(it.get("have", 0)), int(it.get("need", 0))])
+		if cst == CommunityKitchenManager.ORDER_DELIVERED:
+			parent.add_child(_hint("这桌已经上过了，下一轮 7 天后刷新。"))
+		elif cst == CommunityKitchenManager.ORDER_EXPIRED:
+			parent.add_child(_hint("这桌本周已截止。"))
+		else:
+			parent.add_child(_hint("背包现状：%s。%s" % ["、".join(PackedStringArray(have_parts)),
+				"已经备齐，可以上桌" if bool(c.get("ready", false)) else "还没备齐"]))
+			if interactive:
+				var cid := String(c.get("template_id", ""))
+				var btn := _btn("上这一桌 · 需 %s" % String(c.get("needs_text", "")))
+				var cid_copy := cid
+				btn.pressed.connect(func() -> void:
+					CommunityKitchenManager.deliver_combo(cid_copy)
+					_rebuild())
+				parent.add_child(btn)
 
 
 func _build_community_kitchen() -> void:
@@ -7323,12 +7372,15 @@ func _build_community_kitchen() -> void:
 	CommunityKitchenManager.sync_day()
 	title.text = "社区厨房 · 会堂公共灶台"
 	var v := _make_scroll()
+	var cap := CommunityKitchenManager.batches_cap()
+	var bonus := CommunityKitchenManager.batch_bonus()
 	v.add_child(_hint("会堂西侧的公共灶台对所有街坊开放：不用扩建自家厨房，也不用带柴火。"
-		+ "每锅从背包扣食材、成品直接进背包，一天最多开 %d 锅，隔天清晨重新计数。" % CommunityKitchenManager.daily_batches))
+		+ "每锅从背包扣食材、成品直接进背包，今天最多开 %d 锅%s，隔天清晨重新计数。"
+		% [cap, ("（累计送出 %d 份，多开 %d 锅）" % [CommunityKitchenManager.delivered_total, bonus]) if bonus > 0 else ""]))
 	var used := CommunityKitchenManager.batches_today_used()
 	var left := CommunityKitchenManager.batches_left()
 	var top := _label("今日公共灶台：%d / %d 锅（还剩 %d 锅）　·　累计送出社区餐食：%d 份" % [
-		used, CommunityKitchenManager.daily_batches, left, CommunityKitchenManager.delivered_total], 16)
+		used, cap, left, CommunityKitchenManager.delivered_total], 16)
 	top.add_theme_color_override("font_color", Color("#6b4a26") if left > 0 else Color("#9a8a76"))
 	v.add_child(top)
 	v.add_child(_hint("食材放在仓库或冰箱里的话，先取到背包里再来；一锅出 2 份，做好的社区餐食 48 小时内交付最新鲜。"))
@@ -7339,12 +7391,17 @@ func _build_community_kitchen() -> void:
 		var rid := String(r.get("id", ""))
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 10)
-		var nm := _label("%s　·　需：%s" % [String(r.get("output_text", "")), String(r.get("inputs_text", ""))], 16)
+		var season_tag := String(r.get("season_text", "四季"))
+		var nm := _label("%s　[%s]　·　需：%s" % [String(r.get("output_text", "")), season_tag,
+			String(r.get("inputs_text", ""))], 16)
 		nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		nm.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		row.add_child(nm)
 		var reason := String(r.get("reason", ""))
-		var btn := _btn("做一锅（剩 %d 锅）" % left if left > 0 else "今日份额用完")
+		var btn_text := "做一锅（剩 %d 锅）" % left if left > 0 else "今日份额用完"
+		if not bool(r.get("in_season", true)):
+			btn_text = "过季 · %s再做" % season_tag
+		var btn := _btn(btn_text)
 		btn.disabled = not bool(r.get("can_cook", false))
 		var rid_copy := rid
 		btn.pressed.connect(func() -> void:
