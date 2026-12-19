@@ -1459,6 +1459,20 @@
     <tr><td>Windows / Android 实机未验收</td><td>本机只有 Linux，APK 仅做 aapt 与 md5 校验</td></tr>
   </table>
 </div>
+<h2>六十五、旧木书架（v1.58.0）</h2>
+<div class="card">
+  <table>
+    <tr><th>环节</th><th>做法</th></tr>
+    <tr><td>位置</td><td>农舍室内 [13,8]，原本一块空地；买前是 <code>box_wood</code> 围挡，买完换 <code>bookshelf</code></td></tr>
+    <tr><td>价格与效果</td><td><code>house_book_shelf</code> 3,200 金，效果 <code>slots</code>，给 <code>book_shelf</code> +12 格；<code>furniture.json</code> v5，八间房共 17 件</td></tr>
+    <tr><td>容器</td><td><code>book_shelf</code> 基础 0 格、<code>allow:["book"]</code>、<code>grows_with_furniture:true</code>（新标记，数据契约据此放行零基础格）</td></tr>
+    <tr><td>买完</td><td><code>furniture_unlock</code> 分支看 def 有没有 <code>open_container</code>，有就直接开书架，不再只说一句「已经摆在这儿了」</td></tr>
+    <tr><td>看书</td><td>容器面板书条目多「翻开」→ 直接进 <code>book_reader</code>；底部「把背包里的书全部归架」调 <code>RecipeBookManager.shelve_all()</code>，0 格时不硬塞</td></tr>
+    <tr><td>顺手修</td><td>容器面板标题格数改读运行时 <code>slots</code>，此前衣柜/书架这类加格容器显示的是 JSON 原值</td></tr>
+    <tr><td>机位</td><td><code>--book-view --book-shelf</code>：买书架 → 五本归架 → 面板「旧木书架 · 5/12 格」</td></tr>
+  </table>
+  <p class="note">断言：<code>test_room_furniture</code> 17 件、书架 0→12 格、只收书；<code>test_recipe_books</code> 54 → 68；<code>test_interaction</code> 目标 84 / 功能类 80；<code>test_containers</code> 90（容器 20）；<code>test_datacontract</code> 47。存档版本仍 40。</p>
+</div>
 </body>
 <div class="card">
   <table>

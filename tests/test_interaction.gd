@@ -83,7 +83,7 @@ func _test_registry() -> void:
 			doors += 1
 		else:
 			configs += 1
-	_check("目标总数 = 83（72 配置 + 11 自动出口；v1.56 工作间两件 + 旅店推销点）", rows.size() == 83 and configs == 72 and doors == 11, "实际 %d（%d+%d）" % [rows.size(), configs, doors])
+	_check("目标总数 = 84（73 配置 + 11 自动出口；v1.56 工作间两件 + 旅店推销点，v1.58 农舍书架）", rows.size() == 84 and configs == 73 and doors == 11, "实际 %d（%d+%d）" % [rows.size(), configs, doors])
 	_check("action_id 无重复", InteractionRouter.duplicate_ids().is_empty(), str(InteractionRouter.duplicate_ids()))
 	_check("action_id 列表与矩阵等长", ids.size() == rows.size())
 	_check("三间房出口 ID 齐全", InteractionRouter.has("house_door") and InteractionRouter.has("warehouse_door") and InteractionRouter.has("shop_door"))
@@ -93,7 +93,7 @@ func _test_registry() -> void:
 	var per_room := {"house": 0, "warehouse": 0, "shop": 0, "workshop": 0, "storage": 0, "workroom": 0, "hall": 0, "bakery": 0, "inn": 0}
 	for r in ROOMS:
 		per_room[r] = InteractionRouter.for_room(String(r)).size()
-	_check("house 目标数 = 17 配置 + 门（D11 两盏灯，v1.53 壁炉/衣柜）", int(per_room["house"]) == 18, str(per_room["house"]))
+	_check("house 目标数 = 18 配置 + 门（v1.53 壁炉/衣柜，v1.58 书架）", int(per_room["house"]) == 19, str(per_room["house"]))
 	_check("warehouse 目标数 = 6 配置 + 门（v1.53 墙架/记账台）", int(per_room["warehouse"]) == 7, str(per_room["warehouse"]))
 	_check("shop 目标数 = 9 配置 + 门（v1.54 铁皮货架/加长柜台）", int(per_room["shop"]) == 10, str(per_room["shop"]))
 	_check("workshop 目标数 = 6 配置 + 门（图纸/木工台/材料架/管理站 + v1.53 工具墙/样品架）", int(per_room["workshop"]) == 7, str(per_room["workshop"]))
@@ -128,7 +128,7 @@ func _test_types() -> void:
 			narrative += 1
 	_check("所有 action_type 都在白名单", bad_type == 0, "越界 %d" % bad_type)
 	_check("所有目标都有合法分类", bad_cat == 0, "非法 %d" % bad_cat)
-	_check("功能类 79 个 / 叙事类 4 个（含舞台、酒馆四处交互物、商人、四件店内陈设、十六件屋里陈设与旅店推销点）", functional == 79 and narrative == 4, "%d/%d" % [functional, narrative])
+	_check("功能类 80 个 / 叙事类 4 个（含舞台、酒馆四处交互物、商人、四件店内陈设、十七件屋里陈设与旅店推销点）", functional == 80 and narrative == 4, "%d/%d" % [functional, narrative])
 	var exit_cat := true
 	for r in ROOMS:
 		var d := InteractionRouter.definition("%s_door" % String(r))

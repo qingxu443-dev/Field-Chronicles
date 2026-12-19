@@ -991,6 +991,10 @@ func _dispatch(d: Dictionary, ctx: Dictionary) -> Dictionary:
 			var fuid2 := String(d.get("action_id", d.get("unlock", ""))).trim_prefix("furniture_unlock_")
 			if FurnitureManager.has(fuid2):
 				var fseen: Dictionary = FurnitureManager.def_by_uid(fuid2)
+				# v1.58.0：带 open_container 的陈设（如旧木书架）买过之后再按一次就是打开它
+				var fbox := String(fseen.get("open_container", ""))
+				if fbox != "" and _open_container(fbox):
+					return _ok(d, "拉开%s" % String(fseen.get("name", "柜子")))
 				return _ok(d, "%s已经摆在这儿了：%s" % [String(fseen.get("name", "")), String(fseen.get("desc", ""))])
 			var fbought: Dictionary = FurnitureManager.buy(fuid2)
 			if not bool(fbought.get("ok", false)):

@@ -136,8 +136,9 @@ static func _check_containers(containers: Dictionary, errors: Array) -> void:
 		if cid == "":
 			errors.append("containers: 有容器缺少 id")
 			continue
-		if int(c.get("slots", 0)) <= 0:
-			errors.append("containers[%s]: slots 必须为正" % cid)
+		# 靠陈设长格的容器（旧木书架）允许基础 0 格，必须显式标 grows_with_furniture
+		if int(c.get("slots", 0)) <= 0 and not bool(c.get("grows_with_furniture", false)):
+			errors.append("containers[%s]: slots 必须为正（零基础格需标 grows_with_furniture）" % cid)
 		var ff := float(c.get("fresh_factor", 1.0))
 		if ff <= 0.0 or ff > 1.0:
 			errors.append("containers[%s]: fresh_factor 必须在 (0,1]" % cid)

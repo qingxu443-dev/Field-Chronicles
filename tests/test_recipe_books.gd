@@ -19,6 +19,7 @@ func _ready() -> void:
 	_test_brewing()
 	_test_save()
 	_test_bag_item()
+	_test_shelf()
 	print("-------------------------------------")
 	for l in lines:
 		print(l)
@@ -220,4 +221,35 @@ func _test_bag_item() -> void:
 	_check("数量写进背包字典（存档来源）", InventoryManager.bag.has("book_kettle_teapot"),
 		str(InventoryManager.bag.keys()))
 	_check("owned 写进配方书块", RecipeBookManager.serialize().get("owned", []).has("book_kettle_teapot"))
+	_clear_bag()
+
+
+## v1.58.0：旧木书架——买下才 12 格、只收书、能一键归架、归架后还能读
+func _test_shelf() -> void:
+	_fresh()
+	var shelf = InventoryManager.get_container(RecipeBookManager.SHELF_CONTAINER)
+	_check("书架容器在册", shelf != null)
+	_check("没买陈设时 0 格", int(shelf.slots) == 0, str(shelf.slots))
+	_check("shelf_ready 为假", not RecipeBookManager.shelf_ready())
+	_all_owned()
+	RecipeBookManager.restore_items()  # 解锁了但没实物：补进背包
+	var n := RecipeBookManager.shelve_all()
+	_check("没地方放书时不硬塞", n == 0, str(n))
+	# 买陈设 → 12 格
+	EconomyManager.money = 20000
+	var bought := FurnitureManager.buy("house_book_shelf")
+	_check("买下旧木书架", bool(bought.get("ok", false)), String(bought.get("message", "")))
+	_check("书架 12 格", int(shelf.slots) == 12, str(shelf.slots))
+	_check("shelf_ready 为真", RecipeBookManager.shelf_ready())
+	_check("只收书", shelf.allows("book") and not shelf.allows("food") and not shelf.allows("produce"))
+	var in_bag := InventoryManager.count_in("bag", "book_oven")
+	var moved := RecipeBookManager.shelve_all()
+	_check("五本全归架", moved == 5, str(moved))
+	_check("包里不剩书", InventoryManager.count_in("bag", "book_oven") == 0 and in_bag == 1, str(in_bag))
+	_check("架上有五本", InventoryManager.count_in(RecipeBookManager.SHELF_CONTAINER, "book_oven") == 1)
+	RecipeBookManager.restore_items()
+	_check("补齐后再归架能搬（书回包）", RecipeBookManager.shelve_all() == 5, "补书后应可再搬")
+	_check("再归架没有可搬的", RecipeBookManager.shelve_all() == 0)
+	_check("归架不影响解锁与翻页", RecipeBookManager.is_owned("book_cask_notes")
+		and RecipeBookManager.reader_pages("book_cask_notes").size() == 6)
 	_clear_bag()

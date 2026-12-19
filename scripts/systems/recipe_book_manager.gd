@@ -181,6 +181,31 @@ func restore_items() -> int:
 	return added
 
 
+## v1.58.0：书架容器 id（旧木书架买下后 12 格，只收 book）
+const SHELF_CONTAINER := "book_shelf"
+
+
+## 书架有没有造出来（0 格 = 没买）
+func shelf_ready() -> bool:
+	var c = InventoryManager.get_container(SHELF_CONTAINER)
+	return c != null and int(c.slots) > 0
+
+
+## 把背包里的书全部归架，返回搬了几本
+func shelve_all() -> int:
+	if not shelf_ready():
+		return 0
+	var moved := 0
+	for bid in book_ids():
+		var n := InventoryManager.count_in("bag", String(bid))
+		if n <= 0:
+			continue
+		var got := InventoryManager.transfer("bag", SHELF_CONTAINER, String(bid), n)
+		if got > 0:
+			moved += got
+	return moved
+
+
 ## 翻开一本书：返回这本书所有书页（菜谱页 / 酒谱页），面板与测试共用
 func reader_pages(book_id: String) -> Array:
 	var out: Array = []

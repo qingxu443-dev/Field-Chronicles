@@ -172,12 +172,13 @@ func _test_container_contract() -> void:
 	for c in data.get("containers", []):
 		var cid := String(c.get("id", ""))
 		ids.append(cid)
-		if int(c.get("slots", 0)) <= 0:
+		# 旧木书架这类"全靠陈设加格"的容器允许基础 0 格，但要显式标注
+		if int(c.get("slots", 0)) <= 0 and not bool(c.get("grows_with_furniture", false)):
 			problems.append("%s slots 非法" % cid)
 		if not data.has("_note"):
 			pass
 	_check("容器 id 无重复", ids.size() == _unique(ids).size(), str(ids))
-	_check("19 个容器 slots 合法", ids.size() == 19 and problems.is_empty(), str(problems))
+	_check("20 个容器 slots 合法（含 v1.58 旧木书架）", ids.size() == 20 and problems.is_empty(), str(problems))
 	# 存档里出现的容器 id 必须是已定义容器
 	var undeclared: Array = []
 	for cid in InventoryManager.container_ids():

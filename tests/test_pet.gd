@@ -313,7 +313,7 @@ func _test_router() -> void:
 	_check("请求打开宠物面板", bool(r.get("ok", false)), str(r))
 	_check("打开的是这一只", spy_modes == ["pet:house_cat"], str(spy_modes))
 	_check("提示带宠物名字", String(r.get("message", "")).contains("橘猫"), String(r.get("message", "")))
-	_check("矩阵目标数 83（含酒馆四处交互物 + 商人 + 四个可解锁位 + 屋里十六件陈设 + 旅店推销点）", InteractionRouter.matrix().size() == 83, str(InteractionRouter.matrix().size()))
+	_check("矩阵目标数 84（含酒馆四处交互物 + 商人 + 四个可解锁位 + 屋里十七件陈设 + 旅店推销点）", InteractionRouter.matrix().size() == 84, str(InteractionRouter.matrix().size()))
 
 
 # ---------------------------------------------------------------- P9

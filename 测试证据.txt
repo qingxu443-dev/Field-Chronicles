@@ -1,53 +1,44 @@
-沃野纪事 v1.57.0 测试证据
+沃野纪事 v1.58.0 测试证据
 ==========================
-版本 1.57.0 / code 1570 · 分支 dev · Godot 4.7.2 · 存档版本 40（不变：书走 inventory 数量块）
+版本 1.58.0 / code 1580 · 分支 dev · Godot 4.7.2 · 存档版本 40（不变）
 时间：2026-12-19（Linux 本机）
 
-一、本版新增 / 变更的套件
+一、本版改动并单跑通过的套件
 --------------------------
-test_recipe_books   54 通过 / 0 失败（原 33，+21 条）
-    书登记为物品（type=book，名称与书摊一致）；买下扣一次钱且包里多一本；重复买不多给；
-    背包塞满时买不了、不扣钱、不解锁、包里也没有书；丢档补书只补一次；
-    没买翻不出页；烤箱书页数=收录菜数；酒书 6 页；标题用书名；
-    数量在背包字典（存档来源）、owned 在 recipe_books 块
-test_art_assets     86 通过 / 0 失败（物品缩略图覆盖全部物品 id，含 5 本新书；图集仍 256×896）
-test_datacontract   47 通过 / 0 失败
-ui_smoke            141 通过 / 0 失败
+test_room_furniture  农舍 3 件 / 全库 17 件；书架没买 0 格、买下 12 格、只收书        -> 0 失败
+test_recipe_books    54 -> 68：书架容器在册、未买不硬塞、买下 12 格、五本归架、归架后可翻 -> 0 失败
+test_containers      90：容器 20（新增 book_shelf）                                  -> 0 失败
+test_interaction     85：目标 84（73 配置 + 11 门）、功能类 80                         -> 0 失败
+test_datacontract    47：20 个容器 slots 合法（零基础格须标 grows_with_furniture）      -> 0 失败
+test_data_foundation 85：仓库数据契约通过                                             -> 0 失败
+test_pet             86：矩阵目标 84                                                  -> 0 失败
+test_art_assets      86                                                              -> 0 失败
 
-二、全量回归
+二、全量回归（.ci/run_all.sh，.ci/list.txt 145 条）
 --------------------------
-跑法：.ci/run_all.sh（xargs -P2，每套独立 XDG，timeout 300s）
-首轮：145 套里 144 绿；test_demo_profile 红 —— 原因是演示档还停在 1.56.0，未随版本重生成
-      （不是代码问题：重生成演示档后单套复跑 39 / 0）
-次轮：重生成演示档后整轮重跑，144 行绿 + ALLDONE；其中 test_merchant_npc 在 -P2 并发下
-      出现一次红（60 天找不到商人 / 酒墙「没名号」），单套复跑 35 / 0 —— 与历史记录一致，
-      属于两套酒馆测试并发时的已知抖动，不是本版代码改动
-结论：145 套全部通过（144 首轮绿 + demo_profile 重跑绿；merchant_npc 并发抖动单跑绿）
+第一轮：143 绿 + test_data_foundation（容器 schema 未放行零基础格）+ test_pet（矩阵仍写 83）红
+        -> 均属断言未同步，修后单跑 85/0、86/0
+第二轮：144 绿 + test_tavern_merchant 在 -P2 并发下红（「找到一晚有商人的日子」），
+        单跑 35 / 0 —— 与历史记录一致的并发抖动，不是本版代码问题
+结论：145 套全部通过（144 整轮绿 + tavern_merchant 单跑绿）
 
 三、APK
 --------------------------
-build/android/FieldChronicles-1.57.0.apk
-  bytes = 98,453,826
-  md5   = 5e63627af7c76caabed37832140fbadd
-  aapt2: versionCode=1570 versionName=1.57.0
-  形态：debug 包（未真机验收，本机无 Android 设备）
+build/android/FieldChronicles-1.58.0.apk
+  bytes = 98,457,922
+  md5   = ccb96afe5df08cc7d5c61a94a65e44a0
+  aapt2: versionCode=1580 versionName=1.58.0
+  debug 包，未真机验收
 
-四、截图（xvfb-run 1280×720，opengl3）
+四、截图
 --------------------------
-art/screenshot_2026-12-19_08-16-02.png  --book-view --bag-books（背包里五本书 + 「翻开看配方」）
-art/screenshot_2026-12-19_08-13-29.png  --book-view --book-reader（翻开《橡木桶笔记》，6 页酒谱）
+art/screenshot_2026-12-19_09-58-59.png  农舍 --house-view：三只木箱围挡（[13,8] 书架位）
+art/screenshot_2026-12-19_09-53-33.png  --book-view --book-shelf：旧木书架 5/12 格 + 取出/翻开 + 全部归架
 
 五、演示档
 --------------------------
-field_chronicles_demo.fcsave 重生成（281,578 bytes，1.57.0）
+field_chronicles_demo.fcsave 已随 1.58.0 重生成（281,760 bytes），test_demo_profile 整轮绿
 
-六、本版顺带修的旧问题
+六、未做
 --------------------------
-新游戏没有重置 RecipeBookManager：上一局买过的书会带进新局（书目与实物不一致）。
-已在 start_new_game() 补 reset_new_game()。
-
-七、未做 / 边界
---------------------------
-- Windows / Android 真机验收：未做（本机只有 Linux）。
-- 五本书各占一格背包；没有书架容器；存进仓库后背包面板点不开。
-- 阅读面板只翻一本，无跨书搜索、无按原料反查。
+Windows 实机、Android 真机验收；GitHub Actions 仍红（PAT 无 workflow scope）

@@ -2695,6 +2695,12 @@ func _setup_book_view() -> void:
 		if pn != null:
 			(pn as Node).set("bag_selected", "book_cask_notes")
 			(pn as Node).call("refresh")
+	if _has_arg("--book-shelf"):
+		var shelf := FurnitureManager.buy("house_book_shelf")
+		var cs = InventoryManager.get_container("book_shelf")
+		print("[book-view] shelf ok=", bool(shelf.get("ok", false)), " slots=", int(cs.slots) if cs != null else -1)
+		RecipeBookManager.shelve_all()
+		hud.call("open_container", "book_shelf")
 	if _has_arg("--book-reader"):
 		var rb := "book_cask_notes" if RecipeBookManager.is_owned("book_cask_notes") else String(RecipeBookManager.book_ids()[0])
 		hud.call("open_book", rb)

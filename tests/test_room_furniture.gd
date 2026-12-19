@@ -11,7 +11,7 @@ const UIDS := ["house_hearth", "house_wardrobe", "warehouse_rack", "warehouse_de
 	"workshop_toolwall", "workshop_sample", "shop_rack_iron", "shop_counter_long",
 	"storage_dry_rack", "storage_spare_crate",
 	"hall_serving_shelf", "hall_signup_desk", "bakery_proof_cabinet", "bakery_window_case",
-	"workroom_oak_desk", "workroom_herbarium"]
+	"workroom_oak_desk", "workroom_herbarium", "house_book_shelf"]
 
 
 func _ready() -> void:
@@ -57,7 +57,9 @@ func _test_data() -> void:
 	_check("furniture.json 可解析", typeof(data) == TYPE_DICTIONARY)
 	for rid in ROOMS:
 		var items: Array = FurnitureManager.items(rid)
-		_check("%s 有两件可买" % rid, items.size() == 2)
+		# v1.58.0：农舍多一只旧木书架（3 件），其余七间仍各两件
+		var want := 3 if rid == "house" else 2
+		_check("%s 有 %d 件可买" % [rid, want], items.size() == want, str(items.size()))
 		for raw_item in items:
 			var it: Dictionary = raw_item
 			var uid := String(it.get("id", ""))
@@ -70,11 +72,11 @@ func _test_data() -> void:
 			if eff == "slots":
 				_check("%s 指明了容器" % uid, String(it.get("container", "")) != ""
 					and InventoryManager.has_container(String(it.get("container", ""))))
-	_check("全部 uid 都在册", FurnitureManager.all_items().size() == 16)
+	_check("全部 uid 都在册", FurnitureManager.all_items().size() == 17)
 	var uniq := {}
 	for raw_item in FurnitureManager.all_items():
 		uniq[String((raw_item as Dictionary).get("id", ""))] = true
-	_check("uid 不重复", uniq.size() == 16)
+	_check("uid 不重复", uniq.size() == 17)
 
 
 func _test_props() -> void:
@@ -169,6 +171,13 @@ func _test_slots_effect() -> void:
 	var cpb := int(cp.slots)
 	FurnitureManager.buy("hall_serving_shelf")
 	_check("会堂配膳柜多 8 格", int(cp.slots) == cpb + 8, "%d → %d" % [cpb, int(cp.slots)])
+	# v1.58.0：旧木书架买下才有 12 格，且只收书
+	var bs = InventoryManager.get_container("book_shelf")
+	var bsb := int(bs.slots)
+	_check("书架没买时 0 格", bsb == 0, str(bsb))
+	FurnitureManager.buy("house_book_shelf")
+	_check("书架买下 12 格", int(bs.slots) == 12, "%d → %d" % [bsb, int(bs.slots)])
+	_check("书架只收书", bs.allows("book") and not bs.allows("produce"))
 	var gb = InventoryManager.get_container("grain_bin")
 	var gbb := int(gb.slots)
 	FurnitureManager.buy("bakery_proof_cabinet")

@@ -1483,8 +1483,8 @@ func _build_container() -> void:
 	var cid := container_id if container_id != "" else "warehouse"
 	var def := InventoryManager.container_def(cid)
 	var cname := String(def.get("name", cid))
-	var slots := int(def.get("slots", 0))
 	var c = InventoryManager.get_container(cid)
+	var slots := int(c.slots) if c != null else int(def.get("slots", 0))
 	var used: int = 0
 	if c != null:
 		used = int(c.used_slots())
@@ -1524,7 +1524,21 @@ func _build_container() -> void:
 		var n2 := int(e["count"])
 		var b2 := _btn("← 取出")
 		b2.pressed.connect(_on_container_take.bind(cid, id2, n2))
-		rv.add_child(_item_row(id2, n2, [b2]))
+		var extra: Array = [b2]
+		# v1.58.0：书架上抽一本就能翻，不用先拿回背包
+		if String(InventoryManager.get_def(id2).get("type", "")) == "book":
+			var rb := _btn("翻开")
+			rb.pressed.connect(func() -> void: host.call("open_book", id2))
+			extra.append(rb)
+		rv.add_child(_item_row(id2, n2, extra))
+	if cid == "book_shelf":
+		rv.add_child(_hint("书架上只收手抄的菜谱与酒谱；抽下来点「翻开」就能看原料和步骤。"))
+		var all := _btn("把背包里的书全部归架")
+		all.pressed.connect(func() -> void:
+			var moved := RecipeBookManager.shelve_all()
+			GameManager.notify("归架 %d 本" % moved if moved > 0 else "背包里没有可归架的书")
+			_rebuild())
+		rv.add_child(all)
 	if cid == "fridge":
 		rv.add_child(_hint("冰箱里放着的食材腐坏得慢：同样的时间只算四分之一。"))
 	elif cid == "grain_bin":
