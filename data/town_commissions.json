@@ -1,76 +1,490 @@
 {
- "version": 1,
- "note": "04 号规格二期：周期性居民委托模板。按世界日每 period_days 天生成一个新实例（quest_id = cycle_<模板>_<周期序号>），duration_days 天内可接可交，过了期限由 NpcManager 标 EXPIRED，不再接受交付也不占新周期。奖励走既有金 + 关系接口，交付走库存原子事务。v1.28.0 起三名常驻村镇 NPC 各有一条周常模板。",
+ "version": 2,
+ "note": "v2 起每个常驻 NPC 一个模板组：按世界日周期在组内轮换模板，模板再从物品池按周期确定性抽取需求物与数量；奖励 = 单价×数量+工钱，全部可由周期号重算，不写存档。模板顺序已按“首周必定可交付”排过：每组第 1 条都是常驻物品，带 min_day 的排到后期周次。对话引用 cycle_group:<组>，文案用 {item}/{count} 占位。",
+ "groups": {
+  "eleanor_weekly": {
+   "npc": "eleanor_whitaker",
+   "period_days": 7,
+   "duration_days": 5,
+   "rotate": 0,
+   "templates": [
+    "plaza_supplies",
+    "plaza_greens",
+    "plaza_seating",
+    "apiary_wax_order"
+   ]
+  },
+  "miles_weekly": {
+   "npc": "miles_harper",
+   "period_days": 7,
+   "duration_days": 5,
+   "rotate": 1,
+   "templates": [
+    "market_stall_goods",
+    "market_shed",
+    "market_tools",
+    "market_lanterns"
+   ]
+  },
+  "thomas_weekly": {
+   "npc": "thomas_bennett",
+   "period_days": 7,
+   "duration_days": 5,
+   "rotate": 2,
+   "templates": [
+    "pantry_jam",
+    "pantry_candles",
+    "pantry_eggs",
+    "pantry_preserves"
+   ]
+  }
+ },
  "templates": {
   "plaza_supplies": {
    "npc": "eleanor_whitaker",
+   "kind": "town_cycle",
+   "period_days": 7,
+   "duration_days": 5,
    "title": "广场整理物资",
-   "desc": "埃莉诺要把广场东头的公共摊位重新搭一遍，缺一批能打桩的木材。",
-   "hint": "带 8 份木材去广场找埃莉诺，每 7 天一轮新单，5 天内有效。",
-   "deliver": {
-    "timber": 8
-   },
-   "reward_money": 90,
-   "reward_rel": 6,
-   "period_days": 7,
-   "duration_days": 5,
-   "kind": "town_cycle"
-  },
-  "market_shed": {
-   "npc": "miles_harper",
-   "title": "翻修行情棚",
-   "desc": "行情牌底下的木棚让雨泡松了，迈尔斯想在下一场雨前换上四块新板。",
-   "hint": "带 4 块木板去行情牌找迈尔斯，每 7 天一轮新单，5 天内有效。",
-   "deliver": {
-    "plank": 4
-   },
-   "reward_money": 110,
-   "reward_rel": 6,
-   "period_days": 7,
-   "duration_days": 5,
-   "kind": "town_cycle"
-  },
-  "pantry_eggs": {
-   "npc": "thomas_bennett",
-   "title": "杂货铺补一批鸡蛋",
-   "desc": "杂货铺的蛋筐每逢集日前就空，托马斯想从农场先收六枚鸡蛋摆上货架。",
-   "hint": "带 6 枚鸡蛋去杂货铺门口找托马斯，每 7 天一轮新单，5 天内有效。",
-   "deliver": {
-    "egg": 6
-   },
-   "reward_money": 160,
-   "reward_rel": 6,
-   "period_days": 7,
-   "duration_days": 5,
-   "kind": "town_cycle"
+   "desc": "广场东头的公共摊位又要重搭，埃莉诺缺一批{item}。",
+   "hint": "带 {count} 份{item}去广场找埃莉诺，每 7 天一轮，5 天内有效。",
+   "pool": [
+    {
+     "id": "timber",
+     "min": 6,
+     "max": 10,
+     "unit": 12,
+     "rel": 6
+    },
+    {
+     "id": "plank",
+     "min": 4,
+     "max": 7,
+     "unit": 24,
+     "rel": 6
+    },
+    {
+     "id": "stone",
+     "min": 8,
+     "max": 14,
+     "unit": 8,
+     "rel": 6
+    },
+    {
+     "id": "crate",
+     "min": 2,
+     "max": 4,
+     "unit": 45,
+     "rel": 6
+    }
+   ],
+   "fallback": "timber",
+   "reward_rel": 6
   },
   "apiary_wax_order": {
    "npc": "eleanor_whitaker",
-   "title": "广场要一批蜂蜡",
-   "desc": "埃莉诺想给广场的灯座换新蜡，说镇上现在只有你的蜂箱割得出干净蜂蜡。",
-   "hint": "带 4 份蜂蜡去广场找埃莉诺，每 7 天一轮新单，5 天内有效。",
-   "deliver": {
-    "beeswax": 4
-   },
-   "reward_money": 150,
-   "reward_rel": 6,
+   "kind": "town_cycle",
    "period_days": 7,
    "duration_days": 5,
-   "kind": "town_cycle"
+   "title": "广场灯座换蜡",
+   "desc": "广场的灯座要换新蜡，埃莉诺说镇上只有你的蜂箱割得出干净的{item}。",
+   "hint": "带 {count} 份{item}去广场找埃莉诺，每 7 天一轮，5 天内有效。",
+   "pool": [
+    {
+     "id": "beeswax",
+     "min": 3,
+     "max": 6,
+     "unit": 42,
+     "rel": 7,
+     "min_day": 10
+    },
+    {
+     "id": "honey",
+     "min": 2,
+     "max": 5,
+     "unit": 62,
+     "rel": 8,
+     "min_day": 10
+    },
+    {
+     "id": "furniture_candle",
+     "min": 1,
+     "max": 3,
+     "unit": 120,
+     "rel": 8,
+     "min_day": 14
+    }
+   ],
+   "fallback": "beeswax",
+   "reward_rel": 7
   },
-  "apiary_candle_order": {
+  "plaza_greens": {
+   "npc": "eleanor_whitaker",
+   "kind": "town_cycle",
+   "period_days": 7,
+   "duration_days": 5,
+   "title": "广场花坛补苗",
+   "desc": "广场花坛要补一批能过夏的绿植，埃莉诺不想再买镇外的苗。",
+   "hint": "带 {count} 份{item}去广场找埃莉诺，每 7 天一轮，5 天内有效。",
+   "pool": [
+    {
+     "id": "wild_herb",
+     "min": 4,
+     "max": 8,
+     "unit": 22,
+     "rel": 6
+    },
+    {
+     "id": "wild_berries",
+     "min": 4,
+     "max": 8,
+     "unit": 26,
+     "rel": 6,
+     "seasons": [
+      1,
+      2
+     ]
+    },
+    {
+     "id": "wild_mushroom",
+     "min": 3,
+     "max": 6,
+     "unit": 30,
+     "rel": 7,
+     "seasons": [
+      1,
+      2
+     ]
+    }
+   ],
+   "fallback": "wild_herb",
+   "reward_rel": 6
+  },
+  "plaza_seating": {
+   "npc": "eleanor_whitaker",
+   "kind": "town_cycle",
+   "period_days": 7,
+   "duration_days": 5,
+   "title": "广场加两条长椅",
+   "desc": "秋收前广场要加两条长椅，埃莉诺在凑木料。",
+   "hint": "带 {count} 份{item}去广场找埃莉诺，每 7 天一轮，5 天内有效。",
+   "pool": [
+    {
+     "id": "plank",
+     "min": 4,
+     "max": 8,
+     "unit": 24,
+     "rel": 6
+    },
+    {
+     "id": "timber",
+     "min": 8,
+     "max": 12,
+     "unit": 12,
+     "rel": 6
+    },
+    {
+     "id": "crate",
+     "min": 2,
+     "max": 4,
+     "unit": 45,
+     "rel": 6
+    }
+   ],
+   "fallback": "plank",
+   "reward_rel": 6
+  },
+  "market_shed": {
+   "npc": "miles_harper",
+   "kind": "town_cycle",
+   "period_days": 7,
+   "duration_days": 5,
+   "title": "翻修行情棚",
+   "desc": "行情牌底下的木棚让雨泡松了，迈尔斯想在下一场雨前换一批{item}。",
+   "hint": "带 {count} 份{item}去行情牌找迈尔斯，每 7 天一轮，5 天内有效。",
+   "pool": [
+    {
+     "id": "plank",
+     "min": 4,
+     "max": 7,
+     "unit": 24,
+     "rel": 6
+    },
+    {
+     "id": "timber",
+     "min": 6,
+     "max": 10,
+     "unit": 12,
+     "rel": 6
+    },
+    {
+     "id": "stone_block",
+     "min": 2,
+     "max": 4,
+     "unit": 55,
+     "rel": 6
+    }
+   ],
+   "fallback": "plank",
+   "reward_rel": 6
+  },
+  "market_stall_goods": {
+   "npc": "miles_harper",
+   "kind": "town_cycle",
+   "period_days": 7,
+   "duration_days": 5,
+   "title": "集市摊位的样品",
+   "desc": "集市日要摆一排样品，迈尔斯想收一批本地货撑场面。",
+   "hint": "带 {count} 份{item}去行情牌找迈尔斯，每 7 天一轮，5 天内有效。",
+   "pool": [
+    {
+     "id": "crop_pumpkin",
+     "min": 2,
+     "max": 4,
+     "unit": 70,
+     "rel": 7,
+     "seasons": [
+      1,
+      2
+     ]
+    },
+    {
+     "id": "crop_corn",
+     "min": 4,
+     "max": 8,
+     "unit": 35,
+     "rel": 6,
+     "seasons": [
+      1,
+      2
+     ]
+    },
+    {
+     "id": "crop_cabbage",
+     "min": 3,
+     "max": 6,
+     "unit": 30,
+     "rel": 6,
+     "seasons": [
+      1,
+      2
+     ]
+    },
+    {
+     "id": "pickled_cabbage",
+     "min": 2,
+     "max": 4,
+     "unit": 55,
+     "rel": 6,
+     "seasons": [
+      3
+     ]
+    }
+   ],
+   "fallback": "crop_corn",
+   "reward_rel": 7
+  },
+  "market_tools": {
+   "npc": "miles_harper",
+   "kind": "town_cycle",
+   "period_days": 7,
+   "duration_days": 5,
+   "title": "行情棚的工具",
+   "desc": "行情棚的旧工具不是崩口就是松柄，迈尔斯想添一批新的{item}。",
+   "hint": "带 {count} 份{item}去行情牌找迈尔斯，每 7 天一轮，5 天内有效。",
+   "pool": [
+    {
+     "id": "iron_ingot",
+     "min": 2,
+     "max": 4,
+     "unit": 95,
+     "rel": 8,
+     "min_day": 12
+    },
+    {
+     "id": "crate",
+     "min": 2,
+     "max": 4,
+     "unit": 45,
+     "rel": 6
+    },
+    {
+     "id": "iron_ore",
+     "min": 4,
+     "max": 8,
+     "unit": 28,
+     "rel": 6,
+     "min_day": 8
+    }
+   ],
+   "fallback": "crate",
+   "reward_rel": 7
+  },
+  "market_lanterns": {
+   "npc": "miles_harper",
+   "kind": "town_cycle",
+   "period_days": 7,
+   "duration_days": 5,
+   "title": "集市挂灯",
+   "desc": "天黑得早，集市要挂一排灯，迈尔斯在找耐烧的{item}。",
+   "hint": "带 {count} 份{item}去行情牌找迈尔斯，每 7 天一轮，5 天内有效。",
+   "pool": [
+    {
+     "id": "furniture_candle",
+     "min": 1,
+     "max": 3,
+     "unit": 120,
+     "rel": 8,
+     "min_day": 14
+    },
+    {
+     "id": "beeswax",
+     "min": 3,
+     "max": 6,
+     "unit": 42,
+     "rel": 7,
+     "seasons": [
+      2,
+      3
+     ],
+     "min_day": 10
+    }
+   ],
+   "fallback": "beeswax",
+   "reward_rel": 7
+  },
+  "pantry_eggs": {
    "npc": "thomas_bennett",
-   "title": "杂货铺进两支蜂蜡烛",
-   "desc": "托马斯说入冬前客人总来问蜡烛，想先在你这里订两支摆柜台。",
-   "hint": "带 2 支蜂蜡烛去杂货铺找托马斯，每 10 天一轮新单，6 天内有效。",
-   "deliver": {
-    "furniture_candle": 2
-   },
-   "reward_money": 260,
-   "reward_rel": 7,
-   "period_days": 10,
-   "duration_days": 6,
-   "kind": "town_cycle"
+   "kind": "town_cycle",
+   "period_days": 7,
+   "duration_days": 5,
+   "title": "杂货铺补一批鲜货",
+   "desc": "杂货铺的筐每逢集日前就空，托马斯想从农场先收一批{item}。",
+   "hint": "带 {count} 份{item}去杂货铺门口找托马斯，每 7 天一轮，5 天内有效。",
+   "pool": [
+    {
+     "id": "egg",
+     "min": 5,
+     "max": 8,
+     "unit": 26,
+     "rel": 6
+    },
+    {
+     "id": "milk",
+     "min": 3,
+     "max": 5,
+     "unit": 42,
+     "rel": 7
+    }
+   ],
+   "fallback": "egg",
+   "reward_rel": 6
+  },
+  "pantry_jam": {
+   "npc": "thomas_bennett",
+   "kind": "town_cycle",
+   "period_days": 7,
+   "duration_days": 5,
+   "title": "柜台上的果酱试吃",
+   "desc": "托马斯想摆一批试吃，给老主顾尝尝本地味道。",
+   "hint": "带 {count} 份{item}去杂货铺门口找托马斯，每 7 天一轮，5 天内有效。",
+   "pool": [
+    {
+     "id": "food_strawberry_jam",
+     "min": 2,
+     "max": 4,
+     "unit": 95,
+     "rel": 8,
+     "seasons": [
+      1,
+      2
+     ]
+    },
+    {
+     "id": "pickled_cabbage",
+     "min": 2,
+     "max": 4,
+     "unit": 55,
+     "rel": 6,
+     "seasons": [
+      2,
+      3
+     ]
+    },
+    {
+     "id": "honey",
+     "min": 2,
+     "max": 4,
+     "unit": 62,
+     "rel": 7,
+     "min_day": 10
+    }
+   ],
+   "fallback": "pickled_cabbage",
+   "reward_rel": 7
+  },
+  "pantry_candles": {
+   "npc": "thomas_bennett",
+   "kind": "town_cycle",
+   "period_days": 7,
+   "duration_days": 5,
+   "title": "杂货铺进一批蜡烛",
+   "desc": "入冬前客人总来问蜡烛，托马斯想先在你这里订{item}。",
+   "hint": "带 {count} 份{item}去杂货铺门口找托马斯，每 7 天一轮，5 天内有效。",
+   "pool": [
+    {
+     "id": "furniture_candle",
+     "min": 1,
+     "max": 3,
+     "unit": 120,
+     "rel": 8,
+     "min_day": 14
+    },
+    {
+     "id": "beeswax",
+     "min": 3,
+     "max": 6,
+     "unit": 42,
+     "rel": 7,
+     "min_day": 10
+    }
+   ],
+   "fallback": "beeswax",
+   "reward_rel": 7
+  },
+  "pantry_preserves": {
+   "npc": "thomas_bennett",
+   "kind": "town_cycle",
+   "period_days": 7,
+   "duration_days": 5,
+   "title": "货架补一批干粮",
+   "desc": "杂货铺的干粮架见底了，托马斯想收一批耐放的{item}。",
+   "hint": "带 {count} 份{item}去杂货铺门口找托马斯，每 7 天一轮，5 天内有效。",
+   "pool": [
+    {
+     "id": "flour",
+     "min": 3,
+     "max": 6,
+     "unit": 55,
+     "rel": 6
+    },
+    {
+     "id": "cornmeal",
+     "min": 3,
+     "max": 6,
+     "unit": 42,
+     "rel": 6
+    },
+    {
+     "id": "pickled_carrot",
+     "min": 2,
+     "max": 5,
+     "unit": 50,
+     "rel": 6
+    }
+   ],
+   "fallback": "flour",
+   "reward_rel": 6
   }
  }
 }

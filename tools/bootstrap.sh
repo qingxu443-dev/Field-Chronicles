@@ -181,6 +181,8 @@ if [ "$RUN_TESTS" = 1 ]; then
   "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_demo_profile.tscn
   # --- 1.28.0 新增：三名村镇 NPC 周常委托扩展 + 公告栏/委托面板展示 ---
   "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_town_commission_wave2.tscn
+  # --- 1.61.0 新增：周常模板池 200 周期模拟（轮换/过滤/奖励公式/确定性） ---
+  "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_town_commission_pool.tscn
   # --- 1.29.0 新增：套装可组合图层（5 部位混搭 / 单独穿脱 / 存档与玩家叠层） ---
   "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_outfit_layers.tscn
   # --- 1.30.0 新增：P6 B5 水肥与加工设施正式美术（10 个设施替换占位图） ---

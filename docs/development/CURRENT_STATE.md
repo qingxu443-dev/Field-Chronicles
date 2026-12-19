@@ -65,6 +65,7 @@
 | P7 鱼塘与水产 | 世界里两座鱼塘 | `scripts/world/pond_manager.gd`（638 行）、`data/fish.json` | 水产（51） |
 | D23 农场档案与声望 | 顶栏 `档案 (P)` | `player_profile_store.gd`、`reputation_manager.gd` | 档案（79） |
 | D22/D24 套装与衣柜（v1.29 可组合图层） | 农舍衣柜 →「套装图层（混搭）」 | 整装预设保留（`art/player_artisan.png` / `player_festival.png`，旧档兼容）；拆出 5 个部位图层（帽子 / 上装 / 围裙·内搭 / 下装 / 鞋，`art/outfit_{artisan,festival}_{hat,top,apron,bottom,shoes}.png`）与中性底模 `art/player_layer_base.png`（`tools/art_generation/gen_reputation_outfits.py` 统一生成，`art_manifest` 新增 11 条 approved）；`RoomStateManager` 新增 `layer_mode` / `worn_layers` / `set_layer_ex` / `clear_layers` / `outfit_layer_paths` / `layer_summary_text`，支持整装卡片一键回整套、单层穿脱与跨套混搭、未解锁拒绝；`player.gd` 混搭时以中性底模 + 最多 5 个 `Sprite2D` 图层同帧同步绘制；存档写入可选 `layer_mode` / `layers`，旧档无此块仍按整装读，锁定/未知部件读档时自动剔除 | 衣柜（36）+ 套装图层（228） |
+| NPC 周常模板池（v1.61.0） | 公告栏 / 委托面板（J）/ 找埃莉诺·迈尔斯·托马斯对话 | `data/town_commissions.json` v2：`groups` 3 组 × 4 模板（广场整理物资 / 灯座换蜡 / 花坛补苗 / 加长椅；翻修行情棚 / 摊位样品 / 工具 / 挂灯；补鲜货 / 果酱试吃 / 进蜡烛 / 补干粮），模板 `pool` 写 `id/min/max/unit/rel/seasons/min_day`；`NpcManager` 新增 `commission_groups`、`cycle_group_instance_id`、`_cycle_group_quest_def`、`_resolve_cycle_template`（djb2 盐 + 周期号取模，非 RNG）、`_eligible_cycle_pool`；`data/dialogues.json` 改 `cycle_group:` + `{item}/{count}` 占位；公告栏/面板/对话共用解析；不写存档 | test_town_commission_pool（18）+ test_town_commission（71）+ test_town_commission_wave2（265） |
 | 日常经验四池 + 经济守门 | 档案页可见进度 | `data/reputation.json` → `daily_xp.pools`、`tools/sim_economy.py --check` | 数值基线（45） |
 
 | 旅店上门推销（v1.56.0） | Fox & Thistle 旅店吧台旁 `inn_pitch` [11,3]，按 E 跟老板娘谈 | `InnPitchManager`（autoload）+ `data/inn_pitch.json` v1：只收成品菜 `food_*` 与酒 `wine_*`（背包+农场仓库合并），单价 = 市价 ×0.85、最低 4 金，一趟最多 3 件、同种最多 2 件、一天一趟，07:00–22:00 收；两段式（先报价 `offer`、再搭话才扣货给钱 `sold`，当天第三次 `done`、夜里 `closed`、空手 `empty`）；按世界日定种子挑品，同一天读档重算一致；`save_manager` 新增 `inn_pitch` 可选块（`SAVE_VERSION` 39→40）；`--pitch-smoke` 冒烟 + `--inn-view` 机位 | test_inn_pitch（55） |
@@ -85,7 +86,7 @@
 - **物品栏的边界**：分堆只有「一半 / 1 个」两档，没有数量输入框；锁格只作用于物品栏；拖拽只在背包面板内，Android 触屏长按仍待真机验证。
 - **Android 真机验收：没做。** 目前只有 debug APK，跑过的是 headless 回归 + xvfb 截图，没在真机上点过；v1.33.0 的触屏防误触/触点瞄准/面板居中/回前台全屏与 v1.34.0 的南境荒野流式地图都只有自动化断言与无设备构建校验，仍需真机最终确认。
 - **P6 正式美术已做完 B1–B7 + 村镇 3 名常驻 NPC 专属立绘**（地形 / 主建筑 / 作物 / 动物 / 水肥与加工设施 / 畜牧·加工·动力建筑 / 场景细节与夜灯 / NPC，见 `docs/development/p6_art_spec_v2.md`）；建筑表 35 条已无 `water_placeholders/` 引用，旧占位文件仅作 ARTGEN 回归基线保留。但**全是程序化像素图 + 人工调校**，不是外包手绘；`test_art_assets` 84 条与 B7 39 条守尺寸、透明底与摆放规则，不守"好看"。
-- **NPC 周期委托仍为 3 条模板；社区餐桌周常 2 条已独立接入**（v1.32.0：`CommunityKitchenManager` + `data/community_kitchen.json`，社区会堂公共灶台每日 2 锅、3 道公共食谱、2 条餐食订单，7 天一轮 / 5 天期限；不占用 `NpcManager` 三名 NPC 的周期对话门控）。
+- **NPC 周常委托已升级为模板池（v1.61.0）**：3 名 NPC 各一组 4 条模板，按世界周期轮换，模板内按物品池确定性抽物品与数量（季节 / min_day 过滤、池空回退），奖励 = 单价×数量+工钱；单子全由「模板 id + 周期号」重算，不写存档、`SAVE_VERSION` 仍 40。社区餐桌周常 2 条仍独立接入（v1.32.0：`CommunityKitchenManager` + `data/community_kitchen.json`，社区会堂公共灶台每日 2 锅、3 道公共食谱、2 条餐食订单，7 天一轮 / 5 天期限；不占用 `NpcManager` 三名 NPC 的周期对话门控）。
 - **套装图层已可组合，但仅限两套声望套装的 5 个部位**（帽子 / 上装 / 围裙·内搭 / 下装 / 鞋）：基础三套（工装/厚外套/旧背心）仍是整身染色预设，不拆图层；两套套装的 5 个部位各自可跨套混搭或单独脱掉。
 
 ## 四、常见误判对照

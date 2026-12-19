@@ -1328,11 +1328,11 @@
     "repeat": "always",
     "conditions": {
       "dialogue_done": "eleanor_first_visit",
-      "quest_available": "cycle:plaza_supplies"
+      "quest_available": "cycle_group:eleanor_weekly"
     },
     "lines": [
-      "埃莉诺指着广场东头歪掉的摊位架：「每过几天就得重新搭一遍，人手总不够。」",
-      "埃莉诺：「你要是手头有八份木材，拉过来，我按市价另算工钱。」"
+      "埃莉诺在广场东头忙活，见你来了直起腰：「这周的零活——{title}。」",
+      "埃莉诺：「{count} 份{item}，期限前送到就行，工钱按市价另算。」"
     ],
     "choices": [
       {
@@ -1340,7 +1340,7 @@
         "effects": [
           {
             "type": "accept_quest",
-            "quest": "cycle:plaza_supplies"
+            "quest": "cycle_group:eleanor_weekly"
           }
         ]
       },
@@ -1357,7 +1357,7 @@
     "cooldown": 240,
     "conditions": {
       "quest_state": {
-        "quest": "cycle:plaza_supplies",
+        "quest": "cycle_group:eleanor_weekly",
         "state": [
           "ACCEPTED",
           "IN_PROGRESS"
@@ -1365,7 +1365,7 @@
       }
     },
     "lines": [
-      "埃莉诺：「摊位架还歪着呢。八份木材，期限前送来就行——过了日子这轮就算了。」"
+      "埃莉诺：「还差 {count} 份{item}，期限前送来就行——过了日子这轮就算了。」"
     ],
     "choices": [
       {
@@ -1379,10 +1379,10 @@
     "priority": 107,
     "repeat": "always",
     "conditions": {
-      "quest_ready": "cycle:plaza_supplies"
+      "quest_ready": "cycle_group:eleanor_weekly"
     },
     "lines": [
-      "埃莉诺拍了拍码齐的木料：「行，这回架子能撑到下一场雨。」",
+      "埃莉诺拍了拍码齐的{item}：「行，这周的活总算落地了。」",
       "埃莉诺：「工钱收好。过几天广场还要修一回，到时候再找你。」"
     ],
     "choices": [
@@ -1391,7 +1391,7 @@
         "effects": [
           {
             "type": "deliver_quest",
-            "quest": "cycle:plaza_supplies"
+            "quest": "cycle_group:eleanor_weekly"
           }
         ]
       }
@@ -1405,14 +1405,14 @@
     "cooldown": 240,
     "conditions": {
       "quest_state": {
-        "quest": "cycle:plaza_supplies",
+        "quest": "cycle_group:eleanor_weekly",
         "state": [
           "EXPIRED"
         ]
       }
     },
     "lines": [
-      "埃莉诺把歪着的摊位架往墙边靠了靠：「这轮期限过了，我先拿旧料顶着。下轮集市前再麻烦你。」"
+      "埃莉诺：「这轮期限过了，我先拿旧料顶着。下轮集市前再麻烦你。」"
     ],
     "choices": [
       {
@@ -1427,19 +1427,19 @@
     "repeat": "always",
     "conditions": {
       "dialogue_done": "miles_hint",
-      "quest_available": "cycle:market_shed"
+      "quest_available": "cycle_group:miles_weekly"
     },
     "lines": [
-      "迈尔斯拍了拍行情牌下的棚柱：「雨一大就往下渗水，账本都潮了。」",
-      "迈尔斯：「四块木板，能把这面棚顶换下来。工钱按市价另算。」"
+      "迈尔斯从行情牌后面探出头：「这周的零活——{title}。」",
+      "迈尔斯：「{count} 份{item}，期限前送来，工钱按市价另算。」"
     ],
     "choices": [
       {
-        "label": "四块木板，我来想办法。",
+        "label": "这活我接了。",
         "effects": [
           {
             "type": "accept_quest",
-            "quest": "cycle:market_shed"
+            "quest": "cycle_group:miles_weekly"
           }
         ]
       },
@@ -1456,7 +1456,7 @@
     "cooldown": 240,
     "conditions": {
       "quest_state": {
-        "quest": "cycle:market_shed",
+        "quest": "cycle_group:miles_weekly",
         "state": [
           "ACCEPTED",
           "IN_PROGRESS"
@@ -1464,7 +1464,7 @@
       }
     },
     "lines": [
-      "迈尔斯：「棚子还漏着。四块木板，期限前送来就行——过了日子这轮就作废。」"
+      "迈尔斯：「还差 {count} 份{item}，期限前送来就行——过了日子这轮就作废。」"
     ],
     "choices": [
       {
@@ -1478,10 +1478,10 @@
     "priority": 106,
     "repeat": "always",
     "conditions": {
-      "quest_ready": "cycle:market_shed"
+      "quest_ready": "cycle_group:miles_weekly"
     },
     "lines": [
-      "迈尔斯敲了敲新换的木板：「结实。行情牌底下总算不滴水了。」",
+      "迈尔斯敲了敲送来的{item}：「成色不错，这周的活算齐了。」",
       "迈尔斯：「钱点好。下周要是有新的零活，我再在牌子上写一笔。」"
     ],
     "choices": [
@@ -1490,7 +1490,7 @@
         "effects": [
           {
             "type": "deliver_quest",
-            "quest": "cycle:market_shed"
+            "quest": "cycle_group:miles_weekly"
           }
         ]
       }
@@ -1504,7 +1504,7 @@
     "cooldown": 240,
     "conditions": {
       "quest_state": {
-        "quest": "cycle:market_shed",
+        "quest": "cycle_group:miles_weekly",
         "state": [
           "EXPIRED"
         ]
@@ -1526,19 +1526,19 @@
     "repeat": "always",
     "conditions": {
       "dialogue_done": "bennett_welcome",
-      "quest_available": "cycle:pantry_eggs"
+      "quest_available": "cycle_group:thomas_weekly"
     },
     "lines": [
-      "托马斯往蛋筐里看了一眼：「空得见底了。集日前得摆上货架。」",
-      "托马斯：「六枚鸡蛋，成色不挑，新鲜就行。钱我当场结。」"
+      "托马斯从柜台后抬头：「这周的货——{title}。」",
+      "托马斯：「{count} 份{item}，成色不挑，够用就行。钱我当场结。」"
     ],
     "choices": [
       {
-        "label": "六枚鸡蛋，我送来。",
+        "label": "这货我送来。",
         "effects": [
           {
             "type": "accept_quest",
-            "quest": "cycle:pantry_eggs"
+            "quest": "cycle_group:thomas_weekly"
           }
         ]
       },
@@ -1555,7 +1555,7 @@
     "cooldown": 240,
     "conditions": {
       "quest_state": {
-        "quest": "cycle:pantry_eggs",
+        "quest": "cycle_group:thomas_weekly",
         "state": [
           "ACCEPTED",
           "IN_PROGRESS"
@@ -1563,7 +1563,7 @@
       }
     },
     "lines": [
-      "托马斯：「蛋筐还空着。六枚鸡蛋，期限前拿来——过期这单我就不候了。」"
+      "托马斯：「还差 {count} 份{item}，期限前拿来——过期这单我就不候了。」"
     ],
     "choices": [
       {
@@ -1577,10 +1577,10 @@
     "priority": 109,
     "repeat": "always",
     "conditions": {
-      "quest_ready": "cycle:pantry_eggs"
+      "quest_ready": "cycle_group:thomas_weekly"
     },
     "lines": [
-      "托马斯接过鸡蛋对着光看了一遍，点点头：「新鲜，能摆上架子。」",
+      "托马斯接过{item}看了一遍，点点头：「行，能摆上架子。」",
       "托马斯：「钱货两清。下个集日前要是还有，再给我留一筐。」"
     ],
     "choices": [
@@ -1589,7 +1589,7 @@
         "effects": [
           {
             "type": "deliver_quest",
-            "quest": "cycle:pantry_eggs"
+            "quest": "cycle_group:thomas_weekly"
           }
         ]
       }
@@ -1603,7 +1603,7 @@
     "cooldown": 240,
     "conditions": {
       "quest_state": {
-        "quest": "cycle:pantry_eggs",
+        "quest": "cycle_group:thomas_weekly",
         "state": [
           "EXPIRED"
         ]

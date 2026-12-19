@@ -264,19 +264,27 @@ func _test_market_and_offers() -> void:
 	_check("蜂蜜吐司有市场价 68 金", int(toast_entry.get("base_sell", 0)) == 68)
 	var rj_entry := EconomyManager.catalog_entry("food_royal_jelly_drink")
 	_check("蜂王浆蜜饮有市场价 138 金", int(rj_entry.get("base_sell", 0)) == 138)
-	_check("蜂蜡烛可以在家具店买到", EconomyManager.is_buyable("furniture_candle"))
+	_check("蜂蜡烛可以在家具店买到", bool(EconomyManager.catalog_entry("furniture_candle").get("buyable", false)))
 
 	var comm: Dictionary = (_json("res://data/town_commissions.json") as Dictionary).get("templates", {})
-	_check("新增蜂蜡委托", comm.has("apiary_wax_order"))
-	_check("新增蜂蜡烛委托", comm.has("apiary_candle_order"))
+	_check("广场灯座委托仍在", comm.has("apiary_wax_order"))
+	_check("杂货铺蜡烛委托仍在", comm.has("pantry_candles"))
 	var wax: Dictionary = comm.get("apiary_wax_order", {})
-	_check("蜂蜡委托收 4 份蜂蜡给 150 金",
-		int((wax.get("deliver", {}) as Dictionary).get("beeswax", 0)) == 4
-		and int(wax.get("reward_money", 0)) == 150)
-	var candle: Dictionary = comm.get("apiary_candle_order", {})
-	_check("蜡烛委托收 2 支给 260 金",
-		int((candle.get("deliver", {}) as Dictionary).get("furniture_candle", 0)) == 2
-		and int(candle.get("reward_money", 0)) == 260)
+	var wax_pool: Array = wax.get("pool", [])
+	var has_wax := false
+	for raw in wax_pool:
+		var e: Dictionary = raw
+		if String(e.get("id", "")) == "beeswax" and int(e.get("unit", 0)) == 42:
+			has_wax = true
+	_check("蜂蜡进了委托池且单价 42", has_wax, str(wax_pool))
+	var candle: Dictionary = comm.get("pantry_candles", {})
+	var candle_pool: Array = candle.get("pool", [])
+	var has_candle := false
+	for raw in candle_pool:
+		var e: Dictionary = raw
+		if String(e.get("id", "")) == "furniture_candle" and int(e.get("unit", 0)) == 120:
+			has_candle = true
+	_check("蜂蜡烛进了委托池且单价 120", has_candle, str(candle_pool))
 
 	var fest: Dictionary = FestivalManager.get_def("honey_fair")
 	_check("新增早春蜂蜜集", not fest.is_empty())

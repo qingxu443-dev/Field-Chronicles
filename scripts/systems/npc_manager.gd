@@ -21,6 +21,8 @@ const QUESTS_PATH := "res://data/quests.json"
 const TOWN_COMMISSIONS_PATH := "res://data/town_commissions.json"
 const CYCLE_PREFIX := "cycle_"
 const CYCLE_REF := "cycle:"
+const CYCLE_GROUP_PREFIX := "cycle_g_"
+const CYCLE_GROUP_REF := "cycle_group:"
 
 const STAGE_NAMES := ["陌生", "眼熟", "熟络", "亲近", "家人"]
 ## 关系阶段按 0–100 分五段：0–19 / 20–39 / 40–59 / 60–79 / 80–100
@@ -48,6 +50,8 @@ var dialogue_defs: Array = []
 var quest_defs: Dictionary = {}
 ## 04 号规格二期：周期性居民委托模板（不写进 quests.json，实例按世界日派生）
 var commission_defs: Dictionary = {}
+## v1.61.0：每个常驻 NPC 一个模板组，组内按周期轮换，组员模板再从物品池抽需求
+var commission_groups: Dictionary = {}
 var npc_state: Dictionary = {}
 var quest_state: Dictionary = {}
 ## 当前打开的对话（UI 只读它，不自己拼对话内容）
@@ -91,6 +95,9 @@ func ensure_loaded() -> void:
 		var cdefs: Variant = (c as Dictionary).get("templates", {})
 		if typeof(cdefs) == TYPE_DICTIONARY:
 			commission_defs = cdefs
+		var cgroups: Variant = (c as Dictionary).get("groups", {})
+		if typeof(cgroups) == TYPE_DICTIONARY:
+			commission_groups = cgroups
 
 
 func _read_json(path: String) -> Variant:
@@ -207,18 +214,19 @@ func talk_outdoor(npc_id: String) -> Dictionary:
 	if d.is_empty():
 		return {"ok": false, "code": "NO_DIALOGUE",
 			"message": "%s：「这会儿没什么要说的，晚点再来吧。」" % display_name(npc_id)}
+	var dlines := _dialogue_lines(d)
 	pending = {
 		"npc_id": npc_id,
 		"dialogue_id": String(d.get("id", "")),
 		"display_name": display_name(npc_id),
-		"lines": d.get("lines", []),
+		"lines": dlines,
 		"choices": d.get("choices", []),
 		"repeat": String(d.get("repeat", "always")),
 		"activity": town_activity(npc_id),
 	}
 	dialogue_changed.emit(npc_id)
 	var first := ""
-	var lines: Array = d.get("lines", [])
+	var lines: Array = dlines
 	if not lines.is_empty():
 		first = String(lines[0])
 	return {"ok": true, "code": "OK", "message": first, "payload": pending.duplicate(true)}
@@ -466,6 +474,50 @@ func _cooldown_ready(npc_id: String, d: Dictionary, now: int) -> bool:
 	return now - last >= cd
 
 
+## 对话文案里的 {item}/{count}：按这段对话引用的周期委托（组或模板）当期的真实需求替换，
+## 这样一条通用文案能覆盖同组轮换出来的不同物品。
+func _dialogue_lines(d: Dictionary) -> Array:
+	var src: Array = d.get("lines", [])
+	var qdef := _dialogue_cycle_def(d)
+	if qdef.is_empty():
+		return src
+	var item_id := String(qdef.get("item_id", ""))
+	var count := int(qdef.get("count", 0))
+	if item_id == "" or count <= 0:
+		return src
+	var out: Array = []
+	var title := String(qdef.get("title", ""))
+	for raw in src:
+		var line := _fill_cycle_tokens(String(raw), item_id, count)
+		out.append(line.replace("{title}", title))
+	return out
+
+
+func _dialogue_cycle_def(d: Dictionary) -> Dictionary:
+	var cond: Variant = d.get("conditions", {})
+	var refs: Array = []
+	if typeof(cond) == TYPE_DICTIONARY:
+		for key in ["quest_available", "quest_ready"]:
+			if (cond as Dictionary).has(key):
+				refs.append(String((cond as Dictionary)[key]))
+		var qs: Variant = (cond as Dictionary).get("quest_state", {})
+		if typeof(qs) == TYPE_DICTIONARY and (qs as Dictionary).has("quest"):
+			refs.append(String((qs as Dictionary)["quest"]))
+	for raw_choice in d.get("choices", []):
+		if typeof(raw_choice) != TYPE_DICTIONARY:
+			continue
+		for raw_eff in (raw_choice as Dictionary).get("effects", []):
+			if typeof(raw_eff) == TYPE_DICTIONARY and (raw_eff as Dictionary).has("quest"):
+				refs.append(String((raw_eff as Dictionary)["quest"]))
+	for ref in refs:
+		if not String(ref).begins_with("cycle"):
+			continue
+		var qdef := quest_def(resolve_quest_ref(String(ref)))
+		if not qdef.is_empty():
+			return qdef
+	return {}
+
+
 func pick_dialogue(npc_id: String) -> Dictionary:
 	var now := TimeManager.world_minutes_total
 	var best: Dictionary = {}
@@ -499,17 +551,18 @@ func talk(npc_id: String, room_id: String) -> Dictionary:
 	if d.is_empty():
 		return {"ok": false, "code": "NO_DIALOGUE",
 			"message": "%s：「这会儿没什么要说的，晚点再来吧。」" % display_name(npc_id)}
+	var dlines := _dialogue_lines(d)
 	pending = {
 		"npc_id": npc_id,
 		"dialogue_id": String(d.get("id", "")),
 		"display_name": display_name(npc_id),
-		"lines": d.get("lines", []),
+		"lines": dlines,
 		"choices": d.get("choices", []),
 		"repeat": String(d.get("repeat", "always")),
 		"activity": current_activity(npc_id),
 	}
 	dialogue_changed.emit(npc_id)
-	return {"ok": true, "code": "OK", "message": String((d.get("lines", [""]) as Array)[0]),
+	return {"ok": true, "code": "OK", "message": String(dlines[0] if not dlines.is_empty() else ""),
 		"payload": pending.duplicate(true)}
 
 
@@ -600,6 +653,8 @@ func quest_def(quest_id: String) -> Dictionary:
 
 ## 解析对话/条件里的委托引用："cycle:<模板>" → 当前世界日对应的实例 id；普通 id 原样返回
 func resolve_quest_ref(ref: String) -> String:
+	if ref.begins_with(CYCLE_GROUP_REF):
+		return cycle_group_instance_id(ref.substr(CYCLE_GROUP_REF.length()))
 	if not ref.begins_with(CYCLE_REF):
 		return ref
 	return cycle_instance_id(ref.substr(CYCLE_REF.length()))
@@ -617,8 +672,20 @@ func cycle_instance_id(template_id: String, day: int = -1) -> String:
 
 
 ## 周期实例定义：从模板复制，并补上 id / deadline_day（过了这天不能接也不能交）
+func cycle_group_instance_id(group_id: String, day: int = -1) -> String:
+	ensure_loaded()
+	if not commission_groups.has(group_id):
+		return ""
+	var g: Dictionary = commission_groups[group_id]
+	var period := maxi(1, int(g.get("period_days", 7)))
+	var d := TimeManager.day_index if day < 0 else day
+	return "%s%s_%d" % [CYCLE_GROUP_PREFIX, group_id, int(d) / period]
+
+
 func cycle_quest_def(quest_id: String) -> Dictionary:
 	ensure_loaded()
+	if quest_id.begins_with(CYCLE_GROUP_PREFIX):
+		return _cycle_group_quest_def(quest_id)
 	if not quest_id.begins_with(CYCLE_PREFIX):
 		return {}
 	var cut := quest_id.rfind("_")
@@ -630,9 +697,11 @@ func cycle_quest_def(quest_id: String) -> Dictionary:
 		return {}
 	var block := int(block_s)
 	var tpl: Dictionary = commission_defs[tpl_id]
+	var def := _resolve_cycle_template(tpl_id, block)
+	if def.is_empty():
+		return {}
 	var period := maxi(1, int(tpl.get("period_days", 7)))
 	var duration := maxi(1, int(tpl.get("duration_days", 5)))
-	var def: Dictionary = tpl.duplicate(true)
 	def["id"] = quest_id
 	def["kind"] = "town_cycle"
 	def["template_id"] = tpl_id
@@ -640,6 +709,113 @@ func cycle_quest_def(quest_id: String) -> Dictionary:
 	def["start_day"] = block * period
 	def["deadline_day"] = block * period + duration - 1
 	return def
+
+
+func _cycle_group_quest_def(quest_id: String) -> Dictionary:
+	var cut := quest_id.rfind("_")
+	if cut <= CYCLE_GROUP_PREFIX.length() - 1:
+		return {}
+	var gid := quest_id.substr(CYCLE_GROUP_PREFIX.length(), cut - CYCLE_GROUP_PREFIX.length())
+	var block_s := quest_id.substr(cut + 1)
+	if not block_s.is_valid_int() or not commission_groups.has(gid):
+		return {}
+	var g: Dictionary = commission_groups[gid]
+	var ids: Array = g.get("templates", [])
+	if ids.is_empty():
+		return {}
+	var block := int(block_s)
+	var idx := _cycle_pick(block, int(g.get("rotate", 0)), ids.size())
+	var tpl_id := String(ids[idx])
+	var def := _resolve_cycle_template(tpl_id, block)
+	if def.is_empty():
+		return {}
+	var period := maxi(1, int(g.get("period_days", 7)))
+	var duration := maxi(1, int(g.get("duration_days", 5)))
+	def["id"] = quest_id
+	def["kind"] = "town_cycle"
+	def["template_id"] = tpl_id
+	def["group"] = gid
+	def["block"] = block
+	def["start_day"] = block * period
+	def["deadline_day"] = block * period + duration - 1
+	return def
+
+
+## 把模板 + 周期号解析成一份「这一期到底要什么」的定义。
+## 全程确定性：只依赖模板名、周期号、季节与 min_day，不读会中途变化的玩家状态，
+## 所以读档后同一期的需求物、数量和奖励完全一致，不需要写进存档。
+func _resolve_cycle_template(tpl_id: String, block: int) -> Dictionary:
+	if not commission_defs.has(tpl_id):
+		return {}
+	var tpl: Dictionary = (commission_defs[tpl_id] as Dictionary).duplicate(true)
+	var raw_pool: Array = tpl.get("pool", [])
+	var pool := _eligible_cycle_pool(raw_pool, tpl, block)
+	if pool.is_empty():
+		pool = raw_pool
+	if pool.is_empty():
+		return {}
+	var salt := _cycle_hash(tpl_id)
+	var entry: Dictionary = pool[_cycle_pick(block * 7 + salt, 0, pool.size())]
+	var lo := maxi(1, int(entry.get("min", 1)))
+	var hi := maxi(lo, int(entry.get("max", lo)))
+	var count := lo + _cycle_pick(block * 13 + int(salt / 7), 0, hi - lo + 1)
+	var iid := String(entry.get("id", ""))
+	if iid == "":
+		return {}
+	var unit := maxi(1, int(entry.get("unit", 10)))
+	var deliver := {}
+	deliver[iid] = count
+	tpl["deliver"] = deliver
+	tpl["reward_money"] = unit * count + int(tpl.get("wage_base", 20))
+	tpl["reward_rel"] = int(entry.get("rel", tpl.get("reward_rel", 6)))
+	tpl["item_id"] = iid
+	tpl["count"] = count
+	tpl["desc"] = _fill_cycle_tokens(String(tpl.get("desc", "")), iid, count)
+	tpl["hint"] = _fill_cycle_tokens(String(tpl.get("hint", "")), iid, count)
+	return tpl
+
+
+func _eligible_cycle_pool(raw_pool: Array, tpl: Dictionary, block: int) -> Array:
+	var out: Array = []
+	var period := maxi(1, int(tpl.get("period_days", 7)))
+	var start_day := block * period
+	var season := int(start_day / TimeManager.DAYS_PER_SEASON) % 4
+	for raw in raw_pool:
+		if typeof(raw) != TYPE_DICTIONARY:
+			continue
+		var e: Dictionary = raw
+		if e.has("min_day") and start_day < int(e["min_day"]):
+			continue
+		if e.has("seasons"):
+			var hit := false
+			for sv in e["seasons"]:
+				if int(sv) == season:
+					hit = true
+					break
+			if not hit:
+				continue
+		out.append(e)
+	return out
+
+
+## 固定取模：同一 (salt, 周期号) 永远得到同一个下标
+func _cycle_pick(seed_value: int, rotate: int, size: int) -> int:
+	if size <= 0:
+		return 0
+	var v := (seed_value + rotate) % size
+	return v + size if v < 0 else v
+
+
+## 稳定字符串哈希（djb2），不用内置 hash()，避免跨引擎版本变化
+func _cycle_hash(txt: String) -> int:
+	var h := 5381
+	for i in txt.length():
+		h = (h * 33 + txt.unicode_at(i)) % 2147483647
+	return h
+
+
+func _fill_cycle_tokens(text: String, item_id: String, count: int) -> String:
+	return text.replace("{item}", InventoryManager.item_name(item_id)).replace("{count}", str(count))
 
 
 func quest_state_of(quest_id: String) -> String:
@@ -650,7 +826,10 @@ func quest_state_of(quest_id: String) -> String:
 	if not cdef.is_empty():
 		if int(TimeManager.day_index) > int(cdef.get("deadline_day", -1)):
 			return QUEST_EXPIRED
-		if quest_id == cycle_instance_id(String(cdef.get("template_id", ""))):
+		var cur_id := cycle_instance_id(String(cdef.get("template_id", "")))
+		if cdef.has("group"):
+			cur_id = cycle_group_instance_id(String(cdef.get("group", "")))
+		if quest_id == cur_id:
 			return QUEST_AVAILABLE
 		return QUEST_EXPIRED
 	return QUEST_AVAILABLE
@@ -660,8 +839,10 @@ func quest_state_of(quest_id: String) -> String:
 func cycle_quests_current() -> Array:
 	ensure_loaded()
 	var out: Array = []
-	for tpl_id in commission_defs.keys():
-		var cid := cycle_instance_id(String(tpl_id))
+	var gids: Array = commission_groups.keys()
+	gids.sort()
+	for gid in gids:
+		var cid := cycle_group_instance_id(String(gid))
 		if cid == "":
 			continue
 		var cdef := cycle_quest_def(cid)
@@ -670,7 +851,10 @@ func cycle_quests_current() -> Array:
 		var st := quest_state_of(cid)
 		out.append({
 			"id": cid,
-			"template_id": String(tpl_id),
+			"group": String(gid),
+			"template_id": String(cdef.get("template_id", "")),
+			"item_id": String(cdef.get("item_id", "")),
+			"count": int(cdef.get("count", 0)),
 			"npc": String(cdef.get("npc", "")),
 			"npc_name": display_name(String(cdef.get("npc", ""))),
 			"title": String(cdef.get("title", cid)),
@@ -687,7 +871,7 @@ func cycle_quests_current() -> Array:
 			"period_days": int(cdef.get("period_days", 7)),
 			"duration_days": int(cdef.get("duration_days", 5)),
 		})
-	out.sort_custom(func(a, b): return String((a as Dictionary).get("template_id", "")) < String((b as Dictionary).get("template_id", "")))
+	out.sort_custom(func(a, b): return String((a as Dictionary).get("group", "")) < String((b as Dictionary).get("group", "")))
 	return out
 
 
@@ -1000,8 +1184,10 @@ func deliverable_quests(npc_id: String = "") -> Array:
 		if quest_ready(id):
 			out.append({"id": id, "title": String(def.get("title", id))})
 	# 当期周期委托也要列进来，否则 NPC 面板的「可交付」看不到它
-	for tpl_id in commission_defs.keys():
-		var cid := cycle_instance_id(String(tpl_id))
+	var gids: Array = commission_groups.keys()
+	gids.sort()
+	for gid in gids:
+		var cid := cycle_group_instance_id(String(gid))
 		if cid == "":
 			continue
 		var cdef := cycle_quest_def(cid)

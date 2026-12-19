@@ -1500,6 +1500,19 @@
   </table>
   <p class="note">断言：<code>test_tools</code> 99（分堆/锁格/整理/存档）；<code>test_fertilizer</code> 16；<code>test_containers</code> 90；<code>test_interaction</code> 85；<code>test_save_safety</code> 80。存档版本仍 40。</p>
 </div>
+<h2>六十八、NPC 周常模板池（v1.61.0）</h2>
+<div class="card">
+  <table>
+    <tr><th>项</th><th>做法</th></tr>
+    <tr><td>模板组</td><td><code>groups</code>：3 名 NPC 各 4 条模板，<code>rotate</code> 错开起始位，每 7 天一轮、5 天期限</td></tr>
+    <tr><td>抽物品</td><td>模板只放 <code>pool</code>；<code>salt = djb2(模板id|周期号)</code>，先按 <code>seasons</code> / <code>min_day</code> 过滤再取模，池空回退整池</td></tr>
+    <tr><td>抽数量</td><td><code>min + (salt/7) % (max-min+1)</code>；奖励 <code>unit×count + wage_base</code></td></tr>
+    <tr><td>实例</td><td>组：<code>cycle_g_&lt;组&gt;_&lt;block&gt;</code>；旧直连 <code>cycle_&lt;模板&gt;_&lt;block&gt;</code> 仍可用</td></tr>
+    <tr><td>文案</td><td>对话与面板统一 <code>{item}/{count}</code> 占位；<code>cycle_group:</code> 替代写死模板 id</td></tr>
+    <tr><td>存档</td><td>不落盘，读档同期重算一致，<code>SAVE_VERSION</code> 仍 40</td></tr>
+  </table>
+  <p class="note">断言：<code>test_town_commission_pool</code> 18（200 周期：每周三家有单、物品已注册、数量在区间、奖励公式、季节/天数过滤、占位符无残留、三家不同物、4 模板都轮到、重复解析一致）；<code>test_town_commission</code> 71；<code>test_town_commission_wave2</code> 265。全量 146 套。</p>
+</div>
 </body>
 <div class="card">
   <table>
