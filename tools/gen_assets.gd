@@ -858,6 +858,8 @@ func _gen_interior() -> void:
 		_interior_tile(im, px_x, py_y, nm)
 		manifest[nm] = [px_x, py_y]
 	save(im, "interior.png")
+	# 与 pack_assets 保持一致：清单带图集 md5，运行时用它判断图集是否过期。
+	manifest["_meta"] = {"atlas_md5": FileAccess.get_md5("res://art/interior.png"), "version": 3}
 	var f := FileAccess.open("res://art/interior.json", FileAccess.WRITE)
 	if f != null:
 		f.store_string(JSON.stringify(manifest, " "))
