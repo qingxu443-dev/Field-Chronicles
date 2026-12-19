@@ -1755,8 +1755,13 @@ var _demo_drill_id: String = ""
 var _demo_harvester_id: String = ""
 
 func _bootstrap() -> void:
-	var slot := GameManager.pending_load_slot
+	var slot := SaveManager.startup_slot(GameManager.pending_load_slot)
 	GameManager.pending_load_slot = -1
+	# 没有显式指定槽位时，只要自动存档槽（0）存在就续上上次的农场。
+	# 以前这里直接开新档：安卓大退重进、桌面关掉再开，都会丢掉进度并让
+	# 次日自动存档覆盖旧档，表现就是“每次重进都是新存档”。
+	if slot == 0:
+		print("[bootstrap] 自动续档：slot_0")
 	var fresh_start := false
 	if slot >= 0:
 		var r := SaveManager.load_game(slot)
@@ -1976,8 +1981,12 @@ func _notification(what: int) -> void:
 		if GameManager.world != null and GameManager.player != null:
 			SaveManager.save_game(0, true)
 	elif what == NOTIFICATION_APPLICATION_PAUSED:
-		# Android 切后台 / 锁屏：挂起期间不计时，回来也不补算后台那段时间
+		# Android 切后台 / 锁屏：挂起期间不计时，回来也不补算后台那段时间。
+		# 同时立刻存一次自动档——系统在被划掉/杀进程前不保证再发别的通知，
+		# 只在 WM_CLOSE_REQUEST 存会让手机上最近一段进度丢掉。
 		TimeManager.set_suspended(true)
+		if GameManager.world != null and GameManager.player != null:
+			SaveManager.save_game(0, true)
 	elif what == NOTIFICATION_APPLICATION_RESUMED or what == NOTIFICATION_APPLICATION_FOCUS_IN:
 		# FOCUS_IN 也一并恢复：部分机型只发焦点事件、不发 RESUMED，
 		# 只挂起不恢复的话整局时间就永久停住（表现就是"时间锁死在早上六点"）

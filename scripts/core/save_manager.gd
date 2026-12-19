@@ -125,6 +125,15 @@ func has_save(slot: int) -> bool:
 	return FileAccess.file_exists(slot_path(slot))
 
 
+## 启动时该读哪个槽：显式请求优先；否则自动存档槽（0）有档就续上，没档才开新农场。
+## 单独抽出来是为了能测——启动逻辑以前写死在 main._bootstrap 里，没有续档，
+## 每次重进都开新档（安卓大退尤其明显）。
+func startup_slot(preferred: int = -1) -> int:
+	if _is_valid_slot(preferred):
+		return preferred
+	return 0 if has_save(0) else -1
+
+
 # ---------------------------------------------------------------- 收集状态
 ## 收集全部可存档状态
 func _collect(daily_report_override: Dictionary = {}) -> Dictionary:

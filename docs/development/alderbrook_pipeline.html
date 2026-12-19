@@ -1539,6 +1539,18 @@
   </table>
   <p class="note">断言：<code>test_animals</code> 47、<code>test_land_livestock</code> 32、<code>test_animal_groups</code> 35、<code>test_livestock_market</code> 59、<code>test_aquaculture</code> 51；全量 147 套。</p>
 </div>
+<h2>七十一、启动续档修复（v1.63.1）</h2>
+<div class="card">
+  <table>
+    <tr><th>项</th><th>做法</th></tr>
+    <tr><td>根因</td><td>启动只看 <code>GameManager.pending_load_slot</code>，而它从未被赋值，所以每次都 <code>start_new_game()</code>；次日自动存档再把旧档覆盖</td></tr>
+    <tr><td>续档</td><td>新增 <code>SaveManager.startup_slot(preferred=-1)</code>：显式槽优先，否则 slot_0 有档续档、无档新开；<code>main._bootstrap()</code> 改为调用它</td></tr>
+    <tr><td>后台存档</td><td><code>NOTIFICATION_APPLICATION_PAUSED</code> 时挂起计时并立即 <code>save_game(0,true)</code>，避免安卓划掉进程丢进度</td></tr>
+    <tr><td>可观测</td><td>续档时打印 <code>[bootstrap] 自动续档：slot_0</code></td></tr>
+    <tr><td>存档</td><td>槽结构与 <code>SAVE_VERSION = 40</code> 不变</td></tr>
+  </table>
+  <p class="note">断言：<code>test_boot_resume</code> 7（无档 -1 / 有档 0 / 显式槽优先 / 非法槽回落 / 删档回新农场）；全量 148 套。</p>
+</div>
 </body>
 <div class="card">
   <table>
