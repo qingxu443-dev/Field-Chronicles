@@ -879,6 +879,30 @@ func _interior_names() -> Array:
 				out[String(room[key])] = true
 		for p in room.get("props", []):
 			out[String((p as Dictionary).get("name", ""))] = true
+	# 可购买家具的贴图键写在 items.json / furniture.json 里，未摆进房间也要有占位，
+	# 否则干净克隆跑装修测试会因缺键退化成木箱。
+	for path in ["res://data/items.json", "res://data/furniture.json"]:
+		var raw := FileAccess.get_file_as_string(path)
+		if raw == "":
+			continue
+		var parsed: Variant = JSON.parse_string(raw)
+		if typeof(parsed) != TYPE_DICTIONARY:
+			continue
+		for group in (parsed as Dictionary).values():
+			if typeof(group) != TYPE_ARRAY:
+				continue
+			for entry in group:
+				if typeof(entry) == TYPE_DICTIONARY:
+					out[String((entry as Dictionary).get("sprite", ""))] = true
+		var rooms: Variant = (parsed as Dictionary).get("rooms", {})
+		if typeof(rooms) == TYPE_DICTIONARY:
+			for rid in (rooms as Dictionary).keys():
+				var room: Dictionary = (rooms as Dictionary)[rid]
+				for entry in room.get("items", []):
+					if typeof(entry) != TYPE_DICTIONARY:
+						continue
+					out[String((entry as Dictionary).get("sprite", ""))] = true
+					out[String((entry as Dictionary).get("locked_sprite", ""))] = true
 	out.erase("")
 	var list := out.keys()
 	list.sort()
