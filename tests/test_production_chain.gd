@@ -31,7 +31,7 @@ func _check(name: String, condition: bool, extra: String = "") -> void:
 
 
 func _fresh() -> void:
-	TimeManager.day_index = 0
+	TimeManager.day_index = 2  # 周四：无 NPC 店铺轮休
 	TimeManager.day = 1
 	TimeManager.season = 0
 	TimeManager.year = 1

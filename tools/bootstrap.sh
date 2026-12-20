@@ -209,6 +209,7 @@ if [ "$RUN_TESTS" = 1 ]; then
   # --- 1.40.0 新增：蜂业地基（蜂箱/花源/蜂蜜/蜂蜡/蜂王浆/store32） ---
   "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_beekeeping_core.tscn
   "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_boot_resume.tscn
+  "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_shop_hours.tscn
   # --- 1.41.0 / 1.42.0 新增：蜂产品加工与销路、授粉与图鉴 ---
   "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_bee_products.tscn
   "$GODOT_BIN" --headless --path "$ROOT" res://tests/test_bee_pollination.tscn

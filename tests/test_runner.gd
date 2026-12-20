@@ -43,10 +43,10 @@ func _check(name: String, cond: bool, extra: String = "") -> void:
 
 
 func _fresh() -> void:
-	TimeManager.total_minutes = 6 * 60
+	TimeManager.total_minutes = 9 * 60
 	TimeManager.world_minutes_total = 6 * 60
 	TimeManager._sim_accum = 0
-	TimeManager.day_index = 0
+	TimeManager.day_index = 2  # 周四：无 NPC 店铺轮休
 	TimeManager.day = 1
 	TimeManager.season = 0
 	TimeManager.year = 1

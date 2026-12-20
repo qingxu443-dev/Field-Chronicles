@@ -1,7 +1,7 @@
 # 当前事实基线（审计 / 交接先读这页）
 
 > 这页是唯一权威的"当前游戏有什么"台账。任何审计、交接、新对话要判断某个功能在不在，先读这里，再决定要不要相信别处看到的结论。
-> 最后核对：2026-12-20（dev，v1.63.1）
+> 最后核对：2026-12-20（dev，v1.64.0）
 > Notion 同步页：https://app.notion.com/p/43793483bfdf81e4b883cd544b0d72b6
 
 ## 一、基线（唯一权威）
@@ -9,11 +9,11 @@
 | 项 | 值 |
 | --- | --- |
 | 开发分支 | `dev`（**不是** `feat/market-order-partial`） |
-| HEAD | v1.63.1（启动自动续档 + 安卓切后台即存；养殖上限沿用 v1.63.0） |
-| 版本 | 1.63.1 / code 1631 |
+| HEAD | v1.64.0（NPC 店铺统一 08:00–18:00 + 各店每周轮休一天；新增 Windows exe） |
+| 版本 | 1.64.0 / code 1640 |
 | 存档版本 | `SAVE_VERSION = 40`（v39→v40 新增 `inn_pitch` 可选块；`SAVE_VERSION = 39`（v38→v39 新增 `furniture` 可选块、`tavern` 块升 v3 加商人累计；`SAVE_VERSION = 38`（`scripts/core/save_manager.gd`；v37→v38 为 `tavern` 块升 v2 加 `interior`；v36→v37 新增 `tavern`/`recipe_books` 可选块；v35→v36 为 `winery` 块升 v2 加 `barrels`/`bottled_total`；v34→v35 新增 `winery` 酿酒棚块；v33→v34 为 `vineyard` 葡萄园块，v1.48 在块内加 `care`/`stats`；v31→v32 为 `beekeeping` 蜂业块；v30→v31 为货币统一） |
-| 测试 | **148 套 0 失败**（v1.63.1 新增 `test_boot_resume` 7 条）（v1.63.0 全量 `.ci/list.txt` 147 条 + `ui_smoke`；v1.57.0 `test_recipe_books` 33→54；v1.56.0 新增 `test_inn_pitch` 55；`test_room_furniture` 189→216（八间房十六件，修掉 router 段假绿后多跑 5 条）；`test_interaction` 目标数 80→84、功能类 80、workroom 4 / inn 5；`test_pet` 矩阵 83；演示档重生成 1.56.0 / save 40） |
-| APK | `build/android/FieldChronicles-1.63.1.apk`（code 1631，versionName 1.63.1，aapt 校验通过；未真机验收） |
+| 测试 | **149 套 0 失败**（v1.64.0 新增 `test_shop_hours` 38 条）（v1.63.0 全量 `.ci/list.txt` 147 条 + `ui_smoke`；v1.57.0 `test_recipe_books` 33→54；v1.56.0 新增 `test_inn_pitch` 55；`test_room_furniture` 189→216（八间房十六件，修掉 router 段假绿后多跑 5 条）；`test_interaction` 目标数 80→84、功能类 80、workroom 4 / inn 5；`test_pet` 矩阵 83；演示档重生成 1.56.0 / save 40） |
+| APK | `build/android/FieldChronicles-1.64.0.apk`（code 1640，versionName 1.64.0，aapt 校验通过；未真机验收） |
 | CI | Linux headless 跑全量（非 UI 串行 + `ui_smoke`；`tools/bootstrap.sh` 共 143 条测试命令）；Windows 核心套件加入 `test_beekeeping_core`；本机以全量回归为准（`.ci/list.txt` 145 条） |
 
 ### 审计前置规则（三条，缺一条结论就作废）
@@ -66,6 +66,7 @@
 | D23 农场档案与声望 | 顶栏 `档案 (P)` | `player_profile_store.gd`、`reputation_manager.gd` | 档案（79） |
 | D22/D24 套装与衣柜（v1.29 可组合图层） | 农舍衣柜 →「套装图层（混搭）」 | 整装预设保留（`art/player_artisan.png` / `player_festival.png`，旧档兼容）；拆出 5 个部位图层（帽子 / 上装 / 围裙·内搭 / 下装 / 鞋，`art/outfit_{artisan,festival}_{hat,top,apron,bottom,shoes}.png`）与中性底模 `art/player_layer_base.png`（`tools/art_generation/gen_reputation_outfits.py` 统一生成，`art_manifest` 新增 11 条 approved）；`RoomStateManager` 新增 `layer_mode` / `worn_layers` / `set_layer_ex` / `clear_layers` / `outfit_layer_paths` / `layer_summary_text`，支持整装卡片一键回整套、单层穿脱与跨套混搭、未解锁拒绝；`player.gd` 混搭时以中性底模 + 最多 5 个 `Sprite2D` 图层同帧同步绘制；存档写入可选 `layer_mode` / `layers`，旧档无此块仍按整装读，锁定/未知部件读档时自动剔除 | 衣柜（36）+ 套装图层（228） |
 | 社区餐食扩容（v1.62.0） | 会堂公共灶台 / 公告栏 / 委托面板（J） | `data/community_kitchen.json` v2：11 道公共食谱（8 道带 `seasons`）、`order_pool` 8 条时令单（每季 2 条，每周哈希抽 2）、`combos` 2 桌、`batch_growth` 25→+1 锅 / 60→+2 锅；`CommunityKitchenManager` 加 `in_season / seasons_of / pool_draws / _resolve_pool_order / order_active / batch_bonus / batches_cap / weekly_combos_current / deliver_combo`，`order_state_of` 对未挂出时令单判 EXPIRED、`deliver_order` 返回 NOT_ACTIVE；组合记录 key `ckc_<id>_w<周期>`；公告栏/委托面板加「社区组合餐桌」区，厨房面板菜名带季节标签、过季按钮禁用 | test_community_kitchen（196）+ test_community_kitchen_pool（64） |
+| NPC 店铺营业时间（v1.64.0） | 种子店 / 收购站 / 木器铺 / 杂货铺 / 牲畜市场面板 | `data/merchants.json` profiles 统一 `open_minute 480 / close_minute 1080`，各店 `closed_weekdays`：种子周一、收购站周二、木器铺周三、杂货铺周五；`MarketManager.merchant_profile()` 支持店铺级覆盖并把 JSON 浮点星期转 int；`LivestockTradeService` 加 `market_status()`（08:00–18:00、周六休市），`quote/order` 非营业返回 `closed` | test_shop_hours（38） |
 | 启动续档（v1.63.1） | 启动时自动读 slot_0 | `SaveManager.startup_slot()`：显式槽优先，否则 slot_0 有档续档、无档新开；`main._bootstrap()` 用它；`NOTIFICATION_APPLICATION_PAUSED` 立即 `save_game(0,true)`；修掉“大退重进变新档” | test_boot_resume（7） |
 | 养殖上限扩容（v1.63.0） | 畜栏面板「0/120 只」/ 牲畜市场 / 鱼塘面板 | `data/animals.json`：`max_animals` 120、`housing_capacity` 鸡 12 / 牛 6 / 羊 10 / 猪 8；`data/buildings.json` 四种畜舍 `capacity` 同步；`land_service.gd` 的 `PARCEL_DEFS`：老农场 24、三块牧场各 60；`data/fish.json`：鲤鱼密度 3.0、鲫鱼 4.0（自然塘 27/36，专业池 72/96）；每座畜舍仍限 1 座，不新增实例 | test_animals（47）+ test_land_livestock（32）+ test_animal_groups（35）+ test_livestock_market（59）+ test_aquaculture（51） |
 | NPC 周常模板池（v1.61.0） | 公告栏 / 委托面板（J）/ 找埃莉诺·迈尔斯·托马斯对话 | `data/town_commissions.json` v2：`groups` 3 组 × 4 模板（广场整理物资 / 灯座换蜡 / 花坛补苗 / 加长椅；翻修行情棚 / 摊位样品 / 工具 / 挂灯；补鲜货 / 果酱试吃 / 进蜡烛 / 补干粮），模板 `pool` 写 `id/min/max/unit/rel/seasons/min_day`；`NpcManager` 新增 `commission_groups`、`cycle_group_instance_id`、`_cycle_group_quest_def`、`_resolve_cycle_template`（djb2 盐 + 周期号取模，非 RNG）、`_eligible_cycle_pool`；`data/dialogues.json` 改 `cycle_group:` + `{item}/{count}` 占位；公告栏/面板/对话共用解析；不写存档 | test_town_commission_pool（18）+ test_town_commission（71）+ test_town_commission_wave2（265） |

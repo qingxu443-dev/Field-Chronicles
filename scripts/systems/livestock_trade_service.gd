@@ -27,6 +27,10 @@ var vehicles: Array = []             # [{id,name,capacity_cp,order_id}] order_id
 var orders: Array = []
 var next_order_id := 1
 var cancel_refund_ratio := 0.9
+var open_minute := 480
+var close_minute := 1080
+var closed_weekdays: Array = []
+var market_name := "牲畜市场"
 
 var _loaded := false
 var _connected := false
@@ -48,6 +52,12 @@ func _load_defs() -> void:
 		return
 	var data: Dictionary = parsed
 	cancel_refund_ratio = float(data.get("cancel_refund_ratio", 0.9))
+	market_name = String(data.get("name", "牲畜市场"))
+	open_minute = int(data.get("open_minute", 480))
+	close_minute = int(data.get("close_minute", 1080))
+	closed_weekdays = []
+	for raw in data.get("closed_weekdays", []):
+		closed_weekdays.append(int(raw))
 	for raw in data.get("suppliers", []):
 		var row: Dictionary = raw
 		var sid := String(row.get("species", ""))
@@ -185,7 +195,31 @@ func pending_species_in(parcel_id: String, species_id: String) -> int:
 
 
 ## 下单前校验。UI 只展示这个结果，order() 会再跑一遍同样的规则。
+## 世界星期：0=周一 … 6=周日（与 MarketManager 同一口径）
+func world_weekday() -> int:
+	return posmod(int(TimeManager.day_index) + 1, 7)
+
+
+## 牲畜市场营业状态：08:00–18:00，周六休市
+func market_status() -> Dictionary:
+	var wd := world_weekday()
+	if closed_weekdays.has(wd):
+		return {"open": false, "reason": "今日休市"}
+	var now := posmod(int(TimeManager.total_minutes), 1440)
+	var o := posmod(open_minute, 1440)
+	var c := posmod(close_minute, 1440)
+	if o == c:
+		return {"open": true, "reason": "营业中"}
+	var is_open := (now >= o and now < c) if o < c else (now >= o or now < c)
+	if is_open:
+		return {"open": true, "reason": "营业中"}
+	return {"open": false, "reason": "尚未开市" if now < o else "已收市"}
+
+
 func quote(species_id: String, count: int = 1, parcel_id: String = "") -> Dictionary:
+	if not bool(market_status().get("open", true)):
+		return {"ok": false, "reason": "closed", "message": "%s%s，暂不受理订单" % [
+			market_name, String(market_status().get("reason", "未营业"))]}
 	if not _loaded:
 		_load_defs()
 	count = maxi(1, count)

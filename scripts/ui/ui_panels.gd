@@ -2985,6 +2985,7 @@ func _trade_reason(code: String) -> String:
 		"vehicle_too_small": return "这单太重，现有车拉不动；拆成两单或换板车"
 		"not_redispatchable": return "这单不在可重派状态"
 		"unknown_species": return "没有这个品种"
+		"closed": return "牲畜市场未营业（08:00–18:00，周六休市）"
 	return _animal_reason(code)
 
 

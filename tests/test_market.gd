@@ -56,7 +56,7 @@ func _fresh() -> void:
 	TimeManager.day = 1
 	TimeManager.season = 0
 	TimeManager.year = 1
-	_at(6 * 60)
+	_at(9 * 60)
 	EconomyManager.reset()
 	InventoryManager.deserialize({"bag": {}, "warehouse": {}})
 	InventoryManager.deserialize_containers({})

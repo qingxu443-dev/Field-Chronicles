@@ -9,10 +9,16 @@ var main: Node
 
 func _ready() -> void:
 	print("======== UI 冒烟测试 ========")
+	# NPC 店统一 08:00–18:00、各店轮休：固定在周四 09:00 跑，避开所有轮休日
+	TimeManager.day_index = 2
+	TimeManager.total_minutes = 9 * 60
 	main = load("res://main.tscn").instantiate()
 	add_child(main)
 	await get_tree().process_frame
 	await get_tree().process_frame
+	# start_new_game 会把时钟重置到 06:00，所以要在主场景起来之后再定到周四 09:00
+	TimeManager.day_index = 2
+	TimeManager.total_minutes = 9 * 60
 
 	var hud: CanvasLayer = main.get("hud")
 	_check("主场景加载出世界", main.get("world") != null)

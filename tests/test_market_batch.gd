@@ -45,7 +45,7 @@ func _at(minute_of_day: int) -> void:
 func _fresh() -> void:
 	TimeManager.reset_to_new_game()
 	TimeManager.running = false
-	_at(6 * 60)
+	_at(9 * 60)
 	EconomyManager.reset()
 	InventoryManager.deserialize({"bag": {}, "warehouse": {}})
 	InventoryManager.deserialize_containers({})

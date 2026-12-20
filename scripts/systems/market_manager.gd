@@ -263,7 +263,21 @@ func merchant_profile(sid: String) -> Dictionary:
 	var cfg := merchant_config(sid)
 	var pid := String(cfg.get("profile", "general"))
 	var p: Variant = _merchant_profiles.get(pid, {})
-	return (p as Dictionary).duplicate(true) if p is Dictionary else {}
+	var out: Dictionary = (p as Dictionary).duplicate(true) if p is Dictionary else {}
+	# 店铺级轮休：同一套档案（如 general）可能被几家店共用，
+	# 轮休日必须按店算，所以商家条目里可以覆盖 closed_weekdays。
+	if cfg.has("closed_weekdays"):
+		# JSON 数字会解析成 float（0.0），这里统一成 int，
+		# 否则 closed_days.has(weekday) 会静默不命中，轮休日形同虚设。
+		var days: Array = []
+		for raw in cfg["closed_weekdays"]:
+			days.append(int(raw))
+		out["closed_weekdays"] = days
+	if cfg.has("open_minute"):
+		out["open_minute"] = int(cfg["open_minute"])
+	if cfg.has("close_minute"):
+		out["close_minute"] = int(cfg["close_minute"])
+	return out
 
 
 ## 0=周一 … 6=周日；只用于营业日规则，不替代世界时间。

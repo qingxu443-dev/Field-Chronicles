@@ -462,6 +462,10 @@ func _test_town_interiors() -> void:
 # ---------------------------------------------------------------- MKT-001~004
 func _test_market() -> void:
 	print("[MKT-001] 商户买卖")
+	# NPC 店统一 08:00–18:00 且各店轮休，购买固定到周四 09:00（无人轮休）
+	TimeManager.day_index = 2
+	TimeManager.total_minutes = 9 * 60
+	TimeManager.world_minutes_total = TimeManager.day_index * 1440 + 9 * 60
 	EconomyManager.money = 5000
 	var items := MarketManager.shop_items()
 	_check("商店有真实货架", not items.is_empty(), str(items.size()))

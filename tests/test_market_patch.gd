@@ -42,7 +42,7 @@ func _at(minute_of_day: int) -> void:
 func _fresh() -> void:
 	TimeManager.reset_to_new_game()
 	TimeManager.running = false
-	_at(6 * 60)
+	_at(8 * 60)
 	EconomyManager.reset()
 	InventoryManager.deserialize({"bag": {}, "warehouse": {}})
 	InventoryManager.deserialize_containers({})
@@ -72,7 +72,7 @@ func _test_business_hours() -> void:
 	var r := MarketManager.buy("seed_corn", 1)
 	_check("闭店拒绝交易", not bool(r.get("ok", true)), str(r))
 	_check("闭店不扣钱", EconomyManager.money == money0, str(EconomyManager.money))
-	_at(6 * 60)
+	_at(8 * 60)
 	_check("清晨开门", bool(MarketManager.shop_status("seed_shop").get("open", false)))
 	_check("清晨可以买", bool(MarketManager.buy("seed_corn", 1).get("ok", false)))
 

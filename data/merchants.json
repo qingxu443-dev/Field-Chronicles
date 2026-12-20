@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "note": "商户营业时间、雇员与自动补货规则。营业时段、工资、预算、阈值均为待平衡参数，不是最终设计；调整后必须重跑 market/merchant 相关测试。",
+  "note": "商户营业时间、雇员与自动补货规则。v1.64.0：所有 NPC 店铺统一 08:00–18:00 营业，各店每周轮休一天（种子店周一、集市收购站周二、木器铺周三、杂货铺周五、牲畜市场周六），周日全开。",
   "service": {
     "base_units_per_day": 120,
     "units_per_capacity": 60,
@@ -9,13 +9,13 @@
   "profiles": {
     "general": {
       "label": "日常营业",
-      "open_minute": 360,
-      "close_minute": 1200,
+      "open_minute": 480,
+      "close_minute": 1080,
       "closed_weekdays": []
     },
     "market": {
       "label": "集市营业",
-      "open_minute": 360,
+      "open_minute": 480,
       "close_minute": 1080,
       "closed_weekdays": []
     }
@@ -40,7 +40,10 @@
         "threshold_ratio": 0.5,
         "daily_budget_alf": 20000,
         "priority": "seed"
-      }
+      },
+      "closed_weekdays": [
+        0
+      ]
     },
     "grain_exchange": {
       "profile": "market",
@@ -61,7 +64,10 @@
         "threshold_ratio": 0.5,
         "daily_budget_alf": 6000,
         "priority": "produce"
-      }
+      },
+      "closed_weekdays": [
+        1
+      ]
     },
     "bennetts_general_store": {
       "profile": "general",
@@ -83,7 +89,17 @@
         "daily_budget_alf": 12000,
         "priority": "seed",
         "note": "待平衡：村镇杂货铺货架空得慢，预算比种子店小"
-      }
+      },
+      "closed_weekdays": [
+        4
+      ]
+    },
+    "furniture_shop": {
+      "profile": "general",
+      "closed_weekdays": [
+        2
+      ],
+      "employees": []
     }
   }
 }

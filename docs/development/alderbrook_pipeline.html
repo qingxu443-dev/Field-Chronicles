@@ -1551,6 +1551,18 @@
   </table>
   <p class="note">断言：<code>test_boot_resume</code> 7（无档 -1 / 有档 0 / 显式槽优先 / 非法槽回落 / 删档回新农场）；全量 148 套。</p>
 </div>
+<h2>七十二、NPC 店铺营业时间与轮休（v1.64.0）</h2>
+<div class="card">
+  <table>
+    <tr><th>项</th><th>做法</th></tr>
+    <tr><td>营业时段</td><td>merchants.json 两个 profile 统一 480→1080（08:00–18:00）；牲畜市场同</td></tr>
+    <tr><td>轮休</td><td>店铺级 <code>closed_weekdays</code>：种子周一 / 收购站周二 / 木器铺周三 / 杂货铺周五 / 牲畜市场周六；周日全开；profile 级配置可被商家条目覆盖</td></tr>
+    <tr><td>浮点修复</td><td>JSON 星期是 <code>0.0</code>，与 int 比对永不命中 → 载入时统一 int，否则轮休形同虚设</td></tr>
+    <tr><td>拒绝交易</td><td>关门时 buy/sell 返回失败、不扣钱；牲畜市场 quote/order 返回 <code>closed</code>，面板给「未营业（08:00–18:00，周六休市）」</td></tr>
+    <tr><td>Windows</td><td>pck 内嵌，导出单文件 <code>FieldChronicles.exe</code></td></tr>
+  </table>
+  <p class="note">断言：<code>test_shop_hours</code> 38（时段边界、四家轮休互不相同、周日全开、关门拒交易、牲畜市场休市）；全量 149 套。</p>
+</div>
 </body>
 <div class="card">
   <table>

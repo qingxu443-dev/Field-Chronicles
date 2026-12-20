@@ -11,6 +11,11 @@ var lines: Array = []
 func _ready() -> void:
 	print("======== 沃野纪事 多商户账本测试（M4）========")
 	TimeManager.running = false
+	# 统一营业时段 08:00–18:00 之后，测试固定在周四 09:00：
+	# 周四没有任何 NPC 店铺轮休（周一/二/三/五/六各有一家休）。
+	TimeManager.day_index = 2
+	TimeManager.total_minutes = 9 * 60
+	TimeManager.world_minutes_total = TimeManager.day_index * 1440 + 9 * 60
 	MarketManager.ensure_loaded()
 	_test_catalog()
 	_test_switch()

@@ -45,5 +45,10 @@
       "capacity_cp": 10,
       "note": "羊猪都能拉，牛也勉强。"
     }
+  ],
+  "open_minute": 480,
+  "close_minute": 1080,
+  "closed_weekdays": [
+    5
   ]
 }
