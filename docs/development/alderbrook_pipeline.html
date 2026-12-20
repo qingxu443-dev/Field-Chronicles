@@ -1592,4 +1592,15 @@
   </table>
 </div>
 </body>
+<div class="card">
+  <h2>七十四、跨地图碰撞隔离（v1.66.0）</h2>
+  <table>
+    <tr><th>项</th><th>说明</th></tr>
+    <tr><td>问题</td><td>切到村镇/荒野后，农场地图只是 <code>visible=false</code> + 停 process，StaticBody2D 仍留在物理空间里；农场树石/建筑在村镇同一坐标上变成看不见的空气墙</td></tr>
+    <tr><td>修法</td><td><code>main._set_world_collision(root, enabled)</code> 递归开关整张地图所有 CollisionObject2D 的 layer/mask，原始值存 meta，切回时原样还原</td></tr>
+    <tr><td>接入</td><td><code>_activate_map()</code>：农场按 <code>farm_active</code>、村镇按 <code>town_active</code> 开关；荒野走整图卸载不需要</td></tr>
+    <tr><td>不改什么</td><td>地图内正常的树石/水面/建筑碰撞不动；这里只隔离"非活动地图"</td></tr>
+    <tr><td>断言</td><td><code>test_world_collision</code> 7 条：农场开→村镇后农场 0 个碰撞体、村镇保持、切回恢复原值、反复切换不衰减</td></tr>
+  </table>
+</div>
 </html>

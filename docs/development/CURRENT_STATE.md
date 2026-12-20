@@ -1,7 +1,7 @@
 # 当前事实基线（审计 / 交接先读这页）
 
 > 这页是唯一权威的"当前游戏有什么"台账。任何审计、交接、新对话要判断某个功能在不在，先读这里，再决定要不要相信别处看到的结论。
-> 最后核对：2026-12-20（dev，v1.65.0）
+> 最后核对：2026-12-20（dev，v1.66.0）
 > Notion 同步页：https://app.notion.com/p/43793483bfdf81e4b883cd544b0d72b6
 
 ## 一、基线（唯一权威）
@@ -9,11 +9,11 @@
 | 项 | 值 |
 | --- | --- |
 | 开发分支 | `dev`（**不是** `feat/market-order-partial`） |
-| HEAD | v1.65.0（村镇入口挪到过桥乡道尽头：路铺到 x=58 + 栅栏路灯，桥头不再直接传送） |
-| 版本 | 1.65.0 / code 1650 |
+| HEAD | v1.66.0（跨地图碰撞隔离：非活动地图碰撞体整体关闭，修村镇隐藏空气墙） |
+| 版本 | 1.66.0 / code 1660 |
 | 存档版本 | `SAVE_VERSION = 40`（v39→v40 新增 `inn_pitch` 可选块；`SAVE_VERSION = 39`（v38→v39 新增 `furniture` 可选块、`tavern` 块升 v3 加商人累计；`SAVE_VERSION = 38`（`scripts/core/save_manager.gd`；v37→v38 为 `tavern` 块升 v2 加 `interior`；v36→v37 新增 `tavern`/`recipe_books` 可选块；v35→v36 为 `winery` 块升 v2 加 `barrels`/`bottled_total`；v34→v35 新增 `winery` 酿酒棚块；v33→v34 为 `vineyard` 葡萄园块，v1.48 在块内加 `care`/`stats`；v31→v32 为 `beekeeping` 蜂业块；v30→v31 为货币统一） |
-| 测试 | **149 套 0 失败**（v1.64.0 新增 `test_shop_hours` 38 条）（v1.63.0 全量 `.ci/list.txt` 147 条 + `ui_smoke`；v1.57.0 `test_recipe_books` 33→54；v1.56.0 新增 `test_inn_pitch` 55；`test_room_furniture` 189→216（八间房十六件，修掉 router 段假绿后多跑 5 条）；`test_interaction` 目标数 80→84、功能类 80、workroom 4 / inn 5；`test_pet` 矩阵 83；演示档重生成 1.56.0 / save 40） |
-| APK | `build/android/FieldChronicles-1.65.0.apk`（code 1650，versionName 1.65.0，aapt 校验通过；未真机验收） |
+| 测试 | **150 套 0 失败**（v1.64.0 新增 `test_shop_hours` 38 条）（v1.63.0 全量 `.ci/list.txt` 147 条 + `ui_smoke`；v1.57.0 `test_recipe_books` 33→54；v1.56.0 新增 `test_inn_pitch` 55；`test_room_furniture` 189→216（八间房十六件，修掉 router 段假绿后多跑 5 条）；`test_interaction` 目标数 80→84、功能类 80、workroom 4 / inn 5；`test_pet` 矩阵 83；演示档重生成 1.56.0 / save 40） |
+| APK | `build/android/FieldChronicles-1.66.0.apk`（code 1660，versionName 1.66.0，aapt 校验通过；未真机验收） |
 | CI | Linux headless 跑全量（非 UI 串行 + `ui_smoke`；`tools/bootstrap.sh` 共 143 条测试命令）；Windows 核心套件加入 `test_beekeeping_core`；本机以全量回归为准（`.ci/list.txt` 145 条） |
 
 ### 审计前置规则（三条，缺一条结论就作废）
@@ -201,6 +201,7 @@ unzip -l build/android/FieldChronicles-1.34.0.apk | grep -E "(player_profile_sto
 | 1.47.0 | `0535026` | 12-18 | 葡萄园地基（规划案 v1.47.0 七版排期第一版）：新增 `data/vineyard.json`（立架 木料×2+60 金/成色+6、三品种 白羽 24 天/赤岩 30 天/霜挂 34 天限夏秋、早收−6·正常·晚收+4 且产量×0.9、五档阈值）、`VineyardManager`（autoload：地块用途校验、立架、栽种、生长、`score_breakdown` 合成成色含架面/天气/时机/蜂箱授粉、采收写 KX-10 批次品质并溢出仓库、存档块）、`land_service.gd` 新增 `vineyard` 用途与 `parcel_east_d`（[32,26,12,8]/1800 金/南坡葡萄园）、`vineyard_fx.gd` 运行时贴图表现挂 entities、葡萄园面板（全部采收/立架/三品种栽种/逐株早收·正常·晚收·拔掉）、`ui_panels.refresh()` 与 `ui_manager.refresh_panel()`、`SAVE_VERSION` 33→34；新增 `test_vineyard` 54 条；同步 `test_alderbrook` 存档版本、`test_farmland_parcels`/`test_land_livestock` 地块 6→7、`test_beekeeping_core`/`test_logistics_core`/`test_logistics_supply`/`test_town_shop_promo` 存档版本断言改为对比常量、`test_art_assets` 图集行数改数据驱动并补 3 张葡萄图标；版本升 1.47.0/code 1470；全量 133 套 0 失败、`ui_smoke` 141/0；APK 95,993,256 bytes / code 1470 / md5 `57ad270a4e40186d4bfb4cc3ddf5409a`；Linux 两张葡萄园截图归档；酒窖/酿酒/酒馆未开始 |
 | 1.45.0 | `0f81757` | 12-18 | v1.41–v1.45 一轮收口（蜂业全线 + 全局物流）：**v1.41 蜂产品加工与销路**（`beeswax_salve` 蜂蜡膏 48 金、`furniture_candle` 蜂蜡烛 120 金与 `candle_bee` 图内贴图、工坊 `workshop_make_candle`/`workshop_make_salve`、厨房 `recipe_honey_toast`/`recipe_royal_jelly_drink`、目录 135→140、委托 3→5、节庆新增「早春蜂蜜集」）；**v1.42 蜂业表现与授粉**（蜂箱 64×64 正式贴图 approved、作物与果园接 `pollination_quality_bonus`（1/2/3 箱 4/8/12% 取最高）、图鉴 6→8、`bee_hive_fx.gd` 绕飞动效）；**v1.43 物流地基**（`LogisticsManager` + `data/logistics.json`：12 节点/3 路线/3 载具/天气系数/冷链、queued→in_transit→arrived/waiting/returned/cancelled 生命周期、守恒不变量、`SAVE_VERSION` 32→33、`logistics_panel.gd` 四页签 + 仓库面板入口）；**v1.44 车辆·补货·联动**（容器 17→19 新增 `town_shop_back` 24 格与 `community_pantry` 16 格、仓库 900 金 +20 格封顶 200 / 冰箱 600 金 +4 格封顶 40、最多 4 条定时补货线到点自动发车且有货才发、冷链箱 0.25 折损、`daily_report`、小馆 `food_entries_in`/`place_from` 与学徒先补后仓、社区厨房先扣配膳柜）；**v1.45 表现与收口**（`logistics_fx.gd` 土路小推车 + 等待库位角标、`--beekeeping-smoke`/`--logistics-smoke`/`--logistics-view`）；新增测试 `test_bee_products` 55、`test_bee_pollination` 36、`test_logistics_core` 97、`test_logistics_supply` 66；全量非 UI 139 套 0 失败，`ui_smoke` 通过；同步旧断言（家具 19、配方 66、approved 109、存档 33、节庆预告）；APK 94,811,695 bytes / code 1450 / md5 `4dc7ce9867168dc1fd1c0f39529c3d51`；Linux 两张物流面板截图归档；补货线建线 UI、村镇路段动画、Android 触屏适配未做；Windows 实机与 Android 真机仍未验收 |
 | 1.40.0 | 见本节 | 12-18 | v1.40.0 蜂业地基：新增 `data/beekeeping.json`（3 座上限、6 格花源、三级蜂箱、健康/天气/季节/品质/授粉口径）、`BeekeepingManager`（建造登记、升级原子扣料、每日 07:00 产蜜、收获、花源报告、存档/迁移清洗、`pollination_quality_bonus` 未接入）、蜂箱面板与交互、`beehive` 建筑（2×2、上限 3、木板4/木料4/石料2）与 `beeswax`/`royal_jelly` 物品、冰箱白名单 `ingredient`、64×64 占位贴图；`SAVE_VERSION` 31→32（`_migrate_31_to_32` 只补空块）；新增 `test_beekeeping_core` 134 条；同步 `test_alderbrook`/`test_town_shop_promo`/`test_p6_*`/`ui_smoke`；bootstrap 130→131 条；版本升 1.40.0/code 1400；APK 94,761,775 bytes/aapt code 1400；Linux 蜂箱面板截图归档；Windows 本机复验因环境离线未完成；全量回归首轮 127/130，3 套失败修复后独立复跑通过（非 UI 130/130 + ui_smoke 141/0 = 131 套 / 0 失败）；`--town-shop-smoke`、`--map-smoke` RESULT OK；演示档重生成 1.40.0/save 32；Windows 复验受阻 |
+| 1.66.0 | 见本节 | 12-20 | 修"看不见的空气墙"：根因是 `main._activate_map()` 只把非活动地图 `visible=false` / 停 process，`StaticBody2D` 仍留在物理空间，农场树石与建筑碰撞在村镇同坐标上形成隐形墙；新增 `_set_world_collision(root, enabled)` 递归记录并开关整图 `CollisionObject2D` 的 layer/mask，农场/村镇按激活状态调用，切回按 meta 原值恢复；地图内部碰撞不变；顺带修 `--map-smoke` 旧起点 54,24→58,24（v1.65.0 挪出口后一直 FAIL），现 RESULT OK；新增 `test_world_collision` 7 条（农场→村镇归零、村镇保持、切回恢复、反复切换不衰减），`.ci/list.txt` 149→150；全量 150 套 0 失败、`ui_smoke` 141/0；APK 98,490,849 bytes / md5 `1b2f3e55f45a7d8f044edbd80854bb8d`；Windows exe 150,795,088 bytes / md5 `43034afc30ed3765418b5000033f1cad`；Windows / Android 真机仍未验收 |
 
 ## 七、维护约定
 

@@ -1,64 +1,37 @@
-沃野纪事 v1.65.0 测试证据
-==========================
-版本 1.65.0 / code 1650 · 分支 dev · Godot 4.7.2 · 存档版本 40（村镇入口挪到乡道尽头，存档不变）
-时间：2026-12-19（Linux 本机 headless）
+《沃野纪事》v1.66.0 测试证据
+核对时间：2026-12-20（Linux headless，Godot 4.7.2 stable）
 
-一、本版改动并单跑通过的套件
---------------------------
-test_alderbrook             164 / 0：
-  出口只有乡道尽头两格（58,24 / 58,25）、x=58、提示含「乡道」；
-  桥头 54,24 不再触发；农场回程入口与村镇西巷入口仍可走
-test_scene_decor_b7          41 / 0：
-  农场 10 盏路灯（含乡道口 1 盏）；未买果园时只有乡道 10 段引道栅栏；
-  买下果园后横栏 54 段（乡道 10 + 果园 44）、竖栏 23 段
-test_runner                 174 / 0（首轮 9111ms 超 9000ms 阈值，单独复跑通过，属环境抖动）
-test_shop_hours              38 / 0（新增）：
-  NPC 店 08:00 开 / 17:59 仍开 / 18:00 关；
-  种子周一、收购站周二、木器铺周三、杂货铺周五、牲畜市场周六，四家店轮休日互不相同；
-  轮休日 12:00 关且提示「今日休息」；周日四家全开；
-  轮休日买种子被拒、开工日能买；
-  牲畜市场 07:59 未开 / 08:00 开 / 18:00 收 / 周六休市，休市报价 reason=closed
-test_boot_resume             7 / 0（v1.63.1 新增）：
-  无档 startup_slot() == -1；写入 slot_0 后返回 0；
-  显式槽 2 优先；非法 99 回落到 0；删档后回 -1
-test_animals                 47 / 0（容量回归，沿用 v1.63.0）：
-  鸡舍容量 12 只、买 11 只后第 12 只仍可买；牛棚 6 头、猪圈 8 头；
-  牛棚空了但没钱仍按 no_money 拒绝；饲料 / 产出 / 饥饿 / 出售 / 存读档 / 迁移全绿
-test_land_livestock          32 / 0：
-  羊舍容量 10、住满 10 只、第 11 只被容量拒绝；存读档后 10 只羊在东岸 A 恢复
-test_animal_groups           35 / 0：
-  10/10 满舍为配种门禁，分群 / 合并仍在容量内生效
-test_livestock_market        59 / 0：
-  9 只在栏 + 1 只在途 → 再报 3 只 housing_full，再报 2 只可下单（预留计入容量）
-test_aquaculture             51 / 0：
-  3×3 默认容量 18、换鲫鱼 36、专业池 ×1.5 加成、捕捞守恒不变
-test_demo_profile            39 / 0（演示档按 1.63.0 重生成）
+一、本轮改动
+- scripts/main.gd 新增 _set_world_collision()，_activate_map() 对农场/村镇按激活状态开关碰撞；
+- --map-smoke 起点 54,24 → 58,24（v1.65.0 挪出口后的遗留）；
+- 新增 tests/test_world_collision.gd/.tscn，.ci/list.txt 追加 test_world_collision（149→150）。
 
-二、全量回归（.ci/run_all.sh，.ci/list.txt 149 条）
---------------------------
-结果：149 条全部 0 退出码（第二轮；首轮 test_runner 性能抖动、test_scene_decor_b7 旧断言已修后复跑）（.ci/results.txt 末行 ALLDONE，除 ALLDONE 外无非零行）
+二、全量串行回归（.ci/run_all.sh，xargs -P2）
+结果文件：.ci/results.txt，151 行（150 条测试 + ALLDONE）
+失败条数：0（所有条目首列均为 0）
+ui_smoke：通过 141 / 失败 0
+新增 test_world_collision：通过 7 / 失败 0
 
-三、启动冒烟
---------------------------
-godot --headless --path . --quit-after 240：exit 0，日志无 SCRIPT ERROR / Parse Error / Failed to load
+三、关键套件
+test_alderbrook        164 / 0
+test_scene_decor_b7     41 / 0
+test_runner            174 / 0
+test_world_collision     7 / 0
+ui_smoke               141 / 0
 
-三b、大退续档手工复现
---------------------------
-造 slot_0（第 7 天档）→ 重启进程：日志 `[bootstrap] 自动续档：slot_0`、提示「已读取存档 自动存档」
+四、启动冒烟
+--map-smoke：RESULT OK（农场→村镇→杂货铺→面包房/旅店/会堂→回农场）
 
-四、Windows 桌面包
---------------------------
-build/windows/FieldChronicles.exe 150,794,752 bytes / md5 f86f15ffc8777e09d15e6ec744e49186
-PE32+ GUI x86-64，binary_format/embed_pck=true（单文件双击运行）
-本机为 Linux，仅验证导出与文件格式，未在 Windows 实跑
+五、产物
+APK：build/android/FieldChronicles-1.66.0.apk
+     98,490,849 bytes
+     md5 1b2f3e55f45a7d8f044edbd80854bb8d
+     aapt：versionCode 1660 / versionName 1.66.0
+Windows：build/windows/FieldChronicles.exe
+     150,795,088 bytes
+     md5 43034afc30ed3765418b5000033f1cad（单文件，内嵌 pck）
 
-五、APK / 截图
---------------------------
-APK：build/android/FieldChronicles-1.65.0.apk 98,490,849 bytes / md5 a08c20a63cc7787f18a04f22aea4e8f8
-aapt2：versionCode 1650 / versionName 1.65.0 / package com.fieldchronicles.prototype
-截图：art/screenshot_2026-12-19_22-58-56.png（--ui-animals）
-  画面：畜栏「0/120 只」，鸡舍 0/12、牛棚 0/6、羊舍 0/10、猪圈 0/8
-
-五、边界
---------------------------
-仅 headless 回归 + xvfb 截图；Windows / Android 真机未验收（自 v1.33 起挂账）。
+六、验证边界
+- 仅 Linux headless 回归 + xvfb/冒烟；Windows exe 未实机点击验收。
+- Android APK 仅 aapt/md5 校验，未上真机。
+- 本轮为碰撞层逻辑修复，未新增截图。

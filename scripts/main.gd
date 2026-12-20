@@ -1401,7 +1401,7 @@ func _setup_town_shop_view() -> void:
 func _run_map_smoke() -> void:
 	print("[smoke] start map=", MapRouter.current_map)
 	var ok_all := true
-	player.position = WorldManager.cell_to_world(Vector2i(54, 24))
+	player.position = WorldManager.cell_to_world(Vector2i(58, 24))
 	_suppress_exit_until = 0.0
 	await get_tree().create_timer(0.5).timeout
 	print("[smoke] after east step map=", MapRouter.current_map,
@@ -1602,6 +1602,26 @@ func _ensure_map(map_id: String) -> Node2D:
 	return null
 
 
+## 递归开关一张地图里所有碰撞体的碰撞层。原始层数记在 meta 里，
+## 恢复时按原值还原，避免把交互物/载具等特殊层一起改坏。
+func _set_world_collision(root: Node, enabled: bool) -> void:
+	if root == null or not is_instance_valid(root):
+		return
+	if root is CollisionObject2D:
+		var body := root as CollisionObject2D
+		if not body.has_meta("orig_collision_layer"):
+			body.set_meta("orig_collision_layer", body.collision_layer)
+			body.set_meta("orig_collision_mask", body.collision_mask)
+		if enabled:
+			body.collision_layer = int(body.get_meta("orig_collision_layer"))
+			body.collision_mask = int(body.get_meta("orig_collision_mask"))
+		else:
+			body.collision_layer = 0
+			body.collision_mask = 0
+	for child in root.get_children():
+		_set_world_collision(child, enabled)
+
+
 func _activate_map(map_id: String) -> void:
 	var farm_active := map_id == "central_farm"
 	var town_active := map_id == "alderbrook_town"
@@ -1611,6 +1631,10 @@ func _activate_map(map_id: String) -> void:
 	if world != null and is_instance_valid(world):
 		world.visible = farm_active
 		world.set_process(farm_active)
+		# 隐藏 ≠ 不碰撞：StaticBody2D 即使 visible=false 仍在物理空间里，
+		# 切到村镇后农场的树石/建筑会变成看不见的空气墙。这里把非活动地图的
+		# 碰撞层整体关掉，回来再恢复。
+		_set_world_collision(world, farm_active)
 	# animal_world / forage_world 是纯逻辑 Node，没有 visible；只有 CanvasItem 才谈隐藏
 	for extra in [animal_world, forage_world]:
 		if extra != null and is_instance_valid(extra):
@@ -1622,6 +1646,7 @@ func _activate_map(map_id: String) -> void:
 	if town_world != null and is_instance_valid(town_world):
 		town_world.visible = town_active
 		town_world.set_process(town_active)
+		_set_world_collision(town_world, town_active)
 	if stream_world != null and is_instance_valid(stream_world):
 		if stream_active:
 			var at_cell := Vector2i(256, 12)
