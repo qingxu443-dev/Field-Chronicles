@@ -132,9 +132,9 @@ func _test_farm_runtime() -> void:
 		return
 	var expect_plan := DECOR.farm_plan(TimeManager.season, false, DECOR.load_data())
 	_check("农场装饰数量与计划一致", int(decor.call("decor_sprite_count")) == expect_plan.size(), "%d/%d" % [int(decor.call("decor_sprite_count")), expect_plan.size()])
-	_check("农场有 9 盏路灯", _count_kind(decor, "street_lamp") == 9, "%d / %s" % [_count_kind(decor, "street_lamp"), str(decor.call("decor_kinds").slice(0, 4))])
+	_check("农场有 10 盏路灯（含乡道口 1 盏）", _count_kind(decor, "street_lamp") == 10, "%d / %s" % [_count_kind(decor, "street_lamp"), str(decor.call("decor_kinds").slice(0, 4))])
 	_check("农场有畜牧区标牌和稻草人/草垛/收获篮", _count_kind(decor, "livestock_sign") >= 1 and _count_kind(decor, "scarecrow") >= 1 and _count_kind(decor, "hay_bale") >= 1 and _count_kind(decor, "harvest_basket") >= 1)
-	_check("未买果园时农场没有围栏", _count_kind(decor, "fence_") == 0)
+	_check("未买果园时农场只有乡道 10 段引道栅栏", _count_kind(decor, "fence_") == 10)
 	var glows := int(decor.call("glow_count"))
 	_check("农场路灯光晕 + 建筑窗光 >= 15 个", glows >= 15, str(glows))
 	decor.call("update_night", 12.0, true)
@@ -162,7 +162,7 @@ func _test_orchard_unlock() -> void:
 	await get_tree().process_frame
 	var after := int(decor.call("decor_sprite_count"))
 	_check("买下果园后围栏 + 果箱多出 68 个装饰", after - before == 68, "%d → %d" % [before, after])
-	_check("果园横栏 44 段、竖栏 23 段", _count_kind(decor, "fence_h") == 44 and _count_kind(decor, "fence_v") == 23, "%d/%d" % [_count_kind(decor, "fence_h"), _count_kind(decor, "fence_v")])
+	_check("果园横栏 54 段（乡道 10 + 果园 44）、竖栏 23 段", _count_kind(decor, "fence_h") == 54 and _count_kind(decor, "fence_v") == 23, "%d/%d" % [_count_kind(decor, "fence_h"), _count_kind(decor, "fence_v")])
 	_check("果园入口木箱出现", _count_kind(decor, "orchard_crate") == 1)
 
 

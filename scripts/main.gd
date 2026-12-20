@@ -168,6 +168,10 @@ func _ready() -> void:
 		if stream_world != null and is_instance_valid(stream_world):
 			stream_world.call("activate", WorldManager.world_to_cell(player.position))
 		_apply_camera(false)
+	if _has_arg("--town-gate-view"):
+		# v1.65.0 验收机位：过桥后的村道尽头，看栅栏、路灯与入村路口
+		player.position = WorldManager.cell_to_world(Vector2i(56, 25))
+		_apply_camera(false)
 	if _has_arg("--town-shop-view"):
 		_setup_town_shop_view()
 	if _has_arg("--beekeeping-view"):
@@ -600,7 +604,7 @@ func _ready() -> void:
 		print("[ui-report] history=", DailyReportManager.get_history().size(), " status=", DailyReportManager.processing_status())
 		hud.call("open_panel", "daily_report")
 		_ui_report_ready = true
-	if _has_arg("--shot") and (_has_arg("--farm-animals") or _has_arg("--land-demo") or _has_arg("--ui-land") or _has_arg("--ui-community") or _has_arg("--ui-quests") or _has_arg("--ui-facility") or _has_arg("--ui-livestock") or _has_arg("--ui-slaughter") or _has_arg("--slaughter-demo") or _has_arg("--tannery-demo") or _has_arg("--loom-demo") or _has_arg("--ui-loom") or _has_arg("--shear-demo") or _has_arg("--ui-animals") or _has_arg("--ui-soil") or _has_arg("--soil-demo") or _has_arg("--ui-pond") or _has_arg("--pond-demo") or _has_arg("--upgrade-demo") or _has_arg("--iron-demo") or _has_arg("--recommend-demo") or _has_arg("--ui-wardrobe") or _has_arg("--wardrobe-demo") or _has_arg("--festival") or _has_arg("--plain") or _has_arg("--ui-profile") or _has_arg("--profile-demo") or _has_arg("--profile-rep") or _has_arg("--profile-stats") or _has_arg("--profile-history") or _has_arg("--profile-collect") or _has_arg("--b7-demo") or _has_arg("--town-view") or _has_arg("--stream-view") or _has_arg("--town-shop-view") or _has_arg("--beekeeping-view") or _has_arg("--logistics-view") or _has_arg("--town-logistics") or _has_arg("--vineyard-view") or _has_arg("--winery-view") or _has_arg("--tavern-view") or _has_arg("--book-view") or _has_arg("--house-view") or _has_arg("--warehouse-view") or _has_arg("--workshop-view") or _has_arg("--shop-view") or _has_arg("--storage-view") or _has_arg("--hall-view") or _has_arg("--bakery-view") or _has_arg("--inn-view") or _has_arg("--workroom-view") or _has_arg("--in-house") or _has_arg("--in-warehouse") or _has_arg("--in-workshop")):
+	if _has_arg("--shot") and (_has_arg("--town-gate-view") or _has_arg("--farm-animals") or _has_arg("--land-demo") or _has_arg("--ui-land") or _has_arg("--ui-community") or _has_arg("--ui-quests") or _has_arg("--ui-facility") or _has_arg("--ui-livestock") or _has_arg("--ui-slaughter") or _has_arg("--slaughter-demo") or _has_arg("--tannery-demo") or _has_arg("--loom-demo") or _has_arg("--ui-loom") or _has_arg("--shear-demo") or _has_arg("--ui-animals") or _has_arg("--ui-soil") or _has_arg("--soil-demo") or _has_arg("--ui-pond") or _has_arg("--pond-demo") or _has_arg("--upgrade-demo") or _has_arg("--iron-demo") or _has_arg("--recommend-demo") or _has_arg("--ui-wardrobe") or _has_arg("--wardrobe-demo") or _has_arg("--festival") or _has_arg("--plain") or _has_arg("--ui-profile") or _has_arg("--profile-demo") or _has_arg("--profile-rep") or _has_arg("--profile-stats") or _has_arg("--profile-history") or _has_arg("--profile-collect") or _has_arg("--b7-demo") or _has_arg("--town-view") or _has_arg("--stream-view") or _has_arg("--town-shop-view") or _has_arg("--beekeeping-view") or _has_arg("--logistics-view") or _has_arg("--town-logistics") or _has_arg("--vineyard-view") or _has_arg("--winery-view") or _has_arg("--tavern-view") or _has_arg("--book-view") or _has_arg("--house-view") or _has_arg("--warehouse-view") or _has_arg("--workshop-view") or _has_arg("--shop-view") or _has_arg("--storage-view") or _has_arg("--hall-view") or _has_arg("--bakery-view") or _has_arg("--inn-view") or _has_arg("--workroom-view") or _has_arg("--in-house") or _has_arg("--in-warehouse") or _has_arg("--in-workshop")):
 		_capture_and_quit()
 
 

@@ -105,6 +105,15 @@ func _test_links() -> void:
 	_check("农场回程入口在东西主路上",
 		farm_entry.y >= 24 and farm_entry.y <= 25 and farm_entry.x >= 4 and farm_entry.x <= 53,
 		str(farm_entry))
+	var exits := MapRegistry.exits_of("central_farm")
+	var east_ex: Dictionary = exits.get("farm_east_lane_exit", {})
+	var cells: Array = east_ex.get("cells", [])
+	_check("去村镇的出口只有乡道尽头两格", cells.size() == 2, str(cells))
+	var all_end := cells.size() == 2
+	for c in cells:
+		all_end = all_end and int(c[0]) == 58 and int(c[1]) >= 24 and int(c[1]) <= 25
+	_check("出口在过桥乡道尽头（x=58）", all_end, str(cells))
+	_check("出口提示写乡道", String(east_ex.get("prompt", "")).contains("乡道"), String(east_ex.get("prompt", "")))
 	var town_entry := MapRegistry.entry_cell("alderbrook_town", "town_west_lane_entry")
 	_check("村镇入口落在西侧主街", town_entry.y >= 23 and town_entry.y <= 25 and town_entry.x <= 4,
 		str(town_entry))
@@ -125,8 +134,9 @@ func _test_links() -> void:
 	_check("未知入口被拒 ENTRY_NOT_FOUND", String(bogus_entry.get("code", "")) == "ENTRY_NOT_FOUND", str(bogus_entry))
 	_check("合法切换可通行", bool(MapRouter.can_travel("alderbrook_town", "town_west_lane_entry").get("ok", false)))
 	_check("非出口格不触发", MapRouter.exit_at_cell("central_farm", Vector2i(10, 10)).is_empty())
-	var ex := MapRouter.exit_at_cell("central_farm", Vector2i(54, 24))
-	_check("农场东侧触发格命中", String(ex.get("to_map", "")) == "alderbrook_town", str(ex))
+	var ex := MapRouter.exit_at_cell("central_farm", Vector2i(58, 24))
+	_check("农场乡道尽头触发格命中", String(ex.get("to_map", "")) == "alderbrook_town", str(ex))
+	_check("桥头草地不再直接传送", MapRouter.exit_at_cell("central_farm", Vector2i(54, 24)).is_empty())
 	var ex2 := MapRouter.exit_at_cell("alderbrook_town", Vector2i(0, 24))
 	_check("村镇西侧触发格命中", String(ex2.get("to_map", "")) == "central_farm", str(ex2))
 

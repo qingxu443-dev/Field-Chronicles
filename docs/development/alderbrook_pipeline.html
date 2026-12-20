@@ -1563,6 +1563,18 @@
   </table>
   <p class="note">断言：<code>test_shop_hours</code> 38（时段边界、四家轮休互不相同、周日全开、关门拒交易、牲畜市场休市）；全量 149 套。</p>
 </div>
+<h2>七十三、村镇入口引道（v1.65.0）</h2>
+<div class="card">
+  <table>
+    <tr><th>项</th><th>做法</th></tr>
+    <tr><td>路</td><td>农场东路 x=53 → x=58（y=24–25），过桥后有完整土路；`_is_path()` 新增 `town_approach`</td></tr>
+    <tr><td>出口</td><td><code>farm_east_lane_exit</code> 由桥头 8 格（含草地）缩成尽头 2 格 <code>[[58,24],[58,25]]</code>；桥头 54,24 不再触发</td></tr>
+    <tr><td>视觉</td><td>乡道南北各 5 段木栅栏（y=23 / 26，x54–58）+ 路口 1 盏路灯；纯装饰，不碰撞不进存档</td></tr>
+    <tr><td>提示</td><td>「沿乡道往东去奥德布鲁克」</td></tr>
+    <tr><td>机位</td><td><code>--town-gate-view</code> 站到 (56,25)</td></tr>
+  </table>
+  <p class="note">断言：<code>test_alderbrook</code> 164（出口仅尽头两格、x=58、提示含乡道、桥头不触发）；<code>test_scene_decor_b7</code> 41（10 盏路灯、引道 10 段栅栏）；全量 149 套。</p>
+</div>
 </body>
 <div class="card">
   <table>

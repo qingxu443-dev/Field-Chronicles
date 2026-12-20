@@ -437,7 +437,10 @@ func _is_path(cell: Vector2i) -> bool:
 	var vertical := cell.x >= 4 and cell.x <= 5 and cell.y >= 7 and cell.y <= 58
 	var horizontal := cell.y >= 24 and cell.y <= 25 and cell.x >= 4 and cell.x <= 53
 	var east_link := cell.x == 53 and cell.y >= 10 and cell.y <= 40
-	return vertical or horizontal or east_link
+	# v1.65.0：过桥后向东的村道。以前路到 53 就断，54 格草皮一踩就传送，
+	# 入口很突兀；现在把路铺到地图边缘 58，玩家沿路走完这段才进村镇。
+	var town_approach := cell.x >= 54 and cell.x <= 58 and cell.y >= 24 and cell.y <= 25
+	return vertical or horizontal or east_link or town_approach
 
 
 func _is_forest(cell: Vector2i) -> bool:
